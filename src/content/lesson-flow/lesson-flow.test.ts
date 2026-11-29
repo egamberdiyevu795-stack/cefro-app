@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { getSpeakingTask } from "@/content/speaking";
 import { SOUND_FILES } from "@/features/lesson-flow/sounds";
-import { LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, minutesPerDay, type IntroContext, type LessonContext } from "./index";
+import { AZIZ, LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, minutesPerDay, type IntroContext, type LessonContext } from "./index";
 
 const intro: IntroContext = { exam: { kind: "days", days: 7, minutesPerDay: 10 } };
 const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, number> = {}, i: Partial<IntroContext> = {}): LessonContext => ({
   intro: { ...intro, ...i },
+  details: {},
+  roundPeeks: {},
   answers,
   mistakes,
 });
 
 describe("lesson flows", () => {
-  it("has the intro, lesson 0 and lesson 1 and nothing else (slice 1)", () => {
-    expect(LESSON_FLOWS.map((f) => f.step)).toEqual(["intro", "part-2-lesson-0", "part-2-lesson-1"]);
-    expect(getLessonFlow("part-2-lesson-2")).toBeUndefined();
+  it("has the intro and lessons 0, 1 and 2 and nothing else (slices 1 and 2)", () => {
+    expect(LESSON_FLOWS.map((f) => f.step)).toEqual(["intro", "part-2-lesson-0", "part-2-lesson-1", "part-2-lesson-2"]);
+    expect(getLessonFlow("part-2-lesson-3")).toBeUndefined();
   });
 
   it("every screen has lines, and every pinned task exists", () => {
@@ -21,9 +23,9 @@ describe("lesson flows", () => {
       for (const screen of flow.screens) {
         expect(screen.items(ctx()).length).toBeGreaterThan(0);
         if (screen.pinned) expect(getSpeakingTask(screen.pinned.taskId)).toBeDefined();
-        const choice = screen.items(ctx()).find((i) => i.kind === "choice");
-        // A screen either has a button or moves on by a pick.
-        expect(Boolean(screen.button) || (choice?.kind === "choice" && choice.advance)).toBe(true);
+        const moving = screen.items(ctx()).find((i) => (i.kind === "choice" || i.kind === "round") && i.advance);
+        // A screen either has a button or moves on by a pick (or a passed round).
+        expect(Boolean(screen.button) || Boolean(moving)).toBe(true);
       }
     }
   });
@@ -109,6 +111,41 @@ describe("lesson flows", () => {
     ]);
     expect(msgs[9]).toBe("Hammasi ~35 daqiqa. Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi.");
     expect(msgs.join("\n")).not.toMatch(/^\d ·|\d · /m);
+  });
+
+  it("lesson 2 (BOSHI): screens 2.1–2.6 with the doc's buttons, three rounds, tracker and timer", () => {
+    const flow = getLessonFlow("part-2-lesson-2")!;
+    expect(flow.screens.map((s) => s.id)).toEqual(["l2-1", "l2-2", "l2-3", "l2-4", "l2-5", "l2-6", "l2-7", "l2-done"]);
+    expect(flow.screens.map((s) => s.button?.(ctx()))).toEqual(["Strukturani ko’rish", "Misolni ko’rish", "Endi siz", "Javobimni ko’rish", undefined, "3-bosqich", "Keyingisi", "3-darsga o’tish"]);
+    const msgs = (i: number) => flow.screens[i].items(ctx()).flatMap((it) => (it.kind === "msg" ? [it.text] : []));
+    expect(msgs(0)).toHaveLength(4);
+    expect(msgs(0)[3]).toBe("Javob boshi atigi ~15 soniya, lekin u 1-savolga javob beradi. Esingizda bo’lsin: bu shablon emas, asos.");
+    expect(msgs(1)[1]).toBe("Faqat (▢) savolga qarab o’zgaradi: happy days, failures, goals… [▢] — sizning ma’lumotlaringiz, ular hech qachon o’zgarmaydi.");
+    expect(msgs(5)).toEqual(["Zo’r, 1-bosqich tayyor!", "Endi so’zlarning yarmi yashirin. Butun strukturani xotiradan aytib ko’ring."]);
+    expect(msgs(6)).toEqual(["✓ 2-bosqich tayyor!", "Oxirgi bosqich: faqat bosh harflar qoldi. Shundan keyin struktura sizniki."]);
+    expect(msgs(7)).toHaveLength(3);
+    const rounds = flow.screens.flatMap((s) => s.items(ctx()).flatMap((it) => (it.kind === "round" ? [it] : [])));
+    expect(rounds.map((r) => r.round)).toEqual([1, 2, 3]);
+    expect(rounds[1].afterPass).toEqual(["Ajoyib! Oxirgi bosqich qoldi: faqat bosh harflar."]);
+    // BOSHI is in progress until the milestone; the timer bar fills to 0:15 there.
+    expect(flow.screens.map((s) => s.boshi)).toEqual(["progress", "progress", "progress", "progress", "progress", "progress", "progress", "done"]);
+    expect(flow.screens.map((s) => s.timer)).toEqual([0, 0, 0, 0, 0, 0, 0, 15]);
+    expect(flow.screens[7].finish).toBe(true);
+  });
+
+  it("lesson 2.4: the button is enabled once all five details are filled, and leaving saves them", () => {
+    const screen = getLessonFlow("part-2-lesson-2")!.screens[3];
+    expect(screen.saveDetails).toBe(true);
+    const details = { exam: "IELTS", year: "2023", age: "17", place: "home", people: "my friends" };
+    const withDetails = (d: object) => ({ ...ctx(), details: d });
+    expect(screen.ready!(withDetails({}))).toBe(false);
+    expect(screen.ready!(withDetails({ ...details, people: "" }))).toBe(false);
+    expect(screen.ready!(withDetails(details))).toBe(true);
+    expect(AZIZ).toEqual({ exam: "CEFR", year: "2024", age: "18", place: "home", people: "my family" });
+  });
+
+  it("lesson 1 leads to lesson 2", () => {
+    expect(getLessonFlow("part-2-lesson-1")!.next.href).toBe("/learn/part-2-lesson-2");
   });
 
   it("sound hooks are empty until Umid provides the files", () => {

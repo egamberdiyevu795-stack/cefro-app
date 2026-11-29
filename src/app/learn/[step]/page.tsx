@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { LESSON_FLOWS, examFromDays, getLessonFlow, type IntroContext, type IntroExam } from "@/content/lesson-flow";
 import { introExamFor } from "@/server/lesson-flow/intro-exam";
+import { readPart2Start } from "@/server/lesson-flow/part2-start";
 import { getSpeakingTask } from "@/content/speaking";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
@@ -46,9 +47,14 @@ async function introContext(query: Query, mock: boolean): Promise<IntroContext> 
   return { exam: await introExamFor(await findCurrentUserId()) };
 }
 
+async function savedStartDetails() {
+  const userId = await findCurrentUserId();
+  return userId ? ((await readPart2Start(userId)).details ?? undefined) : undefined;
+}
+
 /*
- * The lesson chat (Version 2 teaching mode), slice 1: /learn/intro (the one-time CEFRO intro), /learn/part-2-lesson-0
- * and /learn/part-2-lesson-1. Static lesson text. The only thing stored is "intro finished" (per student), which sends a
+ * The lesson chat (Version 2 teaching mode), slice 1: /learn/intro (the one-time CEFRO intro), /learn/part-2-lesson-0,
+ * /learn/part-2-lesson-1, and slice 2: /learn/part-2-lesson-2 (BOSHI). Static lesson text. The only thing stored is "intro finished" (per student), which sends a
  * student who has not seen the intro to it first. `?mock=1` keeps every link in mock mode and stores nothing.
  */
 export default async function LearnPage(props: PageProps<"/learn/[step]">) {
@@ -74,6 +80,9 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     if (id && task) tasks[id] = { title: task.title, prompts: task.prompts };
   }
 
+  // Lesson 2 opens with the details the student saved earlier (real mode); the demo starts empty.
+  const savedDetails = !mock && flow.step === "part-2-lesson-2" ? await savedStartDetails() : undefined;
+
   return (
     <LessonPlayer
       step={flow.step}
@@ -81,6 +90,8 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       tasks={tasks}
       nextHref={mockLink(flow.next.href, mock)}
       exitHref={mockLink("/dashboard", mock)}
+      initialDetails={savedDetails}
+      recordDetails={!mock && flow.step === "part-2-lesson-2"}
       demo={mock}
       recordIntro={!mock && flow.step === "intro"}
       smallHref={flow.next.small ? mockLink(flow.next.small.href, mock) : undefined}

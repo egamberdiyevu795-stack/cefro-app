@@ -92,6 +92,13 @@
       "when": 1795948484909,
       "tag": "0012_lesson_intro_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1795958528039,
+      "tag": "0013_part2_start",
+      "breakpoints": true
     }
   ]
 }

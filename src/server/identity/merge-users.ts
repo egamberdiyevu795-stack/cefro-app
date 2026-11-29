@@ -84,6 +84,11 @@ export async function mergeUsers(db: Db, input: { fromUserId: string; intoUserId
       await tx.update(users).set({ lessonIntroSeenAt: from.lessonIntroSeenAt }).where(eq(users.id, intoUserId)).run();
     }
 
+    // What lesson 2 saved (details, review mark) carries over unless the account already has its own.
+    if (!into.part2Start && from.part2Start) {
+      await tx.update(users).set({ part2Start: from.part2Start }).where(eq(users.id, intoUserId)).run();
+    }
+
     // 2. One sequence per task: first to temporary distinct negatives, then to the final 1..n.
     const taskIds = (
       await tx

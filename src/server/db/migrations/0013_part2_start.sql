@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `part2_start` text;

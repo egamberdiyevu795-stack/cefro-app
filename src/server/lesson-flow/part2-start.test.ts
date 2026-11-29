@@ -1,0 +1,71 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/headers", async () => (await import("../../../test/next-headers-mock")).nextHeadersMock);
+
+import { PUT } from "@/app/api/account/part2-start/route";
+import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
+import { users } from "@/server/db/schema";
+import { mergeUsers } from "@/server/identity/merge-users";
+import { USER_COOKIE_NAME } from "@/server/identity/user-cookie";
+import { jar } from "../../../test/next-headers-mock";
+import { readPart2Start, savePart2Details, savePart2Review } from "./part2-start";
+
+const A = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1";
+const B = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2";
+const D = { exam: "CEFR", year: "2024", age: "18", place: "home", people: "my family" };
+let db: Db;
+
+const put = (body: unknown) => PUT(new Request("http://localhost/api/account/part2-start", { method: "PUT", body: JSON.stringify(body) }));
+
+beforeEach(async () => {
+  db = await openDatabase(":memory:");
+  setDbForTesting(db);
+  jar.clear();
+  await db.insert(users).values([{ id: A }, { id: B }]).run();
+});
+afterEach(() => setDbForTesting(undefined));
+
+describe("lesson 2: the student's details are saved for later lessons", () => {
+  it("nothing saved at first; details are saved, read back, and replaced", async () => {
+    expect(await readPart2Start(A)).toEqual({ details: null, review: false });
+    await savePart2Details(A, D);
+    expect(await readPart2Start(A)).toEqual({ details: D, review: false });
+    await savePart2Details(A, { ...D, place: "school" });
+    expect((await readPart2Start(A)).details?.place).toBe("school");
+    expect((await readPart2Start(B)).details).toBeNull();
+  });
+
+  it("refuses odd details, and a review mark before any details", async () => {
+    await expect(savePart2Details(A, { ...D, exam: "TOEFL" })).rejects.toMatchObject({ status: 400 });
+    await expect(savePart2Review(A, true)).rejects.toMatchObject({ status: 400 });
+    expect(await readPart2Start(A)).toEqual({ details: null, review: false });
+  });
+
+  it("marks the START for extra review and keeps the details; saving details keeps the mark", async () => {
+    await savePart2Details(A, D);
+    await savePart2Review(A, true);
+    expect(await readPart2Start(A)).toEqual({ details: D, review: true });
+    await savePart2Details(A, { ...D, age: "19" });
+    expect(await readPart2Start(A)).toEqual({ details: { ...D, age: "19" }, review: true });
+    await savePart2Review(A, false);
+    expect((await readPart2Start(A)).review).toBe(false);
+  });
+
+  it("the route saves for the caller's own user, never one named in the body", async () => {
+    jar.set(USER_COOKIE_NAME, A);
+    expect((await put({ details: D, userId: B })).status).toBe(204);
+    expect((await readPart2Start(A)).details).toEqual(D);
+    expect((await readPart2Start(B)).details).toBeNull();
+    expect((await put({ review: true })).status).toBe(204);
+    expect((await readPart2Start(A)).review).toBe(true);
+    expect((await put({ details: { ...D, year: "x" } })).status).toBe(400);
+    expect((await put({})).status).toBe(400);
+  });
+
+  it("carries over when an anonymous visitor signs up", async () => {
+    await db.update(users).set({ kind: "registered" }).where((await import("drizzle-orm")).eq(users.id, B)).run();
+    await savePart2Details(A, D);
+    await mergeUsers(db, { fromUserId: A, intoUserId: B });
+    expect((await readPart2Start(B)).details).toEqual(D);
+  });
+});

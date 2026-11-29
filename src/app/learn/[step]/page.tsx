@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { LESSON_FLOWS, getLessonFlow, type IntroContext, type IntroTest, type PartKey, type PartResult } from "@/content/lesson-flow";
+import { LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, type IntroContext, type IntroExam, type IntroTest, type PartKey, type PartResult } from "@/content/lesson-flow";
 import { examDateState } from "@/domain/exam-date";
 import { LEVEL_LABELS } from "@/domain/evaluation/multilevel/levels";
 import { introTest } from "@/features/lesson-flow/intro-data";
@@ -42,7 +42,7 @@ const DEMO_RESULTS: PartResult[] = [
  * Nothing is shown that is not true for them: no test yet → screen 1 is skipped.
  *
  * Demo mode (`?mock=1`) shows made-up data and can be steered to see every version:
- * `?test=full|part2|none` (default full), `?weak=1.1|1.2|2|3` (full test), `?days=7|none`.
+ * `?test=full|part2|none` (default full), `?weak=1.1|1.2|2|3` (full test), `?days=7|1|0|none|past`.
  */
 async function introContext(query: Query, mock: boolean): Promise<IntroContext> {
   if (mock) {
@@ -50,27 +50,23 @@ async function introContext(query: Query, mock: boolean): Promise<IntroContext> 
     const weak = one(query.weak);
     const weakest: PartKey = weak === "1.1" || weak === "1.2" || weak === "3" ? weak : "2";
     const days = one(query.days);
-    const parsed = days === undefined ? 7 : days === "none" ? null : Number(days);
-    const daysToExam = parsed === null || (Number.isInteger(parsed) && parsed > 0) ? parsed : 7;
+    // 7 (default), 1 = tomorrow, 0 = today, none = not set, past = already passed; any other whole number of days.
+    const exam: IntroExam =
+      days === "none" ? { kind: "none" } : days === "past" ? { kind: "passed" } : examFromDays(days !== undefined && Number.isInteger(Number(days)) && Number(days) >= 0 ? Number(days) : 7);
     const test: IntroTest =
       kind === "none"
         ? { kind: "none" }
         : kind === "part2"
           ? { kind: "part2", level: "B1", target: LEVEL_LABELS[levelTarget()] }
           : { kind: "full", weakest, results: DEMO_RESULTS };
-    return { test, daysToExam, minutesPerDay: 25 };
+    return { test, exam };
   }
   const userId = await findCurrentUserId();
   const now = new Date();
   const [attempts, mocks, stored] = userId
     ? await Promise.all([listAttemptHistory(userId), listMockHistory(userId), readExamDate(userId)])
     : [[], [], { examDate: null, examDateSkippedAt: null }];
-  const exam = examDateState(stored, now);
-  return {
-    test: introTest(attempts, mocks, LEVEL_LABELS[levelTarget()]),
-    daysToExam: exam.kind === "countdown" ? exam.days : null,
-    minutesPerDay: 25,
-  };
+  return { test: introTest(attempts, mocks, LEVEL_LABELS[levelTarget()]), exam: examPlan(examDateState(stored, now)) };
 }
 
 /*

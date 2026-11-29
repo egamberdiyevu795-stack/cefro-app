@@ -24,10 +24,19 @@ export type IntroTest =
 /** What the intro fills in for each student. */
 export interface IntroContext {
   test: IntroTest;
-  /** Whole days until the exam, or null when the student has no exam date ("Hali aniq emas"). */
-  daysToExam: number | null;
-  minutesPerDay: number;
+  /** The student's saved exam date, as intro screen 4 reads it. */
+  exam: IntroExam;
 }
+
+export type IntroExam =
+  /** 2 or more days away; `minutesPerDay` = remaining lesson minutes ÷ days, rounded up to 5, at least 10. */
+  | { kind: "days"; days: number; minutesPerDay: number }
+  | { kind: "tomorrow" }
+  | { kind: "today" }
+  /** No date ("Hali aniq emas"), Skip or Remove: the 14-day plan. */
+  | { kind: "none" }
+  /** The saved date has passed. */
+  | { kind: "passed" };
 
 export interface LessonContext {
   intro: IntroContext;

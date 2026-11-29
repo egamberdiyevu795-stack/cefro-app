@@ -11,3 +11,4 @@ export function getLessonFlow(step: string): LessonFlow | undefined {
 
 export type * from "./types";
 export { LESSONS_OF_PART } from "./types";
+export { examFromDays, examPlan, minutesPerDay } from "./exam-plan";

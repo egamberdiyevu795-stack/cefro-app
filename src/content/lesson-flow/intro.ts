@@ -1,4 +1,4 @@
-import type { IntroContext, LessonFlow, PartKey } from "./types";
+import type { IntroContext, IntroExam, LessonFlow, PartKey } from "./types";
 
 export const PART2_START_TEXT = (level: string, target: string) =>
   `Part 2 testingizda ${level} oldingiz. Maqsadingiz ${target}. Eng tez o’sishingiz aynan shu yerda, shuning uchun Part 2 dan boshlaymiz.`;
@@ -8,6 +8,22 @@ export function strongPartsText(weakest: PartKey, all: PartKey[] = ["1.1", "1.2"
   const rest = all.filter((p) => p !== weakest);
   const joined = rest.length > 1 ? `${rest.slice(0, -1).join(", ")} va ${rest[rest.length - 1]}` : rest.join("");
   return `Part ${joined}`;
+}
+
+/** Screen 4's second message, by the student's exam date. */
+export function examText(exam: IntroExam): string {
+  switch (exam.kind) {
+    case "days":
+      return `Imtihoningizga ${exam.days} kun bor ekan. Kuniga ${exam.minutesPerDay} daqiqa yetarli. Gazini bosing!`;
+    case "tomorrow":
+      return "Imtihoningiz ertaga! Bugun eng muhim darslarni o’tamiz. Gazini bosing!";
+    case "today":
+      return "Imtihoningiz bugun! Eng kerakli qoidalarni hozir ko’rib chiqamiz.";
+    case "passed":
+      return "Imtihon sanangiz o’tib ketgan. Yangi sanani belgilang, reja unga moslashadi.";
+    case "none":
+      return "Imtihon sanangiz hali aniq emas, shuning uchun sizga 14 kunlik reja tuzdik. Imtihon sanasini belgilasangiz, reja unga moslashadi.";
+  }
 }
 
 /** One-time CEFRO intro (decided 29 Nov). Final Uzbek text. */
@@ -79,15 +95,7 @@ export const INTRO_FLOW: LessonFlow = {
           kind: "msg",
           text: "Bu metodlarni CEFRO asoschisi, ingliz tili o’qituvchisi tayyorlagan va ularni o’zi ishlatib, Multilevel speaking imtihonidan C1 natijani qayd etgan.",
         },
-        intro.daysToExam === null
-          ? {
-              kind: "msg",
-              text: "Imtihon sanangiz hali aniq emas, shuning uchun sizga 14 kunlik reja tuzdik. Imtihon sanasini belgilasangiz, reja unga moslashadi.",
-            }
-          : {
-              kind: "msg",
-              text: `Imtihoningizga ${intro.daysToExam} kun bor ekan. Kuniga ${intro.minutesPerDay} daqiqa yetarli. Gazini bosing!`,
-            },
+        { kind: "msg", text: examText(intro.exam) },
       ],
     },
   ],

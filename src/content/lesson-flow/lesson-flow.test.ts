@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { getSpeakingTask } from "@/content/speaking";
 import { SOUND_FILES } from "@/features/lesson-flow/sounds";
-import { LESSON_FLOWS, getLessonFlow, type IntroContext, type IntroTest, type LessonContext } from "./index";
+import { LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, minutesPerDay, type IntroContext, type IntroTest, type LessonContext } from "./index";
 import { strongPartsText } from "./intro";
 
 const FULL: IntroTest = { kind: "full", weakest: "2", results: [{ part: "1.1", level: "A2" }, { part: "2", level: "B1" }] };
-const intro: IntroContext = { test: FULL, daysToExam: 7, minutesPerDay: 25 };
+const intro: IntroContext = { test: FULL, exam: { kind: "days", days: 7, minutesPerDay: 10 } };
 const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, number> = {}, i: Partial<IntroContext> = {}): LessonContext => ({
   intro: { ...intro, ...i },
   answers,
@@ -35,8 +35,32 @@ describe("lesson flows", () => {
     const [s1, , , s4] = getLessonFlow("intro")!.screens;
     const text = (items: ReturnType<typeof s1.items>) => items.filter((i) => i.kind === "msg").map((i) => (i.kind === "msg" ? i.text : "")).join("\n");
     expect(text(s1.items(ctx()))).toContain("eng ko’p ballni Part 2 dan yo’qotayotgan");
-    expect(text(s4.items(ctx()))).toContain("Imtihoningizga 7 kun bor ekan. Kuniga 25 daqiqa yetarli. Gazini bosing!");
-    expect(text(s4.items(ctx({}, {}, { daysToExam: null })))).toContain("14 kunlik reja");
+    expect(text(s4.items(ctx()))).toContain("Imtihoningizga 7 kun bor ekan. Kuniga 10 daqiqa yetarli. Gazini bosing!");
+  });
+
+  it("intro screen 4 has the doc's text for 2+ days, tomorrow, today, not set and already passed", () => {
+    const s4 = getLessonFlow("intro")!.screens[3];
+    const second = (exam: IntroContext["exam"]) => {
+      const msgs = s4.items(ctx({}, {}, { exam })).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
+      return msgs[1];
+    };
+    expect(second(examFromDays(2))).toBe("Imtihoningizga 2 kun bor ekan. Kuniga 20 daqiqa yetarli. Gazini bosing!");
+    expect(second(examFromDays(1))).toBe("Imtihoningiz ertaga! Bugun eng muhim darslarni o’tamiz. Gazini bosing!");
+    expect(second(examFromDays(0))).toBe("Imtihoningiz bugun! Eng kerakli qoidalarni hozir ko’rib chiqamiz.");
+    expect(second({ kind: "none" })).toBe("Imtihon sanangiz hali aniq emas, shuning uchun sizga 14 kunlik reja tuzdik. Imtihon sanasini belgilasangiz, reja unga moslashadi.");
+    expect(second({ kind: "passed" })).toBe("Imtihon sanangiz o’tib ketgan. Yangi sanani belgilang, reja unga moslashadi.");
+  });
+
+  it("minutes per day = remaining minutes ÷ days, rounded up to 5, at least 10; the dashboard's date states map to cases", () => {
+    expect([2, 3, 4, 5, 7, 14, 30].map((d) => minutesPerDay(d))).toEqual([20, 15, 10, 10, 10, 10, 10]);
+    expect(minutesPerDay(2, 100)).toBe(50);
+    expect(minutesPerDay(3, 100)).toBe(35); // 33.3 → 35
+    expect(examPlan({ kind: "countdown", date: "2026-12-06", days: 7, label: "in 7 days" })).toEqual({ kind: "days", days: 7, minutesPerDay: 10 });
+    expect(examPlan({ kind: "countdown", date: "2026-11-30", days: 1, label: "in 1 day" })).toEqual({ kind: "tomorrow" });
+    expect(examPlan({ kind: "countdown", date: "2026-11-29", days: 0, label: "today" })).toEqual({ kind: "today" });
+    expect(examPlan({ kind: "ask_again", passed: "2026-11-01" })).toEqual({ kind: "passed" });
+    expect(examPlan({ kind: "ask" })).toEqual({ kind: "none" });
+    expect(examPlan({ kind: "skipped" })).toEqual({ kind: "none" });
   });
 
   it("intro screen 1 follows the student's data: full test, only the Part 2 entry test, or skipped", () => {

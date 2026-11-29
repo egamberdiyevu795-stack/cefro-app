@@ -59,16 +59,16 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByTestId("development-evaluator")).toContainText("Development evaluator");
   await expect(page.getByTestId("demo-label")).toHaveCount(0); // a real result is never labelled as a demo
   // The new page's cards, and nothing from the old report.
-  for (const title of ["Questions", "Biggest fix", "Skills", "Your answer"]) await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  for (const title of ["Questions", /^(Biggest fix|Tuzatish)$/, "Skills", "Your answer"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
   await expect(page.getByText("The biggest thing to fix")).toHaveCount(0);
   await expect(page.getByText(/estimated level|\/10\b|Scores by criterion/)).toHaveCount(0);
   await expect(page.getByText(/^Question [123]$/)).toHaveCount(3);
   await expect(page.getByText("Pronunciation wasn’t checked in this attempt.")).toBeVisible();
   await expectPlayableAudio(page, 2500); // the stored recording, from the API
-  await expect(page.getByRole("button", { name: "Retry with this goal" })).toHaveClass(/bg-primary/);
+  await expect(page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ })).toHaveClass(/bg-primary/);
 
   // Attempt 2: the retry carries the goal through every screen, and its result says whether it was met.
-  await page.getByRole("button", { name: "Retry with this goal" }).click();
+  await page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Your goal:");
   await recordAndSubmit(page, 3000);
   await expect(page.getByTestId("goal-card")).toBeVisible(); // on Scoring…
@@ -269,7 +269,7 @@ test("the task picture loads beside the questions on every screen after the brie
   await page.getByRole("button", { name: "Finish anyway" }).click();
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
 
-  await page.getByRole("button", { name: "Retry with this goal" }).click();
+  await page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toBeVisible();
   await expectPicture(page, "beside");
 });
@@ -360,7 +360,7 @@ test("mock mode: the whole loop without API calls, the practised task's own demo
   expect(await demo.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(11);
 
   // "Retry with this goal" carries the goal through brief, preparation, recording and Scoring… to the result.
-  await page.getByRole("link", { name: "Retry with this goal" }).click();
+  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
   const goal = page.getByTestId("goal-card");
   await expect(goal).toContainText('Your goal: Answer question 3: "Should young people keep old traditions');
   await expect(demo).toHaveText(DEMO_MODE_TEXT); // the mock retry brief

@@ -102,7 +102,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await expectMockLinks(page);
 
   // Retry with the goal, to "Goal met".
-  await page.getByRole("link", { name: "Retry with this goal" }).click();
+  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Your goal:");
   await expect(demo).toHaveText(DEMO_MODE);
   await expectMockLinks(page);
@@ -116,7 +116,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await expect(demo).toHaveText(DEMO_DATA);
   await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
   await expect(page.getByRole("heading", { name: "Recent attempts" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Biggest fix" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Biggest fix|Tuzatish)$/ })).toBeVisible();
   await expect(page.getByRole("main").locator(BLACK)).toHaveCount(1);
   await expectMockLinks(page);
   await auditPhone(page);
@@ -223,7 +223,7 @@ test("mock mode lessons: Biggest fix → Learn how → lesson (why, explanation,
   await expect(page.getByRole("checkbox")).toHaveCount(0);
 
   // Retry with this goal: the retry of the same attempt, with its goal on the brief.
-  await page.getByRole("link", { name: "Retry with this goal" }).click();
+  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
   await expect(page).toHaveURL(/\/practice\/speaking\/b2-part2-a-tradition\?mock=1&retry=demo-5$/);
   await expect(page.getByTestId("goal-card")).toContainText('Answer question 3: "Should young people keep old traditions in the modern world? Why?"');
 
@@ -240,7 +240,7 @@ test("mock mode lessons: Biggest fix → Learn how → lesson (why, explanation,
     await auditPhone(page);
   }
   await page.goto("/result?demo=demo-6&mock=1");
-  await expect(page.getByRole("heading", { name: "Biggest fix" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Biggest fix|Tuzatish)$/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Learn how/ })).toHaveCount(0);
 
   expect(seen.apiCalls).toEqual([]);

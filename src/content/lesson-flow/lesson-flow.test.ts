@@ -3,6 +3,7 @@ import { getSpeakingTask } from "@/content/speaking";
 import { SOUND_FILES } from "@/features/lesson-flow/sounds";
 import { LESSON_FLOWS, getLessonFlow, type IntroContext, type LessonContext } from "./index";
 import { strongPartsText } from "./intro";
+import { answerForCard, endForCard, ladderCard, q1Sentences, RULES } from "./index";
 import { endSentences, middle1Sentences, middle2Sentences, plain, startSentences } from "./answer";
 
 const intro: IntroContext = { weakest: "2", results: [], daysToExam: 7, minutesPerDay: 25 };
@@ -13,10 +14,11 @@ const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, numb
   details: {},
   review: {},
   done: {},
+  times: {},
 });
 
 describe("lesson flows", () => {
-  it("has the intro and Part 2 lessons 0 to 5 (3 is in two halves), and not lesson 6 yet", () => {
+  it("has the intro and Part 2 lessons 0 to 8 (3 is in two halves)", () => {
     expect(LESSON_FLOWS.map((f) => f.step)).toEqual([
       "intro",
       "part-2-lesson-0",
@@ -26,17 +28,22 @@ describe("lesson flows", () => {
       "part-2-lesson-3b",
       "part-2-lesson-4",
       "part-2-lesson-5",
+      "part-2-lesson-6",
+      "part-2-lesson-7",
+      "part-2-lesson-8",
     ]);
-    expect(getLessonFlow("part-2-lesson-6")).toBeUndefined();
   });
 
-  it("the lessons lead into each other: 1 → 2 → 3a → 3b → 4 → 5", () => {
+  it("the lessons lead into each other: 1 → 2 → 3a → 3b → 4 → 5 → 6 → 7 → 8", () => {
     const next = (step: string) => getLessonFlow(step)!.next.href;
     expect(next("part-2-lesson-1")).toBe("/learn/part-2-lesson-2");
     expect(next("part-2-lesson-2")).toBe("/learn/part-2-lesson-3a");
     expect(next("part-2-lesson-3a")).toBe("/learn/part-2-lesson-3b");
     expect(next("part-2-lesson-3b")).toBe("/learn/part-2-lesson-4");
     expect(next("part-2-lesson-4")).toBe("/learn/part-2-lesson-5");
+    expect(next("part-2-lesson-5")).toBe("/learn/part-2-lesson-6");
+    expect(next("part-2-lesson-6")).toBe("/learn/part-2-lesson-7");
+    expect(next("part-2-lesson-7")).toBe("/learn/part-2-lesson-8");
   });
 
   it("every screen has lines, and every pinned task exists", () => {
@@ -88,7 +95,7 @@ describe("lesson flows", () => {
   const texts = (step: string, c?: LessonContext) => itemsOf(step, c).filter((i) => i.kind === "msg").map((i) => (i.kind === "msg" ? i.text : ""));
 
   it("lessons 3–5 start with the 20-second warm-up; lessons 2–4 end with the notebook message", () => {
-    for (const step of ["part-2-lesson-3a", "part-2-lesson-4", "part-2-lesson-5"]) {
+    for (const step of ["part-2-lesson-3a", "part-2-lesson-4", "part-2-lesson-5", "part-2-lesson-6"]) {
       const first = getLessonFlow(step)!.screens[0].items(ctx());
       const warm = first.find((i) => i.kind === "warmup");
       expect(warm && warm.kind === "warmup" && warm.seconds).toBe(20);
@@ -193,5 +200,83 @@ describe("lesson flows", () => {
         for (const item of sc.items(ctx())) if (item.kind === "msg") expect(item.text).not.toMatch(/imtihonda.*(yozib olish mumkin|qaydlar)/i);
       }
     }
+  });
+
+  describe("lessons 6, 7 and 8", () => {
+    const visible = (c: LessonContext) => getLessonFlow("part-2-lesson-6")!.screens.filter((sc) => !sc.skip?.(c));
+    const pinnedIds = (c: LessonContext) => visible(c).map((sc) => sc.pinned?.taskId).filter(Boolean);
+
+    it("lesson 6: warm-up first, then 6.1 with the three levels; all 7 cards on a longer plan, 3 on the 1-day plan", () => {
+      const l6 = getLessonFlow("part-2-lesson-6")!;
+      const first = l6.screens[0].items(ctx());
+      expect(first.some((i) => i.kind === "warmup" && i.seconds === 20)).toBe(true);
+      const card = l6.screens[1].items(ctx()).find((i) => i.kind === "card");
+      expect(card && card.kind === "card" && card.lines.map((l) => l.text)).toEqual([
+        "Oson · Happy day, Trying and failing",
+        "O’rtacha · Advice, Goal, Decision",
+        "Qiyin · Team, Tradition",
+      ]);
+      const speak = (c: LessonContext) => visible(c).filter((sc) => sc.id.endsWith("-speak")).length;
+      expect(speak(ctx())).toBe(7);
+      expect(speak(ctx({}, {}, { daysToExam: 1 }))).toBe(3);
+      expect(new Set(pinnedIds(ctx({}, {}, { daysToExam: 1 })))).toEqual(
+        new Set(["b2-part2-happy-day", "b2-part2-advice-from-someone", "b2-part2-working-in-a-team"]),
+      );
+    });
+
+    it("lesson 6: easy cards show the slot words, hard cards none; each practice screen has the emergency exit and the Q3 check", () => {
+      const l6 = getLessonFlow("part-2-lesson-6")!;
+      const prep = (id: string) => l6.screens.find((sc) => sc.id === id)!.items(ctx()).find((i) => i.kind === "prep");
+      expect(prep("l6-happy-prep") && "help" in prep("l6-happy-prep")!).toBe(true);
+      expect(prep("l6-team-prep") && "help" in prep("l6-team-prep")!).toBe(false);
+      const practice = l6.screens.find((sc) => sc.id === "l6-failing-speak")!.items(ctx()).find((i) => i.kind === "practice");
+      expect(practice && practice.kind === "practice" && practice.exit).toBe("In the end, I got my result, and it was the worst day of my life.");
+      expect(practice && practice.kind === "practice" && practice.steps.map((s) => s.id)).toEqual(["people", "because", "example"]);
+    });
+
+    it("lesson 6: hard cards go show → bridge → example before speaking, and the middle never changes", () => {
+      const ids = getLessonFlow("part-2-lesson-6")!.screens.map((sc) => sc.id);
+      for (const key of ["team", "tradition"]) {
+        const at = (name: string) => ids.indexOf(`l6-${key}-${name}`);
+        expect(at("show")).toBeLessThan(at("bridge"));
+        expect(at("bridge")).toBeLessThan(at("example"));
+        expect(at("example")).toBeLessThan(at("prep"));
+        expect(at("prep")).toBeLessThan(at("speak"));
+      }
+      const d = { exam: "IELTS", year: "2020", age: "17", where: "school", who: "my parents", grade: "9th", hours: "2", university: "Westminster", role: "to plan our study" };
+      for (const key of ["happy", "failing", "advice", "goal", "decision", "team", "tradition"]) {
+        const a = answerForCard(ladderCard(key), d);
+        expect(plain(a.middle)).toBe(plain([...middle1Sentences(d), ...middle2Sentences()]));
+      }
+      expect(plain(q1Sentences(ladderCard("team"), d))).toBe("The task was to prepare for IELTS with my friends Aziz and Sardor, and my role was to plan our study.");
+      expect(plain(endForCard(ladderCard("tradition"), d))).toContain("That evening, my whole family celebrated my result together, and I enjoyed it a lot.");
+      expect(plain(endForCard(ladderCard("team"), d))).toContain("best team experience of my life");
+      expect(plain(endForCard(ladderCard("failing"), d))).toContain("worst day of my life");
+    });
+
+    it("lesson 6 summary lists each finished card with its level and time", () => {
+      const c = { ...ctx(), done: { "happy-speak": true, "team-speak": true }, times: { "happy-speak": 118, "team-speak": 125 } };
+      const summary = getLessonFlow("part-2-lesson-6")!.screens.at(-1)!.items(c).find((i) => i.kind === "card");
+      expect(summary && summary.kind === "card" && summary.lines.map((l) => l.text)).toEqual(["Happy day · Oson · 1:58", "Team · Qiyin · 2:05"]);
+    });
+
+    it("lesson 7: eight rules, the cheat sheet, and no emoji", () => {
+      expect(RULES).toHaveLength(8);
+      expect(RULES.map((r) => r.id)).toEqual(["exit", "bridge", "forgot", "blank", "q3", "grammar", "prep", "early"]);
+      const l7 = getLessonFlow("part-2-lesson-7")!;
+      expect(l7.screens[0].button?.(ctx())).toBe("Hammasini o’qib chiqdim");
+      expect(l7.screens[0].cheatSheet).toBe(true);
+      expect(l7.screens[0].items(ctx()).some((i) => i.kind === "rules")).toBe(true);
+      const prep = RULES.find((r) => r.id === "prep")!;
+      expect(prep.fix).toMatch(/Qog’ozga yozish mumkin emas/);
+      for (const r of RULES) expect(JSON.stringify(r)).not.toMatch(/\p{Extended_Pictographic}/u);
+    });
+
+    it("lesson 8 is one screen whose button opens the practice page (the page sets the card)", () => {
+      const l8 = getLessonFlow("part-2-lesson-8")!;
+      expect(l8.screens).toHaveLength(1);
+      expect(l8.screens[0].button?.(ctx())).toBe("Testni boshlash");
+      expect(l8.next.href).toMatch(/^\/practice\/speaking\//);
+    });
   });
 });

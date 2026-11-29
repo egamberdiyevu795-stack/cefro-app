@@ -119,7 +119,7 @@ test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with
   await audit(page, 1);
 
   // Retry with this goal: the goal on every screen.
-  await page.getByRole("link", { name: "Retry with this goal" }).click();
+  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Support A1");
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await expect(page.getByTestId("part3-intro")).toBeVisible();

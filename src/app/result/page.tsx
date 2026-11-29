@@ -6,9 +6,12 @@ import { getSpeakingTask } from "@/content/speaking";
 import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
 import { toPublicTask } from "@/domain/speaking/task";
 import { demoYourTeacher } from "@/server/demo/demo-mock";
-import { demoResultHref, demoResultSource, demoResultSpec } from "@/server/demo/demo-data";
+import { demoAttemptView, demoResultHref, demoResultSource, demoResultSpec } from "@/server/demo/demo-data";
 import { isMockQuery, withMock } from "@/features/demo/demo-mode";
 import { lessonForResult, lessonHref, type LessonSource } from "@/features/lessons/choose";
+import { ComparisonResult, type ComparedAttempt } from "@/features/result/comparison";
+import { isMultilevel } from "@/domain/evaluation/stored";
+import type { AttemptView } from "@/domain/speaking/attempt";
 import { AutoAdvance } from "@/features/result/AutoAdvance";
 import { DEFAULT_ANCHOR, FIXTURE_ANCHORS, RESULT_STATES, describeMock, mockResultHref, mockResultSource, selectMock, shownAttempt, type MockSelection } from "@/features/result/mock-data";
 import { FailedResult, NotScoredResult, ScoredResult, ScoringResult, type FixLesson } from "@/features/result/sections";
@@ -44,7 +47,18 @@ export default async function ResultPage(props: PageProps<"/result">) {
   // shows a made-up answer.
   if (!isMockQuery(query)) notFound();
   const demoKey = typeof query.demo === "string" ? query.demo : null;
-  if (demoKey) return demoResult({ demoKey, scoring: query.state === "scoring", next: query.next === "1", flags, teacher: query.teacher === "1" });
+  if (demoKey) {
+    return demoResult({
+      demoKey,
+      scoring: query.state === "scoring",
+      next: query.next === "1",
+      flags,
+      teacher: query.teacher === "1",
+      // Opened from Part 2 lesson 8 (the retest): the entry-test comparison, the lesson lines used and the finish link.
+      lesson8: query.lesson === "8",
+      compareEntry: query.compare === "entry",
+    });
+  }
   const selection = selectMock(query);
 
   const speakingTask = getSpeakingTask("b2-part2-advice-from-someone");
@@ -76,7 +90,23 @@ export default async function ResultPage(props: PageProps<"/result">) {
 }
 
 /** A demo result of mock mode, for its own task: a demo attempt, or the result of a mock practice. */
-async function demoResult({ demoKey, scoring, next, flags, teacher }: { demoKey: string; scoring: boolean; next: boolean; flags: FeatureFlags; teacher: boolean }) {
+async function demoResult({
+  demoKey,
+  scoring,
+  next,
+  flags,
+  teacher,
+  lesson8,
+  compareEntry,
+}: {
+  demoKey: string;
+  scoring: boolean;
+  next: boolean;
+  flags: FeatureFlags;
+  teacher: boolean;
+  lesson8: boolean;
+  compareEntry: boolean;
+}) {
   const spec = demoResultSpec(demoKey);
   const source = await demoResultSource(demoKey, { scoring });
   if (!spec || !source) notFound();
@@ -88,10 +118,34 @@ async function demoResult({ demoKey, scoring, next, flags, teacher }: { demoKey:
   const recordHref = practiceHref(task.id, { mock: true, ...(spec.previous ? { retry: spec.previous } : {}) });
   // `teacher=1`: the demo teacher has rated this result (one band above the app's): "Your teacher: B2" beside CEFRO's band.
   const yourTeacher = teacher && state.kind === "scored" ? demoYourTeacher(state.view.band, source.bandLabels) : null;
+  // The demo student's first (entry) test is their oldest Part 2 demo attempt.
+  const resultHref = withMock(`/result?${new URLSearchParams({ demo: demoKey, ...(lesson8 ? { lesson: "8" } : {}) })}`);
+  if (lesson8 && compareEntry) {
+    const [entry, now] = await Promise.all([demoAttemptView(ENTRY_DEMO), demoAttemptView(demoKey)]);
+    const before = entry && comparedOf(entry);
+    const after = now && comparedOf(now);
+    if (before && after) {
+      return (
+        <AppShell flags={flags} account="mock">
+          <ComparisonResult
+            before={before}
+            after={after}
+            taskTitle={task.title}
+            onRetry={retryHref}
+            onBack={resultHref}
+            labels={{ before: "Birinchi test", after: "Qayta test", heading: "Darslardan oldin va keyin" }}
+          />
+        </AppShell>
+      );
+    }
+  }
+  const retest = lesson8
+    ? { homeHref: withMock("/dashboard"), onCompareEntry: withMock(`/result?${new URLSearchParams({ demo: demoKey, lesson: "8", compare: "entry" })}`) }
+    : null;
   return (
     <AppShell flags={flags} account="mock">
       {state.kind === "scored" ? (
-        <ScoredResult view={state.view} task={task} retryHref={retryHref} lesson={lesson} demo yourTeacher={yourTeacher} helpful={{ demo: true }} />
+        <ScoredResult view={state.view} task={task} retryHref={retryHref} lesson={lesson} demo yourTeacher={yourTeacher} helpful={{ demo: true }} retest={retest} />
       ) : state.kind === "scoring" ? (
         <ScoringResult state={state} demo />
       ) : state.kind === "not_scored" ? (
@@ -99,9 +153,25 @@ async function demoResult({ demoKey, scoring, next, flags, teacher }: { demoKey:
       ) : (
         <FailedResult state={state} recordHref={recordHref} demo />
       )}
-      {state.kind === "scoring" && next && <AutoAdvance href={demoResultHref(demoKey)} />}
+      {state.kind === "scoring" && next && <AutoAdvance href={lesson8 ? resultHref : demoResultHref(demoKey)} />}
     </AppShell>
   );
+}
+
+/** The demo student's first (entry) test: their oldest Part 2 demo attempt. */
+const ENTRY_DEMO = "demo-1";
+
+/** A stored, multilevel-scored attempt as the comparison reads it. */
+function comparedOf(attempt: AttemptView): ComparedAttempt | null {
+  const evaluation = attempt.evaluation;
+  if (!evaluation || !isMultilevel(evaluation.result)) return null;
+  return {
+    attemptNumber: attempt.attemptNumber,
+    result: evaluation.result,
+    metrics: attempt.metrics,
+    methodology: `${evaluation.meta.evaluatorVersion}|${evaluation.meta.rubricVersion}`,
+    transcript: attempt.transcript?.text ?? "",
+  };
 }
 
 /** "Learn how" on the Biggest fix: the approved lesson for this result, in mock mode; null when none matches. */

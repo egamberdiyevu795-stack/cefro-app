@@ -41,7 +41,7 @@ test("the mock result at 390 px: level, the exact line, a row per part, the bigg
   await expect(page.getByTestId("part-details").first()).toHaveAttribute("href", /mock=1/);
 
   const fix = page.getByTestId("mock-fix");
-  await expect(fix.getByRole("link", { name: "Retry with this goal" })).toHaveAttribute("href", /mock=1&retry=/);
+  await expect(fix.getByRole("link", { name: /Retry with this goal|Qayta urinish/ })).toHaveAttribute("href", /mock=1&retry=/);
   await audit(page, 1);
   await noForbiddenWords(page);
 

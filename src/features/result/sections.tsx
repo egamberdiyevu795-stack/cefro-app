@@ -7,6 +7,8 @@ import { RecordingPlayer } from "@/features/speaking-practice/components/Recordi
 import { audioRetentionNote } from "@/domain/audio-retention";
 import { mockLink } from "@/features/demo/demo-mode";
 import { practiceHref as practiceLink } from "@/features/speaking-practice/lib/practice-flow";
+import { FixCardCard, LessonPhrasesCard, RetestCard } from "./lesson-cards";
+import { usedLessonPhrases } from "./lesson-phrases";
 import { FeedbackHelpful, type FeedbackHelpfulTarget } from "./FeedbackHelpful";
 import { TranscriptWithFixes } from "./TranscriptWithFixes";
 import type { TranscriptFixesView } from "./transcript-fixes";
@@ -83,9 +85,15 @@ export function ScoredResult({
   teacher = null,
   yourTeacher = null,
   helpful = null,
+  retest = null,
   children,
 }: {
   view: ResultView;
+  /**
+   * Coming from lesson 8 (the retest): compare with the first (entry) test, show the lesson lines the student used, and
+   * a link that marks Part 2 finished. `onCompareEntry` is null when there is no entry test to compare with.
+   */
+  retest?: { onCompareEntry: ActionTarget | null; homeHref: string } | null;
   /** "Was this feedback helpful?" under the Biggest fix: the student's own attempt, or a demo. Never on the teacher's view. */
   helpful?: FeedbackHelpfulTarget | null;
   /**
@@ -112,7 +120,19 @@ export function ScoredResult({
       <div className="contents lg:flex lg:flex-col lg:gap-4">
         <ResultCard view={view} onCompare={teacher ? null : (onCompare ?? null)} demo={demo} teacher={teacher} yourTeacher={yourTeacher} className="order-1 lg:order-none" />
         {children && <div className="order-1 lg:order-none">{children}</div>}
-        <BiggestFixCard view={view} retryHref={teacher ? null : (retryHref ?? practiceHref(task))} lesson={teacher ? null : lesson} className="order-3 lg:order-none" />
+        {retest && !teacher && <RetestCard onCompareEntry={retest.onCompareEntry} homeHref={retest.homeHref} className="order-2 lg:order-none" />}
+        {view.fixCard && !teacher ? (
+          <FixCardCard
+            card={view.fixCard}
+            retry={retryHref ?? practiceHref(task)}
+            lessonHref={mockLink(`/learn/${view.fixCard.lesson.step}`, demo)}
+            moreLesson={teacher ? null : lesson}
+            className="order-3 lg:order-none"
+          />
+        ) : (
+          <BiggestFixCard view={view} retryHref={teacher ? null : (retryHref ?? practiceHref(task))} lesson={teacher ? null : lesson} className="order-3 lg:order-none" />
+        )}
+        {retest && !teacher && <LessonPhrasesCard phrases={usedLessonPhrases(view.transcript)} className="order-3 lg:order-none" />}
         {view.patterns.length > 0 && <PatternsCard patterns={view.patterns} className="order-4 lg:order-none" />}
         {helpful && !teacher && <FeedbackHelpful target={helpful} className="order-4 lg:order-none" />}
         <AnswerCard

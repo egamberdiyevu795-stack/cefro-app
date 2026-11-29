@@ -63,7 +63,7 @@ test("Journey A: an anonymous visitor practises and gets feedback without any ac
   await openTopics(page, "2");
   await page.getByRole("link", { name: /Advice from someone/ }).click();
   await recordAndSubmit(page);
-  await expect(page.getByRole("button", { name: "Retry with this goal" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ })).toBeVisible();
   await expect(header(page)).toHaveAttribute("data-state", "anonymous");
   expect((await (await page.request.get("/api/account/me")).json()).state).toBe("anonymous");
 });

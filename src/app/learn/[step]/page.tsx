@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { LESSON_FLOWS, getLessonFlow, type IntroContext, type PartKey, type PartResult } from "@/content/lesson-flow";
 import { getSpeakingTask } from "@/content/speaking";
+import { findCurrentUserId } from "@/server/identity/current-user";
+import { listAttemptsForUser } from "@/server/attempts/attempt-repository";
+import { practiceHref } from "@/features/speaking-practice/lib/practice-flow";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
 import { assertServerConfigured } from "@/server/config/boot-check";
@@ -43,6 +46,28 @@ function introContext(query: Query, mock: boolean): IntroContext {
   return { weakest, results: DEMO_RESULTS, daysToExam, minutesPerDay: 25 };
 }
 
+/** Cards for the retest, the ones the entry test does not use first. */
+const RETEST_ORDER = ["b2-part2-goal-you-set", "b2-part2-important-decision", "b2-part2-trying-and-failing", "b2-part2-a-tradition", "b2-part2-working-in-a-team", "b2-part2-advice-from-someone", "b2-part2-happy-day"];
+
+/**
+ * Lesson 8: “Testni boshlash” opens the existing Part 2 practice page with a card the student has not practised (Goal or
+ * Decision first), marked ?lesson=8 so the result page compares with the entry test. Mock mode (no account) starts
+ * with Goal. A failed lookup falls back to Goal: the retest never waits on it.
+ */
+async function retestHref(mock: boolean): Promise<string> {
+  let taskId = RETEST_ORDER[0];
+  if (!mock) {
+    try {
+      const userId = await findCurrentUserId();
+      const tried = new Set(userId ? (await listAttemptsForUser(userId)).filter((r) => r.part === 2).map((r) => r.attempt.taskId) : []);
+      taskId = RETEST_ORDER.find((id) => !tried.has(id)) ?? RETEST_ORDER[0];
+    } catch {
+      // Falls back to Goal.
+    }
+  }
+  return `${practiceHref(taskId, { mock })}${mock ? "&" : "?"}lesson=8`;
+}
+
 /*
  * The lesson chat (Version 2 teaching mode), slice 1: /learn/intro (the one-time CEFRO intro), /learn/part-2-lesson-0
  * and /learn/part-2-lesson-1. Static lesson text; nothing is stored. `?mock=1` keeps every link in mock mode.
@@ -69,7 +94,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       step={flow.step}
       intro={introContext(query, mock)}
       tasks={tasks}
-      nextHref={mockLink(flow.next.href, mock)}
+      nextHref={flow.step === "part-2-lesson-8" ? await retestHref(mock) : mockLink(flow.next.href, mock)}
       exitHref={mockLink("/dashboard", mock)}
       smallHref={flow.next.small ? mockLink(flow.next.small.href, mock) : undefined}
     />

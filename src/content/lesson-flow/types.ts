@@ -39,6 +39,8 @@ export interface StudentDetails {
   hours?: string;
   /** English: the university. */
   university?: string;
+  /** Lesson 6 (Team card): what the student's role was, English ("to check our speaking"). */
+  role?: string;
 }
 
 /** The four parts of the answer's memorised chunks; the middle is learned in two halves. */
@@ -56,6 +58,8 @@ export interface LessonContext {
   review: Partial<Record<ChunkKey, boolean>>;
   /** Interactive items the student has finished on this lesson (rounds, drills, speaking), by item id. */
   done: Record<string, boolean>;
+  /** How long each practice answer was, in seconds, by item id (from the recording). */
+  times: Record<string, number>;
 }
 
 export interface CardLine {
@@ -180,6 +184,34 @@ export type Item =
       cues: Array<{ chunk: ChunkKey; name: string; words: string[] }>;
     }
   | {
+      /** Lesson 6: the one-minute preparation. "Tayyorman" ends the wait early; either way the item is done. */
+      kind: "prep";
+      id: string;
+      seconds: number;
+      /** The help card for this card (slot words, the Q1 sentence); hidden on hard cards. */
+      help?: CardLine[];
+      helpTitle?: string;
+    }
+  | {
+      /**
+       * Lesson 6: speak the whole answer for up to 2 minutes. The time bar is marked by part (BOSHI 0:15, O’RTASI 1:10,
+       * OXIRI 1:30, 3-SAVOL 2:00); at 1:30 the emergency exit shows. Time comes from the recording; the word check
+       * (“people”, “because”, “for example”) uses speech-to-text where there is some, else ticks. Q1, Q2 and fluency
+       * are always a self-check. Nothing is scored or sent.
+       */
+      kind: "practice";
+      id: string;
+      /** The emergency-exit sentence for this card (shown at 1:30). */
+      exit: string;
+      help?: CardLine[];
+      helpTitle?: string;
+      steps: SpeakStep[];
+    }
+  | {
+      /** Lesson 7: the tappable rule cards. Tapping one opens its sheet. */
+      kind: "rules";
+    }
+  | {
       kind: "choice";
       id: string;
       options: ChoiceOption[];
@@ -217,6 +249,10 @@ export interface Screen {
   shape?: (ctx: LessonContext) => ShapeState;
   /** The big finish (lesson 1 complete). */
   finish?: boolean;
+  /** The screen is left out for this student (the 1-day plan practises fewer cards). */
+  skip?: (ctx: LessonContext) => boolean;
+  /** A grey “Shpargalka” button next to the black one: the exam-day rules as a cheat sheet. */
+  cheatSheet?: boolean;
 }
 
 export type PartState = "todo" | "current" | "done";

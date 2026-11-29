@@ -47,7 +47,10 @@ export function ComparisonResult({
   taskTitle,
   onRetry,
   onBack,
+  labels,
 }: {
+  /** Comparing with the entry test (from lesson 8): the names of the two answers. Default: “Attempt N”. */
+  labels?: { before: string; after: string; heading: string };
   before: ComparedAttempt;
   after: ComparedAttempt;
   taskTitle: string;
@@ -63,19 +66,21 @@ export function ComparisonResult({
   const change = band.after - band.before;
   const review = after.result.assessment.retry_review;
   const next = comparison.practiceNext[0];
+  const beforeName = labels?.before ?? `Attempt ${before.attemptNumber}`;
+  const afterName = labels?.after ?? `Attempt ${after.attemptNumber}`;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.62fr)] lg:items-start">
       <div className="flex flex-col gap-4">
         <Card aria-labelledby="compare-title">
-          <p className="text-caption text-fg-muted">Your retry · {taskTitle}</p>
+          <p className="text-caption text-fg-muted">{labels?.heading ?? "Your retry"} · {taskTitle}</p>
           <h1 id="compare-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
-            Attempt {before.attemptNumber} vs Attempt {after.attemptNumber}
+            {beforeName} vs {afterName}
           </h1>
           <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <BandTile label={`Attempt ${before.attemptNumber}`} band={band.before} name={band.beforeLabel} muted />
+            <BandTile label={beforeName} band={band.before} name={band.beforeLabel} muted />
             <Icon name="chevronDown" size={20} className="-rotate-90 text-fg-subtle" />
-            <BandTile label={`Attempt ${after.attemptNumber}`} band={band.after} name={band.afterLabel} />
+            <BandTile label={afterName} band={band.after} name={band.afterLabel} />
           </div>
           {change > 0 && (
             <p className="mt-3">
@@ -129,7 +134,7 @@ export function ComparisonResult({
               Retry with this goal
             </Action>
             <Action target={onBack} variant="quiet" className="w-full sm:w-auto">
-              Back to attempt {after.attemptNumber} result
+              Back to {labels ? "the retest" : `attempt ${after.attemptNumber}`} result
             </Action>
           </div>
         </Card>
@@ -197,8 +202,8 @@ export function ComparisonResult({
             </summary>
             <div className="mt-3 space-y-4">
               {[before, after].map((a) => (
-                <div key={a.attemptNumber}>
-                  <p className="text-caption font-semibold text-fg">Attempt {a.attemptNumber}</p>
+                <div key={a === before ? "before" : "after"}>
+                  <p className="text-caption font-semibold text-fg">{a === before ? beforeName : afterName}</p>
                   <p className="mt-1 whitespace-pre-line text-body text-fg">{a.transcript}</p>
                 </div>
               ))}

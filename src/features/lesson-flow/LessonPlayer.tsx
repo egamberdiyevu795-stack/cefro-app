@@ -26,8 +26,12 @@ import {
   FlipView,
   FormView,
   FullAnswerSheet,
+  CheatSheet,
   JoinView,
+  PracticeView,
+  PrepView,
   RoundsView,
+  RulesView,
   SpeakView,
   TextCard,
   WarmUpView,
@@ -85,6 +89,7 @@ export function LessonPlayer({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [mistakes, setMistakes] = useState<Record<string, number>>({});
   const [done, setDone] = useState<Record<string, boolean>>({});
+  const [times, setTimes] = useState<Record<string, number>>({});
   // What the student entered (details, chunks to review) is saved in this browser for every later lesson.
   const saved = useSyncExternalStore(subscribeSaved, getSaved, getServerSaved);
   const muted = useSyncExternalStore(subscribeMute, readMuted, () => false);
@@ -98,11 +103,15 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(
-    () => ({ intro, answers, mistakes, details: saved.details, review: saved.review, done }),
-    [intro, answers, mistakes, saved.details, saved.review, done],
+    () => ({ intro, answers, mistakes, details: saved.details, review: saved.review, done, times }),
+    [intro, answers, mistakes, saved.details, saved.review, done, times],
   );
   const screen = flow.screens[index];
-  const last = index === flow.screens.length - 1;
+  // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.
+  const visible = useMemo(() => flow.screens.map((sc, i) => (sc.skip?.(ctx) ? -1 : i)).filter((i) => i >= 0), [flow, ctx]);
+  const position = Math.max(0, visible.indexOf(index));
+  const last = index === visible[visible.length - 1];
+  const nextIndex = () => visible.find((i) => i > index) ?? index;
   // The tracker and timer follow the latest milestone screen reached.
   const tracker = useMemo(() => {
     let t: Tracker | undefined = flow.tracker;
@@ -114,7 +123,7 @@ export function LessonPlayer({
     <div className="fixed inset-0 z-50 flex flex-col font-ui text-fg" data-testid="lesson-player" data-step={flow.step}>
       <LivingBackground />
       <div className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-4">
-        <TopBar flow={flow} tracker={tracker} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(index + 1) / flow.screens.length} />
+        <TopBar flow={flow} tracker={tracker} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(position + 1) / visible.length} />
         <ScreenView
           // A new screen starts fresh: its own delivery, scroll and shape.
           key={screen.id}
@@ -129,13 +138,14 @@ export function LessonPlayer({
           joinRuns={saved.joinRuns}
           onDetail={(id, value) => updateSaved((s0) => ({ ...s0, details: { ...s0.details, [id]: value } }))}
           onDone={(id) => setDone((d) => (d[id] ? d : { ...d, [id]: true }))}
+          onTime={(id, seconds) => setTimes((t) => ({ ...t, [id]: seconds }))}
           onReview={(chunk, on) => updateSaved((s0) => ({ ...s0, review: { ...s0.review, [chunk]: on } }))}
           onJoinRun={() => updateSaved((s0) => ({ ...s0, joinRuns: s0.joinRuns + 1 }))}
           onAnswer={(id, option, wrong) => {
             setAnswers((a) => ({ ...a, [id]: option }));
             if (wrong) setMistakes((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
           }}
-          onNext={() => setIndex((i) => Math.min(i + 1, flow.screens.length - 1))}
+          onNext={() => setIndex(nextIndex())}
         />
       </div>
     </div>
@@ -234,6 +244,7 @@ function ScreenView({
   joinRuns,
   onDetail,
   onDone,
+  onTime,
   onReview,
   onJoinRun,
   onAnswer,
@@ -250,6 +261,7 @@ function ScreenView({
   joinRuns: number;
   onDetail: (id: keyof StudentDetails, value: string) => void;
   onDone: (id: string) => void;
+  onTime: (id: string, seconds: number) => void;
   onReview: (chunk: ChunkKey, on: boolean) => void;
   onJoinRun: () => void;
   onAnswer: (id: string, option: string, wrong: boolean) => void;
@@ -257,6 +269,7 @@ function ScreenView({
 }) {
   const [shown, setShown] = useState(0);
   const [fullOpen, setFullOpen] = useState(false);
+  const [cheatOpen, setCheatOpen] = useState(false);
   const [extras, setExtras] = useState<Item[]>([]);
   const [solved, setSolved] = useState<Record<string, boolean>>({});
   const [wrongOptions, setWrongOptions] = useState<Record<string, string[]>>({});
@@ -296,8 +309,8 @@ function ScreenView({
   }, [reduce]);
   const sound = useCallback((name: SoundName) => playSound(name, muted), [muted]);
   const act: Actions = useMemo(
-    () => ({ setDetail: onDetail, done: onDone, review: onReview, joinRun: onJoinRun, joinRuns, scroll: scrollEnd, sound, hydrated, reduce }),
-    [onDetail, onDone, onReview, onJoinRun, joinRuns, scrollEnd, sound, hydrated, reduce],
+    () => ({ setDetail: onDetail, done: onDone, report: onTime, review: onReview, joinRun: onJoinRun, joinRuns, scroll: scrollEnd, sound, hydrated, reduce }),
+    [onDetail, onDone, onTime, onReview, onJoinRun, joinRuns, scrollEnd, sound, hydrated, reduce],
   );
 
   useEffect(() => {
@@ -370,6 +383,7 @@ function ScreenView({
         ))}
         {!delivered && <Typing />}
       </div>
+      {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
       {fullOpen && screen.fullAnswer && <FullAnswerSheet parts={screen.fullAnswer} details={ctx.details} onClose={() => setFullOpen(false)} />}
       {(showButton || (screen.finish && delivered && smallHref)) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
@@ -386,6 +400,11 @@ function ScreenView({
           {showButton && screen.fullAnswer && (
             <PillAction size="lg" variant="quiet" className="w-full" onClick={() => setFullOpen(true)} testId="lesson-full-answer">
               To’liq javobimni ko’rish
+            </PillAction>
+          )}
+          {showButton && screen.cheatSheet && (
+            <PillAction size="lg" variant="quiet" className="w-full" onClick={() => setCheatOpen(true)} testId="lesson-cheat-sheet">
+              Shpargalka
             </PillAction>
           )}
           {screen.finish && smallHref && (
@@ -495,6 +514,12 @@ function ItemView({
       return <FlipView item={item} act={act} />;
     case "speak":
       return <SpeakView item={item} act={act} />;
+    case "prep":
+      return <PrepView item={item} act={act} />;
+    case "practice":
+      return <PracticeView item={item} act={act} />;
+    case "rules":
+      return <RulesView act={act} />;
     case "warmup":
       return <WarmUpView item={item} ctx={ctx} />;
     case "results":

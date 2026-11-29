@@ -9,8 +9,7 @@ export const PART2_LESSON_5: LessonFlow = {
   title: "Part 2 · 5-dars",
   number: 5,
   tracker: TRACK.q3,
-  // Lesson 6 (the practice ladder) is the next slice; until it exists the last button goes back to the dashboard.
-  next: { href: "/dashboard", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
+  next: { href: "/learn/part-2-lesson-6", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
       id: "l5-warmup",

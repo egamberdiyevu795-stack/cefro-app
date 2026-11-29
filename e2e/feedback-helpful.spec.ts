@@ -45,7 +45,7 @@ test("real attempt (phone): Yes is stored with the attempt, the thank-you replac
   await expect(no).toHaveClass(/bg-well/);
   await expect(page.getByRole("main").locator(":is(a, button).bg-primary.text-on-primary")).toHaveCount(1);
   // It comes right after the Biggest fix.
-  const fixBottom = await page.getByRole("heading", { name: "Biggest fix", exact: true }).evaluate((el) => el.closest("section")!.getBoundingClientRect().bottom);
+  const fixBottom = await page.getByRole("heading", { name: /^(Biggest fix|Tuzatish)$/ }).evaluate((el) => el.closest("section")!.getBoundingClientRect().bottom);
   const cardTop = await card.evaluate((el) => el.getBoundingClientRect().top);
   expect(cardTop).toBeGreaterThan(fixBottom);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

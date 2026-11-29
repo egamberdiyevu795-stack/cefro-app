@@ -58,6 +58,12 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
+    if (isRegister) {
+      // Say what is wrong with the password instead of a generic failure (the server enforces the same limits).
+      if (password.length === 0) return setError("Enter a password.");
+      if (password.length < PASSWORD_MIN_LENGTH) return setError(`Your password is too short. Use at least ${PASSWORD_MIN_LENGTH} characters.`);
+      if (password.length > PASSWORD_MAX_LENGTH) return setError(`Your password is too long. Use at most ${PASSWORD_MAX_LENGTH} characters.`);
+    }
     setBusy(true);
     try {
       const response = await fetch(isRegister ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email", {
@@ -175,6 +181,8 @@ function RoleSegment({ current, onPick, ready }: { current: "student" | "teacher
 
 function friendlyMessage(status: number, serverMessage: string | undefined, isRegister: boolean): string {
   if (status === 429) return serverMessage ?? "Too many attempts. Please wait a few minutes and try again.";
+  if (isRegister && /password.*too short/i.test(serverMessage ?? "")) return `Your password is too short. Use at least ${PASSWORD_MIN_LENGTH} characters.`;
+  if (isRegister && /password.*too long/i.test(serverMessage ?? "")) return `Your password is too long. Use at most ${PASSWORD_MAX_LENGTH} characters.`;
   if (isRegister && status === 422) return "That email can't be used to create an account. If you already have one, sign in instead.";
   if (!isRegister && (status === 401 || status === 400)) return "The email or password is not right.";
   return "Something went wrong. Please try again.";

@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, type IntroContext, type IntroExam, type IntroTest, type PartKey, type PartResult } from "@/content/lesson-flow";
+import { LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, type IntroContext, type IntroExam } from "@/content/lesson-flow";
 import { examDateState } from "@/domain/exam-date";
-import { LEVEL_LABELS } from "@/domain/evaluation/multilevel/levels";
-import { introTest } from "@/features/lesson-flow/intro-data";
-import { listAttemptHistory } from "@/server/attempts/attempt-service";
-import { levelTarget } from "@/server/dashboard/target";
 import { readExamDate } from "@/server/exam-date/exam-date-store";
-import { listMockHistory } from "@/server/sessions/mock-history";
 import { getSpeakingTask } from "@/content/speaking";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
@@ -29,44 +24,22 @@ export async function generateMetadata(props: PageProps<"/learn/[step]">): Promi
 type Query = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** A made-up full test result, for the demo (`?mock=1`) only. */
-const DEMO_RESULTS: PartResult[] = [
-  { part: "1.1", level: "A2" },
-  { part: "1.2", level: "B1" },
-  { part: "2", level: "B1" },
-  { part: "3", level: "B1" },
-];
-
 /**
- * What the intro fills in, from the student's real data: their attempts and full mocks (`introTest`) and their exam date.
- * Nothing is shown that is not true for them: no test yet → screen 1 is skipped.
+ * What the intro fills in: the student's saved exam date (the dashboard's "When is your exam?"). The intro says nothing
+ * about a part or a score, so nothing else is read.
  *
- * Demo mode (`?mock=1`) shows made-up data and can be steered to see every version:
- * `?test=full|part2|none` (default full), `?weak=1.1|1.2|2|3` (full test), `?days=7|1|0|none|past`.
+ * Demo mode (`?mock=1`) shows a made-up date: `?days=7|1|0|none|past` (default 7; any other whole number of days works).
  */
 async function introContext(query: Query, mock: boolean): Promise<IntroContext> {
   if (mock) {
-    const kind = one(query.test);
-    const weak = one(query.weak);
-    const weakest: PartKey = weak === "1.1" || weak === "1.2" || weak === "3" ? weak : "2";
     const days = one(query.days);
-    // 7 (default), 1 = tomorrow, 0 = today, none = not set, past = already passed; any other whole number of days.
     const exam: IntroExam =
       days === "none" ? { kind: "none" } : days === "past" ? { kind: "passed" } : examFromDays(days !== undefined && Number.isInteger(Number(days)) && Number(days) >= 0 ? Number(days) : 7);
-    const test: IntroTest =
-      kind === "none"
-        ? { kind: "none" }
-        : kind === "part2"
-          ? { kind: "part2", level: "B1", target: LEVEL_LABELS[levelTarget()] }
-          : { kind: "full", weakest, results: DEMO_RESULTS };
-    return { test, exam };
+    return { exam };
   }
   const userId = await findCurrentUserId();
-  const now = new Date();
-  const [attempts, mocks, stored] = userId
-    ? await Promise.all([listAttemptHistory(userId), listMockHistory(userId), readExamDate(userId)])
-    : [[], [], { examDate: null, examDateSkippedAt: null }];
-  return { test: introTest(attempts, mocks, LEVEL_LABELS[levelTarget()]), exam: examPlan(examDateState(stored, now)) };
+  const stored = userId ? await readExamDate(userId) : { examDate: null, examDateSkippedAt: null };
+  return { exam: examPlan(examDateState(stored, new Date())) };
 }
 
 /*

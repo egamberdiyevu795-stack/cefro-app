@@ -4,27 +4,9 @@
  * plan are filled from `LessonContext`. Lessons arrive as a chat: every `msg` is one message bubble.
  */
 
-export type PartKey = "1.1" | "1.2" | "2" | "3";
-
-export interface PartResult {
-  part: PartKey;
-  /** Level label of the student's result for that part (e.g. "B1"). */
-  level: string;
-}
-
-/**
- * What intro screen 1 can truthfully say about this student (docs: "intro screen 1 follows the student's real data"):
- * the full test (all 4 parts), only the Part 2 entry test, or no test yet (screen 1 is skipped).
- */
-export type IntroTest =
-  | { kind: "full"; weakest: PartKey; results: PartResult[] }
-  | { kind: "part2"; level: string; target: string }
-  | { kind: "none" };
-
 /** What the intro fills in for each student. */
 export interface IntroContext {
-  test: IntroTest;
-  /** The student's saved exam date, as intro screen 4 reads it. */
+  /** The student's saved exam date, as the intro's last screen reads it. */
   exam: IntroExam;
 }
 
@@ -66,7 +48,6 @@ export interface ChoiceOption {
 export type Item =
   | { kind: "msg"; text: string; tone?: "good" | "mistake" }
   | { kind: "card"; title?: string; lines: CardLine[] }
-  | { kind: "results" }
   | { kind: "audio"; speaker?: string; text: string; seconds?: number }
   | {
       kind: "choice";
@@ -90,8 +71,6 @@ export interface Pinned {
 
 export interface Screen {
   id: string;
-  /** True: this screen is left out for this student (the intro's screen 1 when there is no test yet). */
-  skip?: (ctx: LessonContext) => boolean;
   title?: string;
   items: (ctx: LessonContext) => Item[];
   /** The black button. Absent when a pick in the screen moves on. */

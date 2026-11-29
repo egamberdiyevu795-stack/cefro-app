@@ -79,8 +79,7 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(() => ({ intro, answers, mistakes }), [intro, answers, mistakes]);
-  // A screen that is not true for this student is left out (intro screen 1 when there is no test yet).
-  const screens = useMemo(() => flow.screens.filter((s) => !s.skip?.(ctx)), [flow, ctx]);
+  const screens = flow.screens;
   const screen = screens[index];
   const last = index === screens.length - 1;
 
@@ -281,7 +280,6 @@ function ScreenView({
           <ItemView
             key={i}
             item={item}
-            ctx={ctx}
             picked={picked}
             wrong={item.kind === "choice" ? (wrongOptions[item.id] ?? []) : []}
             solved={item.kind === "choice" ? !!solved[item.id] : false}
@@ -365,7 +363,6 @@ function PinnedCard({ task, pinned }: { task: { title: string; prompts: string[]
 
 function ItemView({
   item,
-  ctx,
   picked,
   wrong,
   solved,
@@ -373,7 +370,6 @@ function ItemView({
   onPick,
 }: {
   item: Item;
-  ctx: LessonContext;
   picked: string | null;
   wrong: string[];
   solved: boolean;
@@ -429,8 +425,6 @@ function ItemView({
           </p>
         </Card>
       );
-    case "results":
-      return <ResultTiles ctx={ctx} />;
     case "choice":
       return (
         <div className={cx("lesson-pop", item.layout === "row" ? "flex flex-wrap gap-2" : "space-y-2")} role="group" aria-label="Javob variantlari">
@@ -466,20 +460,4 @@ function ItemView({
         </div>
       );
   }
-}
-
-function ResultTiles({ ctx }: { ctx: LessonContext }) {
-  const { test } = ctx.intro;
-  // The full test: all four parts, the weakest outlined. Only the Part 2 entry test: its one tile, outlined.
-  const tiles = test.kind === "full" ? test.results.map((r) => ({ ...r, weak: r.part === test.weakest })) : test.kind === "part2" ? [{ part: "2", level: test.level, weak: true }] : [];
-  return (
-    <ul className={cx("lesson-pop grid max-w-[90%] gap-2", test.kind === "full" ? "grid-cols-4" : "grid-cols-4")} data-testid="part-results" aria-label="Part natijalari">
-      {tiles.map((r) => (
-        <li key={r.part} data-weak={r.weak || undefined} className={cx("rounded-tile px-2 py-2.5 text-center shadow-card", r.weak ? "bg-well ring-2 ring-fg-muted" : "bg-card")}>
-          <p className="text-caption text-fg-muted">Part {r.part}</p>
-          <p className="text-title font-semibold">{r.level}</p>
-        </li>
-      ))}
-    </ul>
-  );
 }

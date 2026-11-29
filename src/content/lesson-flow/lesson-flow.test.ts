@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getSpeakingTask } from "@/content/speaking";
 import { SOUND_FILES } from "@/features/lesson-flow/sounds";
-import { LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, minutesPerDay, type IntroContext, type IntroTest, type LessonContext } from "./index";
-import { strongPartsText } from "./intro";
+import { LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, minutesPerDay, type IntroContext, type LessonContext } from "./index";
 
-const FULL: IntroTest = { kind: "full", weakest: "2", results: [{ part: "1.1", level: "A2" }, { part: "2", level: "B1" }] };
-const intro: IntroContext = { test: FULL, exam: { kind: "days", days: 7, minutesPerDay: 10 } };
+const intro: IntroContext = { exam: { kind: "days", days: 7, minutesPerDay: 10 } };
 const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, number> = {}, i: Partial<IntroContext> = {}): LessonContext => ({
   intro: { ...intro, ...i },
   answers,
@@ -30,16 +28,19 @@ describe("lesson flows", () => {
     }
   });
 
-  it("fills the intro for the weakest part, the exam days and the no-date plan", () => {
-    expect(strongPartsText("2")).toBe("Part 1.1, 1.2 va 3");
-    const [s1, , , s4] = getLessonFlow("intro")!.screens;
-    const text = (items: ReturnType<typeof s1.items>) => items.filter((i) => i.kind === "msg").map((i) => (i.kind === "msg" ? i.text : "")).join("\n");
-    expect(text(s1.items(ctx()))).toContain("eng ko’p ballni Part 2 dan yo’qotayotgan");
-    expect(text(s4.items(ctx()))).toContain("Imtihoningizga 7 kun bor ekan. Kuniga 10 daqiqa yetarli. Gazini bosing!");
+  it("the one-time intro is 3 universal screens, with nothing about a part or a score", () => {
+    const screens = getLessonFlow("intro")!.screens;
+    expect(screens.map((s) => s.title)).toEqual(["CEFRO qanday o’rgatadi?", "Halollik birinchi o’rinda", "Isbot va reja"]);
+    expect(screens.map((s) => s.button!(ctx()))).toEqual(["Davom etish", "Davom etish", "Boshladik"]);
+    const all = JSON.stringify(screens.flatMap((s) => s.items(ctx())));
+    expect(all).not.toMatch(/Qayerdan boshlaymiz|testingiz|Maqsadingiz|yo’qotayotgan|Part 1|Part 2 dan/);
+    // The first two screens are fixed text; the last carries the exam-date message.
+    expect(screens[0].items(ctx()).filter((i) => i.kind === "msg")).toHaveLength(2);
+    expect(screens[1].items(ctx()).filter((i) => i.kind === "msg")).toHaveLength(3);
   });
 
   it("intro screen 4 has the doc's text for 2+ days, tomorrow, today, not set and already passed", () => {
-    const s4 = getLessonFlow("intro")!.screens[3];
+    const s4 = getLessonFlow("intro")!.screens[2];
     const second = (exam: IntroContext["exam"]) => {
       const msgs = s4.items(ctx({}, {}, { exam })).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
       return msgs[1];
@@ -61,25 +62,6 @@ describe("lesson flows", () => {
     expect(examPlan({ kind: "ask_again", passed: "2026-11-01" })).toEqual({ kind: "passed" });
     expect(examPlan({ kind: "ask" })).toEqual({ kind: "none" });
     expect(examPlan({ kind: "skipped" })).toEqual({ kind: "none" });
-  });
-
-  it("intro screen 1 follows the student's data: full test, only the Part 2 entry test, or skipped", () => {
-    const s1 = getLessonFlow("intro")!.screens[0];
-    const msgs = (c: LessonContext) => s1.items(c).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
-    const withTest = (test: IntroTest) => ctx({}, {}, { test });
-    // Full test: the real weakest part named, the other parts called fine, all tiles.
-    const full = withTest({ kind: "full", weakest: "1.2", results: [] });
-    expect(msgs(full)[0]).toContain("eng ko’p ballni Part 1.2 dan");
-    expect(msgs(full)[1]).toMatch(/^Part 1\.1, 2 va 3 shundoq ham yaxshi\./);
-    expect(s1.items(full).some((i) => i.kind === "results")).toBe(true);
-    // Only the Part 2 entry test: the one sentence from the plan, one tile, never "mock testingizdan".
-    const part2 = withTest({ kind: "part2", level: "B1", target: "B2" });
-    expect(msgs(part2)).toEqual(["Part 2 testingizda B1 oldingiz. Maqsadingiz B2. Eng tez o’sishingiz aynan shu yerda, shuning uchun Part 2 dan boshlaymiz."]);
-    // No test yet: screen 1 is skipped and the intro starts at screen 2.
-    const none = withTest({ kind: "none" });
-    expect(s1.skip!(none)).toBe(true);
-    expect(s1.skip!(full)).toBe(false);
-    expect(s1.skip!(part2)).toBe(false);
   });
 
   it("lesson 1: the right answers are Q3, 'Yo’q', B and B, and each task fixes its wrong picks", () => {

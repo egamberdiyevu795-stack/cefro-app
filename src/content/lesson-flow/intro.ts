@@ -1,5 +1,8 @@
 import type { IntroContext, LessonFlow, PartKey } from "./types";
 
+export const PART2_START_TEXT = (level: string, target: string) =>
+  `Part 2 testingizda ${level} oldingiz. Maqsadingiz ${target}. Eng tez o’sishingiz aynan shu yerda, shuning uchun Part 2 dan boshlaymiz.`;
+
 /** "Part 1.1, 1.2 va 3": the parts the student is already good at, written the way the plan writes {Part 1.1, 1.2 va 3}. */
 export function strongPartsText(weakest: PartKey, all: PartKey[] = ["1.1", "1.2", "2", "3"]): string {
   const rest = all.filter((p) => p !== weakest);
@@ -17,15 +20,24 @@ export const INTRO_FLOW: LessonFlow = {
     {
       id: "intro-1",
       title: "Qayerdan boshlaymiz?",
+      // No test yet: nothing true to say here, so the intro starts at screen 2.
+      skip: ({ intro }) => intro.test.kind === "none",
       button: () => "Davom etish",
-      items: ({ intro }) => [
-        { kind: "msg", text: `Xullas, mock testingizdan ko’rinib turibdiki, eng ko’p ballni Part ${intro.weakest} dan yo’qotayotgan ekansiz.` },
-        {
-          kind: "msg",
-          text: `${strongPartsText(intro.weakest)} shundoq ham yaxshi. Tezroq natija qilishingiz uchun avval kuchsiz tomoningiz ustida ishlaymiz.`,
-        },
-        ...(intro.results.length > 0 ? [{ kind: "results" } as const] : []),
-      ],
+      items: ({ intro }) => {
+        const { test } = intro;
+        if (test.kind === "full") {
+          return [
+            { kind: "msg", text: `Xullas, mock testingizdan ko’rinib turibdiki, eng ko’p ballni Part ${test.weakest} dan yo’qotayotgan ekansiz.` },
+            {
+              kind: "msg",
+              text: `${strongPartsText(test.weakest)} shundoq ham yaxshi. Tezroq natija qilishingiz uchun avval kuchsiz tomoningiz ustida ishlaymiz.`,
+            },
+            { kind: "results" },
+          ];
+        }
+        if (test.kind === "part2") return [{ kind: "msg", text: PART2_START_TEXT(test.level, test.target) }, { kind: "results" }];
+        return [];
+      },
     },
     {
       id: "intro-2",

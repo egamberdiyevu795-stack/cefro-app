@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { getSpeakingTask } from "@/content/speaking";
 import { SOUND_FILES } from "@/features/lesson-flow/sounds";
-import { LESSON_FLOWS, getLessonFlow, type IntroContext, type LessonContext } from "./index";
+import { LESSON_FLOWS, getLessonFlow, type IntroContext, type IntroTest, type LessonContext } from "./index";
 import { strongPartsText } from "./intro";
 
-const intro: IntroContext = { weakest: "2", results: [], daysToExam: 7, minutesPerDay: 25 };
+const FULL: IntroTest = { kind: "full", weakest: "2", results: [{ part: "1.1", level: "A2" }, { part: "2", level: "B1" }] };
+const intro: IntroContext = { test: FULL, daysToExam: 7, minutesPerDay: 25 };
 const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, number> = {}, i: Partial<IntroContext> = {}): LessonContext => ({
   intro: { ...intro, ...i },
   answers,
@@ -36,6 +37,25 @@ describe("lesson flows", () => {
     expect(text(s1.items(ctx()))).toContain("eng ko’p ballni Part 2 dan yo’qotayotgan");
     expect(text(s4.items(ctx()))).toContain("Imtihoningizga 7 kun bor ekan. Kuniga 25 daqiqa yetarli. Gazini bosing!");
     expect(text(s4.items(ctx({}, {}, { daysToExam: null })))).toContain("14 kunlik reja");
+  });
+
+  it("intro screen 1 follows the student's data: full test, only the Part 2 entry test, or skipped", () => {
+    const s1 = getLessonFlow("intro")!.screens[0];
+    const msgs = (c: LessonContext) => s1.items(c).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
+    const withTest = (test: IntroTest) => ctx({}, {}, { test });
+    // Full test: the real weakest part named, the other parts called fine, all tiles.
+    const full = withTest({ kind: "full", weakest: "1.2", results: [] });
+    expect(msgs(full)[0]).toContain("eng ko’p ballni Part 1.2 dan");
+    expect(msgs(full)[1]).toMatch(/^Part 1\.1, 2 va 3 shundoq ham yaxshi\./);
+    expect(s1.items(full).some((i) => i.kind === "results")).toBe(true);
+    // Only the Part 2 entry test: the one sentence from the plan, one tile, never "mock testingizdan".
+    const part2 = withTest({ kind: "part2", level: "B1", target: "B2" });
+    expect(msgs(part2)).toEqual(["Part 2 testingizda B1 oldingiz. Maqsadingiz B2. Eng tez o’sishingiz aynan shu yerda, shuning uchun Part 2 dan boshlaymiz."]);
+    // No test yet: screen 1 is skipped and the intro starts at screen 2.
+    const none = withTest({ kind: "none" });
+    expect(s1.skip!(none)).toBe(true);
+    expect(s1.skip!(full)).toBe(false);
+    expect(s1.skip!(part2)).toBe(false);
   });
 
   it("lesson 1: the right answers are Q3, 'Yo’q', B and B, and each task fixes its wrong picks", () => {

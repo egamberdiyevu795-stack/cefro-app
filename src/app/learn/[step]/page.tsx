@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { LESSON_FLOWS, getLessonFlow, type IntroContext, type PartKey, type PartResult } from "@/content/lesson-flow";
+import { LESSON_FLOWS, getLessonFlow, type IntroContext, type IntroTest, type PartKey, type PartResult } from "@/content/lesson-flow";
+import { examDateState } from "@/domain/exam-date";
+import { LEVEL_LABELS } from "@/domain/evaluation/multilevel/levels";
+import { introTest } from "@/features/lesson-flow/intro-data";
+import { listAttemptHistory } from "@/server/attempts/attempt-service";
+import { levelTarget } from "@/server/dashboard/target";
+import { readExamDate } from "@/server/exam-date/exam-date-store";
+import { listMockHistory } from "@/server/sessions/mock-history";
 import { getSpeakingTask } from "@/content/speaking";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
@@ -22,27 +29,48 @@ export async function generateMetadata(props: PageProps<"/learn/[step]">): Promi
 type Query = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** A made-up test result, for the demo (`?mock=1`) only. */
+/** A made-up full test result, for the demo (`?mock=1`) only. */
 const DEMO_RESULTS: PartResult[] = [
-  { part: "1.1", level: "B1" },
+  { part: "1.1", level: "A2" },
   { part: "1.2", level: "B1" },
-  { part: "2", level: "A2" },
+  { part: "2", level: "B1" },
   { part: "3", level: "B1" },
 ];
 
 /**
- * What the intro fills in. Real mode: the student's weakest part is Part 2 (the only part that is open), and there is no
- * exam date here yet, so the plan is the 14-day one; the four results are shown only when they are known (demo data
- * only). Demo mode may be steered with `?days=7|none` and `?weak=1.1|1.2|2|3`.
+ * What the intro fills in, from the student's real data: their attempts and full mocks (`introTest`) and their exam date.
+ * Nothing is shown that is not true for them: no test yet → screen 1 is skipped.
+ *
+ * Demo mode (`?mock=1`) shows made-up data and can be steered to see every version:
+ * `?test=full|part2|none` (default full), `?weak=1.1|1.2|2|3` (full test), `?days=7|none`.
  */
-function introContext(query: Query, mock: boolean): IntroContext {
-  if (!mock) return { weakest: "2", results: [], daysToExam: null, minutesPerDay: 25 };
-  const weak = one(query.weak);
-  const weakest: PartKey = weak === "1.1" || weak === "1.2" || weak === "3" ? weak : "2";
-  const days = one(query.days);
-  const parsed = days === undefined ? 7 : days === "none" ? null : Number(days);
-  const daysToExam = parsed === null || (Number.isInteger(parsed) && parsed > 0) ? parsed : 7;
-  return { weakest, results: DEMO_RESULTS, daysToExam, minutesPerDay: 25 };
+async function introContext(query: Query, mock: boolean): Promise<IntroContext> {
+  if (mock) {
+    const kind = one(query.test);
+    const weak = one(query.weak);
+    const weakest: PartKey = weak === "1.1" || weak === "1.2" || weak === "3" ? weak : "2";
+    const days = one(query.days);
+    const parsed = days === undefined ? 7 : days === "none" ? null : Number(days);
+    const daysToExam = parsed === null || (Number.isInteger(parsed) && parsed > 0) ? parsed : 7;
+    const test: IntroTest =
+      kind === "none"
+        ? { kind: "none" }
+        : kind === "part2"
+          ? { kind: "part2", level: "B1", target: LEVEL_LABELS[levelTarget()] }
+          : { kind: "full", weakest, results: DEMO_RESULTS };
+    return { test, daysToExam, minutesPerDay: 25 };
+  }
+  const userId = await findCurrentUserId();
+  const now = new Date();
+  const [attempts, mocks, stored] = userId
+    ? await Promise.all([listAttemptHistory(userId), listMockHistory(userId), readExamDate(userId)])
+    : [[], [], { examDate: null, examDateSkippedAt: null }];
+  const exam = examDateState(stored, now);
+  return {
+    test: introTest(attempts, mocks, LEVEL_LABELS[levelTarget()]),
+    daysToExam: exam.kind === "countdown" ? exam.days : null,
+    minutesPerDay: 25,
+  };
 }
 
 /*
@@ -76,7 +104,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   return (
     <LessonPlayer
       step={flow.step}
-      intro={introContext(query, mock)}
+      intro={await introContext(query, mock)}
       tasks={tasks}
       nextHref={mockLink(flow.next.href, mock)}
       exitHref={mockLink("/dashboard", mock)}

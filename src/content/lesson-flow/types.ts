@@ -12,12 +12,18 @@ export interface PartResult {
   level: string;
 }
 
+/**
+ * What intro screen 1 can truthfully say about this student (docs: "intro screen 1 follows the student's real data"):
+ * the full test (all 4 parts), only the Part 2 entry test, or no test yet (screen 1 is skipped).
+ */
+export type IntroTest =
+  | { kind: "full"; weakest: PartKey; results: PartResult[] }
+  | { kind: "part2"; level: string; target: string }
+  | { kind: "none" };
+
 /** What the intro fills in for each student. */
 export interface IntroContext {
-  /** The part with the biggest loss. */
-  weakest: PartKey;
-  /** The student's four part results; empty when none are known (no tiles are shown). */
-  results: PartResult[];
+  test: IntroTest;
   /** Whole days until the exam, or null when the student has no exam date ("Hali aniq emas"). */
   daysToExam: number | null;
   minutesPerDay: number;
@@ -75,6 +81,8 @@ export interface Pinned {
 
 export interface Screen {
   id: string;
+  /** True: this screen is left out for this student (the intro's screen 1 when there is no test yet). */
+  skip?: (ctx: LessonContext) => boolean;
   title?: string;
   items: (ctx: LessonContext) => Item[];
   /** The black button. Absent when a pick in the screen moves on. */

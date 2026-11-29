@@ -79,13 +79,15 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(() => ({ intro, answers, mistakes }), [intro, answers, mistakes]);
-  const screen = flow.screens[index];
-  const last = index === flow.screens.length - 1;
+  // A screen that is not true for this student is left out (intro screen 1 when there is no test yet).
+  const screens = useMemo(() => flow.screens.filter((s) => !s.skip?.(ctx)), [flow, ctx]);
+  const screen = screens[index];
+  const last = index === screens.length - 1;
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-page font-ui text-fg" data-testid="lesson-player" data-step={flow.step}>
       <div className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-4">
-        <TopBar flow={flow} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(index + 1) / flow.screens.length} />
+        <TopBar flow={flow} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(index + 1) / screens.length} />
         <ScreenView
           // A new screen starts fresh: its own delivery and its own scroll, from its first message.
           key={screen.id}
@@ -102,7 +104,7 @@ export function LessonPlayer({
             setAnswers((a) => ({ ...a, [id]: option }));
             if (wrong) setMistakes((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
           }}
-          onNext={() => setIndex((i) => Math.min(i + 1, flow.screens.length - 1))}
+          onNext={() => setIndex((i) => Math.min(i + 1, screens.length - 1))}
         />
       </div>
     </div>
@@ -467,22 +469,17 @@ function ItemView({
 }
 
 function ResultTiles({ ctx }: { ctx: LessonContext }) {
-  const { results, weakest } = ctx.intro;
+  const { test } = ctx.intro;
+  // The full test: all four parts, the weakest outlined. Only the Part 2 entry test: its one tile, outlined.
+  const tiles = test.kind === "full" ? test.results.map((r) => ({ ...r, weak: r.part === test.weakest })) : test.kind === "part2" ? [{ part: "2", level: test.level, weak: true }] : [];
   return (
-    <ul className="lesson-pop grid max-w-[90%] grid-cols-4 gap-2" data-testid="part-results" aria-label="Part natijalari">
-      {results.map((r) => {
-        const weak = r.part === weakest;
-        return (
-          <li
-            key={r.part}
-            data-weak={weak || undefined}
-            className={cx("rounded-tile px-2 py-2.5 text-center shadow-card", weak ? "bg-well ring-2 ring-fg-muted" : "bg-card")}
-          >
-            <p className="text-caption text-fg-muted">Part {r.part}</p>
-            <p className="text-title font-semibold">{r.level}</p>
-          </li>
-        );
-      })}
+    <ul className={cx("lesson-pop grid max-w-[90%] gap-2", test.kind === "full" ? "grid-cols-4" : "grid-cols-4")} data-testid="part-results" aria-label="Part natijalari">
+      {tiles.map((r) => (
+        <li key={r.part} data-weak={r.weak || undefined} className={cx("rounded-tile px-2 py-2.5 text-center shadow-card", r.weak ? "bg-well ring-2 ring-fg-muted" : "bg-card")}>
+          <p className="text-caption text-fg-muted">Part {r.part}</p>
+          <p className="text-title font-semibold">{r.level}</p>
+        </li>
+      ))}
     </ul>
   );
 }

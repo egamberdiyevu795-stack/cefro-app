@@ -1,6 +1,6 @@
 import { CUES, TRACK, middle1Sentences } from "./answer";
 import { middleDetailsReady } from "./details";
-import { MIDDLE_FIELDS, ROUND_1_MSG, msgs, notebookMessage } from "./shared";
+import { MIDDLE_FIELDS, ROUND_1_MSG, msgs } from "./shared";
 import type { LessonFlow } from "./types";
 
 /** Part 2, lesson 3a text (Uzbek): O’RTASI, part 1. Starts with the 20-second warm-up (BOSHI). */
@@ -58,11 +58,9 @@ export const PART2_LESSON_3A: LessonFlow = {
       tracker: TRACK.middle1Done,
       button: () => "2-qismga o’tish",
       shape: () => "correct",
-      items: ({ details }) => [
+      items: () => [
         { kind: "msg", text: "✓ O’rtasining 1-qismi tayyor!" },
         { kind: "msg", text: "Javobingizning 40 soniyasi tayyor. Yana bitta qismdan so’ng, eng muhim qism ham tugaydi." },
-        notebookMessage("O’RTASI ning 1-qismini"),
-        { kind: "text", title: "Daftaringizga yozing: O’RTASI, 1-qism", sentences: middle1Sentences(details) },
       ],
     },
   ],

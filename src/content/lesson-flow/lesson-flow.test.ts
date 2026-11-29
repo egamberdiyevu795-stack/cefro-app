@@ -96,10 +96,14 @@ describe("lesson flows", () => {
     // Lesson 4 recalls BOSHI and O’RTASI from cue words.
     const l4 = getLessonFlow("part-2-lesson-4")!.screens[0].items(ctx()).find((i) => i.kind === "warmup");
     expect(l4 && l4.kind === "warmup" && l4.cues.map((c) => c.name)).toEqual(["BOSHI", "O’RTASI"]);
-    for (const [step, part] of [["part-2-lesson-2", "BOSHI"], ["part-2-lesson-3a", "O’RTASI"], ["part-2-lesson-3b", "O’RTASI"], ["part-2-lesson-4", "OXIRI"]] as const) {
+    for (const [step, part] of [["part-2-lesson-2", "BOSHI"], ["part-2-lesson-3b", "O’RTASI"], ["part-2-lesson-4", "OXIRI"]] as const) {
       const screens = getLessonFlow(step)!.screens;
       const lastText = screens[screens.length - 1].items(ctx()).filter((i) => i.kind === "msg").map((i) => (i.kind === "msg" ? i.text : ""));
       expect(lastText.some((t) => t.includes("daftaringizga") || t.includes("Daftaringizga")) && lastText.some((t) => t.includes(part))).toBe(true);
+    }
+    // No doubled “ni” in the notebook message.
+    for (const step of ["part-2-lesson-2", "part-2-lesson-3b", "part-2-lesson-4"]) {
+      expect(texts(step).some((t) => / ni ni /.test(t))).toBe(false);
     }
     // Lesson 5 and the lessons before it have no notebook message where the plan has none.
     expect(texts("part-2-lesson-5").some((t) => /daftar/i.test(t))).toBe(false);

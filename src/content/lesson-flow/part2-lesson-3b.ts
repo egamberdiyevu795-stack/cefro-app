@@ -53,7 +53,7 @@ export const PART2_LESSON_3B: LessonFlow = {
       shape: () => "correct",
       items: ({ details }) => [
         { kind: "msg", text: "✓ Eng muhim qism tayyor! Ballni ko’taradigan barcha grammatika endi sizda." },
-        notebookMessage("O’RTASI ni"),
+        notebookMessage("O’RTASI"),
         { kind: "text", title: "Daftaringizga yozing: O’RTASI", sentences: [...middle1Sentences(details), ...middle2Sentences()] },
         { kind: "msg", text: "Keyingi darsda — OXIRI. U savolga qarab o’zgaradi." },
       ],

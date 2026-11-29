@@ -106,7 +106,7 @@ export const PART2_LESSON_4: LessonFlow = {
       items: ({ details }) => [
         { kind: "msg", text: "✓ Hikoyangiz to’liq tayyor! 1 daqiqa 30 soniya." },
         { kind: "msg", text: "Endi faqat bitta narsa qoldi: 3-savol, oxirgi 30 soniya. Shundan so’ng javobingiz to’liq 2 daqiqa bo’ladi." },
-        notebookMessage("OXIRI ni"),
+        notebookMessage("OXIRI"),
         { kind: "text", title: "Daftaringizga yozing: OXIRI", sentences: endSentences(details, "happy") },
       ],
     },

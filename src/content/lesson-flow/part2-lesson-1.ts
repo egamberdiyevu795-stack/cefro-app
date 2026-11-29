@@ -68,7 +68,6 @@ export const PART2_LESSON_1: LessonFlow = {
       id: "l1-3",
       pinned: { taskId: HAPPY_DAY, marks: ["check", "check", "cross"] },
       button: () => "Keyingisi",
-      shape: ({ answers }) => (answers["l1-2"] === "q3" ? "correct" : "mistake"),
       items: ({ answers }) =>
         answers["l1-2"] === "q3"
           ? [
@@ -111,7 +110,6 @@ export const PART2_LESSON_1: LessonFlow = {
       id: "l1-5",
       pinned: { taskId: HAPPY_DAY, highlight: 3 },
       button: () => "Keyingisi",
-      shape: ({ answers }) => (answers["l1-4"] === "no" ? "correct" : "mistake"),
       items: ({ answers }) => [
         answers["l1-4"] === "no"
           ? {
@@ -207,7 +205,6 @@ export const PART2_LESSON_1: LessonFlow = {
       id: "l1-done",
       finish: true,
       button: () => "2-darsga o’tish",
-      shape: () => "correct",
       items: (ctx) => [
         {
           kind: "msg",

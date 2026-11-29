@@ -14,9 +14,7 @@ import {
   type LessonContext,
   type LessonFlow,
   type Screen,
-  type ShapeState,
 } from "@/content/lesson-flow";
-import { LessonShape, LivingBackground } from "./LessonShape";
 import { MUTE_KEY, playSound } from "./sounds";
 
 /** The questions of a pinned card, passed from the server (the speaking tasks are not loaded in the browser). */
@@ -43,7 +41,7 @@ const TRACKER = ["BOSHI", "O’RTASI", "OXIRI", "3-SAVOL"] as const;
 
 /*
  * The lesson player. Lessons arrive as a chat: each line is a message bubble that appears one by one while the screen
- * scrolls to it. Top bar, progress, answer tracker, pinned card, shape, task cards and buttons stay as designed;
+ * scrolls to it. Top bar, progress, answer tracker, pinned card, task cards and buttons are the app's own design language;
  * only the lesson sentences are bubbles. All state is in the browser; nothing is sent anywhere.
  */
 export function LessonPlayer({
@@ -85,12 +83,11 @@ export function LessonPlayer({
   const last = index === flow.screens.length - 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col font-ui text-fg" data-testid="lesson-player" data-step={flow.step}>
-      <LivingBackground />
+    <div className="fixed inset-0 z-50 flex flex-col bg-page font-ui text-fg" data-testid="lesson-player" data-step={flow.step}>
       <div className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-4">
         <TopBar flow={flow} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(index + 1) / flow.screens.length} />
         <ScreenView
-          // A new screen starts fresh: its own delivery, scroll and shape.
+          // A new screen starts fresh: its own delivery and its own scroll, from its first message.
           key={screen.id}
           screen={screen}
           ctx={ctx}
@@ -188,7 +185,6 @@ function ScreenView({
   const [solved, setSolved] = useState<Record<string, boolean>>({});
   const [wrongOptions, setWrongOptions] = useState<Record<string, string[]>>({});
   const [picked, setPicked] = useState<string | null>(null);
-  const [override, setOverride] = useState<ShapeState | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const manual = useRef(false);
   const reduce = useReducedMotion();
@@ -226,6 +222,11 @@ function ScreenView({
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [count, reduce]);
 
+  // A screen opens at its first message: nothing sits above it, under the top bar.
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, []);
+
   useEffect(() => {
     if (screen.finish) playSound("milestone", muted);
     // Only when the finishing screen opens.
@@ -242,14 +243,12 @@ function ScreenView({
       }
       if (option.correct) {
         playSound("correct", muted);
-        setOverride("correct");
         setSolved((s) => ({ ...s, [item.id]: true }));
         setPicked(option.id);
         onAnswer(item.id, option.id, false);
         setExtras((e) => [...e, ...(option.right ?? []).map((text): Item => ({ kind: "msg", text, tone: "good" }))]);
       } else {
         playSound("mistake", muted);
-        setOverride("mistake");
         setWrongOptions((w) => ({ ...w, [item.id]: [...(w[item.id] ?? []), option.id] }));
         onAnswer(item.id, option.id, true);
         setExtras((e) => [...e, ...(option.wrong ?? []).map((text, i, all): Item => ({ kind: "msg", text, tone: i < all.length - 1 ? "mistake" : undefined }))]);
@@ -259,7 +258,6 @@ function ScreenView({
   );
 
   const delivered = count >= items.length;
-  const shape: ShapeState = override ?? screen.shape?.(ctx) ?? "calm";
   const pinned = screen.pinned ? tasks[screen.pinned.taskId] : undefined;
   const choice = items.find((i): i is Extract<Item, { kind: "choice" }> => i.kind === "choice");
   const blocked = !!choice && !!choice.retry && !solved[choice.id];
@@ -269,14 +267,11 @@ function ScreenView({
   return (
     <>
       {pinned && screen.pinned && <PinnedCard task={pinned} pinned={screen.pinned} />}
-      <div className="flex shrink-0 justify-center py-2" aria-live="polite">
-        <LessonShape state={shape} size={pinned ? 56 : 80} big={!!screen.finish} />
-      </div>
       <div
         ref={scroller}
         onWheel={() => (manual.current = true)}
         onTouchMove={() => (manual.current = true)}
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pb-4"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-3"
         data-testid="lesson-chat"
       >
         {screen.title && <h1 className="text-title font-semibold tracking-[-0.01em]">{screen.title}</h1>}
@@ -386,17 +381,19 @@ function ItemView({
   switch (item.kind) {
     case "msg":
       return (
-        <p
+        <div
           data-testid="lesson-msg"
           data-tone={item.tone}
           className={cx(
-            "lesson-pop max-w-[90%] whitespace-pre-line rounded-2xl rounded-bl-md px-4 py-2.5 text-lead shadow-card",
-            item.tone === "good" ? "bg-good" : "bg-card",
-            item.tone === "mistake" && "ring-1 ring-mark",
+            "lesson-pop flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-card px-4 py-2.5 shadow-card",
+            // A mistake: the amber only as a thin line beside it, never a fill.
+            item.tone === "mistake" && "border-l-2 border-mark",
           )}
         >
-          {item.text}
-        </p>
+          {item.tone && <Icon name={item.tone === "good" ? "check" : "alert"} size={16} className={cx("mt-0.5 shrink-0", item.tone === "mistake" ? "text-mark" : "text-fg")} />}
+          {item.tone && <span className="sr-only">{item.tone === "good" ? "To’g’ri:" : "Xato:"}</span>}
+          <p className="min-w-0 whitespace-pre-line text-lead">{item.text}</p>
+        </div>
       );
     case "card":
       return (
@@ -451,12 +448,16 @@ function ItemView({
                 className={cx(
                   "rounded-tile border px-4 py-3 text-left text-lead font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   item.layout === "row" ? "h-11 rounded-full py-0" : "w-full",
-                  chosen ? "border-fg bg-good" : "border-line bg-card hover:bg-well",
-                  faded && "opacity-40",
+                  // Right answer: the soft green fill. A pick that only moves on: a grey well. A wrong pick: faded, with the thin amber line.
+                  chosen && item.retry ? "border-line bg-good" : chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-line bg-card hover:bg-well",
+                  faded && "opacity-50",
                   "disabled:cursor-not-allowed",
                 )}
               >
-                {option.label}
+                <span className="flex items-center justify-between gap-2">
+                  {option.label}
+                  {chosen && item.retry && <Icon name="check" size={16} className="shrink-0" />}
+                </span>
               </button>
             );
           })}
@@ -475,9 +476,9 @@ function ResultTiles({ ctx }: { ctx: LessonContext }) {
           <li
             key={r.part}
             data-weak={weak || undefined}
-            className={cx("rounded-tile px-2 py-2.5 text-center shadow-card", weak ? "bg-primary text-on-primary" : "bg-card")}
+            className={cx("rounded-tile px-2 py-2.5 text-center shadow-card", weak ? "bg-well ring-2 ring-fg-muted" : "bg-card")}
           >
-            <p className={cx("text-caption", weak ? "text-on-primary" : "text-fg-muted")}>Part {r.part}</p>
+            <p className="text-caption text-fg-muted">Part {r.part}</p>
             <p className="text-title font-semibold">{r.level}</p>
           </li>
         );

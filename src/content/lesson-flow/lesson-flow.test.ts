@@ -50,9 +50,11 @@ describe("lesson flows", () => {
 
   it("lesson 1 feedback follows the pick; the result line follows the retries", () => {
     const [, , fb, , fb2, , , done] = getLessonFlow("part-2-lesson-1")!.screens;
-    expect(fb.shape!(ctx({ "l1-2": "q3" }))).toBe("correct");
-    expect(fb.shape!(ctx({ "l1-2": "q1" }))).toBe("mistake");
-    expect(fb2.shape!(ctx({ "l1-4": "yes" }))).toBe("mistake");
+    const tone = (items: ReturnType<typeof fb.items>) => items.find((i) => i.kind === "msg")?.tone;
+    expect(tone(fb.items(ctx({ "l1-2": "q3" })))).toBe("good");
+    expect(tone(fb.items(ctx({ "l1-2": "q1" })))).toBe("mistake");
+    expect(tone(fb2.items(ctx({ "l1-4": "yes" })))).toBe("mistake");
+    expect(tone(fb2.items(ctx({ "l1-4": "no" })))).toBe("good");
     const line = (c: LessonContext) => JSON.stringify(done.items(c));
     const allRight = { "l1-2": "q3", "l1-4": "no" };
     expect(line(ctx(allRight))).toContain("Natijangiz: 4 / 4 topshiriq birinchi urinishda");

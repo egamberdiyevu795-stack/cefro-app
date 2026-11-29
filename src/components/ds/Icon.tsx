@@ -143,6 +143,14 @@ const PATHS = {
       <path d="M4 4l16 16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </>
   ),
+  /** A mistake or warning beside its text ("!"), grey/amber line icon like the result page's. */
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M12 7.5v5.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="12" cy="16.6" r="1.3" fill="currentColor" />
+    </>
+  ),
   /** Lesson top bar: sound on / muted. */
   sound: (
     <>

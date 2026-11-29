@@ -64,8 +64,6 @@ export type Item =
       layout: "row" | "stack";
     };
 
-export type ShapeState = "calm" | "correct" | "mistake" | "waiting";
-
 export interface Pinned {
   /** The speaking task whose card is pinned (`getSpeakingTask`). */
   taskId: string;
@@ -82,8 +80,7 @@ export interface Screen {
   /** The black button. Absent when a pick in the screen moves on. */
   button?: (ctx: LessonContext) => string;
   pinned?: Pinned;
-  shape?: (ctx: LessonContext) => ShapeState;
-  /** The big finish (lesson 1 complete). */
+  /** The last screen of a lesson: its small "later" link and the milestone sound. */
   finish?: boolean;
 }
 

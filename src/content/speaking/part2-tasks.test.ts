@@ -95,7 +95,9 @@ describe.each(tasks.map((t) => [t.id, t] as const))("%s", (_id, task) => {
     for (const prompt of task.prompts) expect(prompt.trim().length).toBeGreaterThan(10);
     expect(() => getSpeakingRubric(task)).not.toThrow();
     expect(task.question).toMatch(/^Describe .*Answer the three questions below\.$/);
-    expect(task.instructions).toContain("You will have 1 minute to prepare. You may make notes on paper.");
+    expect(task.instructions).toContain("You will have 1 minute to prepare.");
+    // Notes are not allowed in the real exam (decided 29 Nov), so no Part 2 task may say they are.
+    expect(task.instructions.join(" ")).not.toMatch(/notes/i);
     expect(task.instructions).toContain("Then speak for up to 2 minutes. Try to use most of the time.");
     expect(task.instructions.join(" ")).toMatch(/question 3 asks for your general opinion/);
   });

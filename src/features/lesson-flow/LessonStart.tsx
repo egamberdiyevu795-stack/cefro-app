@@ -2,21 +2,59 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, cx } from "@/components/ds";
+import type { ChunkId } from "@/domain/part2/answer";
+import { FLIP_CARD, chunkRoundTokens, chunkSentences, middleSentences, personalWords } from "@/domain/part2/chunk-rounds";
 import type { RoundStats } from "@/domain/part2/round-log";
 import {
   EXAMS,
+  GRADE_CHIPS,
+  HOURS_CHIPS,
   PEOPLE_CHIPS,
   PLACE_CHIPS,
+  UNIVERSITY_CHIP,
   manyPeeks,
   sentencesPassed,
   startRoundTokens,
   startSentences,
+  type ExtraDetails,
   type StartDetails,
   type StartPiece,
 } from "@/domain/part2/start-details";
+import type { Token } from "@/domain/part2/rounds";
 import { matchShare } from "@/domain/part2/speech-match";
 import { nowMs } from "@/features/part2/log";
 import { speak, useSpeechCheck } from "@/features/part2/speech";
+
+/** The lesson a part is learned in (for the round log). */
+const LESSON_OF: Record<ChunkId, string> = { start: "2", middle1: "3a", middle2: "3b", end: "4" };
+
+/** The sentences a round says and the words it shows. */
+function roundContent(a: { round: 1 | 2 | 3 | 4; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails }): { texts: string[]; tokens: Token[][] } {
+  if (a.flip) {
+    // The flip drill: the END of "Trying and failing"; only the five changing words are hidden, as ( ? ).
+    const sentences = chunkSentences("end", a.details, a.extras, FLIP_CARD, "bad");
+    const tokens = sentences.map((s) => {
+      const out: Token[] = [];
+      for (const seg of s.segments) {
+        const words = seg.text.split(/\s+/).filter(Boolean);
+        words.forEach((word, i) => {
+          if (seg.kind === "slot") out.push({ word, shown: i === 0 ? "( ? )" : "", hidden: true, cue: false });
+          else if (out.length > 0 && /^[^\p{L}\p{N}]+$/u.test(word)) out[out.length - 1].word += word;
+          else out.push({ word, shown: word, hidden: false, cue: false });
+        });
+      }
+      return out;
+    });
+    return { texts: sentences.map((s) => s.text), tokens };
+  }
+  if (a.chunk === "start") {
+    const texts = startSentences(a.topic, a.details).map((s) => s.map((p) => p.text).join(""));
+    return { texts, tokens: startRoundTokens(texts, a.round === 4 ? 3 : a.round, a.topic, a.details) };
+  }
+  const sentences = a.round === 4 ? middleSentences(a.details, a.extras) : chunkSentences(a.chunk, a.details, a.extras);
+  const texts = sentences.map((s) => s.text);
+  return { texts, tokens: chunkRoundTokens(texts, a.round, personalWords(sentences)) };
+}
 
 const GAP_BOX = "inline-block min-w-6 rounded-md border border-dashed border-fg-subtle px-1.5 text-center text-fg-subtle";
 const GAP_CHIP = "inline-block min-w-8 rounded-full bg-well px-2 text-center text-fg-subtle";
@@ -94,7 +132,45 @@ export function DetailsForm({ details, onChange }: { details: StartDetails; onCh
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** Lesson 3a: the grade and the hours a day (English chips). Lesson 4: the university (free English text, plus one chip). */
+export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "university"; extras: ExtraDetails; onChange: (patch: ExtraDetails) => void }) {
+  if (form === "university") {
+    return (
+      <Card className="lesson-pop max-w-[90%] space-y-3 !p-4 sm:!p-4" data-testid="extras-form">
+        <Field label="Universitet">
+          <TextInput value={extras.university ?? ""} onChange={(university) => onChange({ university })} label="Universitet" hint="ingliz tilida yozing" testId="detail-university" />
+        </Field>
+        <Chip on={extras.university === UNIVERSITY_CHIP} onClick={() => onChange({ university: UNIVERSITY_CHIP })} testId="university-chip">
+          {UNIVERSITY_CHIP}
+        </Chip>
+      </Card>
+    );
+  }
+  return (
+    <Card className="lesson-pop max-w-[90%] space-y-4 !p-4 sm:!p-4" data-testid="extras-form">
+      <Field label="Nechanchi sinfda boshladingiz">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Nechanchi sinfda boshladingiz">
+          {GRADE_CHIPS.map((grade) => (
+            <Chip key={grade} on={extras.grade === grade} onClick={() => onChange({ grade })} testId={`grade-${grade}`}>
+              {grade}
+            </Chip>
+          ))}
+        </div>
+      </Field>
+      <Field label="Kuniga necha soat o’qirdingiz">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Kuniga necha soat o’qirdingiz">
+          {HOURS_CHIPS.map((hours) => (
+            <Chip key={hours} on={extras.hours === hours} onClick={() => onChange({ hours })} testId={`hours-${hours}`}>
+              {hours}
+            </Chip>
+          ))}
+        </div>
+      </Field>
+    </Card>
+  );
+}
+
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
       <p className="mb-1.5 text-label font-medium text-fg-muted">{label}</p>
@@ -103,7 +179,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Chip({ on, onClick, children, testId }: { on: boolean; onClick: () => void; children: React.ReactNode; testId?: string }) {
+export function Chip({ on, onClick, children, testId }: { on: boolean; onClick: () => void; children: React.ReactNode; testId?: string }) {
   return (
     <button
       type="button"
@@ -120,7 +196,7 @@ function Chip({ on, onClick, children, testId }: { on: boolean; onClick: () => v
   );
 }
 
-function TextInput({ value, onChange, label, numeric, hint, testId }: { value: string; onChange: (v: string) => void; label: string; numeric?: boolean; hint?: string; testId?: string }) {
+export function TextInput({ value, onChange, label, numeric, hint, testId }: { value: string; onChange: (v: string) => void; label: string; numeric?: boolean; hint?: string; testId?: string }) {
   return (
     <input
       value={value}
@@ -185,15 +261,24 @@ function ChipsField({ label, chips, value, onChange, id }: { label: string; chip
  */
 export function StartRound({
   round,
+  chunk = "start",
+  flip = false,
   topic,
   details,
+  extras = {},
   card,
   priorPeeks,
   onPassed,
 }: {
-  round: 1 | 2 | 3;
+  /** 1 read aloud, 2 half hidden, 3 first letters, 4 the join round (the whole MIDDLE from one cue word per sentence). */
+  round: 1 | 2 | 3 | 4;
+  /** Which part of the answer is learned (lessons 2, 3a, 3b, 4). */
+  chunk?: ChunkId;
+  /** The flip drill (lesson 4): the END of "Trying and failing" with only the five changing words hidden as ( ? ). */
+  flip?: boolean;
   topic: string;
   details: StartDetails;
+  extras?: ExtraDetails;
   /** The speaking task the START belongs to (for the log). */
   card: string;
   /** Peeks already made in the earlier rounds, to decide whether "Yana bir marta" is offered after round 3. */
@@ -201,8 +286,7 @@ export function StartRound({
   onPassed: (stats: RoundStats) => void;
 }) {
   const speech = useSpeechCheck();
-  const texts = startSentences(topic, details).map((s) => s.map((p) => p.text).join(""));
-  const tokens = startRoundTokens(texts, round, topic, details);
+  const { texts, tokens } = roundContent({ round, chunk, flip, topic, details, extras });
   const [passed, setPassed] = useState<boolean[]>(() => texts.map(() => false));
   const [peeks, setPeeks] = useState(0);
   const [retries, setRetries] = useState(0);
@@ -220,7 +304,7 @@ export function StartRound({
     if (done) return;
     setDone(true);
     setPassed(texts.map(() => true));
-    onPassed({ lesson: "2", chunk: "start", round, peeks, retries: retries + extraRetries, ms: nowMs() - startedAt.current, matchPct, method, card });
+    onPassed({ lesson: LESSON_OF[chunk], chunk: flip ? "flip" : chunk, round: flip ? 5 : round, peeks, retries: retries + extraRetries, ms: nowMs() - startedAt.current, matchPct, method, card });
   }
 
   function check(heard: string) {
@@ -283,6 +367,11 @@ export function StartRound({
           ) : (
             <PillAction variant="quiet" icon="eyeOff" onClick={peek} disabled={peeking} testId="round-peek">
               Ko’rish
+            </PillAction>
+          )}
+          {round === 1 && chunk === "middle1" && (
+            <PillAction variant="quiet" icon="sound" onClick={() => speak(texts[2], 0.55)} testId="round-slow">
+              Shartli gapni sekin tinglash
             </PillAction>
           )}
           {speech.supported ? (

@@ -7,15 +7,34 @@ const intro: IntroContext = { exam: { kind: "days", days: 7, minutesPerDay: 10 }
 const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, number> = {}, i: Partial<IntroContext> = {}): LessonContext => ({
   intro: { ...intro, ...i },
   details: {},
+  extras: {},
+  review: {},
   roundPeeks: {},
   answers,
   mistakes,
 });
 
 describe("lesson flows", () => {
-  it("has the intro and lessons 0, 1 and 2 and nothing else (slices 1 and 2)", () => {
-    expect(LESSON_FLOWS.map((f) => f.step)).toEqual(["intro", "part-2-lesson-0", "part-2-lesson-1", "part-2-lesson-2"]);
-    expect(getLessonFlow("part-2-lesson-3")).toBeUndefined();
+  it("has the intro and Part 2 lessons 0 to 5 (3 in two halves), and not lesson 6 yet", () => {
+    expect(LESSON_FLOWS.map((f) => f.step)).toEqual([
+      "intro",
+      "part-2-lesson-0",
+      "part-2-lesson-1",
+      "part-2-lesson-2",
+      "part-2-lesson-3a",
+      "part-2-lesson-3b",
+      "part-2-lesson-4",
+      "part-2-lesson-5",
+    ]);
+    expect(getLessonFlow("part-2-lesson-6")).toBeUndefined();
+    const next = (step: string) => getLessonFlow(step)!.next.href;
+    expect(["part-2-lesson-1", "part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4"].map(next)).toEqual([
+      "/learn/part-2-lesson-2",
+      "/learn/part-2-lesson-3a",
+      "/learn/part-2-lesson-3b",
+      "/learn/part-2-lesson-4",
+      "/learn/part-2-lesson-5",
+    ]);
   });
 
   it("every screen has lines, and every pinned task exists", () => {
@@ -23,7 +42,7 @@ describe("lesson flows", () => {
       for (const screen of flow.screens) {
         expect(screen.items(ctx()).length).toBeGreaterThan(0);
         if (screen.pinned) expect(getSpeakingTask(screen.pinned.taskId)).toBeDefined();
-        const moving = screen.items(ctx()).find((i) => (i.kind === "choice" || i.kind === "round") && i.advance);
+        const moving = screen.items(ctx()).find((i) => (i.kind === "choice" || i.kind === "round" || i.kind === "flip") && i.advance);
         // A screen either has a button or moves on by a pick (or a passed round).
         expect(Boolean(screen.button) || Boolean(moving)).toBe(true);
       }
@@ -123,7 +142,7 @@ describe("lesson flows", () => {
     expect(msgs(1)[1]).toBe("Faqat (▢) savolga qarab o’zgaradi: happy days, failures, goals… [▢] — sizning ma’lumotlaringiz, ular hech qachon o’zgarmaydi.");
     expect(msgs(5)).toEqual(["Zo’r, 1-bosqich tayyor!", "Endi so’zlarning yarmi yashirin. Butun strukturani xotiradan aytib ko’ring."]);
     expect(msgs(6)).toEqual(["✓ 2-bosqich tayyor!", "Oxirgi bosqich: faqat bosh harflar qoldi. Shundan keyin struktura sizniki."]);
-    expect(msgs(7)).toHaveLength(3);
+    expect(msgs(7)).toHaveLength(4); // + the notebook message
     const rounds = flow.screens.flatMap((s) => s.items(ctx()).flatMap((it) => (it.kind === "round" ? [it] : [])));
     expect(rounds.map((r) => r.round)).toEqual([1, 2, 3]);
     expect(rounds[1].afterPass).toEqual(["Ajoyib! Oxirgi bosqich qoldi: faqat bosh harflar."]);
@@ -150,5 +169,85 @@ describe("lesson flows", () => {
 
   it("sound hooks are empty until Umid provides the files", () => {
     expect(Object.values(SOUND_FILES).every((f) => f === null)).toBe(true);
+  });
+
+  const flowItems = (step: string, c: LessonContext = ctx()) => getLessonFlow(step)!.screens.flatMap((sc) => sc.items(c));
+  const msgTexts = (step: string, c?: LessonContext) => flowItems(step, c).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
+
+  it("lessons 3–5 open with the 20-second warm-up; lessons 2–4 end with the notebook message and card", () => {
+    const warm = (step: string) => getLessonFlow(step)!.screens[0].items(ctx()).find((i) => i.kind === "warmup");
+    expect(warm("part-2-lesson-3a")).toMatchObject({ parts: ["start"] });
+    expect(warm("part-2-lesson-4")).toMatchObject({ parts: ["start", "middle"] });
+    expect(warm("part-2-lesson-5")).toMatchObject({ parts: ["start", "middle", "end"] });
+    expect(msgTexts("part-2-lesson-4")[0]).toBe("BOSHI va O’RTASI ni ayting. 20 soniya, tayanch so’zlardan:");
+    expect(getLessonFlow("part-2-lesson-3b")!.screens[0].items(ctx()).some((i) => i.kind === "warmup")).toBe(false);
+    for (const [step, part] of [["part-2-lesson-2", "start"], ["part-2-lesson-3a", "middle1"], ["part-2-lesson-3b", "middle"], ["part-2-lesson-4", "end"]] as const) {
+      const last = getLessonFlow(step)!.screens.at(-1)!.items(ctx());
+      expect(last.some((i) => i.kind === "msg" && /Daftaringizga .* qo’lda yozib qo’ying/.test(i.text))).toBe(true);
+      expect(last.some((i) => i.kind === "notebook" && i.part === part)).toBe(true);
+    }
+    expect(getLessonFlow("part-2-lesson-5")!.screens.at(-1)!.items(ctx()).some((i) => i.kind === "notebook")).toBe(false);
+  });
+
+  it("the tracker and the 2-minute timer follow the milestones: 0:15, 0:40, 1:10, 1:30, 2:00", () => {
+    const end = (step: string) => {
+      const sc = getLessonFlow(step)!.screens.at(-1)!;
+      return [sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer];
+    };
+    expect(end("part-2-lesson-2")).toEqual(["done", undefined, undefined, undefined, 15]);
+    expect(end("part-2-lesson-3a")).toEqual(["done", "progress", undefined, undefined, 40]);
+    expect(end("part-2-lesson-3b")).toEqual(["done", "done", undefined, undefined, 70]);
+    expect(end("part-2-lesson-4")).toEqual(["done", "done", "done", undefined, 90]);
+    expect(end("part-2-lesson-5")).toEqual(["done", "done", "done", "done", 120]);
+    // Every screen of lessons 3–5 shows the tracker and timer.
+    for (const step of ["part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5"]) {
+      for (const sc of getLessonFlow(step)!.screens) expect(sc.timer).toBeDefined();
+    }
+  });
+
+  it("3a and 4 hold the button until grade, hours or the university are entered, and save them for later lessons", () => {
+    const form = getLessonFlow("part-2-lesson-3a")!.screens[2];
+    expect(form.saveExtras).toBe(true);
+    expect(form.ready!(ctx())).toBe(false);
+    expect(form.ready!({ ...ctx(), extras: { grade: "9th" } })).toBe(false);
+    expect(form.ready!({ ...ctx(), extras: { grade: "9th", hours: "2" } })).toBe(true);
+    const uni = getLessonFlow("part-2-lesson-4")!.screens[2];
+    expect(uni.saveExtras).toBe(true);
+    expect(uni.ready!(ctx())).toBe(false);
+    expect(uni.ready!({ ...ctx(), extras: { university: "Westminster" } })).toBe(true);
+    expect(uni.pinned).toMatchObject({ highlight: 2 });
+  });
+
+  it("3a, 3b and 4 each teach their part in rounds 1–3; 3b adds the join round; 4 adds the flip drill on the failure card", () => {
+    const rounds = (step: string) => flowItems(step).flatMap((i) => (i.kind === "round" ? [[i.chunk, i.round]] : []));
+    expect(rounds("part-2-lesson-3a")).toEqual([["middle1", 1], ["middle1", 2], ["middle1", 3]]);
+    expect(rounds("part-2-lesson-3b")).toEqual([["middle2", 1], ["middle2", 2], ["middle2", 3], ["middle2", 4]]);
+    expect(rounds("part-2-lesson-4")).toEqual([["end", 1], ["end", 2], ["end", 3]]);
+    expect(flowItems("part-2-lesson-4").some((i) => i.kind === "flip")).toBe(true);
+    const flipScreen = getLessonFlow("part-2-lesson-4")!.screens.find((sc) => sc.items(ctx()).some((i) => i.kind === "flip"))!;
+    expect(flipScreen.pinned).toEqual({ taskId: "b2-part2-trying-and-failing", highlight: 2 });
+    expect(msgTexts("part-2-lesson-3b")).toContain("Endi ikkala qismni birga, bir nafasda ayting.");
+    expect(msgTexts("part-2-lesson-3a")).toContain("Berilgan strategiyani qancha yaxshi yodlasangiz, uni xohlagan mavzuga tushirish shuncha oson bo’ladi. Shuning uchun o’rta qismni yaxshilab yodlab oling. Bir marta yodlaysiz, hammasiga asqotadi.");
+  });
+
+  it("lesson 5: the formula, the failure example (Q3 pinned), the advice card to speak on, and the full answer after it", () => {
+    const screens = getLessonFlow("part-2-lesson-5")!.screens;
+    expect(screens.map((s) => s.id)).toEqual(["l5-warmup", "l5-1", "l5-2", "l5-3", "l5-done"]);
+    expect(screens[2].pinned).toEqual({ taskId: "b2-part2-trying-and-failing", highlight: 3 });
+    expect(screens[3].pinned).toEqual({ taskId: "b2-part2-advice-from-someone", highlight: 3 });
+    expect(screens[3].items(ctx()).some((i) => i.kind === "speak")).toBe(true);
+    expect(screens.at(-1)!.button!(ctx())).toBe("6-darsga o’tish");
+    expect(screens.at(-1)!.fullAnswer).toBe(true);
+    expect(getLessonFlow("part-2-lesson-4")!.screens.at(-1)!.fullAnswer).toBe(true);
+    const audio = screens[2].items(ctx()).find((i) => i.kind === "audio");
+    expect(audio && audio.kind === "audio" && audio.text.replace(/\*\*/g, "")).toBe(
+      "I think failure can be very useful for young people, because it shows them their weak points and teaches them to work harder. For example, when I failed my first mock exam, I understood what I needed to improve, and that helped me in the real exam.",
+    );
+  });
+
+  it("lessons 3–5 do not use notes in the exam, a living background, or the plan's CANCELLED ideas", () => {
+    for (const step of ["part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5"]) {
+      for (const text of msgTexts(step)) expect(text).not.toMatch(/kapi|capybara|qog’ozga.*yozib oling/i);
+    }
   });
 });

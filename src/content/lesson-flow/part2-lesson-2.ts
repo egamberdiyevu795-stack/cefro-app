@@ -1,4 +1,5 @@
 import { START_TOPIC, parseStartDetails, startSentences } from "@/domain/part2/start-details";
+import { NOTEBOOK } from "./shared";
 import type { LessonFlow } from "./types";
 
 const HAPPY_DAY = "b2-part2-happy-day";
@@ -15,7 +16,7 @@ export const PART2_LESSON_2: LessonFlow = {
   step: "part-2-lesson-2",
   title: "Part 2 · 2-dars",
   number: 2,
-  next: { href: "/dashboard", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
+  next: { href: "/learn/part-2-lesson-3a", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
       id: "l2-1",
@@ -134,6 +135,8 @@ export const PART2_LESSON_2: LessonFlow = {
           kind: "msg",
           text: "Endi istalgan Part 2 mavzusini ishonch bilan boshlay olasiz, va 2 daqiqangizning 15 soniyasi allaqachon tayyor!",
         },
+        NOTEBOOK("BOSHI ni"),
+        { kind: "notebook", part: "start" },
         { kind: "msg", text: "Keyingi darsda javobingizning eng muhim qismi — O’RTASI. Ballni aynan u ko’taradi." },
       ],
     },

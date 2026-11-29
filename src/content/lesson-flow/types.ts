@@ -1,4 +1,5 @@
-import type { StartDetails } from "@/domain/part2/start-details";
+import type { ChunkId } from "@/domain/part2/answer";
+import type { ExtraDetails, ReviewMarks, StartDetails } from "@/domain/part2/start-details";
 
 /*
  * Lesson-flow content (Version 2 teaching mode): the one-time CEFRO intro and Part 2 lessons 0 and 1.
@@ -26,8 +27,12 @@ export interface LessonContext {
   intro: IntroContext;
   /** The student's five START details as entered so far (lesson 2; saved for later lessons). */
   details: StartDetails;
-  /** Peeks made in each memorising round so far (lesson 2). */
-  roundPeeks: Partial<Record<1 | 2 | 3, number>>;
+  /** The grade, hours a day and university the student entered in lessons 3 and 4 (saved for later lessons). */
+  extras: ExtraDetails;
+  /** Parts marked for extra review (many peeks earlier): the warm-up asks for them first. */
+  review: ReviewMarks;
+  /** Peeks made in each memorising round so far (this lesson). */
+  roundPeeks: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
   /** The student's pick on each task screen, by screen id. */
   answers: Record<string, string>;
   /** Wrong picks made on each retry task screen, by screen id. */
@@ -54,13 +59,26 @@ export interface ChoiceOption {
 export type Item =
   | { kind: "msg"; text: string; tone?: "good" | "mistake" }
   | { kind: "card"; title?: string; lines: CardLine[] }
-  | { kind: "audio"; speaker?: string; text: string; seconds?: number }
+  /** `**bold**` parts of `text` are the formula words. `listen` adds a "Tinglash" button (the browser's voice). */
+  | { kind: "audio"; speaker?: string; text: string; seconds?: number; listen?: boolean }
   /** The START (lesson 2): `empty` = the structure with gaps; `example` = Aziz's filled START; `personal` = the student's own. */
   | { kind: "start"; mode: "empty" | "example" | "personal" }
   /** The student's five details (lesson 2.4). */
   | { kind: "details-form" }
   /** One memorising round of the student's START: read aloud (1), half hidden (2), first letters (3). */
-  | { kind: "round"; id: string; round: 1 | 2 | 3; afterPass?: string[]; advance?: boolean }
+  | { kind: "round"; id: string; round: 1 | 2 | 3 | 4; chunk?: ChunkId; afterPass?: string[]; advance?: boolean }
+  /** The student's own chunk text (lessons 3 and 4): score lines tap for a reason; the END gets Q2 badges. */
+  | { kind: "chunk"; chunk: ChunkId; title?: string; legend?: boolean }
+  /** A plain copy of a part to write in the notebook (end of lessons 2–4). */
+  | { kind: "notebook"; part: "start" | "middle1" | "middle" | "end" }
+  /** The grade and hours (lesson 3a) or the university (lesson 4). */
+  | { kind: "extras-form"; form: "middle" | "university" }
+  /** Lesson 4: the same END for the opposite outcome, only the changing words ( ? ). */
+  | { kind: "flip"; id: string; advance?: boolean }
+  /** Lesson 5: say the question-3 formula for about 30 seconds, then a quick no-score check. */
+  | { kind: "speak"; id: string }
+  /** The 20-second warm-up at the start of lessons 3–5. */
+  | { kind: "warmup"; parts: Array<"start" | "middle" | "end"> }
   | {
       kind: "choice";
       id: string;
@@ -91,8 +109,16 @@ export interface Screen {
   ready?: (ctx: LessonContext) => boolean;
   /** Leaving this screen saves the student's details (lesson 2.4). */
   saveDetails?: boolean;
+  /** Leaving this screen saves the grade, hours and university (lessons 3a and 4). */
+  saveExtras?: boolean;
   /** The answer tracker's BOSHI: "progress" while lesson 2 builds it, "done" at the milestone. */
   boshi?: "progress" | "done";
+  /** The tracker's O’RTASI, OXIRI and 3-SAVOL (lessons 3–5): "progress" while it is built, "done" at its milestone. */
+  ortasi?: "progress" | "done";
+  oxiri?: "progress" | "done";
+  savol3?: "progress" | "done";
+  /** A grey "To’liq javobimni ko’rish" button next to the black one (the whole answer so far, by part). */
+  fullAnswer?: boolean;
   /** The 2-minute timer bar, filled to this many seconds (from lesson 2). */
   timer?: number;
   pinned?: Pinned;

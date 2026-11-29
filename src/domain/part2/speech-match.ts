@@ -36,3 +36,8 @@ export function q3FrameCheck(heard: string): { think: boolean; because: boolean;
   const example = /\bfor example\b|\bfor instance\b/.test(text);
   return { think, because, example, all: think && because && example };
 }
+
+/** Was this word or phrase said (as whole words)? */
+export function heardPhrase(heard: string, phrase: string): boolean {
+  return ` ${normaliseWords(heard).join(" ")} `.includes(` ${normaliseWords(phrase).join(" ")} `);
+}

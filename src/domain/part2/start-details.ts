@@ -109,3 +109,43 @@ export function parseStartDetails(input: unknown): StartDetailsResult {
   if (!words.test(people)) return { ok: false, problem: "Write who with in English." };
   return { ok: true, details: { exam, year, age, place, people } };
 }
+
+/** Lessons 3 and 4 add three more details: the grade the student started English in, hours a day, and the university. */
+export const EXTRA_DETAIL_KEYS = ["grade", "hours", "university"] as const;
+export type ExtraDetailKey = (typeof EXTRA_DETAIL_KEYS)[number];
+export type ExtraDetails = Partial<Record<ExtraDetailKey, string>>;
+
+/** Quick answers (English words that go straight into the answer). */
+export const GRADE_CHIPS = ["7th", "8th", "9th", "10th", "11th"] as const;
+export const HOURS_CHIPS = ["1", "2", "3", "4"] as const;
+export const UNIVERSITY_CHIP = "the university of my dreams";
+
+/** Chunks that can be marked for extra review (many peeks): a warm-up in the next lesson asks for them first. */
+export const REVIEW_CHUNKS = ["start", "middle", "end"] as const;
+export type ReviewChunk = (typeof REVIEW_CHUNKS)[number];
+export type ReviewMarks = Partial<Record<ReviewChunk, boolean>>;
+
+/** Checks the grade, hours and university the student entered (any subset); returns what is valid, or the first problem. */
+export function parseExtraDetails(input: unknown): { ok: true; extras: ExtraDetails } | { ok: false; problem: string } {
+  if (typeof input !== "object" || input === null) return { ok: false, problem: "Enter your details." };
+  const raw = input as Record<string, unknown>;
+  const text = (k: ExtraDetailKey) => (typeof raw[k] === "string" ? (raw[k] as string).trim().replace(/\s+/g, " ") : undefined);
+  const extras: ExtraDetails = {};
+  const grade = text("grade");
+  if (grade !== undefined) {
+    if (!/^(1[0-2]|[5-9])(th)$/.test(grade)) return { ok: false, problem: "Choose a grade." };
+    extras.grade = grade;
+  }
+  const hours = text("hours");
+  if (hours !== undefined) {
+    if (!/^([1-9]|1[0-2])$/.test(hours)) return { ok: false, problem: "Choose the hours a day." };
+    extras.hours = hours;
+  }
+  const university = text("university");
+  if (university !== undefined) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9 '’,.&-]{0,58}[A-Za-z0-9]$|^[A-Za-z0-9]$/.test(university)) return { ok: false, problem: "Write the university in English." };
+    extras.university = university;
+  }
+  if (Object.keys(extras).length === 0) return { ok: false, problem: "Nothing to save." };
+  return { ok: true, extras };
+}

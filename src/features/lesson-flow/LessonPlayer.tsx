@@ -17,10 +17,12 @@ import {
   type Screen,
 } from "@/content/lesson-flow";
 import { formatClock } from "@/domain/part2/answer";
-import { manyPeeks, START_TOPIC, type StartDetails } from "@/domain/part2/start-details";
+import { reviewChunkOf } from "@/domain/part2/chunk-rounds";
+import { manyPeeks, START_TOPIC, type ExtraDetails, type ReviewChunk, type ReviewMarks, type StartDetails } from "@/domain/part2/start-details";
 import type { RoundStats } from "@/domain/part2/round-log";
 import { logLesson, logRound } from "@/features/part2/log";
-import { DetailsForm, StartCard, StartRound } from "./LessonStart";
+import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula, WarmUp } from "./LessonChunks";
+import { DetailsForm, ExtrasForm, StartCard, StartRound } from "./LessonStart";
 import { MUTE_KEY, playSound } from "./sounds";
 
 /** The questions of a pinned card, passed from the server (the speaking tasks are not loaded in the browser). */
@@ -43,14 +45,17 @@ function readMuted(): boolean {
   }
 }
 
-/** Saves lesson 2's data (details, review mark). Never throws: a failed save must not stop the student. */
-async function saveToServer(body: { details: StartDetails } | { review: boolean }): Promise<void> {
+/** Saves what lessons 2–4 collect (details, grade/hours/university, review marks). Never throws: a failed save must not stop the student. */
+async function saveToServer(body: { details: StartDetails } | { extras: ExtraDetails } | { review: boolean; chunk: ReviewChunk }): Promise<void> {
   try {
     await fetch("/api/account/part2-start", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   } catch {
     // Not saved this time; the student goes on.
   }
 }
+
+/** Demo mode only: what the student typed, kept for this tab so the next lesson page has it. */
+const DEMO_KEY = "cefro-lesson-demo";
 
 const TRACKER = ["BOSHI", "O’RTASI", "OXIRI", "3-SAVOL"] as const;
 
@@ -69,6 +74,8 @@ export function LessonPlayer({
   recordIntro = false,
   recordDetails = false,
   initialDetails,
+  initialExtras,
+  initialReview,
   demo = false,
 }: {
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
@@ -84,6 +91,10 @@ export function LessonPlayer({
   recordDetails?: boolean;
   /** The details saved earlier (lesson 2.4 opens with them filled in). */
   initialDetails?: StartDetails;
+  /** The grade, hours and university saved earlier (lessons 3 and 4 open with them filled in). */
+  initialExtras?: ExtraDetails;
+  /** The parts marked for extra review earlier (the warm-up asks for them first). */
+  initialReview?: ReviewMarks;
   /** Mock mode: the demo label is shown on every screen (nothing here is saved or logged). */
   demo?: boolean;
 }) {
@@ -93,12 +104,37 @@ export function LessonPlayer({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [mistakes, setMistakes] = useState<Record<string, number>>({});
   const [details, setDetails] = useState<StartDetails>(initialDetails ?? {});
+  const [extras, setExtras] = useState<ExtraDetails>(initialExtras ?? {});
   const [roundPeeks, setRoundPeeks] = useState<LessonContext["roundPeeks"]>({});
   // Totals of the lesson for the "lesson done" log; the clock starts when the lesson appears.
   const totals = useRef({ peeks: 0, retries: 0, rounds: 0, openedAt: 0 });
   useEffect(() => {
     totals.current.openedAt = performance.now();
   }, []);
+  // Demo mode saves nothing for the student, but the preview moves from lesson to lesson (a new page each time): what was
+  // typed stays in this tab's session storage so lessons 3–5 have the details lessons 2–4 asked for.
+  useEffect(() => {
+    if (!demo) return;
+    try {
+      const raw = window.sessionStorage.getItem(DEMO_KEY);
+      if (!raw) return;
+      const v = JSON.parse(raw) as { details?: StartDetails; extras?: ExtraDetails };
+      // Runs once after mount: the page itself rendered without it so the server and browser agree.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (v.details) setDetails((d) => ({ ...v.details, ...d }));
+      if (v.extras) setExtras((e) => ({ ...v.extras, ...e }));
+    } catch {
+      // Nothing remembered.
+    }
+  }, [demo]);
+  useEffect(() => {
+    if (!demo) return;
+    try {
+      window.sessionStorage.setItem(DEMO_KEY, JSON.stringify({ details, extras }));
+    } catch {
+      // Not remembered.
+    }
+  }, [demo, details, extras]);
   const muted = useSyncExternalStore(subscribeMute, readMuted, () => false);
   const toggleMute = () => {
     try {
@@ -109,7 +145,10 @@ export function LessonPlayer({
     window.dispatchEvent(new Event(MUTE_EVENT));
   };
 
-  const ctx: LessonContext = useMemo(() => ({ intro, details, roundPeeks, answers, mistakes }), [intro, details, roundPeeks, answers, mistakes]);
+  const ctx: LessonContext = useMemo(
+    () => ({ intro, details, extras, review: initialReview ?? {}, roundPeeks, answers, mistakes }),
+    [intro, details, extras, initialReview, roundPeeks, answers, mistakes],
+  );
   const screens = flow.screens;
 
   /** A round passed: counted into the lesson totals and sent to the log (never in demo mode). */
@@ -121,8 +160,13 @@ export function LessonPlayer({
     setRoundPeeks(peeks);
     if (demo) return;
     logRound(stats);
-    // After round 3: many peeks over rounds 2–3 mark the START for extra review (a warm-up in the next lesson).
-    if (stats.round === 3) void saveToServer({ review: manyPeeks((peeks[2] ?? 0) + stats.peeks) });
+    // After round 3: many peeks over rounds 2–3 mark that part for extra review (a warm-up in the next lesson).
+    // The MIDDLE's second half only ever adds a mark; it never clears the first half's.
+    if (stats.round === 3) {
+      const many = manyPeeks((peeks[2] ?? 0) + stats.peeks);
+      const chunk = reviewChunkOf(stats.chunk as Parameters<typeof reviewChunkOf>[0]);
+      if (many || stats.chunk !== "middle2") void saveToServer({ review: many, chunk });
+    }
   };
   const onLessonDone = () => {
     if (demo || totals.current.rounds === 0) return;
@@ -152,6 +196,7 @@ export function LessonPlayer({
           recordDetails={recordDetails}
           demo={demo}
           onDetails={(patch) => setDetails((d) => ({ ...d, ...patch }))}
+          onExtras={(patch) => setExtras((e) => ({ ...e, ...patch }))}
           onRoundDone={onRoundDone}
           onLessonDone={onLessonDone}
           onAnswer={(id, option, wrong) => {
@@ -197,10 +242,10 @@ function TopBar({ flow, screen, muted, onMute, exitHref, progress }: { flow: Les
       </div>
       <ProgressBar value={progress} label="Dars bosqichi" />
       {flow.number !== null && (
-        // The answer tracker: BOSHI is "in progress" while lesson 2 builds it, ✓ at the milestone; the rest fill in later lessons.
+        // The answer tracker: each part is "in progress" while its lesson builds it, ✓ at its milestone.
         <ol aria-label="Javob qismlari" className="mt-2 grid grid-cols-4 gap-1.5" data-testid="answer-tracker">
           {TRACKER.map((name, i) => {
-            const state = i === 0 ? screen.boshi : undefined;
+            const state = [screen.boshi, screen.ortasi, screen.oxiri, screen.savol3][i];
             return (
               <li key={name} className="text-center" data-state={state ?? "empty"}>
                 <span className="block h-1 overflow-hidden rounded-full bg-well">
@@ -243,6 +288,7 @@ function ScreenView({
   recordDetails,
   demo,
   onDetails,
+  onExtras,
   onRoundDone,
   onLessonDone,
   onAnswer,
@@ -260,12 +306,14 @@ function ScreenView({
   recordDetails: boolean;
   demo: boolean;
   onDetails: (patch: StartDetails) => void;
+  onExtras: (patch: ExtraDetails) => void;
   onRoundDone: (stats: RoundStats) => void;
   onLessonDone: () => void;
   onAnswer: (id: string, option: string, wrong: boolean) => void;
   onNext: () => void;
 }) {
   const [shown, setShown] = useState(0);
+  const [fullOpen, setFullOpen] = useState(false);
   const [extras, setExtras] = useState<Item[]>([]);
   const [solved, setSolved] = useState<Record<string, boolean>>({});
   const [wrongOptions, setWrongOptions] = useState<Record<string, string[]>>({});
@@ -287,9 +335,9 @@ function ScreenView({
 
   // Lesson 2.4: leaving the screen saves the student's details for every later lesson (never in demo mode).
   const goNext = async () => {
-    if (screen.saveDetails && recordDetails && !demo) {
+    if (recordDetails && !demo && (screen.saveDetails || screen.saveExtras)) {
       setLeaving(true);
-      await saveToServer({ details: ctx.details });
+      await saveToServer(screen.saveDetails ? { details: ctx.details } : { extras: ctx.extras });
     }
     onNext();
   };
@@ -315,6 +363,19 @@ function ScreenView({
     if (!el || manual.current || reduce) return;
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [count, reduce]);
+
+  // Interactive pieces grow after a tap (a round passes, a result appears): follow them, as new messages are followed.
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const inner = content.current;
+    if (!inner || reduce || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      const el = scroller.current;
+      if (el && !manual.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    });
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [reduce]);
 
   // A screen opens at its first message: nothing sits above it, under the top bar.
   useEffect(() => {
@@ -355,20 +416,29 @@ function ScreenView({
   );
 
   const roundPassed = useCallback(
-    (item: Extract<Item, { kind: "round" }>, stats: RoundStats) => {
+    (item: Extract<Item, { kind: "round" | "flip" }>, stats: RoundStats) => {
       playSound("correct", muted);
       setSolved((s) => ({ ...s, [item.id]: true }));
       onRoundDone(stats);
-      setExtras((e) => [...e, ...(item.afterPass ?? []).map((text): Item => ({ kind: "msg", text }))]);
+      if (item.kind === "round") setExtras((e) => [...e, ...(item.afterPass ?? []).map((text): Item => ({ kind: "msg", text }))]);
       if (item.advance) window.setTimeout(onNext, reduce ? 0 : 900);
     },
     [muted, onNext, onRoundDone, reduce],
+  );
+  /** The Q3 speaking check was shown (never blocks after that). */
+  const taskDone = useCallback(
+    (id: string) => {
+      playSound("correct", muted);
+      setSolved((s) => ({ ...s, [id]: true }));
+    },
+    [muted],
   );
 
   const delivered = count >= items.length;
   const pinned = screen.pinned ? tasks[screen.pinned.taskId] : undefined;
   const choice = items.find((i): i is Extract<Item, { kind: "choice" }> => i.kind === "choice");
-  const round = items.find((i): i is Extract<Item, { kind: "round" }> => i.kind === "round");
+  // A round, the flip drill or the speaking check holds the black button back until it is passed (they all have a tap-to-confirm way through).
+  const round = items.find((i): i is Extract<Item, { kind: "round" | "flip" | "speak" }> => i.kind === "round" || i.kind === "flip" || i.kind === "speak");
   const blocked = (!!choice && !!choice.retry && !solved[choice.id]) || (!!round && !solved[round.id]);
   const buttonLabel = screen.button?.(ctx);
   const showButton = !!buttonLabel && delivered && !blocked;
@@ -384,6 +454,7 @@ function ScreenView({
         className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-3"
         data-testid="lesson-chat"
       >
+        <div ref={content} className="space-y-3">
         {screen.title && <h1 className="text-title font-semibold tracking-[-0.01em]">{screen.title}</h1>}
         {items.slice(0, count).map((item, i) => (
           <ItemView
@@ -391,7 +462,9 @@ function ScreenView({
             item={item}
             ctx={ctx}
             onDetails={onDetails}
+            onExtras={onExtras}
             onRoundPassed={roundPassed}
+            onTaskDone={taskDone}
             picked={picked}
             wrong={item.kind === "choice" ? (wrongOptions[item.id] ?? []) : []}
             solved={item.kind === "choice" ? !!solved[item.id] : false}
@@ -400,7 +473,9 @@ function ScreenView({
           />
         ))}
         {!delivered && <Typing />}
+        </div>
       </div>
+      {fullOpen && <FullAnswerSheet includeQ3={screen.savol3 === "done"} details={ctx.details} extras={ctx.extras} onClose={() => setFullOpen(false)} />}
       {(showButton || (screen.finish && delivered && smallHref)) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
           {showButton &&
@@ -417,6 +492,11 @@ function ScreenView({
                 {buttonLabel}
               </PillAction>
             ))}
+          {showButton && screen.fullAnswer && (
+            <PillAction size="lg" variant="light" className="w-full" onClick={() => setFullOpen(true)} testId="lesson-full-answer">
+              To’liq javobimni ko’rish
+            </PillAction>
+          )}
           {screen.finish && smallHref && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               Keyinroq davom etaman
@@ -482,7 +562,9 @@ function ItemView({
   item,
   ctx,
   onDetails,
+  onExtras,
   onRoundPassed,
+  onTaskDone,
   picked,
   wrong,
   solved,
@@ -492,7 +574,9 @@ function ItemView({
   item: Item;
   ctx: LessonContext;
   onDetails: (patch: StartDetails) => void;
-  onRoundPassed: (item: Extract<Item, { kind: "round" }>, stats: RoundStats) => void;
+  onExtras: (patch: ExtraDetails) => void;
+  onRoundPassed: (item: Extract<Item, { kind: "round" | "flip" }>, stats: RoundStats) => void;
+  onTaskDone: (id: string) => void;
   picked: string | null;
   wrong: string[];
   solved: boolean;
@@ -538,13 +622,14 @@ function ItemView({
             <span className="flex size-8 items-center justify-center rounded-full bg-well text-fg-muted">
               <Icon name="quote" size={16} />
             </span>
-            <p className="text-label font-medium text-fg-muted">
+            <p className="min-w-0 flex-1 text-label font-medium text-fg-muted">
               {item.speaker ?? "Javob"}
               {item.seconds !== undefined && ` · 0:${String(item.seconds).padStart(2, "0")}`}
             </p>
+            {item.listen && <ListenButton text={item.text} />}
           </div>
           <p lang="en" className="mt-2 text-body italic">
-            {item.text}
+            {withBold(item.text)}
           </p>
         </Card>
       );
@@ -552,12 +637,41 @@ function ItemView({
       return <StartCard mode={item.mode} topic={START_TOPIC} details={item.mode === "example" ? AZIZ : ctx.details} />;
     case "details-form":
       return <DetailsForm details={ctx.details} onChange={onDetails} />;
+    case "chunk":
+      return item.chunk === "start" ? null : <ChunkCard chunk={item.chunk === "middle1" ? "middle1" : item.chunk === "middle2" ? "middle2" : "end"} title={item.title} legend={item.legend} details={ctx.details} extras={ctx.extras} />;
+    case "notebook":
+      return <NotebookCard part={item.part} details={ctx.details} extras={ctx.extras} />;
+    case "extras-form":
+      return <ExtrasForm form={item.form} extras={ctx.extras} onChange={onExtras} />;
+    case "flip":
+      return (
+        <div className="space-y-3">
+          <FlipHelp />
+          <StartRound
+            round={3}
+            chunk="end"
+            flip
+            topic={START_TOPIC}
+            details={ctx.details}
+            extras={ctx.extras}
+            card="b2-part2-trying-and-failing"
+            priorPeeks={0}
+            onPassed={(stats) => onRoundPassed(item, stats)}
+          />
+        </div>
+      );
+    case "speak":
+      return <SpeakFormula onDone={() => onTaskDone(item.id)} />;
+    case "warmup":
+      return <WarmUp parts={item.parts} review={ctx.review} />;
     case "round":
       return (
         <StartRound
           round={item.round}
+          chunk={item.chunk}
           topic={START_TOPIC}
           details={ctx.details}
+          extras={ctx.extras}
           card="b2-part2-happy-day"
           priorPeeks={(ctx.roundPeeks[1] ?? 0) + (ctx.roundPeeks[2] ?? 0)}
           onPassed={(stats) => onRoundPassed(item, stats)}

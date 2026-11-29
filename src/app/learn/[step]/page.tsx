@@ -47,14 +47,20 @@ async function introContext(query: Query, mock: boolean): Promise<IntroContext> 
   return { exam: await introExamFor(await findCurrentUserId()) };
 }
 
-async function savedStartDetails() {
+/** What lessons 2–4 saved for the student: the five START details, grade/hours/university and the extra-review marks. */
+async function savedPart2() {
   const userId = await findCurrentUserId();
-  return userId ? ((await readPart2Start(userId)).details ?? undefined) : undefined;
+  if (!userId) return undefined;
+  const saved = await readPart2Start(userId);
+  return { details: saved.details ?? undefined, extras: saved.extras, review: { ...(saved.review && { start: true }), ...saved.reviewMore } };
 }
+
+/** Lessons that read or save the student's details: 2 (the five START details), 3a and 4 (grade, hours, university), and every later one that needs them. */
+const PART2_SAVING = new Set(["part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5"]);
 
 /*
  * The lesson chat (Version 2 teaching mode), slice 1: /learn/intro (the one-time CEFRO intro), /learn/part-2-lesson-0,
- * /learn/part-2-lesson-1, and slice 2: /learn/part-2-lesson-2 (BOSHI). Static lesson text. The only thing stored is "intro finished" (per student), which sends a
+ * /learn/part-2-lesson-1, and slice 2: /learn/part-2-lesson-2 (BOSHI), and /learn/part-2-lesson-3a, -3b (O’RTASI), -4 (OXIRI) and -5 (3-SAVOL). Static lesson text. The only thing stored is "intro finished" (per student), which sends a
  * student who has not seen the intro to it first. `?mock=1` keeps every link in mock mode and stores nothing.
  */
 export default async function LearnPage(props: PageProps<"/learn/[step]">) {
@@ -80,8 +86,8 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     if (id && task) tasks[id] = { title: task.title, prompts: task.prompts };
   }
 
-  // Lesson 2 opens with the details the student saved earlier (real mode); the demo starts empty.
-  const savedDetails = !mock && flow.step === "part-2-lesson-2" ? await savedStartDetails() : undefined;
+  // Lessons 2–5 open with what the student saved earlier (real mode); the demo starts empty.
+  const saved = !mock && PART2_SAVING.has(flow.step) ? await savedPart2() : undefined;
 
   return (
     <LessonPlayer
@@ -90,8 +96,10 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       tasks={tasks}
       nextHref={mockLink(flow.next.href, mock)}
       exitHref={mockLink("/dashboard", mock)}
-      initialDetails={savedDetails}
-      recordDetails={!mock && flow.step === "part-2-lesson-2"}
+      initialDetails={saved?.details}
+      initialExtras={saved?.extras}
+      initialReview={saved?.review}
+      recordDetails={!mock && PART2_SAVING.has(flow.step)}
       demo={mock}
       recordIntro={!mock && flow.step === "intro"}
       smallHref={flow.next.small ? mockLink(flow.next.small.href, mock) : undefined}

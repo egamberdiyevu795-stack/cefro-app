@@ -2,9 +2,22 @@ import { INTRO_FLOW } from "./intro";
 import { PART2_LESSON_0 } from "./part2-lesson-0";
 import { PART2_LESSON_1 } from "./part2-lesson-1";
 import { PART2_LESSON_2 } from "./part2-lesson-2";
+import { PART2_LESSON_3A } from "./part2-lesson-3a";
+import { PART2_LESSON_3B } from "./part2-lesson-3b";
+import { PART2_LESSON_4 } from "./part2-lesson-4";
+import { PART2_LESSON_5 } from "./part2-lesson-5";
 import type { LessonFlow } from "./types";
 
-export const LESSON_FLOWS: readonly LessonFlow[] = [INTRO_FLOW, PART2_LESSON_0, PART2_LESSON_1, PART2_LESSON_2];
+export const LESSON_FLOWS: readonly LessonFlow[] = [
+  INTRO_FLOW,
+  PART2_LESSON_0,
+  PART2_LESSON_1,
+  PART2_LESSON_2,
+  PART2_LESSON_3A,
+  PART2_LESSON_3B,
+  PART2_LESSON_4,
+  PART2_LESSON_5,
+];
 
 export function getLessonFlow(step: string): LessonFlow | undefined {
   return LESSON_FLOWS.find((flow) => flow.step === step);

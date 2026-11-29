@@ -54,8 +54,16 @@ describe("lesson flows", () => {
     expect(fb.shape!(ctx({ "l1-2": "q1" }))).toBe("mistake");
     expect(fb2.shape!(ctx({ "l1-4": "yes" }))).toBe("mistake");
     const line = (c: LessonContext) => JSON.stringify(done.items(c));
-    expect(line(ctx())).toContain("2 / 2 topshiriq birinchi urinishda");
-    expect(line(ctx({}, { "l1-6": 1 }))).toContain("2 / 2 topshiriq bajarildi");
+    const allRight = { "l1-2": "q3", "l1-4": "no" };
+    expect(line(ctx(allRight))).toContain("Natijangiz: 4 / 4 topshiriq birinchi urinishda");
+    expect(line(ctx(allRight, { "l1-6": 1 }))).toContain("Natijangiz: 3 / 4 birinchi urinishda, 4 / 4 bajarildi");
+    expect(line(ctx({ "l1-2": "q1", "l1-4": "yes" }, { "l1-7": 2 }))).toContain("Natijangiz: 1 / 4 birinchi urinishda, 4 / 4 bajarildi");
+  });
+
+  it("Dilnoza's answer is the doc's (0:35)", () => {
+    const audio = getLessonFlow("part-2-lesson-1")!.screens[1].items(ctx()).find((i) => i.kind === "audio");
+    expect(audio).toMatchObject({ speaker: "Dilnoza", seconds: 35 });
+    expect(audio && audio.kind === "audio" && audio.text).toMatch(/^My happiest day was my 18th birthday last summer\./);
   });
 
   it("sound hooks are empty until Umid provides the files", () => {

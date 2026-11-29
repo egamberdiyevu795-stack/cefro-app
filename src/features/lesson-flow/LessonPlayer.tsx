@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Card, Icon, PillAction, PillButton, ProgressBar, cx } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
@@ -52,6 +53,7 @@ export function LessonPlayer({
   nextHref,
   exitHref,
   smallHref,
+  recordIntro = false,
 }: {
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
   step: string;
@@ -60,6 +62,8 @@ export function LessonPlayer({
   nextHref: string;
   exitHref: string;
   smallHref?: string;
+  /** Real mode, intro only: finishing it is stored for the student, so the intro is not shown again. */
+  recordIntro?: boolean;
 }) {
   const flow = getLessonFlow(step) as LessonFlow;
   const hydrated = useHydrated();
@@ -96,6 +100,7 @@ export function LessonPlayer({
           last={last}
           nextHref={nextHref}
           smallHref={smallHref}
+          recordIntro={recordIntro}
           onAnswer={(id, option, wrong) => {
             setAnswers((a) => ({ ...a, [id]: option }));
             if (wrong) setMistakes((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
@@ -162,6 +167,7 @@ function ScreenView({
   last,
   nextHref,
   smallHref,
+  recordIntro,
   onAnswer,
   onNext,
 }: {
@@ -173,6 +179,7 @@ function ScreenView({
   last: boolean;
   nextHref: string;
   smallHref?: string;
+  recordIntro: boolean;
   onAnswer: (id: string, option: string, wrong: boolean) => void;
   onNext: () => void;
 }) {
@@ -185,6 +192,17 @@ function ScreenView({
   const scroller = useRef<HTMLDivElement>(null);
   const manual = useRef(false);
   const reduce = useReducedMotion();
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
+  const finishIntro = async () => {
+    setLeaving(true);
+    try {
+      await fetch("/api/account/lesson-intro", { method: "PUT" });
+    } catch {
+      // Not stored: the intro may show once more, but the student still goes on.
+    }
+    router.push(nextHref);
+  };
 
   const items = useMemo(() => [...screen.items(ctx), ...extras], [screen, ctx, extras]);
 
@@ -279,7 +297,11 @@ function ScreenView({
       {(showButton || (screen.finish && delivered && smallHref)) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
           {showButton &&
-            (last ? (
+            (last && recordIntro ? (
+              <PillAction size="lg" className="w-full" onClick={finishIntro} disabled={!hydrated || leaving} testId="lesson-next">
+                {buttonLabel}
+              </PillAction>
+            ) : last ? (
               <PillButton href={nextHref} size="lg" className="w-full">
                 {buttonLabel}
               </PillButton>
@@ -398,7 +420,10 @@ function ItemView({
             <span className="flex size-8 items-center justify-center rounded-full bg-well text-fg-muted">
               <Icon name="quote" size={16} />
             </span>
-            <p className="text-label font-medium text-fg-muted">{item.speaker ?? "Javob"}</p>
+            <p className="text-label font-medium text-fg-muted">
+              {item.speaker ?? "Javob"}
+              {item.seconds !== undefined && ` · 0:${String(item.seconds).padStart(2, "0")}`}
+            </p>
           </div>
           <p lang="en" className="mt-2 text-body italic">
             {item.text}

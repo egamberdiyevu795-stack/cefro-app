@@ -48,8 +48,8 @@ export const PART2_LESSON_1: LessonFlow = {
         {
           kind: "audio",
           speaker: "Dilnoza",
-          // The plan gives no English text for Dilnoza's answer; this one answers questions 1 and 2 and not question 3.
-          text: "I will never forget my birthday last year. It was in June, at my grandmother’s house, and all my cousins were there. My uncle gave me a beautiful watch as a gift, and I was so happy that I could not stop smiling.",
+          seconds: 35,
+          text: "My happiest day was my 18th birthday last summer. We were at a restaurant in Tashkent with my whole family. My parents gave me a surprise gift, a new laptop, and all my cousins came. I felt really happy because everyone I love was there. That’s why I will never forget that day.",
         },
         {
           kind: "choice",
@@ -232,8 +232,17 @@ export const PART2_LESSON_1: LessonFlow = {
   ],
 };
 
-/** “Natijangiz: 2 / 2 topshiriq birinchi urinishda ✓” (with retries: “2 / 2 topshiriq bajarildi”). */
-function resultLine({ mistakes }: LessonContext): string {
-  const retried = (mistakes["l1-6"] ?? 0) + (mistakes["l1-7"] ?? 0) > 0;
-  return retried ? "Natijangiz: 2 / 2 topshiriq bajarildi" : "Natijangiz: 2 / 2 topshiriq birinchi urinishda";
+/**
+ * “Natijangiz: 4 / 4 topshiriq birinchi urinishda ✓”, counting all 4 tasks (1.2, 1.4, 1.6, 1.7); otherwise
+ * “N / 4 birinchi urinishda, 4 / 4 bajarildi”. Screens 1.2 and 1.4 are one pick (right or wrong); 1.6 and 1.7 are
+ * done when picked right, so a wrong pick there is a retry.
+ */
+export function resultLine({ answers, mistakes }: LessonContext): string {
+  const first = [
+    answers["l1-2"] === "q3",
+    answers["l1-4"] === "no",
+    (mistakes["l1-6"] ?? 0) === 0,
+    (mistakes["l1-7"] ?? 0) === 0,
+  ].filter(Boolean).length;
+  return first === 4 ? "Natijangiz: 4 / 4 topshiriq birinchi urinishda" : `Natijangiz: ${first} / 4 birinchi urinishda, 4 / 4 bajarildi`;
 }

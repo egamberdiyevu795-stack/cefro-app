@@ -58,6 +58,8 @@ export const users = sqliteTable("users", {
   examDate: text("exam_date"),
   /** When the student answered "When is your exam?" with Skip (ISO time). Cleared when they save a date. */
   examDateSkippedAt: text("exam_date_skipped_at"),
+  /** When the student finished the one-time CEFRO intro that runs before their first lesson (ISO time). Null until then. */
+  lessonIntroSeenAt: text("lesson_intro_seen_at"),
   /**
    * "student" (everyone) or "teacher" (docs/teacher-plan.md). Set only by the owner's script (scripts/set-role.mjs),
    * never by any API or by the auth library.

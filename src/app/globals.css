@@ -89,19 +89,6 @@ body {
   }
 }
 
-/* The top bar that shows a tapped link is loading (components/NavProgress.tsx): grows fast, then slows near the end. */
-@keyframes nav-progress {
-  from {
-    width: 0;
-  }
-  to {
-    width: 92%;
-  }
-}
-.nav-progress-bar {
-  animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
-}
-
 /* Lesson chat (features/lesson-flow): a message arrives, the living background drifts, the shape changes with the state.
    All of it stops under "reduce motion" (the rule above). Colours come from the design tokens only. */
 @keyframes lesson-pop {

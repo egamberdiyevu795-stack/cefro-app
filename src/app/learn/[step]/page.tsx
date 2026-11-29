@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { LESSON_FLOWS, getLessonFlow, type IntroContext, type PartKey, type PartResult } from "@/content/lesson-flow";
 import { getSpeakingTask } from "@/content/speaking";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
 import { assertServerConfigured } from "@/server/config/boot-check";
+import { findCurrentUserId } from "@/server/identity/current-user";
+import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
 
 export function generateStaticParams() {
   return LESSON_FLOWS.map((flow) => ({ step: flow.step }));
@@ -45,7 +47,8 @@ function introContext(query: Query, mock: boolean): IntroContext {
 
 /*
  * The lesson chat (Version 2 teaching mode), slice 1: /learn/intro (the one-time CEFRO intro), /learn/part-2-lesson-0
- * and /learn/part-2-lesson-1. Static lesson text; nothing is stored. `?mock=1` keeps every link in mock mode.
+ * and /learn/part-2-lesson-1. Static lesson text. The only thing stored is "intro finished" (per student), which sends a
+ * student who has not seen the intro to it first. `?mock=1` keeps every link in mock mode and stores nothing.
  */
 export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   const [{ step }, query] = await Promise.all([props.params, props.searchParams]);
@@ -55,6 +58,12 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   if (!mock) {
     await connection();
     assertServerConfigured();
+    // The one-time intro runs before the student's first lesson; once finished it never comes first again (the intro
+    // page itself stays open: "How CEFRO works"). Mock mode shows every page directly.
+    if (flow.step !== "intro") {
+      const userId = await findCurrentUserId();
+      if (!userId || !(await hasSeenIntro(userId))) redirect("/learn/intro");
+    }
   }
 
   const tasks: PinnedTasks = {};
@@ -71,6 +80,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       tasks={tasks}
       nextHref={mockLink(flow.next.href, mock)}
       exitHref={mockLink("/dashboard", mock)}
+      recordIntro={!mock && flow.step === "intro"}
       smallHref={flow.next.small ? mockLink(flow.next.small.href, mock) : undefined}
     />
   );

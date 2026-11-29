@@ -365,6 +365,11 @@ function PinnedCard({ task, pinned }: { task: { title: string; prompts: string[]
   );
 }
 
+/** A message's `**bold**` parts (the lesson titles in the roadmap) as <strong>; everything else is plain text. */
+function withBold(text: string): React.ReactNode {
+  return text.split("**").map((part, i) => (i % 2 === 1 ? <strong key={i} className="font-semibold">{part}</strong> : part));
+}
+
 function ItemView({
   item,
   picked,
@@ -394,7 +399,7 @@ function ItemView({
         >
           {item.tone && <Icon name={item.tone === "good" ? "check" : "alert"} size={16} className={cx("mt-0.5 shrink-0", item.tone === "mistake" ? "text-mark" : "text-fg")} />}
           {item.tone && <span className="sr-only">{item.tone === "good" ? "To’g’ri:" : "Xato:"}</span>}
-          <p className="min-w-0 whitespace-pre-line text-lead">{item.text}</p>
+          <p className="min-w-0 whitespace-pre-line text-lead">{withBold(item.text)}</p>
         </div>
       );
     case "card":

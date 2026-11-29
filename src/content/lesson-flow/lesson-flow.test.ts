@@ -94,6 +94,23 @@ describe("lesson flows", () => {
     expect(audio && audio.kind === "audio" && audio.text).toMatch(/^My happiest day was my 18th birthday last summer\./);
   });
 
+  it("lesson 0 roadmap: the doc's first message, then one message per lesson with a bold title and no bare numbering", () => {
+    const msgs = getLessonFlow("part-2-lesson-0")!.screens[2].items(ctx()).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
+    expect(msgs[0]).toBe("Oldinda nima bor? Part 2 javobi 3 qismdan iborat: boshi, o’rtasi va oxiri. Sizga oson bo’lishi uchun qismlarga bo’lib o’rganamiz va yodlaymiz. Pastda esa darslar ro’yxatini ko’rishingiz mumkin.");
+    expect(msgs.slice(1, 9)).toEqual([
+      "1-dars (3 daqiqa) — **Uchta savol**. Ko’pchilik aynan shu yerda ball yo’qotadi.",
+      "2-dars (5 daqiqa) — **Javob boshi**. Har qanday mavzuning birinchi 15 soniyasida nimani gapirishni o’rganasiz.",
+      "3-dars (10 daqiqa, 2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi.",
+      "4-dars (5 daqiqa) — **Javob oxiri**. Bitta javobni har xil savolga moslashtirasiz.",
+      "5-dars (4 daqiqa) — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz.",
+      "6-dars — **Mashq**. Osondan qiyinga.",
+      "7-dars (3 daqiqa) — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.",
+      "8-dars — **Qayta test**. Oldingi va yangi natijangizni yonma-yon ko’rasiz.",
+    ]);
+    expect(msgs[9]).toBe("Hammasi ~35 daqiqa. Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi.");
+    expect(msgs.join("\n")).not.toMatch(/^\d ·|\d · /m);
+  });
+
   it("sound hooks are empty until Umid provides the files", () => {
     expect(Object.values(SOUND_FILES).every((f) => f === null)).toBe(true);
   });

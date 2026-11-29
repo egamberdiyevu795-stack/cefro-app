@@ -23,12 +23,39 @@ export interface IntroContext {
   minutesPerDay: number;
 }
 
+/** What the student types in lessons 2, 3 and 4. Saved in the browser and used by every later lesson. */
+export interface StudentDetails {
+  /** "IELTS" or "CEFR". */
+  exam?: string;
+  year?: string;
+  age?: string;
+  /** English: "home", "school"… */
+  where?: string;
+  /** English: "my parents"… */
+  who?: string;
+  /** The school grade the student started English in: "7th"… "11th". */
+  grade?: string;
+  /** Hours a day: "1"… "4". */
+  hours?: string;
+  /** English: the university. */
+  university?: string;
+}
+
+/** The four parts of the answer's memorised chunks; the middle is learned in two halves. */
+export type ChunkKey = "start" | "middle1" | "middle2" | "end";
+
 export interface LessonContext {
   intro: IntroContext;
   /** The student's pick on each task screen, by screen id. */
   answers: Record<string, string>;
   /** Wrong picks made on each retry task screen, by screen id. */
   mistakes: Record<string, number>;
+  /** The student's own details (lesson 2 onwards), saved for every later lesson. */
+  details: StudentDetails;
+  /** Chunks marked for extra review (many peeks): the next warm-up asks for them first. */
+  review: Partial<Record<ChunkKey, boolean>>;
+  /** Interactive items the student has finished on this lesson (rounds, drills, speaking), by item id. */
+  done: Record<string, boolean>;
 }
 
 export interface CardLine {
@@ -48,11 +75,110 @@ export interface ChoiceOption {
   wrong?: string[];
 }
 
+/*
+ * Answer text is a list of sentences; a sentence is a list of pieces. A piece is plain text unless it has a kind:
+ *  - score:  a score line (green fill); tapping it shows `why`, a one-line reason.
+ *  - slot:   a word that changes with the question (grey chip). Empty text shows "▢".
+ *  - detail: the student's own detail (dashed box until filled, then plain text). Empty text shows "▢".
+ *  - fill:   a gap filled in an example (highlighted).
+ *  - bold:   a formula word (bold, not green).
+ */
+export type SegKind = "score" | "slot" | "detail" | "fill" | "bold";
+export interface Seg {
+  t: string;
+  k?: SegKind;
+  why?: string;
+}
+export type Sentence = Seg[];
+
+/** Which question a block of the answer answers (its sentences get the brand bar and a Q badge). */
+export type QNumber = 1 | 2 | 3;
+
+export interface FormField {
+  id: keyof StudentDetails;
+  label: string;
+  /** "chips": a row of chips (and "+ boshqa" when `other`); "number": a numeric field; "text": a free English field. */
+  type: "chips" | "number" | "text";
+  chips?: string[];
+  /** "+ boshqa": the student can type their own, in English. */
+  other?: boolean;
+  /** The chips and the typed value are English words that go into the answer. */
+  english?: boolean;
+  hint?: string;
+  placeholder?: string;
+}
+
+export interface SpeakStep {
+  id: string;
+  /** The line in the quick check (Uzbek). */
+  label: string;
+  /** The English words the speech check listens for (any one of them counts). */
+  words: string[];
+  /** What to say when the step is missing. */
+  hint: string;
+}
+
 export type Item =
   | { kind: "msg"; text: string; tone?: "good" | "mistake" }
   | { kind: "card"; title?: string; lines: CardLine[] }
   | { kind: "results" }
-  | { kind: "audio"; speaker?: string; text: string; seconds?: number }
+  | {
+      kind: "audio";
+      speaker?: string;
+      text: string;
+      seconds?: number;
+      /** The same text as sentences with highlighted pieces (replaces `text` on screen). */
+      sentences?: Sentence[];
+      q?: QNumber;
+      /** A "Tinglash" button that reads the English aloud with the browser's voice. */
+      listen?: boolean;
+    }
+  | {
+      /** A block of the student's own answer text (the structure with gaps, their START, the notebook card…). */
+      kind: "text";
+      title?: string;
+      sentences: Sentence[];
+      q?: QNumber;
+      /** A small key under the text. */
+      legend?: Array<"score" | "slot">;
+    }
+  | { kind: "form"; id: string; fields: FormField[] }
+  | {
+      /** The three memorising rounds of one chunk: read aloud, half the words hidden, first letters only. */
+      kind: "rounds";
+      id: string;
+      chunk: ChunkKey;
+      sentences: Sentence[];
+      q?: QNumber;
+      /** A sentence that can also be heard slowly in round 1 (the hard conditional). */
+      slow?: number;
+    }
+  | { kind: "join"; id: string; chunk: ChunkKey; cues: string[]; sentences: Sentence[]; intro: string }
+  | {
+      /** The flip drill: say the same END for the opposite outcome. `gaps` shows the END with ( ? ) where words change. */
+      kind: "flip";
+      id: string;
+      gaps: Sentence[];
+      target: Sentence[];
+      help: CardLine[];
+    }
+  | {
+      /** Speak for a while, then a quick no-score check of the formula words. Time comes from the recording. */
+      kind: "speak";
+      id: string;
+      /** The aimed-for length. */
+      seconds: number;
+      /** Under this many seconds: "Biroz qisqa". */
+      minSeconds: number;
+      steps: SpeakStep[];
+    }
+  | {
+      /** The 20-second warm-up: recall the parts learned so far from cue words. Never blocks. */
+      kind: "warmup";
+      seconds: number;
+      /** Cue words, in order, per chunk already learned. */
+      cues: Array<{ chunk: ChunkKey; name: string; words: string[] }>;
+    }
   | {
       kind: "choice";
       id: string;
@@ -81,10 +207,24 @@ export interface Screen {
   items: (ctx: LessonContext) => Item[];
   /** The black button. Absent when a pick in the screen moves on. */
   button?: (ctx: LessonContext) => string;
+  /** The button appears only when this is true (the form is filled, the rounds are done). Absent = always. */
+  ready?: (ctx: LessonContext) => boolean;
+  /** Replaces the tracker and timer bar from this screen on (a milestone). */
+  tracker?: Tracker;
+  /** A grey "To’liq javobimni ko’rish" button next to the black one: the full answer, grouped by part. */
+  fullAnswer?: Array<"start" | "middle" | "end" | "q3">;
   pinned?: Pinned;
   shape?: (ctx: LessonContext) => ShapeState;
   /** The big finish (lesson 1 complete). */
   finish?: boolean;
+}
+
+export type PartState = "todo" | "current" | "done";
+/** The answer tracker (BOSHI · O’RTASI · OXIRI · 3-SAVOL) and the 2-minute timer bar under it. */
+export interface Tracker {
+  states: [PartState, PartState, PartState, PartState];
+  /** How much of the 2 minutes is ready, in seconds. */
+  seconds: number;
 }
 
 export interface LessonFlow {
@@ -94,6 +234,8 @@ export interface LessonFlow {
   title: string | null;
   /** Lesson number for the top bar's "N / 9"; null for the intro. */
   number: number | null;
+  /** The tracker from the first screen (lessons 2 onwards); milestone screens replace it. */
+  tracker?: Tracker;
   /** Where the last screen's button goes, and the optional small link. */
   next: { href: string; small?: { label: string; href: string } };
   screens: Screen[];

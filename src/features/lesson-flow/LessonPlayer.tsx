@@ -8,15 +8,33 @@ import {
   LESSONS_OF_PART,
   getLessonFlow,
   type ChoiceOption,
+  type ChunkKey,
   type IntroContext,
   type Item,
   type LessonContext,
   type LessonFlow,
   type Screen,
   type ShapeState,
+  type StudentDetails,
+  type Tracker,
 } from "@/content/lesson-flow";
 import { LessonShape, LivingBackground } from "./LessonShape";
-import { MUTE_KEY, playSound } from "./sounds";
+import {
+  Actions,
+  AudioCard,
+  Bubble,
+  FlipView,
+  FormView,
+  FullAnswerSheet,
+  JoinView,
+  RoundsView,
+  SpeakView,
+  TextCard,
+  WarmUpView,
+} from "./LessonWidgets";
+import { getSaved, getServerSaved, subscribeSaved, updateSaved } from "./saved-store";
+import { clock } from "./speech";
+import { MUTE_KEY, playSound, type SoundName } from "./sounds";
 
 /** The questions of a pinned card, passed from the server (the speaking tasks are not loaded in the browser). */
 export type PinnedTasks = Record<string, { title: string; prompts: string[] }>;
@@ -66,6 +84,9 @@ export function LessonPlayer({
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [mistakes, setMistakes] = useState<Record<string, number>>({});
+  const [done, setDone] = useState<Record<string, boolean>>({});
+  // What the student entered (details, chunks to review) is saved in this browser for every later lesson.
+  const saved = useSyncExternalStore(subscribeSaved, getSaved, getServerSaved);
   const muted = useSyncExternalStore(subscribeMute, readMuted, () => false);
   const toggleMute = () => {
     try {
@@ -76,15 +97,24 @@ export function LessonPlayer({
     window.dispatchEvent(new Event(MUTE_EVENT));
   };
 
-  const ctx: LessonContext = useMemo(() => ({ intro, answers, mistakes }), [intro, answers, mistakes]);
+  const ctx: LessonContext = useMemo(
+    () => ({ intro, answers, mistakes, details: saved.details, review: saved.review, done }),
+    [intro, answers, mistakes, saved.details, saved.review, done],
+  );
   const screen = flow.screens[index];
   const last = index === flow.screens.length - 1;
+  // The tracker and timer follow the latest milestone screen reached.
+  const tracker = useMemo(() => {
+    let t: Tracker | undefined = flow.tracker;
+    for (let i = 0; i <= index; i += 1) t = flow.screens[i].tracker ?? t;
+    return t;
+  }, [flow, index]);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col font-ui text-fg" data-testid="lesson-player" data-step={flow.step}>
       <LivingBackground />
       <div className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-4">
-        <TopBar flow={flow} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(index + 1) / flow.screens.length} />
+        <TopBar flow={flow} tracker={tracker} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(index + 1) / flow.screens.length} />
         <ScreenView
           // A new screen starts fresh: its own delivery, scroll and shape.
           key={screen.id}
@@ -96,6 +126,11 @@ export function LessonPlayer({
           last={last}
           nextHref={nextHref}
           smallHref={smallHref}
+          joinRuns={saved.joinRuns}
+          onDetail={(id, value) => updateSaved((s0) => ({ ...s0, details: { ...s0.details, [id]: value } }))}
+          onDone={(id) => setDone((d) => (d[id] ? d : { ...d, [id]: true }))}
+          onReview={(chunk, on) => updateSaved((s0) => ({ ...s0, review: { ...s0.review, [chunk]: on } }))}
+          onJoinRun={() => updateSaved((s0) => ({ ...s0, joinRuns: s0.joinRuns + 1 }))}
           onAnswer={(id, option, wrong) => {
             setAnswers((a) => ({ ...a, [id]: option }));
             if (wrong) setMistakes((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
@@ -107,7 +142,21 @@ export function LessonPlayer({
   );
 }
 
-function TopBar({ flow, muted, onMute, exitHref, progress }: { flow: LessonFlow; muted: boolean; onMute: () => void; exitHref: string; progress: number }) {
+function TopBar({
+  flow,
+  tracker,
+  muted,
+  onMute,
+  exitHref,
+  progress,
+}: {
+  flow: LessonFlow;
+  tracker: Tracker | undefined;
+  muted: boolean;
+  onMute: () => void;
+  exitHref: string;
+  progress: number;
+}) {
   return (
     <header className="shrink-0 pt-2">
       <div className="flex h-12 items-center justify-between gap-2">
@@ -141,13 +190,33 @@ function TopBar({ flow, muted, onMute, exitHref, progress }: { flow: LessonFlow;
       {flow.number !== null && (
         // The answer tracker: empty until lesson 2 fills it.
         <ol aria-label="Javob qismlari" className="mt-2 grid grid-cols-4 gap-1.5" data-testid="answer-tracker">
-          {TRACKER.map((name) => (
-            <li key={name} className="text-center">
-              <span className="block h-1 rounded-full bg-well" />
-              <span className="mt-1 block text-caption font-medium tracking-wide text-fg-muted">{name}</span>
-            </li>
-          ))}
+          {TRACKER.map((name, i) => {
+            const state = tracker?.states[i] ?? "todo";
+            return (
+              <li key={name} className="text-center" data-state={state}>
+                <span className="block h-1 overflow-hidden rounded-full bg-well">
+                  <span className={cx("block h-full rounded-full bg-accent transition-all", state === "done" ? "w-full" : state === "current" ? "w-1/2" : "w-0")} />
+                </span>
+                <span className={cx("mt-1 inline-flex items-center gap-0.5 text-caption tracking-wide", state === "todo" ? "font-medium text-fg-muted" : "font-semibold text-fg")}>
+                  {state === "done" && <Icon name="check" size={12} />}
+                  {name}
+                  {state !== "todo" && <span className="sr-only">{state === "done" ? " — tayyor" : " — jarayonda"}</span>}
+                </span>
+              </li>
+            );
+          })}
         </ol>
+      )}
+      {tracker && (
+        <div className="mt-2" data-testid="answer-timer">
+          <div className="flex items-center justify-between text-caption text-fg-muted">
+            <span>Javobingiz</span>
+            <span>
+              {clock(tracker.seconds)} / 2:00
+            </span>
+          </div>
+          <ProgressBar value={tracker.seconds / 120} label="2 daqiqalik javobning tayyor qismi" className="mt-1" />
+        </div>
       )}
     </header>
   );
@@ -162,6 +231,11 @@ function ScreenView({
   last,
   nextHref,
   smallHref,
+  joinRuns,
+  onDetail,
+  onDone,
+  onReview,
+  onJoinRun,
   onAnswer,
   onNext,
 }: {
@@ -173,10 +247,16 @@ function ScreenView({
   last: boolean;
   nextHref: string;
   smallHref?: string;
+  joinRuns: number;
+  onDetail: (id: keyof StudentDetails, value: string) => void;
+  onDone: (id: string) => void;
+  onReview: (chunk: ChunkKey, on: boolean) => void;
+  onJoinRun: () => void;
   onAnswer: (id: string, option: string, wrong: boolean) => void;
   onNext: () => void;
 }) {
   const [shown, setShown] = useState(0);
+  const [fullOpen, setFullOpen] = useState(false);
   const [extras, setExtras] = useState<Item[]>([]);
   const [solved, setSolved] = useState<Record<string, boolean>>({});
   const [wrongOptions, setWrongOptions] = useState<Record<string, string[]>>({});
@@ -207,6 +287,18 @@ function ScreenView({
     if (!el || manual.current || reduce) return;
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [count, reduce]);
+
+  // Interactive pieces ask for the same scroll when they grow (a new round, a result).
+  const scrollEnd = useCallback(() => {
+    const el = scroller.current;
+    if (!el || manual.current || reduce) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [reduce]);
+  const sound = useCallback((name: SoundName) => playSound(name, muted), [muted]);
+  const act: Actions = useMemo(
+    () => ({ setDetail: onDetail, done: onDone, review: onReview, joinRun: onJoinRun, joinRuns, scroll: scrollEnd, sound, hydrated, reduce }),
+    [onDetail, onDone, onReview, onJoinRun, joinRuns, scrollEnd, sound, hydrated, reduce],
+  );
 
   useEffect(() => {
     if (screen.finish) playSound("milestone", muted);
@@ -246,7 +338,8 @@ function ScreenView({
   const choice = items.find((i): i is Extract<Item, { kind: "choice" }> => i.kind === "choice");
   const blocked = !!choice && !!choice.retry && !solved[choice.id];
   const buttonLabel = screen.button?.(ctx);
-  const showButton = !!buttonLabel && delivered && !blocked;
+  const ready = screen.ready ? screen.ready(ctx) : true;
+  const showButton = !!buttonLabel && delivered && !blocked && ready;
 
   return (
     <>
@@ -271,11 +364,13 @@ function ScreenView({
             wrong={item.kind === "choice" ? (wrongOptions[item.id] ?? []) : []}
             solved={item.kind === "choice" ? !!solved[item.id] : false}
             hydrated={hydrated}
+            act={act}
             onPick={pickChoice}
           />
         ))}
         {!delivered && <Typing />}
       </div>
+      {fullOpen && screen.fullAnswer && <FullAnswerSheet parts={screen.fullAnswer} details={ctx.details} onClose={() => setFullOpen(false)} />}
       {(showButton || (screen.finish && delivered && smallHref)) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
           {showButton &&
@@ -288,6 +383,11 @@ function ScreenView({
                 {buttonLabel}
               </PillAction>
             ))}
+          {showButton && screen.fullAnswer && (
+            <PillAction size="lg" variant="quiet" className="w-full" onClick={() => setFullOpen(true)} testId="lesson-full-answer">
+              To’liq javobimni ko’rish
+            </PillAction>
+          )}
           {screen.finish && smallHref && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               Keyinroq davom etaman
@@ -351,6 +451,7 @@ function ItemView({
   wrong,
   solved,
   hydrated,
+  act,
   onPick,
 }: {
   item: Item;
@@ -359,23 +460,12 @@ function ItemView({
   wrong: string[];
   solved: boolean;
   hydrated: boolean;
+  act: Actions;
   onPick: (item: Extract<Item, { kind: "choice" }>, option: ChoiceOption) => void;
 }) {
   switch (item.kind) {
     case "msg":
-      return (
-        <p
-          data-testid="lesson-msg"
-          data-tone={item.tone}
-          className={cx(
-            "lesson-pop max-w-[90%] whitespace-pre-line rounded-2xl rounded-bl-md px-4 py-2.5 text-lead shadow-card",
-            item.tone === "good" ? "bg-good" : "bg-card",
-            item.tone === "mistake" && "ring-1 ring-mark",
-          )}
-        >
-          {item.text}
-        </p>
-      );
+      return <Bubble text={item.text} tone={item.tone} />;
     case "card":
       return (
         <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4">
@@ -392,19 +482,21 @@ function ItemView({
         </Card>
       );
     case "audio":
-      return (
-        <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4" data-testid="audio-card">
-          <div className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center rounded-full bg-well text-fg-muted">
-              <Icon name="quote" size={16} />
-            </span>
-            <p className="text-label font-medium text-fg-muted">{item.speaker ?? "Javob"}</p>
-          </div>
-          <p lang="en" className="mt-2 text-body italic">
-            {item.text}
-          </p>
-        </Card>
-      );
+      return item.sentences || item.listen ? <AudioCard item={item} /> : <PlainAudio item={item} />;
+    case "text":
+      return <TextCard item={item} />;
+    case "form":
+      return <FormView item={item} ctx={ctx} act={act} />;
+    case "rounds":
+      return <RoundsView item={item} ctx={ctx} act={act} />;
+    case "join":
+      return <JoinView item={item} act={act} />;
+    case "flip":
+      return <FlipView item={item} act={act} />;
+    case "speak":
+      return <SpeakView item={item} act={act} />;
+    case "warmup":
+      return <WarmUpView item={item} ctx={ctx} />;
     case "results":
       return <ResultTiles ctx={ctx} />;
     case "choice":
@@ -458,5 +550,22 @@ function ResultTiles({ ctx }: { ctx: LessonContext }) {
         );
       })}
     </ul>
+  );
+}
+
+/** The slice-1 audio card: the English text only. */
+function PlainAudio({ item }: { item: Extract<Item, { kind: "audio" }> }) {
+  return (
+    <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4" data-testid="audio-card">
+      <div className="flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-full bg-well text-fg-muted">
+          <Icon name="quote" size={16} />
+        </span>
+        <p className="text-label font-medium text-fg-muted">{item.speaker ?? "Javob"}</p>
+      </div>
+      <p lang="en" className="mt-2 text-body italic">
+        {item.text}
+      </p>
+    </Card>
   );
 }

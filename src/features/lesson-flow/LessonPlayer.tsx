@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Card, Icon, PillAction, PillButton, ProgressBar, cx } from "@/components/ds";
+import { Card, DemoLabel, Icon, PillAction, PillButton, ProgressBar, cx } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import {
   LESSONS_OF_PART,
@@ -52,6 +52,7 @@ export function LessonPlayer({
   exitHref,
   smallHref,
   recordIntro = false,
+  demo = false,
 }: {
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
   step: string;
@@ -62,6 +63,8 @@ export function LessonPlayer({
   smallHref?: string;
   /** Real mode, intro only: finishing it is stored for the student, so the intro is not shown again. */
   recordIntro?: boolean;
+  /** Mock mode: the demo label is shown on every screen (nothing here is saved). */
+  demo?: boolean;
 }) {
   const flow = getLessonFlow(step) as LessonFlow;
   const hydrated = useHydrated();
@@ -87,6 +90,7 @@ export function LessonPlayer({
     <div className="fixed inset-0 z-50 flex flex-col bg-page font-ui text-fg" data-testid="lesson-player" data-step={flow.step}>
       <div className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-4">
         <TopBar flow={flow} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(index + 1) / screens.length} />
+        {demo && <DemoLabel variant="changes" className="mt-2 self-start bg-card" />}
         <ScreenView
           // A new screen starts fresh: its own delivery and its own scroll, from its first message.
           key={screen.id}

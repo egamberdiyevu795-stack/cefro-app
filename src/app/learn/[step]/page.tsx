@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, type IntroContext, type IntroExam } from "@/content/lesson-flow";
-import { examDateState } from "@/domain/exam-date";
-import { readExamDate } from "@/server/exam-date/exam-date-store";
+import { LESSON_FLOWS, examFromDays, getLessonFlow, type IntroContext, type IntroExam } from "@/content/lesson-flow";
+import { introExamFor } from "@/server/lesson-flow/intro-exam";
 import { getSpeakingTask } from "@/content/speaking";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
@@ -28,18 +27,23 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
  * What the intro fills in: the student's saved exam date (the dashboard's "When is your exam?"). The intro says nothing
  * about a part or a score, so nothing else is read.
  *
- * Demo mode (`?mock=1`) shows a made-up date: `?days=7|1|0|none|past` (default 7; any other whole number of days works).
+ * Demo mode (`?mock=1`) shows a made-up date: `?days=7|1|0|none|past` (default: not set, the 14-day plan; any other whole number of days works).
  */
 async function introContext(query: Query, mock: boolean): Promise<IntroContext> {
   if (mock) {
     const days = one(query.days);
+    // No `?days=`: the exam date is not set (the 14-day plan). Every other case only through `?days=`.
     const exam: IntroExam =
-      days === "none" ? { kind: "none" } : days === "past" ? { kind: "passed" } : examFromDays(days !== undefined && Number.isInteger(Number(days)) && Number(days) >= 0 ? Number(days) : 7);
+      days === undefined || days === "none"
+        ? { kind: "none" }
+        : days === "past"
+          ? { kind: "passed" }
+          : Number.isInteger(Number(days)) && Number(days) >= 0
+            ? examFromDays(Number(days))
+            : { kind: "none" };
     return { exam };
   }
-  const userId = await findCurrentUserId();
-  const stored = userId ? await readExamDate(userId) : { examDate: null, examDateSkippedAt: null };
-  return { exam: examPlan(examDateState(stored, new Date())) };
+  return { exam: await introExamFor(await findCurrentUserId()) };
 }
 
 /*
@@ -77,6 +81,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       tasks={tasks}
       nextHref={mockLink(flow.next.href, mock)}
       exitHref={mockLink("/dashboard", mock)}
+      demo={mock}
       recordIntro={!mock && flow.step === "intro"}
       smallHref={flow.next.small ? mockLink(flow.next.small.href, mock) : undefined}
     />

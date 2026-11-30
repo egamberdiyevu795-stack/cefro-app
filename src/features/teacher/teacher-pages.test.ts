@@ -217,7 +217,7 @@ describe("the demo teacher", () => {
     // Part 1.2 too.
     const part12 = await html(AttemptPage(props(T, { classId: "demo-class", attemptId: "dilnoza-p12" })));
     expect(part12.match(BLACK)).toBeNull();
-    expect(part12).toMatch(/CEFRO: Part 1\.2 · Band \d/);
+    expect(part12).toMatch(/CEFRO: Part 1\.2 · Ball \d/);
   });
 
   it("Student's mock (T6): estimated level, date, status; four part cards with player, transcript, band and grey Agree / Darajani tanlang; NO black button", async () => {

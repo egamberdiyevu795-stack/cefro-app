@@ -239,7 +239,7 @@ describe("practise next", () => {
   it("goal met, or no retry: the task practised least recently, never-practised first", () => {
     const original = attempt(3);
     const met = attempt(1, { previousAttemptId: original.id, result: withReview("achieved") });
-    expect(practiseNext(sorted([original, met]), TASKS)).toMatchObject({ goal: null, reason: "Last practised 05.11.26", href: `/practice/speaking/${TASK}`, minutes: 3, partLabel: "Part 2" });
+    expect(practiseNext(sorted([original, met]), TASKS)).toMatchObject({ goal: null, reason: "Oxirgi mashq: 05.11.26", href: `/practice/speaking/${TASK}`, minutes: 3, partLabel: "Part 2" });
     const tasks: TaskInfo[] = [...TASKS, { id: "new-task", title: "A new task", part: 2, level: "B2", preparationSeconds: 60, speakingSeconds: 120 }];
     expect(practiseNext(sorted([original]), tasks)).toMatchObject({ title: "A new task", reason: "Hali mashq qilinmagan" });
     expect(practiseNext([], TASKS)).toMatchObject({ title: "Advice from someone", reason: "Hali mashq qilinmagan" });
@@ -278,7 +278,7 @@ describe("with the 7 real Part 2 tasks", () => {
     // All seven tried: the one practised longest ago, whatever its place in the list.
     const days = [3, 5, 1, 2, 9, 4, 6]; // "Trying and failing" (9 days ago) is the oldest
     const all = sorted(ALL.map((t, i) => on(t.id, days[i])));
-    expect(practiseNext(all, ALL)).toMatchObject({ title: "Trying and failing", reason: "Last practised 28.10.26", href: `/practice/speaking/${ALL[4].id}` });
+    expect(practiseNext(all, ALL)).toMatchObject({ title: "Trying and failing", reason: "Oxirgi mashq: 28.10.26", href: `/practice/speaking/${ALL[4].id}` });
   });
 
   it("a retry goal still wins over the task rotation", () => {

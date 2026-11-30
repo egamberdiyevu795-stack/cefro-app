@@ -283,7 +283,7 @@ describe("mock exams in History", () => {
     expect(mocksOnly.filter).toBe("mocks");
     expect(mocksOnly.rows.map((r) => r.title)).toEqual(["Mock imtihon · B2 · 11.11.26"]);
     const two = withMocks(list, [mock("m1")], { part: "2" });
-    expect(two.rows.map((r) => [r.href.startsWith("/result/"), r.partLabel])).toEqual([[true, "Part 2 · Mock exam"], [true, "Part 2"]]);
+    expect(two.rows.map((r) => [r.href.startsWith("/result/"), r.partLabel])).toEqual([[true, "Part 2 · Mock imtihon"], [true, "Part 2"]]);
     expect(two.chart).toBeNull(); // two scored attempts of the part: below the chart's threshold
     // "Mock imtihonlar" with no mock is just All (an old link).
     expect(withMocks([loose], [], { part: "mock" }).filter).toBe("all");

@@ -28,7 +28,7 @@ async function recordAnswer(page: Page) {
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: "Tugatish", exact: true }).click();
   await page.getByRole("button", { name: "Baribir tugatish" }).click();
-  await expect(page.getByRole("heading", { name: /^Part 2 · Band [0-5] · / })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · / })).toBeVisible({ timeout: 60_000 });
 }
 
 /** Black buttons in the page content (the active nav square is in the nav, outside <main>). */
@@ -87,7 +87,7 @@ async function recordFailedAnswer(page: Page) {
   await page.getByRole("button", { name: "Baribir tugatish" }).click();
   await page.waitForURL(/\/result\/[0-9a-f-]{36}$/);
   const id = page.url().split("/").pop()!;
-  await expect(page.getByRole("heading", { name: /^Part 2 · Band [0-5] · / })).toBeVisible({ timeout: 60_000 }); // let scoring settle first
+  await expect(page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · / })).toBeVisible({ timeout: 60_000 }); // let scoring settle first
   expect(await runSql("UPDATE speaking_attempts SET status = 'failed', failure_stage = 'evaluation', failure_code = 'evaluation_failed' WHERE id = ?", [id])).toBe(1);
 }
 
@@ -281,7 +281,7 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
 
   // Imtihon qismlari: Part 2 has a band, the others say Start.
   const tiles = page.getByTestId("part-tile");
-  await expect(tiles.nth(2)).toContainText(/Band [0-5]/);
+  await expect(tiles.nth(2)).toContainText(/Ball [0-5]/);
   await expect(tiles.nth(2).getByRole("link")).toHaveText("Mashq qilish");
   // The Part 2 tile opens the Part 2 task list, where the student picks a task.
   await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice#part-2");

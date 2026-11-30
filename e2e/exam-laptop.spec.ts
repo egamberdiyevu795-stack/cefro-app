@@ -114,7 +114,7 @@ test.describe("laptop width (1280 px)", () => {
     await expect(page.getByTestId("roster-name-fixed").filter({ hasText: "No PIN yet" })).toContainText("Sardor");
     // Nothing leads out to the teacher's pages (the wordmark is not a link), and no result is shown to the next student.
     await expect(page.locator("a[href]")).toHaveCount(0);
-    await expect(page.getByTestId("exam-laptop")).not.toContainText(/Band \d|\bB1\b|\bB2\b|\bC1\b|Below B1/);
+    await expect(page.getByTestId("exam-laptop")).not.toContainText(/Ball \d|\bB1\b|\bB2\b|\bC1\b|Below B1/);
     await audit(page, 0);
     expect(calls).toEqual([]);
   });
@@ -143,7 +143,7 @@ test.describe("laptop width (1280 px)", () => {
     await expect(page.getByRole("heading", { name: "Tayyor." })).toBeVisible();
     await expect(page.getByText("Natijalaringiz telefoningizda bo’ladi.")).toBeVisible();
     await audit(page, 1);
-    await expect(page.getByTestId("exam-laptop")).not.toContainText(/Band \d|Your estimated|Below B1/);
+    await expect(page.getByTestId("exam-laptop")).not.toContainText(/Ball \d|Your estimated|Below B1/);
 
     // Ro’yxatga qaytish: Madina is Done and can't be picked again; the next student starts from the list.
     await page.getByRole("button", { name: "Ro’yxatga qaytish" }).click();
@@ -225,7 +225,7 @@ test.describe("laptop width (1280 px)", () => {
     // Each part cell leads with the level, with its exam band under it, as everywhere else.
     const cells = rows.first().getByRole("list", { name: /part levels/ }).getByRole("listitem");
     await expect(cells).toHaveCount(4);
-    await expect(cells.first()).toHaveText(/^Part 1\.1 (Below B1|A2|B1|B2|C1)\s+Band [0-5]$/);
+    await expect(cells.first()).toHaveText(/^Part 1\.1 (Below B1|A2|B1|B2|C1)\s+Ball [0-5]$/);
     await expect(page.getByTestId("common-problems")).toBeVisible();
     await audit(page, 1);
     await expect(page.locator(BLACK)).toHaveText(/Birinchi baholanmaganini ochish/);

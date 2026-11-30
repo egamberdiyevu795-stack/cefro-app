@@ -42,7 +42,7 @@ test("T6: estimated level, date and status; four part cards; grey Agree / Daraja
   await expect(page.getByTestId("teacher-player")).toHaveCount(4);
   for (const part of ["1.1", "1.2", "2", "3"]) {
     const card = page.locator(`[data-testid=mock-part][data-part="${part}"]`);
-    await expect(card.getByTestId("part-cefro")).toContainText(/Band \d · /);
+    await expect(card.getByTestId("part-cefro")).toContainText(/Ball \d · /);
     await expect(card.getByTestId("transcript-fixes")).toBeVisible();
   }
   await audit(page, 0);
@@ -79,7 +79,7 @@ test("T6: estimated level, date and status; four part cards; grey Agree / Daraja
   const was = before?.match(/^(\d) of (\d) parts rated$/);
   if (was && was[1] === "0") await expect(progress).toHaveText(`1 of ${was[2]} parts rated`);
   await part2.getByRole("button", { name: "O’zgarish" }).click();
-  await part2.getByRole("button", { name: /^Band 4 · Higher B2$/ }).click();
+  await part2.getByRole("button", { name: /^Ball 4 · Higher B2$/ }).click();
   await expect(part2.getByTestId("your-rating")).toHaveText("Siz: Higher B2 (Ball 4)");
 
   const level = page.getByTestId("mock-level-view");
@@ -150,14 +150,14 @@ test("a recording deleted after 30 days: the note, no player (T5)", async ({ pag
 test("a Part 3 attempt has its own teacher page: points, fix, player, grey Agree / Darajani tanlang, no black button", async ({ page }) => {
   await page.goto("/teacher/classes/demo-class/students/s1?mock=1&as=teacher");
   await page.getByTestId("student-attempts").getByRole("link").filter({ hasText: /Cars|city/i }).first().click();
-  await expect(page.getByTestId("app-verdict")).toHaveText(/^CEFRO: Part 3 · Band \d · /);
+  await expect(page.getByTestId("app-verdict")).toHaveText(/^CEFRO: Part 3 · Ball \d · /);
   await expect(page.getByTestId("points-card")).toBeVisible();
   await expect(page.getByTestId("teacher-player")).toBeVisible();
   await expect(page.getByText("Shu maqsad bilan qayta urinish")).toHaveCount(0);
   await expect(page.getByTestId("transcript-fixes")).toBeVisible();
   await audit(page, 0);
   await page.getByRole("button", { name: "Darajani tanlang" }).click();
-  await page.getByRole("button", { name: /^Band 5 · / }).click();
+  await page.getByRole("button", { name: /^Ball 5 · / }).click();
   await expect(page.getByTestId("your-rating")).toContainText("Band 5");
   await mockLinksOnly(page);
 });

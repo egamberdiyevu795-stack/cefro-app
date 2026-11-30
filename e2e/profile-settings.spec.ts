@@ -109,7 +109,7 @@ async function practise(page: Page) {
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: "Tugatish", exact: true }).click();
   await page.getByRole("button", { name: "Baribir tugatish" }).click();
-  await expect(page.getByRole("heading", { name: /^Part 2 · Band [0-5] · / })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · / })).toBeVisible({ timeout: 60_000 });
 }
 
 test.describe("mock mode (?mock=1)", () => {

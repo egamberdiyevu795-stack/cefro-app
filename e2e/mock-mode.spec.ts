@@ -94,7 +94,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await record(page);
   await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
   await expect(demo).toHaveText(DEMO_RESULT);
-  await expect(page.getByRole("heading", { name: /^Part 2 · Band / })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: /^Part 2 · Ball / })).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/result\?demo=answer\.b2-part2-happy-day&mock=1$/);
   await expect(page.getByText("A happy day").first()).toBeVisible(); // the task practised, not the saved runs' task
   await expect(page.getByText(/Advice from someone/)).toHaveCount(0);

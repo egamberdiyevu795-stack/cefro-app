@@ -130,7 +130,7 @@ test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with
   await page.waitForTimeout(800);
   await page.getByRole("button", { name: "Tugatish", exact: true }).click();
   await page.getByRole("button", { name: "Baribir tugatish" }).click();
-  await expect(page.getByRole("heading", { name: "Part 3 · Band 5 · C1" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Part 3 · Ball 5 · C1" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("goal-outcome")).toContainText("Maqsadga erishildi");
   await audit(page, 1);
 

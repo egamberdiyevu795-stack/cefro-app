@@ -8,7 +8,7 @@ test.beforeEach(async ({ context }) => {
 
 const TASK_URL = "/practice/speaking/b2-part2-advice-from-someone";
 const BLACK = ".bg-primary.text-on-primary";
-const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Band [0-5] · / });
+const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · / });
 
 /** Brief → preparation → recording → Baribir tugatish → the attempt's result page (mock providers). Returns its id. */
 async function recordAnswer(page: Page): Promise<string> {
@@ -53,7 +53,7 @@ test("History: empty state, then the student's attempts newest first, retries, t
   await expect(historyRows(page).nth(0)).toContainText("Qayta urinish");
   await expect(historyRows(page).nth(0)).toContainText(/Maqsadga erishildi|Not yet/);
   await expect(historyRows(page).nth(1)).not.toContainText("Qayta urinish");
-  await expect(historyRows(page).nth(0)).toContainText(/Band [0-5] · /);
+  await expect(historyRows(page).nth(0)).toContainText(/Ball [0-5] · /);
   await expect(page.getByRole("heading", { name: "Ball o’zgarishi" })).toHaveCount(0);
   await expect(page.getByRole("main").locator(BLACK)).toHaveCount(0);
 

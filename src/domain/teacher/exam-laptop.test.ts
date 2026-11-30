@@ -104,7 +104,7 @@ describe("the list", () => {
     expect(rosterState({ finished: false, activeRoom: null })).toBe("not_started");
     expect(rosterState({ finished: false, activeRoom: "Room 2" })).toBe("in_progress");
     expect(rosterState({ finished: true, activeRoom: "Room 2" })).toBe("done");
-    expect(rosterStateLabel("in_progress", "Room 2")).toBe("In progress (Room 2)");
+    expect(rosterStateLabel("in_progress", "Room 2")).toBe("Davom etmoqda (Room 2)");
     expect(rosterStateLabel("done", null)).toBe("Tayyor");
     expect(rosterStateLabel("not_started", null)).toBe("Boshlanmagan");
   });

@@ -84,7 +84,7 @@ describe("result page view model (saved live fixtures, no provider)", () => {
     expect(view.target.above).toEqual({ next: "Ball 5 · Above B2" });
     expect(view.pronunciationNote).toBe("Bu urinishda Pronunciation tekshirilmadi.");
     const html = render(stateFor({ anchor: "A4-b2-all-three" }));
-    expect(html).toContain("Pronunciation wasn&#x27;t checked in this attempt.");
+    expect(html).toContain("Bu urinishda Pronunciation tekshirilmadi.");
     expect(html).not.toMatch(/provisional/i);
   });
 

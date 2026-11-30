@@ -39,7 +39,7 @@ async function expectPlayableAudio(page: Page, minMs: number) {
 }
 
 /** The new result page's headline, e.g. "Part 2 · Ball 2 · Higher B1" (built from the stored attempt). */
-const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Band [0-5] · (Above B2|Higher B2|Lower B2|Higher B1|Lower B1|Below B1)$/ });
+const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · (Above B2|Higher B2|Lower B2|Higher B1|Lower B1|Below B1)$/ });
 
 test("full loop on real attempts: record, upload, evaluate (mock providers), new result page, retry with goal, comparison, history", async ({ page }) => {
   const errors: string[] = [];
@@ -74,7 +74,7 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByTestId("goal-card")).toBeVisible(); // on Scoring…
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
   const retryUrl = page.url();
-  await expect(page.getByText(/^Band [0-5] → [0-5]$/)).toBeVisible();
+  await expect(page.getByText(/^Ball [0-5] → [0-5]$/)).toBeVisible();
   await expect(page.getByText(/^·?(Maqsadga erishildi|Not yet)/).first()).toBeVisible();
 
   // Comparison: identical mock answers must not be shown as progress.
@@ -89,7 +89,7 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   // Reload: the result reopens at its own address, still compared with attempt 1.
   await page.goto(retryUrl);
   await expect(resultHeading(page)).toBeVisible();
-  await expect(page.getByText(/^Band [0-5] → [0-5]$/)).toBeVisible();
+  await expect(page.getByText(/^Ball [0-5] → [0-5]$/)).toBeVisible();
 
   // History: attempts persist and each links to its result.
   await page.goto(TASK_URL);
@@ -347,7 +347,7 @@ test("mock mode: the whole loop without API calls, the practised task's own demo
   await expect(page).toHaveURL(/\/result\?demo=answer\.b2-part2-a-tradition&state=scoring&next=1&mock=1$/);
   await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
   await expect(demo).toHaveText(DEMO_TEXT); // mock Scoring…
-  await expect(page.getByRole("heading", { name: /^Part 2 · Band 3 · / })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: /^Part 2 · Ball 3 · / })).toBeVisible({ timeout: 15_000 });
   // The result is for the task practised: its title and its own question 3, missed.
   await expect(page.getByText("A tradition").first()).toBeVisible();
   await expect(page.getByText("Should young people keep old traditions in the modern world? Why?").first()).toBeVisible();

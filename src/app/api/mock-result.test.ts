@@ -312,7 +312,7 @@ describe("History for mocks", () => {
     expect(all.rows[0].title).toMatch(/^Mock imtihon · (B1|B2|C1|Below B1) · \d\d\.\d\d\.\d\d$/);
     expect(all.filters.map((f) => f.label)).toEqual(["Hammasi", "Mock imtihonlar", "Part 1.1", "Part 1.2", "Part 2", "Part 3"]);
     const part2 = buildHistoryView(attempts, { filter: "2", show: 20 }, mocks);
-    expect(part2.rows.map((r) => [r.href, r.partLabel])).toEqual([[`/result/${alice.ids["2"]}`, "Part 2 · Mock exam"]]);
+    expect(part2.rows.map((r) => [r.href, r.partLabel])).toEqual([[`/result/${alice.ids["2"]}`, "Part 2 · Mock imtihon"]]);
     expect(buildHistoryView(attempts, { filter: "mocks", show: 20 }, mocks).rows).toHaveLength(1);
 
     // Bob's mock is not in Alice's History, and a mock left open for 24 hours reads as not finished.

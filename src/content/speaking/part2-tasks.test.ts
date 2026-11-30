@@ -268,7 +268,7 @@ describe("task list page (/practice)", () => {
     const html = await homePage({ mock: "1", freq: "1" });
     expect(html.match(/data-testid="sample-frequency-note"/g)).toHaveLength(4);
     expect(html).toContain("G’oyani ko’rsatish uchun o’ylab topilgan, haqiqiy imtihon ma’lumoti emas.");
-    const labels = [...sectionOf(html, "part-2")!.matchAll(/(Ko’p|Ba’zan|Kam) so’raladi/g)].map((m) => m[1]);
+    const labels = [...sectionOf(html, "part-2")!.matchAll(/(Ko’p|Ba’zan|Kam) so’raladi(?![a-z])/g)].map((m) => m[1]);
     expect(labels).toHaveLength(7);
     expect(labels).toEqual([...labels].sort((a, b) => ["Ko’p", "Ba’zan", "Kam"].indexOf(a) - ["Ko’p", "Ba’zan", "Kam"].indexOf(b)));
   });
@@ -295,7 +295,7 @@ describe("task list page (/practice)", () => {
     expect(sectionOf(mock, "part-1-2")).toContain('href="/practice/random/1.2?mock=1"');
     expect(sectionOf(mock, "part-3")).toContain('href="/practice/random/3?mock=1"');
     // The demo student has practised Part 2: the count says how many of its topics.
-    expect(sectionOf(mock, "part-2")).toMatch(/[1-7] of 7 practised/);
+    expect(sectionOf(mock, "part-2")).toMatch(/7 tadan [1-7] tasi mashq qilindi/);
   });
 
   it("no demo label on the real list; in mock mode (?mock=1) the label, and every task opens its brief in mock mode", async () => {

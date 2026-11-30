@@ -22,7 +22,7 @@ async function recordAndSubmit(page: Page, speakMs = 2500) {
 }
 
 /** The new result page's headline, e.g. "Part 2 · Ball 2 · Higher B1". */
-const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Band [0-5] · / });
+const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · / });
 
 /** The design-system Account menu or tab (data-state: anonymous / authenticated). */
 const header = (page: Page) => page.getByTestId("account-status");

@@ -13,7 +13,7 @@ test.beforeEach(async ({ context }) => {
 
 const TASK_URL = "/practice/speaking/b2-part2-advice-from-someone";
 const SHOTS = "docs/design-system";
-const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Band [0-5] · / });
+const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · / });
 
 async function scoredAttempt(page: Page): Promise<string> {
   await page.goto(TASK_URL);

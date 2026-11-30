@@ -81,7 +81,7 @@ async function recordPart3(page: Page, options: { tick: boolean } = { tick: true
   await page.getByRole("button", { name: "Baribir tugatish" }).click();
 }
 
-const part3Heading = (page: Page) => page.getByRole("heading", { name: /^Part 3 · Band [0-6] · / });
+const part3Heading = (page: Page) => page.getByRole("heading", { name: /^Part 3 · Ball [0-6] · / });
 
 test.describe("scored (mock evaluator) @scored", () => {
   test("task list → real recording → upload → stored result → History and dashboard → retry with this goal", async ({ page }) => {
@@ -148,7 +148,7 @@ test.describe("scored (mock evaluator) @scored", () => {
     await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
     await recordPart3(page, { tick: false });
     await expect(part3Heading(page)).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByText(/^Band [0-6] → [0-6]$/)).toBeVisible();
+    await expect(page.getByText(/^Ball [0-6] → [0-6]$/)).toBeVisible();
     expect(errors).toEqual([]);
   });
 

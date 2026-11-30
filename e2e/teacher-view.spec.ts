@@ -121,7 +121,7 @@ test("create → join → share → attempt → Agree → Leave, all in mock mod
   await expect(page.getByRole("heading", { name: "Madina" })).toBeVisible();
   await audit(page, 1);
   await page.getByRole("link", { name: "Oxirgi urinishni ochish" }).click();
-  await expect(page.getByTestId("app-verdict")).toHaveText(/^CEFRO: Part 2 · Band \d · /);
+  await expect(page.getByTestId("app-verdict")).toHaveText(/^CEFRO: Part 2 · Ball \d · /);
   await audit(page, 0);
   const agree = page.getByRole("button", { name: "Roziman" });
   const choose = page.getByRole("button", { name: "Darajani tanlang" });
@@ -137,7 +137,7 @@ test("create → join → share → attempt → Agree → Leave, all in mock mod
   await agree.click();
   await expect(page.getByTestId("your-rating")).toHaveText("Siz: Roziman");
   await page.getByRole("button", { name: "O’zgarish" }).click();
-  await page.getByRole("button", { name: /^Band 4 · Higher B2$/ }).click();
+  await page.getByRole("button", { name: /^Ball 4 · Higher B2$/ }).click();
   await expect(page.getByTestId("your-rating")).toHaveText("Siz: Higher B2 (Ball 4)");
   await audit(page, 0);
 

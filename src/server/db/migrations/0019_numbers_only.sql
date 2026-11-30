@@ -1,0 +1,2 @@
+-- cefro:reviewed: numbers only (owner's decision, 30 Nov). Switches off every "unlimited" flag; the columns stay, old code reads them as false, and no row is deleted.
+UPDATE `users` SET `mocks_unlimited` = false, `practice_unlimited` = false, `retries_unlimited` = false WHERE `mocks_unlimited` = true OR `practice_unlimited` = true OR `retries_unlimited` = true;

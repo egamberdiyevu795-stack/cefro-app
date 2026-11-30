@@ -67,17 +67,27 @@ export interface StudentRow {
   joinedAt: string;
   accessManager: boolean;
   owner: boolean;
+  /** The 8-character code the student sends on Telegram (domain/credits.ts). */
+  userCode: string;
   summary: AccessSummary;
 }
 
 const SEARCH_LIMIT = 20;
 
-/** Accounts whose email or name contains `query` (case ignored), newest first; an empty query lists the newest accounts. */
+/**
+ * Accounts whose email or name contains `query` (case ignored), or whose user code is `query` (the 8 characters a student
+ * sends on Telegram), newest first; an empty query lists the newest accounts.
+ */
 export async function searchStudents(query: string, now = new Date()): Promise<StudentRow[]> {
   const q = query.trim().toLowerCase().slice(0, 100);
   const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const code = normaliseUserCode(q);
   const match = q
-    ? or(sql`lower(${users.email}) like ${pattern} escape '\\'`, sql`lower(coalesce(${users.name}, '')) like ${pattern} escape '\\'`)
+    ? or(
+        sql`lower(${users.email}) like ${pattern} escape '\\'`,
+        sql`lower(coalesce(${users.name}, '')) like ${pattern} escape '\\'`,
+        code ? sql`lower(replace(${users.id}, '-', '')) like ${`${code}%`}` : undefined,
+      )
     : undefined;
   const rows = await (await getDb())
     .select({ id: users.id })
@@ -117,6 +127,7 @@ async function studentRows(ids: readonly string[], now: Date): Promise<StudentRo
       joinedAt: r.createdAt.toISOString(),
       accessManager: r.manager,
       owner: owners.includes(r.email.toLowerCase()),
+      userCode: userCodeOf(id),
       summary: await accessSummary(id, now, settings),
     });
   }

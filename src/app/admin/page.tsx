@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Card, CardHeader, StatRow } from "@/components/ds";
+import { Card, CardHeader, Icon, StatRow } from "@/components/ds";
 import { FEATURE_FLAGS } from "@/config/features";
 import { describeChange } from "@/domain/access";
 import { AdminSettings, AdminStudents } from "@/features/admin/AdminPanel";
@@ -10,15 +10,23 @@ import { accessLimitsOn, readAccessSettings } from "@/server/access/access-store
 import { findAdmin, listManagers, recentGrants, searchStudents, spendStats, usageStats, type SpendStats, type UsageWindow } from "@/server/access/admin";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { ADMIN_COPY } from "@/content/copy/uz";
-import { AddMocksByCode, KillSwitch } from "@/features/admin/AdminCost";
+import { KillSwitch } from "@/features/admin/AdminCost";
 
-export const metadata: Metadata = { title: "Admin panel", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Admin panel",
+  robots: { index: false, follow: false },
+  // iOS turns emails and numbers into underlined links; on this page they are data, not links.
+  formatDetection: { email: false, telephone: false, address: false },
+};
 
 /*
  * The admin panel (server/access/admin.ts): the owner (ADMIN_EMAILS or OWNER_EMAILS) and the access managers the owner
- * appointed. Top to bottom: whether the limits are on; for ADMIN_EMAILS only, AI spend (today, this month, scorings today,
- * the 10 dearest users), the kill switch and "Mock qo’shish" by user code; usage today and this week, the free amounts (owner), the student list with search and
- * "Ruxsat berish", the access managers (owner), the latest changes. Anyone else gets the standard not-found page.
+ * appointed. Built around the owner's main job, giving a student what they paid for (redesign of 30 Nov):
+ *   1. "Bugun": limits on/off, today's AI spend against the limit, today's numbers. The kill switch (owner).
+ *   2. "O’quvchilar": search by email, name or the user code from Telegram; open one, change, one "Saqlash".
+ *   3. Folded, for occasional use: settings for everyone (owner), access managers (owner), spend details and the last
+ *      7 days, the latest changes.
+ * Anyone else gets the standard not-found page.
  */
 export default async function AdminPage() {
   await connection();
@@ -43,35 +51,35 @@ export default async function AdminPage() {
         {admin.email} · {isOwner ? "Egasi" : "Ruxsat beruvchi"}
       </p>
       <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:mx-0">
-        <Card data-testid="admin-status">
-          <p className="text-body text-fg">
-            {on ? (
-              <>
-                Cheklovlar <span className="font-semibold">yoqilgan</span>: har kim bepul miqdorni va siz bergan ruxsatni oladi.
-              </>
-            ) : (
-              <>
-                Cheklovlar <span className="font-semibold">o’chiq</span>: hozir hech kim cheklanmaydi (bu Preview yoki ACCESS_LIMITS=off).
-              </>
-            )}
+        <Card aria-labelledby="today-title" data-testid="admin-status">
+          <CardHeader id="today-title" title="Bugun" />
+          <p className="mb-3 text-label text-fg-muted">
+            {on ? "Cheklovlar yoqilgan: har kim bepul miqdorni va siz bergan sonni oladi." : "Cheklovlar o’chiq: hozir hech kim cheklanmaydi (Preview yoki ACCESS_LIMITS=off)."}
           </p>
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {spend && <Tile label="AI xarajati" value={usd(spend.todayUsd)} hint={`chegara ${usd(spend.limitUsd)}`} />}
+            <Tile label="Baholangan javoblar" value={String(usage.today.answers)} hint={`shundan mashq ${usage.today.practiceAnswers}`} />
+            <Tile label="Boshlangan mocklar" value={String(usage.today.mocksStarted)} />
+            <Tile label="Faol / yangi" value={`${usage.today.activeUsers} / ${usage.today.newAccounts}`} hint="foydalanuvchi / hisob" />
+          </dl>
         </Card>
-        {spend && <SpendCard spend={spend} />}
         {spend && <KillSwitch stored={spend.killSwitch.stored} env={spend.killSwitch.env} />}
-        {spend && <AddMocksByCode />}
-        <Card aria-labelledby="usage-title" data-testid="admin-usage">
-          <CardHeader id="usage-title" title="Foydalanish" />
+        <AdminStudents initial={students} isOwner={isOwner} />
+        {isOwner && (
+          <Fold title="Hamma uchun sozlamalar" testId="admin-settings-fold">
+            <AdminSettings initial={settings} />
+          </Fold>
+        )}
+        {isOwner && managers.length > 0 && <AdminStudents initial={managers} isOwner title="Ruxsat beruvchilar" searchable={false} testId="admin-managers" />}
+        <Fold title="Xarajat va foydalanish (batafsil)" testId="admin-usage">
+          {spend && <SpendDetails spend={spend} />}
           <div className="grid gap-4 sm:grid-cols-2">
             <Usage title="Bugun" window={usage.today} />
             <Usage title="Oxirgi 7 kun" window={usage.week} />
           </div>
           <p className="mt-3 text-caption text-fg-muted">Har bir baholangan javob AI’ga bitta pullik so’rov. Aniq xarajat AI provayderlari kabinetida.</p>
-        </Card>
-        {isOwner && <AdminSettings initial={settings} />}
-        <AdminStudents initial={students} isOwner={isOwner} />
-        {isOwner && <AdminStudents initial={managers} isOwner title="Ruxsat beruvchilar" searchable={false} testId="admin-managers" />}
-        <Card aria-labelledby="grants-title" data-testid="admin-grants">
-          <CardHeader id="grants-title" title="Oxirgi o’zgarishlar" />
+        </Fold>
+        <Fold title="Oxirgi o’zgarishlar" testId="admin-grants">
           {grants.length === 0 ? (
             <p className="text-label text-fg-muted">Hali o’zgarish yo’q.</p>
           ) : (
@@ -86,16 +94,15 @@ export default async function AdminPage() {
               ))}
             </ul>
           )}
-        </Card>
+        </Fold>
       </div>
     </AppShell>
   );
 }
 
-function SpendCard({ spend }: { spend: SpendStats }) {
+function SpendDetails({ spend }: { spend: SpendStats }) {
   return (
-    <Card aria-labelledby="spend-title" data-testid="admin-spend">
-      <CardHeader id="spend-title" title={ADMIN_COPY.spendTitle} />
+    <div className="mb-5" data-testid="admin-spend">
       <dl>
         <StatRow label={ADMIN_COPY.today} value={usd(spend.todayUsd)} />
         <StatRow label={ADMIN_COPY.month} value={usd(spend.monthUsd)} />
@@ -121,7 +128,32 @@ function SpendCard({ spend }: { spend: SpendStats }) {
         </ol>
       )}
       <p className="mt-3 text-caption text-fg-muted">{ADMIN_COPY.spendNote}</p>
+    </div>
+  );
+}
+
+/** A folded section: closed by default, so the page opens on what the owner does most (the students). */
+function Fold({ title, testId, children }: { title: string; testId: string; children: React.ReactNode }) {
+  return (
+    <Card data-testid={testId}>
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-title font-medium text-fg [&::-webkit-details-marker]:hidden">
+          {title}
+          <Icon name="chevronDown" size={16} className="shrink-0 text-fg-subtle transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="mt-3">{children}</div>
+      </details>
     </Card>
+  );
+}
+
+function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="min-w-0 rounded-tile bg-well px-3 py-2">
+      <dt className="text-caption text-fg-muted">{label}</dt>
+      <dd className="text-title font-semibold tabular-nums text-fg">{value}</dd>
+      {hint && <dd className="text-caption text-fg-muted">{hint}</dd>}
+    </div>
   );
 }
 

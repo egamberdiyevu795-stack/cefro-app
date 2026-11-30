@@ -100,7 +100,7 @@ async function runPart(page: Page, first: number, count = 3) {
   await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   for (let i = 0; i < count; i++) {
     await expect(card).toHaveAttribute("data-question-index", String(i));
-    await expect(page.getByTestId("question-counter")).toHaveText(`Question ${first + i} · ${i + 1} of ${count}`);
+    await expect(page.getByTestId("question-counter")).toHaveText(`${first + i}-savol · ${count} tadan ${i + 1}`);
     // The question plays first: nothing is being recorded.
     const step = await card.getAttribute("data-step");
     if (step === "prompt" || step === "preparing" || step === "chime") expect(await card.getAttribute("data-recorder-state")).not.toBe("recording");
@@ -115,9 +115,9 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await shortIntro(page);
   await page.goto(`/practice/speaking/a2-part1-1-daily-life?mock=1&timeScale=${SCALE}`);
   await expect(page.getByTestId("demo-label")).toHaveText(DEMO_MODE);
-  await expect(page.getByText("Speaking · Part 1.1 · Practice")).toBeVisible();
+  await expect(page.getByText("Speaking · Part 1.1 · Mashq")).toBeVisible();
   await expect(page.getByText("30 s each")).toBeVisible();
-  await expect(page.getByText("5 s each")).toBeVisible(); // Prepare: 5 s before each answer, as in the exam
+  await expect(page.getByText("har biriga 5 soniya")).toBeVisible(); // Prepare: 5 s before each answer, as in the exam
   await expect(page.getByText(/Headphones are recommended/)).toBeVisible();
   // Savollar are not shown before they are asked.
   await expect(page.getByText("What is your favourite food? Why?")).toHaveCount(0);
@@ -132,13 +132,13 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
 
   await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
   await expect(page.getByText("Part 1.1 ·", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText("Question 3", { exact: true })).toBeVisible();
+  await expect(page.getByText("3-savol", { exact: true })).toBeVisible();
   await expect(page.getByText("Cohesion")).toHaveCount(0);
   await expect(page.getByText(/Answer question 3: /).first()).toBeVisible();
   await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
 
   await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
-  await expect(page.getByText("Speaking · Part 1.1 · Retry")).toBeVisible();
+  await expect(page.getByText("Speaking · Part 1.1 · Qayta urinish")).toBeVisible();
   await expect(page.getByTestId("goal-card")).toContainText("Answer question 3");
   await auditPhone(page, ["Boshlash"]);
   await page.goto(`${page.url()}&timeScale=${SCALE}`);
@@ -146,7 +146,7 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await expect(page.getByTestId("goal-card")).toContainText("Answer question 3");
   await page.goto(page.url());
   await runPart(page, 1);
-  await expect(page.getByText(/Maqsadga erishildi|Not yet/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Maqsadga erishildi|Hali yo’q/).first()).toBeVisible({ timeout: 20_000 });
   expect(api).toEqual([]);
 });
 
@@ -154,7 +154,7 @@ test("Part 1.2 mock: pictures from Question 4, questions 4–6, 'talk about both
   const api = watchApi(page);
   await shortIntro(page);
   await page.goto(`/practice/speaking/b1-part1-2-shopping?mock=1&timeScale=${SCALE}`);
-  await expect(page.getByText("Speaking · Part 1.2 · Practice")).toBeVisible();
+  await expect(page.getByText("Speaking · Part 1.2 · Mashq")).toBeVisible();
   await expect(page.getByText("45 · 30 · 30 s")).toBeVisible();
   await expect(page.getByText("10 · 5 · 5 s")).toBeVisible(); // Prepare, as in the exam
   await expect(page.getByTestId("part1-pictures")).toHaveCount(0);
@@ -166,7 +166,7 @@ test("Part 1.2 mock: pictures from Question 4, questions 4–6, 'talk about both
   await page.goto(`/practice/speaking/b1-part1-2-shopping?mock=1&timeScale=${SCALE}`);
   await runPart(page, 4);
   await expect(page.getByText("Part 1.2 ·", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText("Question 4", { exact: true })).toBeVisible();
+  await expect(page.getByText("4-savol", { exact: true })).toBeVisible();
   await expect(page.getByText(/talk about both pictures/).first()).toBeVisible();
   await expect(page.getByText("Cohesion")).toBeVisible();
   await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);

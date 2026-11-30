@@ -75,9 +75,9 @@ test("T6: estimated level, date and status; four part cards; grey Agree / Daraja
   await part2.getByRole("button", { name: "Roziman" }).click();
   await expect(part2.getByTestId("your-rating")).toHaveText("Siz: Roziman");
   // The summary counts the rating at once, without a reload (unless Part 2 was already rated in the demo).
-  await expect(progress).toHaveText(/^(\d of \d parts rated|All \d parts rated)$/);
-  const was = before?.match(/^(\d) of (\d) parts rated$/);
-  if (was && was[1] === "0") await expect(progress).toHaveText(`1 of ${was[2]} parts rated`);
+  await expect(progress).toHaveText(/^(\d qismdan \d tasi baholandi|Barcha \d qism baholandi)$/);
+  const was = before?.match(/^(\d) qismdan (\d) tasi baholandi$/);
+  if (was && was[1] === "0") await expect(progress).toHaveText(`${was[2]} qismdan 1 tasi baholandi`);
   await part2.getByRole("button", { name: "O’zgarish" }).click();
   await part2.getByRole("button", { name: /^Ball 4 · Higher B2$/ }).click();
   await expect(part2.getByTestId("your-rating")).toHaveText("Siz: Higher B2 (Ball 4)");
@@ -94,7 +94,7 @@ test("T6: estimated level, date and status; four part cards; grey Agree / Daraja
 test("T6 at 390 px: a mock that was not finished says so, keeps its parts and has no black button", async ({ page }) => {
   await page.goto("/teacher/classes/demo-class/mocks/bekzod-mock?mock=1&as=teacher");
   await expect(page.getByTestId("mock-status")).toHaveText("Tugallanmagan");
-  await expect(page.getByTestId("teacher-mock-header")).toContainText("24 hours");
+  await expect(page.getByTestId("teacher-mock-header")).toContainText("24 soat");
   await expect(page.getByTestId("mock-estimate")).toHaveText("Taxminiy baho hali tayyor emas");
   await expect(page.locator("[data-testid=mock-part][data-state=not_done]")).toHaveCount(2);
   await expect(page.getByTestId("teacher-player")).toHaveCount(2);
@@ -142,7 +142,7 @@ test("the teacher's player: speed 1x / 1.25x / 1.5x change the playback rate, pl
 
 test("a recording deleted after 30 days: the note, no player (T5)", async ({ page }) => {
   await page.goto("/teacher/classes/demo-class/attempts/madina-1?mock=1&as=teacher");
-  await expect(page.getByTestId("teacher-audio-deleted")).toContainText(/Recording deleted on \d\d\.\d\d\.\d\d, 30 days after scoring/);
+  await expect(page.getByTestId("teacher-audio-deleted")).toContainText(/Yozuv \d\d\.\d\d\.\d\d da, baholangandan 30 kun keyin o’chirildi/);
   await expect(page.locator("audio")).toHaveCount(0);
   await audit(page, 0);
 });
@@ -158,7 +158,7 @@ test("a Part 3 attempt has its own teacher page: points, fix, player, grey Agree
   await audit(page, 0);
   await page.getByRole("button", { name: "Darajani tanlang" }).click();
   await page.getByRole("button", { name: /^Ball 5 · / }).click();
-  await expect(page.getByTestId("your-rating")).toContainText("Band 5");
+  await expect(page.getByTestId("your-rating")).toContainText("Ball 5");
   await mockLinksOnly(page);
 });
 
@@ -174,7 +174,7 @@ test("T3: each student's last mock (level, date); the join link and Qo’shilish
   await expect(page.getByTestId("class-mocks")).toBeVisible(); // step 7
   await audit(page, 1);
   await page.getByRole("button", { name: "Qo’shilish havolasini nusxalash" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Havola nusxalandi" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/join\/DEMO42\?mock=1$/);
   await expect(page.getByRole("button", { name: "Qo’shilish kodini nusxalash" })).not.toHaveClass(/bg-primary/);
   await expect(page.getByRole("link", { name: "Imtihon noutbukini boshlash" })).toHaveClass(/bg-primary/);
@@ -202,7 +202,7 @@ test("an old membership gets one 'Yozuvlarni ham ulashasizmi?' card with two gre
   await page.goto("/profile?mock=1&joined=DEMO42&legacy=1");
   const card = page.getByTestId("share-more");
   await expect(card).toContainText("Yozuvlarni ham ulashasizmi?");
-  await expect(card).toContainText("Nothing from before that is shared.");
+  await expect(card).toContainText("Undan oldingisi ulashilmaydi.");
   await audit(page, 0); // Account is settings: no black button at all
   await card.getByRole("button", { name: "Hozir emas" }).click();
   await expect(page.getByTestId("share-more-done")).toContainText("Nothing changed");
@@ -211,7 +211,7 @@ test("an old membership gets one 'Yozuvlarni ham ulashasizmi?' card with two gre
 
   await page.goto("/profile?mock=1&joined=DEMO42&legacy=1");
   await page.getByTestId("share-more").getByRole("button", { name: "Yozuvlarni ham ulashish" }).click();
-  await expect(page.getByTestId("share-more-done")).toContainText("now also sees every part, your mocks and your recordings from now on");
+  await expect(page.getByTestId("share-more-done")).toContainText("endi bundan keyingi barcha qismlar, mocklaringiz va yozuvlaringizni ham ko’radi");
   expect(calls).toEqual([]);
 });
 

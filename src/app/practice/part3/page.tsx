@@ -47,7 +47,7 @@ export default async function Part3ListPage(props: PageProps<"/practice/part3">)
               <li key={task.id}>
                 <Link
                   href={part3PracticeHref(task.id)}
-                  aria-label={`Start: ${task.title}`}
+                  aria-label={`Boshlash: ${task.title}`}
                   className={cx("flex min-h-14 items-center gap-3 py-2.5 hover:text-fg", styles.FOCUS_RING)}
                 >
                   <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-well text-fg">

@@ -369,7 +369,7 @@ function TeacherOptions({
                   )
                 }
               >
-                Unlock {e.name}
+                {e.name} blokini ochish
               </PillAction>
             </li>
           ))}

@@ -49,7 +49,7 @@ async function underlineOf(page: Page) {
 
 test("the count, the amber underline (3:1 or better, not red), and the words that carry it", async ({ page }) => {
   await page.goto(ADVICE);
-  await expect(page.getByTestId("fixes-count")).toHaveText("2 sentences to improve");
+  await expect(page.getByTestId("fixes-count")).toHaveText("Yaxshilash uchun 2 ta gap");
   await expect(page.getByTestId("fix-sentence")).toHaveCount(2);
   const marks = page.getByTestId("fix-mark");
   await expect(marks).toHaveText([/wanted give up school$/, /^I decided do exactly that$/]);
@@ -150,7 +150,7 @@ test("Part 1.1 and 1.2 results show the same view", async ({ page }) => {
 
 test("Part 3 result: the same view, and the dotted underline for words read from the lists stays", async ({ page }) => {
   await page.goto("/result/part3?demo=p3.c1-part3-cars-in-city-centres.F1F2A1A2&mock=1");
-  await expect(page.getByTestId("fixes-count")).toHaveText(/^\d sentences? to improve$/);
+  await expect(page.getByTestId("fixes-count")).toHaveText(/^Yaxshilash uchun \d ta gap$/);
   const sentences = page.getByTestId("fix-sentence");
   await expect(sentences.first()).toBeEnabled();
   await sentences.first().click();
@@ -161,7 +161,7 @@ test("Part 3 result: the same view, and the dotted underline for words read from
 
 test("the teacher's read-only attempt page shows the same transcript view, with no new button", async ({ page }) => {
   await page.goto("/teacher/classes/demo-class/attempts/madina-1?mock=1&as=teacher");
-  await expect(page.getByTestId("fixes-count")).toHaveText("2 sentences to improve");
+  await expect(page.getByTestId("fixes-count")).toHaveText("Yaxshilash uchun 2 ta gap");
   await expect(page.getByTestId("fix-mark")).toHaveCount(2);
   const sentences = page.getByTestId("fix-sentence");
   await expect(sentences.first()).toBeEnabled();

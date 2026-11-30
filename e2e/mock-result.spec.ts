@@ -69,14 +69,14 @@ test("two levels side by side: 'CEFRO: B1' and 'Ustozingiz: B2' with their /75 s
 test("while parts are still scoring: 'Mock topshirildi', '2 of 4 parts scored', no guessed level, no black button", async ({ page }) => {
   await page.goto(`${RESULT}&state=scoring`);
   await expect(page.getByTestId("mock-waiting")).toContainText("Mock topshirildi");
-  await expect(page.getByTestId("mock-progress-text")).toHaveText("2 of 4 parts scored");
+  await expect(page.getByTestId("mock-progress-text")).toHaveText("4 qismdan 2 tasi baholandi");
   await expect(page.getByTestId("mock-not-ready")).toContainText("Part 2 is still being scored");
   await expect(page.getByTestId("level-cefro")).toHaveCount(0); // no estimate card, no guessed level
   const statuses = page.getByTestId("part-status");
   await expect(statuses).toHaveText(["Part 2 baholanmoqda…", "Part 3 baholanmoqda…"]);
   await expect(page.getByTestId("part-level")).toHaveCount(2); // Parts 1.1 and 1.2 already filled in
-  await expect(page.getByTestId("mock-read-now")).toContainText("read your Part 1.2 feedback");
-  await expect(page.getByTestId("mock-fix")).toContainText("appears when every part is scored");
+  await expect(page.getByTestId("mock-read-now")).toContainText("Part 1.2 bo’yicha fikrni o’qing");
+  await expect(page.getByTestId("mock-fix")).toContainText("Barcha qismlar baholangach");
   await expect(page.getByTestId("mock-line")).toHaveText(LINE);
   await audit(page, 0); // nothing to do yet: "Mashq sahifasiga qaytish" is quiet until the result is in
   await noForbiddenWords(page);
@@ -93,7 +93,7 @@ test("a mock that was not finished says so and keeps the parts it has; a part wi
 
   await page.goto(`${RESULT}&state=pending`);
   await expect(page.getByTestId("part-status")).toHaveText(["AI bahosi hali tayyor emas"]);
-  await expect(page.getByTestId("mock-not-ready")).toContainText("Part 3 has no AI score yet");
+  await expect(page.getByTestId("mock-not-ready")).toContainText("Part 3: hali AI bahosi yo’q");
   await audit(page, 1);
 });
 
@@ -110,7 +110,7 @@ test("History: a mock is one row opening the mock result; the pills include Mock
   await expect(mockRow).toContainText(/\d\d\.\d\d\.\d\d/); // the date
   const pills = page.getByRole("navigation", { name: "Qism bo’yicha saralash" }).getByRole("link");
   // Every chip carries its count, so the row reads as a filter and not as a label.
-  await expect(pills).toHaveText([/^All ?\d+$/, /^Mock exams ?\d+$/, /^Part 1\.1 ?\d+$/, /^Part 1\.2 ?\d+$/, /^Part 2 ?\d+$/, /^Part 3 ?\d+$/]);
+  await expect(pills).toHaveText([/^Hammasi ?\d+$/, /^Mock imtihonlar ?\d+$/, /^Part 1\.1 ?\d+$/, /^Part 1\.2 ?\d+$/, /^Part 2 ?\d+$/, /^Part 3 ?\d+$/]);
   await audit(page, 0);
   await noForbiddenWords(page);
 
@@ -118,7 +118,7 @@ test("History: a mock is one row opening the mock result; the pills include Mock
   await pills.nth(1).click();
   await expect(page).toHaveURL(/part=mock/);
   await expect(page.getByTestId("history-mock")).toHaveCount(1);
-  await expect(page.getByText("1 mock exam")).toBeVisible();
+  await expect(page.getByText("1 ta mock imtihon")).toBeVisible();
 
   // A part's own filter lists its attempts, the mock's part marked, opening that part's demo result.
   await page.goto("/history?mock=1&part=2");
@@ -152,7 +152,7 @@ test.describe("at laptop width", () => {
   test("History shows the mock row and the pills without horizontal scroll", async ({ page }) => {
     await page.goto("/history?mock=1");
     await expect(page.getByTestId("history-mock")).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Mock exams/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Mock imtihonlar/ })).toBeVisible();
     await audit(page, 0);
   });
 });
@@ -160,7 +160,7 @@ test.describe("at laptop width", () => {
 test("the dashboard's Oxirgi urinishlar shows the mock as one row opening the mock result", async ({ page }) => {
   await page.goto("/dashboard?mock=1");
   const recent = page.getByRole("region", { name: "Oxirgi urinishlar" });
-  const row = recent.getByRole("link", { name: /^Mock exam(?=.*(B1|B2|C1|Below B1))(?=.*\d\d\.\d\d\.\d\d)/ });
+  const row = recent.getByRole("link", { name: /^Mock imtihon(?=.*(B1|B2|C1|Below B1))(?=.*\d\d\.\d\d\.\d\d)/ });
   await expect(row).toHaveCount(1);
   await expect(recent.getByRole("link", { name: /Part 3/ })).toHaveCount(0); // its parts are not listed loose
   await row.click();

@@ -116,7 +116,7 @@ test.describe("scored (mock evaluator) @scored", () => {
     // The stored recording plays, and says when it will be deleted (30 days after scoring).
     const audio = page.locator("audio").first();
     await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => (Number.isFinite(el.duration) ? el.duration : -1)), { timeout: 15_000 }).toBeGreaterThan(1);
-    await expect(page.getByTestId("audio-retention")).toHaveText(/^Your recording will be deleted on \d\d\.\d\d\.\d\d, 30 days after scoring\. The transcript and feedback are kept\.$/);
+    await expect(page.getByTestId("audio-retention")).toHaveText(/^Yozuvingiz \d\d\.\d\d\.\d\d da, baholangandan 30 kun keyin o’chiriladi\. Matn va fikrlar saqlanadi\.$/);
     await expect(page.getByTestId("transcript")).not.toBeEmpty();
     await audit(page, 1); // "Shu maqsad bilan qayta urinish"
     await expect(page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveAttribute("href", /^\/practice\/part3\/c1-part3-cars-in-city-centres\?retry=[0-9a-f-]{36}$/);

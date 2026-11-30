@@ -104,7 +104,7 @@ describe("comparison and error screens (design system)", () => {
     );
     expect(blacks(html)).toBe(1);
     expect(html).not.toMatch(SMALL);
-    expect(html).toContain("Attempt 1 vs Attempt 2");
+    expect(html).toContain("1-urinish vs 2-urinish");
     expect(html).toContain("Biroz yaxshiroq, lekin farq kichik.");
     expect(html).not.toContain("clearly better");
   });

@@ -51,7 +51,7 @@ test("History: empty state, then the student's attempts newest first, retries, t
   await expect(historyRows(page).nth(0).getByRole("link")).toHaveAttribute("href", `/result/${retry}`);
   await expect(historyRows(page).nth(1).getByRole("link")).toHaveAttribute("href", `/result/${first}`);
   await expect(historyRows(page).nth(0)).toContainText("Qayta urinish");
-  await expect(historyRows(page).nth(0)).toContainText(/Maqsadga erishildi|Not yet/);
+  await expect(historyRows(page).nth(0)).toContainText(/Maqsadga erishildi|Hali yo’q/);
   await expect(historyRows(page).nth(1)).not.toContainText("Qayta urinish");
   await expect(historyRows(page).nth(0)).toContainText(/Ball [0-5] · /);
   await expect(page.getByRole("heading", { name: "Ball o’zgarishi" })).toHaveCount(0);

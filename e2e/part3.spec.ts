@@ -76,7 +76,7 @@ test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with
   await page.goto("/practice/part3?mock=1");
   await expect(page.getByRole("heading", { name: "Ikki tomonlama fikr" })).toBeVisible();
   await audit(page, 0);
-  await page.getByRole("link", { name: "Start: Cars in city centres" }).click();
+  await page.getByRole("link", { name: "Boshlash: Cars in city centres" }).click();
 
   // Brief: 1 min / 2 min, one black "Boshlash"; as in the exam, the statement and lists appear only when the part starts.
   await expect(page.getByTestId("questions-hidden")).toBeVisible();

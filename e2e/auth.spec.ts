@@ -90,7 +90,7 @@ test.describe.serial("Journeys B and C: converting anonymous practice into an ac
     // The same attempt, now owned by the account.
     const after = await (await page.request.get(`/api/speaking/tasks/${TASK}/attempts`)).json();
     expect(after.attempts.map((a: { id: string }) => a.id)).toEqual([firstAttemptId]);
-    await page.getByRole("link", { name: /Attempt 1/ }).click();
+    await page.getByRole("link", { name: /1-urinish/ }).click();
     await expect(resultHeading(page)).toBeVisible();
 
     // Continue practising as the account: the new attempt is number 2.
@@ -108,13 +108,13 @@ test.describe.serial("Journeys B and C: converting anonymous practice into an ac
     await page.getByRole("button", { name: "Kirish" }).click();
     await expect(header(page)).toHaveAttribute("data-state", "authenticated");
     await page.goto(TASK_URL);
-    await expect(page.getByRole("link", { name: /Attempt 2/ })).toBeVisible(); // the account's history, on a "new device"
+    await expect(page.getByRole("link", { name: /2-urinish/ })).toBeVisible(); // the account's history, on a "new device"
     const attempts = (await (await page.request.get(`/api/speaking/tasks/${TASK}/attempts`)).json()).attempts as { id: string }[];
 
     await logOut(page); // lands on /login, which has no Account menu
     expect(await accountState(page)).toBe("anonymous");
     await page.goto(TASK_URL);
-    await expect(page.getByRole("link", { name: /Attempt \d/ })).toHaveCount(0); // the history was the account's
+    await expect(page.getByRole("link", { name: /\d-urinish/ })).toHaveCount(0); // the history was the account's
     for (const attempt of attempts) {
       expect((await page.request.get(`/api/speaking/attempts/${attempt.id}`)).status()).toBe(404);
       expect((await page.request.get(`/api/speaking/attempts/${attempt.id}/audio`)).status()).toBe(404);
@@ -145,7 +145,7 @@ test("sign up as a teacher: the terms are needed, the account can run a class, a
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Parol").fill(PASSWORD);
   await expect(create).toBeDisabled(); // the one promise is not ticked yet
-  await page.getByLabel(/use my students' work for teaching only/).check();
+  await page.getByLabel(/faqat o’qitish uchun foydalanaman/).check();
   await expect(create).toBeEnabled();
   await create.click();
   await expect(header(page)).toHaveAttribute("data-state", "authenticated");

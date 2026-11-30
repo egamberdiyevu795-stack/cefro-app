@@ -142,7 +142,7 @@ test("result page from lesson 8: retest card, lesson lines used, compare with th
   await expect(page.getByTestId("lesson-phrases")).toBeVisible();
   await page.getByRole("link", { name: "Birinchi test bilan solishtirish" }).click();
   await expect(page.getByRole("heading", { name: "Birinchi test vs Qayta test" })).toBeVisible();
-  await page.getByRole("link", { name: /Back to the retest result/ }).click();
+  await page.getByRole("link", { name: /Qayta test natijasiga qaytish/ }).click();
   await expect(page.getByTestId("retest-card")).toBeVisible();
   await page.getByTestId("finish-part2").click();
   await expect(page).toHaveURL(/\/dashboard/);

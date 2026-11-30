@@ -286,7 +286,7 @@ function QuestionsCard({ view, className }: { view: ResultView; className?: stri
             </span>
             <div className="min-w-0 flex-1">
               <p className="flex items-baseline justify-between gap-3">
-                <span className="text-body font-semibold text-fg">Question {q.number}</span>
+                <span className="text-body font-semibold text-fg">{q.number}-savol</span>
                 <span className="shrink-0 text-label font-medium text-fg">{q.verdictLabel}</span>
               </p>
               <p className="text-label text-fg-muted">{q.prompt}</p>

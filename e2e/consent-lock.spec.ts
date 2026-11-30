@@ -52,8 +52,8 @@ async function audit(page: Page, blacks = 1) {
 
 for (const [lock, black, text] of [
   ["waiting", "Namuna natijani ko’rish", "Ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang, keyin yozib olishni ochamiz."],
-  ["withdrawn", "Namuna natijani ko’rish", "Consent for recording was withdrawn."],
-  ["guest", "Hisob ochish", "Recording needs an account."],
+  ["withdrawn", "Namuna natijani ko’rish", "Yozib olishga rozilik bekor qilindi."],
+  ["guest", "Hisob ochish", "Yozib olish uchun hisob kerak."],
 ] as const) {
   test(`locked practice brief (?consent=${lock}): kind message, no recording controls, one black button, AA at 390 px`, async ({ page }) => {
     const apiCalls: string[] = [];

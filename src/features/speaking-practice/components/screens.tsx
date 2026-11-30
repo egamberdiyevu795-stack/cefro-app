@@ -53,7 +53,7 @@ export function TaskCard({ task, questionsFirst = false }: { task: PublicSpeakin
                 {i + 1}
               </span>
               <span className="pt-0.5 text-body text-fg">
-                <span className="sr-only">Question {i + 1}: </span>
+                <span className="sr-only">{i + 1}-savol: </span>
                 {prompt}
               </span>
             </li>
@@ -596,7 +596,7 @@ export function AttemptsCard({ attempts }: { attempts: AttemptSummary[] }) {
               className={cx("flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left hover:bg-well/50", styles.FOCUS_RING)}
             >
               <span>
-                <span className="block text-body font-semibold text-fg">Attempt {attempt.attemptNumber}</span>
+                <span className="block text-body font-semibold text-fg">{attempt.attemptNumber}-urinish</span>
                 <span className="block text-caption text-fg-muted">{formatDateTime(attempt.createdAt)}</span>
               </span>
               {attempt.band ? (

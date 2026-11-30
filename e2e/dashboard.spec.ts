@@ -102,7 +102,7 @@ test("new student: the first visit, with the exam date question; saving a date s
   const preview = page.getByTestId("progress-preview");
   await expect(preview.getByRole("heading", { name: "Speaking rivoji" })).toBeVisible();
   await expect(preview.getByText("Ko’nikmalar xaritasini ochish uchun 1 ta topshiriqqa javob bering")).toBeVisible();
-  await expect(preview.getByRole("img", { name: /empty until your first scored answer/ }).first()).toBeAttached();
+  await expect(preview.getByRole("img", { name: /birinchi baholangan javobgacha bo’sh/ }).first()).toBeAttached();
   await expect(page.getByTestId("current-level")).toHaveCount(0);
   // The returning layout's other cards, in their places, saying what will appear in them.
   await expect(page.getByRole("region", { name: "Oxirgi urinishlar" })).toContainText("Hali urinishlar yo’q");
@@ -133,10 +133,10 @@ test("new student: the first visit, with the exam date question; saving a date s
   const exam = dayFromToday(23);
   await picker.fill(exam);
   await page.getByRole("button", { name: "Saqlash" }).click();
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
+  await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi");
   await expect(page.getByText(shown(exam))).toBeVisible();
   await page.reload();
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days"); // stored, not just on screen
+  await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi"); // stored, not just on screen
   await expect(blacks(page)).toHaveCount(1);
   await auditPhone(page);
 });
@@ -167,7 +167,7 @@ test("Skip: the question is not asked again, but a small 'Imtihon sanasini qo’
   await add.click();
   await page.getByLabel("Imtihoningiz qachon?").fill(dayFromToday(40));
   await page.getByRole("button", { name: "Saqlash" }).click();
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 40 days");
+  await expect(page.getByTestId("exam-countdown")).toHaveText("40 kun qoldi");
 
   // Edit (36 px) → Sanani o’chirish clears it, back to "Imtihon sanasini qo’shish", stored.
   const edit = page.getByRole("button", { name: "Imtihon sanasini o’zgartirish" });
@@ -196,14 +196,14 @@ test("a saved date that has passed: no countdown, 'Keyingi imtihoningiz qachon?'
   await page.reload();
   await expect(page.getByTestId("exam-countdown")).toHaveCount(0);
   await expect(page.getByLabel("Keyingi imtihoningiz qachon?")).toBeVisible();
-  await expect(page.getByText(`Imtihon sanangiz, ${shown(passed)}, has passed.`)).toBeVisible();
+  await expect(page.getByText(`Imtihon sanangiz (${shown(passed)}) o’tib ketdi.`)).toBeVisible();
   await expect(page.getByRole("button", { name: "Sanani o’chirish" })).toHaveCount(0);
   await expect(blacks(page)).toHaveCount(1);
   await auditPhone(page);
 
   await page.getByLabel("Keyingi imtihoningiz qachon?").fill(dayFromToday(14));
   await page.getByRole("button", { name: "Saqlash" }).click();
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 14 days");
+  await expect(page.getByTestId("exam-countdown")).toHaveText("14 kun qoldi");
 });
 
 test("slow connection: the date picker and Save wait until the page is ready, and a date picked then is saved", async ({ page }) => {
@@ -239,12 +239,12 @@ test("slow connection: the date picker and Save wait until the page is ready, an
   await expect(picker).toBeEnabled({ timeout: 30_000 });
   await picker.fill(exam);
   await page.getByRole("button", { name: "Saqlash" }).click();
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 57 days");
+  await expect(page.getByTestId("exam-countdown")).toHaveText("57 kun qoldi");
   await expect(page.getByText(shown(exam))).toBeVisible();
   expect(navigations).toHaveLength(1); // only the first load: Save never reloaded the page
   await page.unroute("**/_next/static/chunks/**");
   await page.reload();
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 57 days"); // stored
+  await expect(page.getByTestId("exam-countdown")).toHaveText("57 kun qoldi"); // stored
 });
 
 test("attempts that are not scored: no first-visit screen; Oxirgi urinishlar and 'Mashqni boshlash', no level yet", async ({ page }) => {
@@ -275,7 +275,7 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
   // Level from the one scored answer.
   await expect(page.getByTestId("current-level")).toHaveText(/^(Below B1|B1|B2|Above B2)$/);
   await expect(page.getByTestId("level-basis").first()).toHaveText("Oxirgi javobingiz asosida");
-  await expect(page.getByText(/^\d of [45] skills at B2$/)).toBeVisible();
+  await expect(page.getByText(/^[45] ko’nikmadan \d tasi B2 darajasida$/)).toBeVisible();
   await expect(page.getByText(/^Up from/)).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Har bir ko’nikma bo’yicha darajangiz" })).toBeVisible();
 
@@ -304,11 +304,11 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
   const exam = dayFromToday(10);
   await page.getByLabel("Imtihoningiz qachon?").fill(exam);
   await page.getByRole("button", { name: "Saqlash" }).click();
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 10 days");
+  await expect(page.getByTestId("exam-countdown")).toHaveText("10 kun qoldi");
   await page.getByRole("button", { name: "Imtihon sanasini o’zgartirish" }).click();
   await page.getByLabel("Imtihon sanangizni o’zgartiring").fill(dayFromToday(1));
   await page.getByRole("button", { name: "Saqlash" }).click();
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 1 day");
+  await expect(page.getByTestId("exam-countdown")).toHaveText("1 kun qoldi");
 
   // Two more answers: based on the last 3, and "Still in" appears when the problem repeats.
   await recordAnswer(page);
@@ -320,7 +320,7 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
   // The same answer, three times: its biggest fix is still there in all three.
   const stillIn = page.getByTestId("still-in");
   await expect(stillIn).toBeVisible();
-  await expect(stillIn).toContainText(/Still in [23] of your last 3 answers/);
+  await expect(stillIn).toContainText(/Oxirgi 3 ta javobingizdan [23] tasida hali bor/);
   await expect(stillIn.getByRole("progressbar")).toBeVisible();
 
   // Another browser sees none of it.

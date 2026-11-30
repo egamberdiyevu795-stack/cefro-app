@@ -114,7 +114,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await page.getByRole("navigation", { name: "Asosiy" }).getByRole("link", { name: "Bosh sahifa" }).click();
   await expect(page).toHaveURL(/\/dashboard\?mock=1$/);
   await expect(demo).toHaveText(DEMO_DATA);
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
+  await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi");
   await expect(page.getByRole("heading", { name: "Oxirgi urinishlar" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^(Asosiy tuzatish|Sizga tavsiya)$/ })).toBeVisible();
   await expect(page.getByRole("main").locator(BLACK)).toHaveCount(1);
@@ -131,7 +131,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   });
   await page.getByLabel("Imtihon sanangizni o’zgartiring").fill(in40);
   await page.getByRole("button", { name: "Saqlash" }).click();
-  await expect(page.getByTestId("exam-countdown")).toHaveText("in 40 days");
+  await expect(page.getByTestId("exam-countdown")).toHaveText("40 kun qoldi");
 
   // History, its filter, and a row's demo result.
   await page.getByRole("link", { name: "Barcha urinishlarni ko’rish" }).click();

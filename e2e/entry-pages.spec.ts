@@ -216,7 +216,7 @@ test("the exam-parts list follows the release switches (PART_LIVE), and no page 
       main.querySelector("[data-testid=exam-status]")?.remove();
       return `${document.querySelector("header")!.textContent} ${main.textContent}`;
     });
-  expect(await pageText()).toContain("Know exactly what to fix");
+  expect(await pageText()).toContain("nimani tuzatish kerakligini aniq biling");
   expect(await pageText()).not.toMatch(/Part\s*\d/);
   for (const url of ["/login?mock=1", "/register?mock=1"]) {
     await page.goto(url);

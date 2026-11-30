@@ -76,7 +76,7 @@ test("the whole mock in mock mode: four parts back to back, progress line, no re
   await page.goto(`/practice/mock?mock=1&timeScale=${SCALE}`);
   await expect(page.getByRole("heading", { name: "To’liq mock imtihon" })).toBeVisible();
   await expect(page.getByTestId("mock-parts").getByRole("listitem")).toHaveCount(4);
-  await expect(page.getByText("You can’t pause between parts", { exact: false })).toBeVisible();
+  await expect(page.getByText("qismlar orasida to’xtab bo’lmaydi", { exact: false })).toBeVisible();
   await audit(page, 1);
   const start = page.getByRole("button", { name: "Mockni boshlash" });
   await expect(start).toBeEnabled();
@@ -84,7 +84,7 @@ test("the whole mock in mock mode: four parts back to back, progress line, no re
 
   // Part 1.1 and 1.2: the real question-by-question player, no brief, no result when they end.
   const progress = page.getByTestId("mock-progress");
-  await expect(progress).toContainText("Part 1 of 4");
+  await expect(progress).toContainText("4 tadan 1-qism");
   await expect(page.getByTestId("part1-intro")).toBeVisible();
   await audit(page, 0);
   await expect(page.getByTestId("question-counter")).toBeVisible({ timeout: 30_000 });
@@ -93,7 +93,7 @@ test("the whole mock in mock mode: four parts back to back, progress line, no re
   await expect(page.getByTestId("part1-pictures")).toBeVisible({ timeout: 30_000 });
 
   // Part 2: introduction, questions read aloud, then the minute of preparation (no black button), then recording.
-  await expect(progress).toContainText("Part 3 of 4", { timeout: 60_000 });
+  await expect(progress).toContainText("4 tadan 3-qism", { timeout: 60_000 });
   await expect(page.getByTestId("part2-intro")).toBeVisible();
   const skipPrep = page.getByRole("button", { name: "Hozir gapirishni boshlash" });
   await expect(skipPrep).toBeVisible({ timeout: 30_000 });
@@ -108,7 +108,7 @@ test("the whole mock in mock mode: four parts back to back, progress line, no re
   await page.getByRole("button", { name: "Baribir tugatish" }).click();
 
   // Part 3: the Pros / Cons table (nothing to tick), record.
-  await expect(progress).toContainText("Part 4 of 4");
+  await expect(progress).toContainText("4 tadan 4-qism");
   await expect(page.getByTestId("part3-intro")).toBeVisible();
   await expect(page.getByRole("button", { name: "Hozir gapirishni boshlash" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("checkbox")).toHaveCount(0);
@@ -141,7 +141,7 @@ test("at laptop width the start screen and the mock's first part fit and keep on
   await expect(page.locator(BLACK)).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Mockni boshlash" }).click();
-  await expect(page.getByTestId("mock-progress")).toContainText("Part 1 of 4");
+  await expect(page.getByTestId("mock-progress")).toContainText("4 tadan 1-qism");
   await expect(page.getByTestId("question-counter")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(BLACK)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

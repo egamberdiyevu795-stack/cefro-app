@@ -66,8 +66,8 @@ export function ComparisonResult({
   const change = band.after - band.before;
   const review = after.result.assessment.retry_review;
   const next = comparison.practiceNext[0];
-  const beforeName = labels?.before ?? `Attempt ${before.attemptNumber}`;
-  const afterName = labels?.after ?? `Attempt ${after.attemptNumber}`;
+  const beforeName = labels?.before ?? `${before.attemptNumber}-urinish`;
+  const afterName = labels?.after ?? `${after.attemptNumber}-urinish`;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.62fr)] lg:items-start">

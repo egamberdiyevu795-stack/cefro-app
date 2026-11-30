@@ -121,9 +121,9 @@ test.describe("mock mode (?mock=1)", () => {
     await expect(page.getByTestId("profile-name")).toHaveText("O’quvchi");
     await expect(page.getByTestId("profile-email")).toHaveText("student@example.com");
     await expect(page.getByTestId("profile-level")).toHaveText(/^(Below B1|B1|B2|Above B2)$/);
-    await expect(page.getByTestId("profile-member-since")).toHaveText(/^A’zo bo’lgan sana \d\d\.\d\d\.\d\d$/);
+    await expect(page.getByTestId("profile-member-since")).toHaveText(/^A’zo bo’lgan sana: \d\d\.\d\d\.\d\d$/);
     await expect(page.getByTestId("profile-attempts")).toHaveText("6 ta mashq urinishi");
-    await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
+    await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi");
     // Section order: account, exam date, password and sign-out, delete last.
     const tops = await Promise.all(
       [page.getByTestId("profile-name"), page.getByTestId("exam-countdown"), page.getByRole("heading", { name: "Parolni o’zgartirish" }), page.getByRole("heading", { name: "Chiqish" }), page.getByRole("heading", { name: "Hisobimni o’chirish" })].map(
@@ -151,7 +151,7 @@ test.describe("mock mode (?mock=1)", () => {
     expect(api).toEqual([]);
     await page.reload();
     await expect(page.getByTestId("profile-name")).toHaveText("O’quvchi"); // nothing was saved
-    await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
+    await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi");
   });
 
   test("Parolni o’zgartirish, Chiqish and Hisobimni o’chirish show their screens but change nothing; nothing is sent", async ({ page }) => {
@@ -175,12 +175,12 @@ test.describe("mock mode (?mock=1)", () => {
     ]);
     const confirm = page.getByRole("button", { name: "Hammasini o’chirish" });
     await expect(confirm).toBeDisabled();
-    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByLabel("Tasdiqlash uchun DELETE deb yozing").fill("DELETE");
     await expect(confirm).toBeDisabled(); // the password is needed too
     await page.getByLabel("Parolingiz").fill("anything");
-    await page.getByLabel("Type DELETE to confirm").fill("delete");
+    await page.getByLabel("Tasdiqlash uchun DELETE deb yozing").fill("delete");
     await expect(confirm).toBeDisabled();
-    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByLabel("Tasdiqlash uchun DELETE deb yozing").fill("DELETE");
     await expect(confirm).toBeEnabled();
     await auditPhone(page, "Hisob"); // the confirmation screen too
     await confirm.click();
@@ -237,7 +237,7 @@ test.describe("Mikrofonni tekshirish on the practice brief", () => {
     });
     await page.goto(MOCK_TASK_URL);
     await page.getByRole("button", { name: "Mikrofonni tekshirish" }).click();
-    await expect(page.getByTestId("mic-error")).toHaveText(/Your microphone is blocked for CEFRO\. Allow the microphone for this site/);
+    await expect(page.getByTestId("mic-error")).toHaveText(/CEFRO uchun mikrofoningiz bloklangan\. Brauzer sozlamalarida/);
   });
 });
 
@@ -301,7 +301,7 @@ test.describe("real account", () => {
     // A wrong password deletes nothing; the right one deletes everything.
     await page.getByRole("button", { name: "Hisobimni o’chirish" }).click();
     await page.getByLabel("Parolingiz").fill("another wrong one");
-    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByLabel("Tasdiqlash uchun DELETE deb yozing").fill("DELETE");
     await page.getByRole("button", { name: "Hammasini o’chirish" }).click();
     await expect(page.getByRole("main").getByRole("alert")).toHaveText("Parol noto’g’ri.");
     expect(fs.existsSync(file)).toBe(true);

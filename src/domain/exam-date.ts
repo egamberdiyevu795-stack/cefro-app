@@ -62,10 +62,10 @@ export function examDateState(stored: { examDate: string | null; examDateSkipped
   return stored.examDateSkippedAt ? { kind: "skipped" } : { kind: "ask" };
 }
 
-/** "in 23 days", "in 1 day", "today". */
+/** "23 kun qoldi", "1 kun qoldi", "bugun". */
 export function countdownLabel(days: number): string {
-  if (days === 0) return "today";
-  return `in ${days} ${days === 1 ? "day" : "days"}`;
+  if (days === 0) return "bugun";
+  return `${days} kun qoldi`;
 }
 
 /** Why a date can't be saved, or null when it can (today up to MAX_DAYS_AHEAD days ahead). */

@@ -72,10 +72,10 @@ async function comingSoonOutsidePartTiles(page: Page): Promise<number> {
     let count = 0;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!/coming soon/i.test(node.textContent ?? "")) continue;
+      if (!/tez kunda/i.test(node.textContent ?? "")) continue;
       const el = node.parentElement;
       if (el?.closest("script, style, template")) continue;
-      if (el?.closest('[data-testid="part-tile"], [data-testid="exam-status"], [data-testid="part-status"], [data-testid="mock-status"]')) continue;
+      if (el?.closest('[data-testid="part-tile"], [data-testid="exam-status"], [data-testid="part-status"], [data-testid="mock-status"], [data-state="soon"]')) continue;
       count += 1;
     }
     return count;
@@ -180,18 +180,18 @@ test.describe("no control that does nothing", () => {
     // "Mock imtihon": never a button (a control that does nothing). The only thing allowed is the Oxirgi urinishlar row of a
     // finished mock, a real link that opens the mock result and keeps mock mode.
     await expect(page.getByRole("button", { name: /mock exam/i })).toHaveCount(0);
-    const mockRows = page.getByRole("link", { name: /mock exam/i });
+    const mockRows = page.getByRole("link", { name: /mock imtihon/i });
     for (const row of await mockRows.all()) await expect(row).toHaveAttribute("href", /^\/practice\/mock\/[^?]+\?mock=1/);
     await expect(page.getByText(/Search tasks and lessons/)).toHaveCount(0);
     // The honest status of the parts that are not live yet stays.
     await expect(page.getByTestId("part-tile").filter({ hasText: "Tez kunda" })).toHaveCount(3);
     // The Lessons tab is a real link that keeps mock mode.
-    await expect(page.getByRole("link", { name: "Darslar" })).toHaveAttribute("href", "/lessons?mock=1");
+    await expect(page.getByRole("link", { name: "Darslar", exact: true })).toHaveAttribute("href", "/lessons?mock=1");
   });
 
   test("the Lessons tab opens Darslar: only Part 2 opens (the lessons map), the other parts are grey", async ({ page }) => {
     await page.goto("/dashboard?mock=1");
-    await page.getByRole("link", { name: "Darslar" }).click();
+    await page.getByRole("link", { name: "Darslar", exact: true }).click();
     await expect(page).toHaveURL(/\/lessons\?mock=1$/);
     await expect(page.getByRole("heading", { name: "Darslar", level: 1 })).toBeVisible();
     for (const id of ["intro", "part1", "part3"]) {

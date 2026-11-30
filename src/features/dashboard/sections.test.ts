@@ -29,8 +29,8 @@ describe("exam date", () => {
   });
 
   it("countdown: Edit has a 36 px tap area, like Save and Cancel", () => {
-    const markup = exam({ kind: "countdown", date: "2026-11-30", days: 23, label: "in 23 days" });
-    expect(markup).toContain("in 23 days");
+    const markup = exam({ kind: "countdown", date: "2026-11-30", days: 23, label: "23 kun qoldi" });
+    expect(markup).toContain("23 kun qoldi");
     expect(classOf(markup, "O’zgartirish")).toContain("min-h-9");
   });
 
@@ -52,7 +52,7 @@ describe("exam date before the page is ready (server HTML, before hydration)", (
     const states: ExamDateState[] = [
       { kind: "ask" },
       { kind: "ask_again", passed: "2026-11-01" },
-      { kind: "countdown", date: "2026-11-30", days: 23, label: "in 23 days" },
+      { kind: "countdown", date: "2026-11-30", days: 23, label: "23 kun qoldi" },
       { kind: "skipped" },
     ];
     for (const state of states) {

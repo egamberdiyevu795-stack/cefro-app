@@ -17,7 +17,7 @@ const SOON: Record<string, { title: string; sub?: string }> = {
 function SoonRow({ id }: { id: keyof typeof SOON }) {
   const row = SOON[id];
   return (
-    <li aria-disabled="true" data-testid={`course-${id}`} data-state="soon">
+    <li data-testid={`course-${id}`} data-state="soon">
       <div className="flex min-h-14 items-center gap-3 py-2.5 text-fg-muted">
         <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-well">
           <Icon name="book" size={16} />

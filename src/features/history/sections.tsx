@@ -59,8 +59,7 @@ export function PartFilter({ options }: { options: readonly FilterOption[] }) {
 
 function AttemptsCard({ view, className }: { view: HistoryView; className?: string }) {
   const mocksOnly = view.filter === "mocks";
-  const noun = mocksOnly ? (view.matching === 1 ? "mock exam" : "mock exams") : view.matching === 1 ? "attempt" : "attempts";
-  const count = `${view.matching} ${noun}`;
+  const count = `${view.matching} ta ${mocksOnly ? "mock imtihon" : "urinish"}`;
   return (
     <Card aria-labelledby="history-title" className={className}>
       <CardHeader id="history-title" title={mocksOnly ? "Mock imtihonlaringiz" : "Urinishlaringiz"} action={<span className="text-label text-fg-muted">{count}</span>} />

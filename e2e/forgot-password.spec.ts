@@ -62,7 +62,7 @@ test("a student who forgot their password gets a link by email, chooses a new on
   await expect(page.getByRole("heading", { name: "Parolingizni unutdingizmi?" })).toBeVisible();
   await page.getByLabel("Email").fill(email.toUpperCase());
   await page.getByRole("button", { name: "Havola yuborish" }).click();
-  await expect(page.getByText("If an account uses this email, we have sent it a link.")).toBeVisible();
+  await expect(page.getByText("Bu email bilan hisob bo’lsa, unga havola yubordik.")).toBeVisible();
   await page.screenshot({ path: "test-results/forgot-password-sent.png" });
 
   const link = await resetLinkFor(email);
@@ -98,7 +98,7 @@ test("an unknown address gets the same answer, and a link with no token says it 
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill(uniqueEmail("nobody"));
   await page.getByRole("button", { name: "Havola yuborish" }).click();
-  await expect(page.getByText("If an account uses this email, we have sent it a link.")).toBeVisible();
+  await expect(page.getByText("Bu email bilan hisob bo’lsa, unga havola yubordik.")).toBeVisible();
 
   await page.goto("/reset-password");
   await expect(page.locator("main").getByRole("alert")).toHaveText("Bu havolaning muddati tugagan yoki u allaqachon ishlatilgan. Yangisini so’rang.");
@@ -123,7 +123,7 @@ test("mock mode: the whole flow is clickable and nothing is sent", async ({ page
   await page.screenshot({ path: "test-results/forgot-password-new.png" });
   await page.getByLabel("Yangi parol").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Yangi parolni saqlash" }).click();
-  await expect(page.getByText("Parolingiz is changed.")).toBeVisible();
+  await expect(page.getByText("Parolingiz o’zgartirildi.")).toBeVisible();
   await page.getByRole("link", { name: "Kirish" }).click();
   await expect(page).toHaveURL(/\/login\?mock=1$/);
   expect(requests).toEqual([]);

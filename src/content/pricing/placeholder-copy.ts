@@ -31,7 +31,7 @@ export const PRICING_COPY = {
   resultTitle: "Natija qanday ko’rinadi",
   /** Real example result screens (anonymised, with the student's permission), in swipe order. Files: public/paywall/. */
   resultImages: [
-    { src: "/paywall/result-overview.webp", alt: "Namuna natija: umumiy daraja B2, speaking 61 / 75 va to’rtta qism bahosi" },
+    { src: "/paywall/result-overview.webp", alt: "Namuna natija: umumiy daraja B1, speaking 49 / 75 va to’rtta qism bahosi" },
     { src: "/paywall/result-part2.webp", alt: "Namuna natija: Part 2, ball 4, uchala savolga javob berilgan" },
     { src: "/paywall/result-skills.webp", alt: "Namuna natija: ko’nikmalar bo’yicha daraja va javob matnidagi tuzatishlar" },
   ],

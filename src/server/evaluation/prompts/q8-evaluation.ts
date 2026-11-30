@@ -1,6 +1,6 @@
 import "server-only";
+import { SKILL_NAMES } from "@/content/copy/uz";
 import { studentLanguageRule } from "./feedback-rules";
-import { FEATURE_LABELS } from "@/domain/evaluation/multilevel/levels";
 import type { Q8QualityViolation } from "../q8-quality-gate";
 import type { ArgumentEvaluationInput } from "../argument-types";
 import type { EvaluationPrompt } from "../types";
@@ -35,7 +35,7 @@ const JUDGED = ["grammar", "vocabulary", "fluency", "cohesion"] as const;
 function descriptorBlock(input: ArgumentEvaluationInput): string {
   const d = input.rubric.config.descriptors;
   return JUDGED.map(
-    (f) => `${f} (${FEATURE_LABELS[f]})
+    (f) => `${f} (${SKILL_NAMES[f]})
 - C1: ${d.C1[f]}
 - B2: ${d.B2[f]}
 - B1: ${d.B1[f]}

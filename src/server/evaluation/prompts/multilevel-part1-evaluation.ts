@@ -1,5 +1,6 @@
 import "server-only";
-import { FEATURE_LABELS, LEVEL_LABELS, type Feature, type QuestionStatus } from "@/domain/evaluation/multilevel/levels";
+import { SKILL_NAMES } from "@/content/copy/uz";
+import { LEVEL_LABELS, type Feature, type QuestionStatus } from "@/domain/evaluation/multilevel/levels";
 import { questionNumber } from "@/domain/speaking/task";
 import type { EvaluationInput, EvaluationPrompt } from "../types";
 import { escapeUntrusted } from "./multilevel-evaluation";
@@ -41,7 +42,7 @@ function descriptorBlock(input: EvaluationInput): string {
           const reference = level === levels[0] || level === levels[3];
           return text ? [`- ${level}${reference ? " (reference)" : ""}: ${text}`] : [];
         });
-      return `${f} (${FEATURE_LABELS[f]})\n${lines.join("\n")}`;
+      return `${f} (${SKILL_NAMES[f]})\n${lines.join("\n")}`;
     })
     .concat(
       Object.entries(descriptor_sources)

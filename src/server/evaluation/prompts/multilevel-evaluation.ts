@@ -1,5 +1,5 @@
 import "server-only";
-import { FEATURE_LABELS } from "@/domain/evaluation/multilevel/levels";
+import { SKILL_NAMES } from "@/content/copy/uz";
 import type { QualityViolation } from "../quality-gate";
 import type { EvaluationInput, EvaluationPrompt } from "../types";
 import { buildPart1EvaluationPrompt } from "./multilevel-part1-evaluation";
@@ -38,7 +38,7 @@ const JUDGED_FEATURES = ["grammar", "vocabulary", "fluency", "cohesion"] as cons
 function descriptorBlock(input: EvaluationInput): string {
   const { descriptors } = input.rubric.config;
   return JUDGED_FEATURES.map(
-    (f) => `${f} (${FEATURE_LABELS[f]})
+    (f) => `${f} (${SKILL_NAMES[f]})
 - B2: ${descriptors.B2?.[f]}
 - B1: ${descriptors.B1?.[f]}
 - below_B1 (reference): ${descriptors.below_B1?.[f]}`,

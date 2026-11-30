@@ -92,6 +92,7 @@ function Usage({ title, window }: { title: string; window: UsageWindow }) {
       <dl>
         <StatRow label="Baholangan javoblar" value={String(window.answers)} />
         <StatRow label="Shundan mashq" value={String(window.practiceAnswers)} />
+        <StatRow label="Shundan qayta urinish" value={String(window.retries)} />
         <StatRow label="Boshlangan mocklar" value={String(window.mocksStarted)} />
         <StatRow label="Faol foydalanuvchilar" value={String(window.activeUsers)} />
         <StatRow label="Yangi hisoblar" value={String(window.newAccounts)} />

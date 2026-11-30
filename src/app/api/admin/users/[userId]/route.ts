@@ -5,7 +5,7 @@ import { changeAccess, requireAdmin } from "@/server/access/admin";
 
 /**
  * One change to one account's access (domain/access.ts): `PATCH { addMocks?, mocksUnlimited?, practicePerDay?,
- * practiceUnlimited?, accessManager? }`. Owner and access managers (appointing a manager: owner only); 404 for anyone else.
+ * practiceUnlimited?, addRetries?, retriesUnlimited?, accessManager? }`. Owner and access managers (appointing a manager: owner only); 404 for anyone else.
  */
 export const PATCH = withErrorHandling(async (request: Request, context: RouteContext<"/api/admin/users/[userId]">) => {
   const admin = await requireAdmin();

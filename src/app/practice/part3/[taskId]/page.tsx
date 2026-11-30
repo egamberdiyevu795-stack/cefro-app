@@ -49,8 +49,6 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
     await connection();
     assertServerConfigured();
     const userId = await findCurrentUserId();
-    const lock = await practiceLockFor(userId, "practice");
-
     // A retry of the caller's own Part 3 attempt of this topic; anything else opens a first practice.
     const retryId = one(query.retry);
     let previous: Awaited<ReturnType<typeof getAttemptViewForUser>> | null = null;
@@ -64,6 +62,8 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
     }
     const result = previous?.evaluation && isMultilevelQ8(previous.evaluation.result) ? previous.evaluation.result : null;
     const focus = result?.retry_focus[0];
+    // A retry uses the retry balance, not today's practice.
+    const lock = await practiceLockFor(userId, result && previous ? "retry" : "practice");
     return (
       <AppShell flags={flags} account="real">
         <Part3Practice

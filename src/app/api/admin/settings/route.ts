@@ -6,7 +6,7 @@ import { requireAdmin } from "@/server/access/admin";
 
 /**
  * The free amounts every account gets and the support Telegram (domain/access.ts): `GET`, and
- * `PUT { freeMocks, freePracticePerDay, supportTelegram }`. Owner only; 404 for anyone else.
+ * `PUT { freeMocks, freePracticePerDay, supportTelegram, freeRetries, retriesPerMock }`. Owner only; 404 for anyone else.
  */
 export const GET = withErrorHandling(async () => {
   await requireAdmin("owner");
@@ -19,9 +19,11 @@ export const PUT = withErrorHandling(async (request: Request) => {
   const freeMocks = parseAmount(body?.freeMocks);
   const freePracticePerDay = parseAmount(body?.freePracticePerDay);
   const supportTelegram = normaliseTelegram(body?.supportTelegram);
-  if (freeMocks === null || freePracticePerDay === null) throw new HttpError(400, "invalid_amount", `Son 0 dan ${MAX_AMOUNT} gacha bo’lsin.`);
+  const freeRetries = parseAmount(body?.freeRetries);
+  const retriesPerMock = parseAmount(body?.retriesPerMock);
+  if (freeMocks === null || freePracticePerDay === null || freeRetries === null || retriesPerMock === null) throw new HttpError(400, "invalid_amount", `Son 0 dan ${MAX_AMOUNT} gacha bo’lsin.`);
   if (!supportTelegram) throw new HttpError(400, "invalid_telegram", "Telegram username’ni yozing, masalan: @eu_o5.");
-  const settings = { freeMocks, freePracticePerDay, supportTelegram };
+  const settings = { freeMocks, freePracticePerDay, supportTelegram, freeRetries, retriesPerMock };
   await saveAccessSettings(admin.userId, settings);
   return Response.json({ settings }, { headers: { "Cache-Control": "no-store" } });
 });

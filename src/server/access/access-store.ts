@@ -1,10 +1,11 @@
 import "server-only";
-import { and, count, eq, gte, isNull, ne, or } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, isNull, ne, or } from "drizzle-orm";
 import {
   mocksLeft,
   NO_EXTRA_ACCESS,
   practiceLeftToday,
   practicePerDay,
+  retriesLeft,
   settingsFromRows,
   SETTING_KEYS,
   uzDayStart,
@@ -12,7 +13,7 @@ import {
   type Left,
   type UserAccess,
 } from "@/domain/access";
-import type { AccessLock } from "@/domain/consent";
+import { RECORDING_LOCKED_MESSAGE, type AccessLock } from "@/domain/consent";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { appSettings, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
@@ -20,8 +21,8 @@ import { HttpError } from "@/server/errors";
 
 /*
  * Access limits (domain/access.ts): the free amounts from `app_settings`, each account's own access from `users`, and the
- * counts of what it used. Enforced when a mock is started and when a practice answer is sent (before anything is stored
- * or any provider is called), and shown on the locked screen before the student starts.
+ * counts of what it used. Enforced when a mock is started, when a practice answer is sent and when a retry is sent
+ * (before anything is stored or any provider is called), and shown on the locked screen before the student starts.
  */
 
 let override: boolean | undefined;
@@ -50,6 +51,8 @@ export async function saveAccessSettings(byUserId: string, settings: AccessSetti
     [SETTING_KEYS.freeMocks, String(settings.freeMocks)],
     [SETTING_KEYS.freePracticePerDay, String(settings.freePracticePerDay)],
     [SETTING_KEYS.supportTelegram, settings.supportTelegram],
+    [SETTING_KEYS.freeRetries, String(settings.freeRetries)],
+    [SETTING_KEYS.retriesPerMock, String(settings.retriesPerMock)],
   ];
   for (const [key, value] of rows) {
     await db
@@ -68,6 +71,8 @@ export async function readUserAccess(userId: string): Promise<UserAccess & { kin
       mocksUnlimited: users.mocksUnlimited,
       practicePerDay: users.practicePerDay,
       practiceUnlimited: users.practiceUnlimited,
+      retriesGranted: users.retriesGranted,
+      retriesUnlimited: users.retriesUnlimited,
     })
     .from(users)
     .where(eq(users.id, userId))
@@ -85,7 +90,17 @@ export async function countStartedMocks(userId: string): Promise<number> {
   return row?.n ?? 0;
 }
 
-/** Practice answers (not part of a mock) this user sent since midnight in Tashkent. */
+/** Retries ("Shu maqsad bilan qayta urinish") this user ever sent: answers that point at an earlier one. */
+export async function countRetries(userId: string): Promise<number> {
+  const row = await (await getDb())
+    .select({ n: count() })
+    .from(speakingAttempts)
+    .where(and(eq(speakingAttempts.userId, userId), isNotNull(speakingAttempts.previousAttemptId)))
+    .get();
+  return row?.n ?? 0;
+}
+
+/** Practice answers (not part of a mock, not a retry) this user sent since midnight in Tashkent. */
 export async function countPracticeToday(userId: string, now = new Date()): Promise<number> {
   const row = await (await getDb())
     .select({ n: count() })
@@ -95,6 +110,7 @@ export async function countPracticeToday(userId: string, now = new Date()): Prom
       and(
         eq(speakingAttempts.userId, userId),
         gte(speakingAttempts.createdAt, uzDayStart(now).toISOString()),
+        isNull(speakingAttempts.previousAttemptId),
         or(isNull(practiceSessions.kind), ne(practiceSessions.kind, "full_mock")),
       ),
     )
@@ -111,13 +127,15 @@ export interface AccessSummary {
   practicePerDay: Left;
   practiceToday: number;
   practiceLeft: Left;
+  retriesLeft: Left;
+  retriesUsed: number;
   access: UserAccess;
 }
 
 export async function accessSummary(userId: string, now = new Date(), settings?: AccessSettings): Promise<AccessSummary> {
   const s = settings ?? (await readAccessSettings());
   const { kind, ...access } = await readUserAccess(userId);
-  const [mocksStarted, practiceToday] = await Promise.all([countStartedMocks(userId), countPracticeToday(userId, now)]);
+  const [mocksStarted, practiceToday, retriesUsed] = await Promise.all([countStartedMocks(userId), countPracticeToday(userId, now), countRetries(userId)]);
   return {
     limited: accessLimitsOn(),
     registered: kind === "registered",
@@ -126,15 +144,22 @@ export async function accessSummary(userId: string, now = new Date(), settings?:
     practicePerDay: practicePerDay(s, access),
     practiceToday,
     practiceLeft: practiceLeftToday(s, access, practiceToday),
+    retriesLeft: retriesLeft(s, access, mocksStarted, retriesUsed),
+    retriesUsed,
     access,
   };
 }
 
-/** The lock for a new mock or a new practice answer, or null when the user may go on. Off: never locked. */
-export async function accessLockFor(userId: string | null, what: "mock" | "practice", now = new Date()): Promise<AccessLock | null> {
+/** The lock for a new mock, a new practice answer or a retry, or null when the user may go on. Off: never locked. */
+export async function accessLockFor(userId: string | null, what: "mock" | "practice" | "retry", now = new Date()): Promise<AccessLock | null> {
   if (!accessLimitsOn()) return null;
-  if (!userId) return what === "mock" ? "mock_needs_account" : null;
+  if (!userId) return what === "mock" ? "mock_needs_account" : what === "retry" ? "retry_needs_account" : null;
   const summary = await accessSummary(userId, now);
+  if (what === "retry") {
+    if (summary.retriesLeft === "unlimited") return null;
+    if (!summary.registered) return "retry_needs_account";
+    return summary.retriesLeft > 0 ? null : "no_retries";
+  }
   if (what === "mock") {
     if (summary.mocksLeft === "unlimited") return null;
     if (!summary.registered) return "mock_needs_account";
@@ -165,6 +190,13 @@ export async function assertPracticeAllowance(userId: string, now = new Date()):
       secondsToTomorrow(now),
     );
   }
+}
+
+/** Before a retry is stored (instead of the practice allowance). 403 `retry_access_needed` / `account_required`. */
+export async function assertRetryAllowance(userId: string, now = new Date()): Promise<void> {
+  const lock = await accessLockFor(userId, "retry", now);
+  if (lock === "no_retries") throw new HttpError(403, "retry_access_needed", RECORDING_LOCKED_MESSAGE.no_retries);
+  if (lock === "retry_needs_account") throw new HttpError(403, "account_required", RECORDING_LOCKED_MESSAGE.retry_needs_account);
 }
 
 function secondsToTomorrow(now: Date): number {

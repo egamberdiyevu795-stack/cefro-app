@@ -13,6 +13,7 @@ import {
   accessSummary,
   assertCanStartMock,
   assertPracticeAllowance,
+  assertRetryAllowance,
   readAccessSettings,
   saveAccessSettings,
   setAccessLimitsForTesting,
@@ -27,10 +28,14 @@ const owner: Admin = { userId: OWNER, email: "egamberdiyevu796@gmail.com", role:
 let db: Db;
 let n = 0;
 
-async function answer(userId: string, at: Date, sessionId: string | null = null) {
+async function answer(userId: string, at: Date, sessionId: string | null = null, previousAttemptId: string | null = null): Promise<string> {
   n += 1;
-  await db.insert(speakingAttempts).values({ id: `a${n}`, userId, sessionId, taskId: "t", taskVersion: 1, attemptNumber: n, status: "completed", createdAt: at.toISOString(), updatedAt: at.toISOString() }).run();
+  const id = `a${n}`;
+  await db.insert(speakingAttempts).values({ id, userId, sessionId, previousAttemptId, taskId: "t", taskVersion: 1, attemptNumber: n, status: "completed", createdAt: at.toISOString(), updatedAt: at.toISOString() }).run();
+  return id;
 }
+
+const SETTINGS = { freeMocks: 0, freePracticePerDay: 3, supportTelegram: "eu_o5", freeRetries: 1, retriesPerMock: 1 };
 
 beforeEach(async () => {
   db = await openDatabase(":memory:");
@@ -69,7 +74,7 @@ describe("access limits", () => {
   });
 
   it("practice: the free amount a day (Tashkent days), mock parts not counted; the account's own number and unlimited", async () => {
-    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticePerDay: 2, supportTelegram: "eu_o5" }, NOW);
+    await saveAccessSettings(OWNER, { ...SETTINGS, freePracticePerDay: 2 }, NOW);
     await answer(STUDENT, new Date("2026-11-29T18:30:00Z")); // yesterday in Tashkent (23:30)
     await answer(STUDENT, new Date("2026-11-30T05:00:00Z"));
     await db.insert(practiceSessions).values({ id: "m1", userId: STUDENT, kind: "full_mock", status: "in_progress" }).run();
@@ -87,10 +92,42 @@ describe("access limits", () => {
     expect((await accessSummary(GUEST, NOW)).practiceLeft).toBe(2);
   });
 
+  it("retries: their own balance (free + per started mock + given), not today's practice; a visitor needs an account", async () => {
+    await saveAccessSettings(OWNER, { ...SETTINGS, freePracticePerDay: 1 }, NOW);
+    const first = await answer(STUDENT, new Date("2026-11-30T05:00:00Z"));
+    // Today's one practice answer is used, but the free retry is still there.
+    expect(await accessLockFor(STUDENT, "practice", NOW)).toBe("practice_limit");
+    expect(await accessLockFor(STUDENT, "retry", NOW)).toBeNull();
+    await expect(assertRetryAllowance(STUDENT, NOW)).resolves.toBeUndefined();
+    await answer(STUDENT, new Date("2026-11-30T05:10:00Z"), null, first);
+    // The retry did not count as practice; the balance is now empty.
+    expect((await accessSummary(STUDENT, NOW)).practiceToday).toBe(1);
+    expect((await accessSummary(STUDENT, NOW)).retriesUsed).toBe(1);
+    expect(await accessLockFor(STUDENT, "retry", NOW)).toBe("no_retries");
+    await expect(assertRetryAllowance(STUDENT, NOW)).rejects.toMatchObject({ status: 403, code: "retry_access_needed" });
+    // A started mock brings one more; a given ones add up; unlimited wins.
+    await db.insert(practiceSessions).values({ id: "m1", userId: STUDENT, kind: "full_mock", status: "in_progress" }).run();
+    expect((await accessSummary(STUDENT, NOW)).retriesLeft).toBe(1);
+    const row = await changeAccess(owner, STUDENT, { addRetries: 4 }, NOW);
+    expect(row.summary.retriesLeft).toBe(5);
+    await changeAccess(owner, STUDENT, { addRetries: -10 }, NOW);
+    expect((await accessSummary(STUDENT, NOW)).retriesLeft).toBe(1);
+    await changeAccess(owner, STUDENT, { retriesUnlimited: true }, NOW);
+    expect(await accessLockFor(STUDENT, "retry", NOW)).toBeNull();
+    // Off for everyone when the owner sets both free amounts to 0 and gives none.
+    await saveAccessSettings(OWNER, { ...SETTINGS, freeRetries: 0, retriesPerMock: 0 }, NOW);
+    await changeAccess(owner, STUDENT, { retriesUnlimited: false }, NOW);
+    expect(await accessLockFor(STUDENT, "retry", NOW)).toBe("no_retries");
+    // A visitor or no identity: an account is needed.
+    expect(await accessLockFor(GUEST, "retry", NOW)).toBe("retry_needs_account");
+    expect(await accessLockFor(null, "retry", NOW)).toBe("retry_needs_account");
+  });
+
   it("the settings are saved and read back; the defaults until then", async () => {
-    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 3, supportTelegram: "eu_o5" });
-    await saveAccessSettings(OWNER, { freeMocks: 1, freePracticePerDay: 10, supportTelegram: "cefro_help" }, NOW);
-    expect(await readAccessSettings()).toEqual({ freeMocks: 1, freePracticePerDay: 10, supportTelegram: "cefro_help" });
+    expect(await readAccessSettings()).toEqual(SETTINGS);
+    const changed = { freeMocks: 1, freePracticePerDay: 10, supportTelegram: "cefro_help", freeRetries: 0, retriesPerMock: 4 };
+    await saveAccessSettings(OWNER, changed, NOW);
+    expect(await readAccessSettings()).toEqual(changed);
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBeNull();
   });
 });
@@ -128,7 +165,7 @@ describe("the admin panel", () => {
     await db.insert(practiceSessions).values({ id: "m1", userId: STUDENT, kind: "full_mock", status: "in_progress", createdAt: "2026-11-30T06:00:00.000Z" }).run();
     await answer(STUDENT, new Date("2026-11-30T06:00:00Z"), "m1");
     const { today } = await usageStats(NOW);
-    expect(today).toMatchObject({ answers: 3, practiceAnswers: 2, mocksStarted: 1, activeUsers: 2 });
+    expect(today).toMatchObject({ answers: 3, practiceAnswers: 2, retries: 0, mocksStarted: 1, activeUsers: 2 });
   });
 
   it("the routes answer 404 to anyone who is not an admin", async () => {

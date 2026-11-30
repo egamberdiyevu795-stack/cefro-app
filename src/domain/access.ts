@@ -6,7 +6,11 @@
  *  - Mocks: free + given, minus the mocks this account has started (home or exam laptop). A started mock counts once,
  *    however many times it is resumed.
  *  - Practice: scored answers a day outside a mock, counted per calendar day in Uzbekistan (resets at midnight in
- *    Tashkent). The account's own number replaces the free one when set.
+ *    Tashkent). The account's own number replaces the free one when set. Retries are not practice: they have their own
+ *    balance below.
+ *  - Retries ("Shu maqsad bilan qayta urinish": a new answer scored against an earlier one's goal): a balance, not a
+ *    daily amount. Free ones every account gets once + free ones per mock started + given ones, minus the retries this
+ *    account has sent. They are sold with mocks, so the owner or a manager can give more, or no limit.
  *
  * Pure: the numbers come from the database in server/access/access-store.ts.
  */
@@ -18,12 +22,22 @@ export interface AccessSettings {
   freePracticePerDay: number;
   /** The support Telegram username, without "@". */
   supportTelegram: string;
+  /** Retries every account gets once, without a mock. */
+  freeRetries: number;
+  /** Retries added for each mock the account starts. */
+  retriesPerMock: number;
 }
 
-export const DEFAULT_ACCESS_SETTINGS: AccessSettings = { freeMocks: 0, freePracticePerDay: 3, supportTelegram: "eu_o5" };
+export const DEFAULT_ACCESS_SETTINGS: AccessSettings = { freeMocks: 0, freePracticePerDay: 3, supportTelegram: "eu_o5", freeRetries: 1, retriesPerMock: 1 };
 
 /** The keys of `app_settings` rows. */
-export const SETTING_KEYS = { freeMocks: "free_mocks", freePracticePerDay: "free_practice_per_day", supportTelegram: "support_telegram" } as const;
+export const SETTING_KEYS = {
+  freeMocks: "free_mocks",
+  freePracticePerDay: "free_practice_per_day",
+  supportTelegram: "support_telegram",
+  freeRetries: "free_retries",
+  retriesPerMock: "retries_per_mock",
+} as const;
 
 /** The highest number the admin panel accepts for an amount. */
 export const MAX_AMOUNT = 1000;
@@ -34,9 +48,19 @@ export interface UserAccess {
   /** Null: the free amount. */
   practicePerDay: number | null;
   practiceUnlimited: boolean;
+  /** Retries given on top of the free ones (never below zero). */
+  retriesGranted: number;
+  retriesUnlimited: boolean;
 }
 
-export const NO_EXTRA_ACCESS: UserAccess = { mocksGranted: 0, mocksUnlimited: false, practicePerDay: null, practiceUnlimited: false };
+export const NO_EXTRA_ACCESS: UserAccess = {
+  mocksGranted: 0,
+  mocksUnlimited: false,
+  practicePerDay: null,
+  practiceUnlimited: false,
+  retriesGranted: 0,
+  retriesUnlimited: false,
+};
 
 /** "unlimited", or how many are left (never below zero). */
 export type Left = number | "unlimited";
@@ -54,6 +78,12 @@ export function practicePerDay(settings: AccessSettings, access: UserAccess): Le
 export function practiceLeftToday(settings: AccessSettings, access: UserAccess, usedToday: number): Left {
   const perDay = practicePerDay(settings, access);
   return perDay === "unlimited" ? perDay : Math.max(0, perDay - usedToday);
+}
+
+/** Retries this account may still send: free + per started mock + given − sent, never below zero; unlimited wins. */
+export function retriesLeft(settings: AccessSettings, access: UserAccess, mocksStarted: number, retriesUsed: number): Left {
+  if (access.retriesUnlimited) return "unlimited";
+  return Math.max(0, settings.freeRetries + settings.retriesPerMock * mocksStarted + access.retriesGranted - retriesUsed);
 }
 
 const UZ_OFFSET_MS = 5 * 60 * 60 * 1000; // Uzbekistan is UTC+5 all year (no daylight saving time).
@@ -88,6 +118,8 @@ export function settingsFromRows(rows: readonly { key: string; value: string }[]
     freeMocks: parseAmount(get(SETTING_KEYS.freeMocks)) ?? DEFAULT_ACCESS_SETTINGS.freeMocks,
     freePracticePerDay: parseAmount(get(SETTING_KEYS.freePracticePerDay)) ?? DEFAULT_ACCESS_SETTINGS.freePracticePerDay,
     supportTelegram: normaliseTelegram(get(SETTING_KEYS.supportTelegram)) ?? DEFAULT_ACCESS_SETTINGS.supportTelegram,
+    freeRetries: parseAmount(get(SETTING_KEYS.freeRetries)) ?? DEFAULT_ACCESS_SETTINGS.freeRetries,
+    retriesPerMock: parseAmount(get(SETTING_KEYS.retriesPerMock)) ?? DEFAULT_ACCESS_SETTINGS.retriesPerMock,
   };
 }
 
@@ -99,6 +131,9 @@ export interface AccessChange {
   /** Null: back to the free amount. */
   practicePerDay?: number | null;
   practiceUnlimited?: boolean;
+  /** Retries to add (negative takes given ones back; the given total never goes below zero). */
+  addRetries?: number;
+  retriesUnlimited?: boolean;
   /** Owner only. */
   accessManager?: boolean;
 }
@@ -114,7 +149,13 @@ export function parseAccessChange(body: unknown): { change: AccessChange } | { p
     }
     change.addMocks = b.addMocks;
   }
-  for (const key of ["mocksUnlimited", "practiceUnlimited", "accessManager"] as const) {
+  if (b.addRetries !== undefined) {
+    if (typeof b.addRetries !== "number" || !Number.isInteger(b.addRetries) || b.addRetries === 0 || Math.abs(b.addRetries) > MAX_AMOUNT) {
+      return { problem: `Qayta urinishlar soni 1 dan ${MAX_AMOUNT} gacha bo’lsin.` };
+    }
+    change.addRetries = b.addRetries;
+  }
+  for (const key of ["mocksUnlimited", "practiceUnlimited", "retriesUnlimited", "accessManager"] as const) {
     if (b[key] === undefined) continue;
     if (typeof b[key] !== "boolean") return { problem: "Noto’g’ri qiymat." };
     change[key] = b[key];
@@ -137,6 +178,8 @@ export function applyAccessChange(access: UserAccess, change: AccessChange): Use
     mocksUnlimited: change.mocksUnlimited ?? access.mocksUnlimited,
     practicePerDay: change.practicePerDay === undefined ? access.practicePerDay : change.practicePerDay,
     practiceUnlimited: change.practiceUnlimited ?? access.practiceUnlimited,
+    retriesGranted: Math.max(0, access.retriesGranted + (change.addRetries ?? 0)),
+    retriesUnlimited: change.retriesUnlimited ?? access.retriesUnlimited,
   };
 }
 
@@ -155,6 +198,8 @@ export function describeChange(change: AccessChange): string {
   if (change.mocksUnlimited !== undefined) parts.push(change.mocksUnlimited ? "cheksiz mock yoqildi" : "cheksiz mock o’chirildi");
   if (change.practicePerDay !== undefined) parts.push(change.practicePerDay === null ? "kunlik mashq: bepul miqdor" : `kunlik mashq: ${change.practicePerDay}`);
   if (change.practiceUnlimited !== undefined) parts.push(change.practiceUnlimited ? "cheksiz mashq yoqildi" : "cheksiz mashq o’chirildi");
+  if (change.addRetries) parts.push(change.addRetries > 0 ? `+${change.addRetries} qayta urinish` : `${change.addRetries} qayta urinish`);
+  if (change.retriesUnlimited !== undefined) parts.push(change.retriesUnlimited ? "cheksiz qayta urinish yoqildi" : "cheksiz qayta urinish o’chirildi");
   if (change.accessManager !== undefined) parts.push(change.accessManager ? "ruxsat beruvchi qilindi" : "ruxsat beruvchilikdan olindi");
   return parts.join(", ") || "o’zgarish";
 }

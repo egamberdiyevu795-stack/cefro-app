@@ -24,7 +24,7 @@ export type ConsentLock = "guest" | "waiting" | "withdrawn";
  * Locked by access (domain/access.ts): no mock left, a mock needs an account (mocks are given to accounts), or today's
  * practice answers are used up. Shown on the same locked screen as consent.
  */
-export type AccessLock = "no_mocks" | "mock_needs_account" | "practice_limit";
+export type AccessLock = "no_mocks" | "mock_needs_account" | "practice_limit" | "no_retries" | "retry_needs_account";
 export type RecordingLock = ConsentLock | AccessLock;
 
 /** Null when the caller may record. `required` is the CONSENT_REQUIRED switch: off, nobody is locked. */
@@ -48,11 +48,13 @@ export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
   no_mocks: "Mock imtihon uchun ruxsat kerak. Ruxsat olish uchun Telegram orqali yozing: hisobingiz emailini ham yuboring.",
   mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
   practice_limit: "Bugungi bepul mashq javoblaringiz tugadi. Ertaga yana mashq qila olasiz. Ko’proq kerak bo’lsa, Telegram orqali yozing.",
+  no_retries: "Qayta urinishlaringiz tugadi. Ko’proq kerak bo’lsa, Telegram orqali yozing: hisobingiz emailini ham yuboring. Shu topshiriqni oddiy mashq sifatida ham qilishingiz mumkin.",
+  retry_needs_account: "Qayta urinish hisobga beriladi. Hisob oching yoki kiring.",
 };
 
 /** The `?consent=` preview switch of the practice page's mock mode (shows a locked screen; nothing is read). */
 export function parseLockPreview(value: string | undefined): RecordingLock | null {
-  const locks: readonly RecordingLock[] = ["guest", "waiting", "withdrawn", "no_mocks", "mock_needs_account", "practice_limit"];
+  const locks: readonly RecordingLock[] = ["guest", "waiting", "withdrawn", "no_mocks", "mock_needs_account", "practice_limit", "no_retries", "retry_needs_account"];
   return locks.find((lock) => lock === value) ?? null;
 }
 

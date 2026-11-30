@@ -84,7 +84,8 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
   // Pilot consent. The page only reads (findCurrentUserId creates no identity); a browser with none is a guest.
   // With the switch off nothing is read at all.
   // Then access (domain/access.ts): today's practice answers.
-  const lock = mock ? parseLockPreview(one(query.consent)) : await practiceLockFor(await findCurrentUserId(), "practice");
+  // A retry ("Shu maqsad bilan qayta urinish") uses the retry balance, not today's practice.
+  const lock = mock ? parseLockPreview(one(query.consent)) : await practiceLockFor(await findCurrentUserId(), retry ? "retry" : "practice");
 
   if (speakingTask.delivery) {
     const scale = Number(one(query.timeScale));

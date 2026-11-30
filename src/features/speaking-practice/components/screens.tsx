@@ -201,10 +201,12 @@ const LOCK_TITLE: Record<RecordingLock, string> = {
   no_mocks: "Mock uchun ruxsat kerak",
   mock_needs_account: "Mock uchun hisob kerak",
   practice_limit: "Bugungi mashq tugadi",
+  no_retries: "Qayta urinishlar tugadi",
+  retry_needs_account: "Qayta urinish uchun hisob kerak",
 };
 
 /** The access locks (domain/access.ts) ask for access on Telegram; the others are pilot consent. */
-const ACCESS_LOCKS: readonly RecordingLock[] = ["no_mocks", "practice_limit"];
+const ACCESS_LOCKS: readonly RecordingLock[] = ["no_mocks", "practice_limit", "no_retries"];
 
 /** The demo result of mock mode (always mock data; the mock home page's "Namuna natijani ko’rish"). */
 export const LOCKED_DEMO_HREF = "/result?demo=demo-5&mock=1";
@@ -231,7 +233,9 @@ export function RecordingLockedState({ lock, signInNext, mock = false }: { lock:
       </p>
       <p className="mt-3 text-body text-fg">{RECORDING_LOCKED_MESSAGE[lock]}</p>
       <p className="mt-2 text-label text-fg-muted">
-        {ACCESS_LOCKS.includes(lock) || lock === "mock_needs_account"
+        {lock === "no_retries"
+          ? "Oddiy mashq kunlik bepul mashq hisobidan ketadi, qayta urinishlaringizdan emas."
+          : ACCESS_LOCKS.includes(lock) || lock === "mock_needs_account" || lock === "retry_needs_account"
           ? "Darslar bepul va cheklovsiz: kutayotganingizda ularni o’qishingiz mumkin."
           : lock === "guest"
           ? "Topshiriqni hozir o’qishingiz mumkin. Yozib olish ochilgach, javoblaringiz hisobingizda saqlanadi."
@@ -245,11 +249,17 @@ export function RecordingLockedState({ lock, signInNext, mock = false }: { lock:
             <PillButton href={mock ? SUPPORT_DEMO_HREF : SUPPORT_HREF} size="lg" className="w-full sm:w-auto">
               Telegram orqali yozish
             </PillButton>
-            <PillButton href={keep("/lessons")} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
-              Dars o’qish
-            </PillButton>
+            {lock === "no_retries" ? (
+              <PillButton href={keep(signInNext)} variant="quiet" size="lg" className="w-full sm:w-auto">
+                Oddiy mashq qilish
+              </PillButton>
+            ) : (
+              <PillButton href={keep("/lessons")} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+                Dars o’qish
+              </PillButton>
+            )}
           </>
-        ) : lock === "guest" || lock === "mock_needs_account" ? (
+        ) : lock === "guest" || lock === "mock_needs_account" || lock === "retry_needs_account" ? (
           <>
             <PillButton href={keep(mock ? "/register" : `/register?next=${next}`)} size="lg" className="w-full sm:w-auto">
               Hisob ochish

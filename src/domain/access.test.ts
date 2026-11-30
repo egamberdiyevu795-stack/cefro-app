@@ -9,11 +9,12 @@ import {
   parseAccessChange,
   parseAmount,
   practiceLeftToday,
+  retriesLeft,
   settingsFromRows,
   uzDayStart,
 } from "./access";
 
-const S = { freeMocks: 1, freePracticePerDay: 3, supportTelegram: "eu_o5" };
+const S = { freeMocks: 1, freePracticePerDay: 3, supportTelegram: "eu_o5", freeRetries: 1, retriesPerMock: 1 };
 
 describe("mocks and practice left", () => {
   it("mocks: free + given − started, never below zero; unlimited wins", () => {
@@ -31,6 +32,15 @@ describe("mocks and practice left", () => {
     expect(practiceLeftToday(S, { ...NO_EXTRA_ACCESS, practiceUnlimited: true }, 50)).toBe("unlimited");
   });
 
+  it("retries: free + per started mock + given − sent, never below zero; unlimited wins", () => {
+    expect(retriesLeft(S, NO_EXTRA_ACCESS, 0, 0)).toBe(1);
+    expect(retriesLeft(S, NO_EXTRA_ACCESS, 2, 1)).toBe(2);
+    expect(retriesLeft(S, { ...NO_EXTRA_ACCESS, retriesGranted: 4 }, 1, 2)).toBe(4);
+    expect(retriesLeft(S, NO_EXTRA_ACCESS, 0, 5)).toBe(0);
+    expect(retriesLeft({ ...S, freeRetries: 0, retriesPerMock: 0 }, NO_EXTRA_ACCESS, 3, 0)).toBe(0);
+    expect(retriesLeft(S, { ...NO_EXTRA_ACCESS, retriesUnlimited: true }, 0, 99)).toBe("unlimited");
+  });
+
   it("a day starts at midnight in Tashkent (UTC+5)", () => {
     expect(uzDayStart(new Date("2026-11-30T18:59:00Z")).toISOString()).toBe("2026-11-29T19:00:00.000Z");
     expect(uzDayStart(new Date("2026-11-30T19:00:00Z")).toISOString()).toBe("2026-11-30T19:00:00.000Z");
@@ -44,7 +54,10 @@ describe("settings", () => {
       freeMocks: 2,
       freePracticePerDay: DEFAULT_ACCESS_SETTINGS.freePracticePerDay,
       supportTelegram: "cefro_help",
+      freeRetries: DEFAULT_ACCESS_SETTINGS.freeRetries,
+      retriesPerMock: DEFAULT_ACCESS_SETTINGS.retriesPerMock,
     });
+    expect(settingsFromRows([{ key: "free_retries", value: "0" }, { key: "retries_per_mock", value: "4" }])).toMatchObject({ freeRetries: 0, retriesPerMock: 4 });
   });
 
   it("amounts are whole numbers 0–1000; Telegram usernames in any usual form", () => {
@@ -58,6 +71,10 @@ describe("one change on the admin panel", () => {
   it("is parsed strictly", () => {
     expect(parseAccessChange({ addMocks: 5 })).toEqual({ change: { addMocks: 5 } });
     expect(parseAccessChange({ practicePerDay: null, practiceUnlimited: true })).toEqual({ change: { practicePerDay: null, practiceUnlimited: true } });
+    expect(parseAccessChange({ addRetries: 4, retriesUnlimited: false })).toEqual({ change: { addRetries: 4, retriesUnlimited: false } });
+    expect(parseAccessChange({ addRetries: 0 })).toHaveProperty("problem");
+    expect(parseAccessChange({ addRetries: 2.5 })).toHaveProperty("problem");
+    expect(parseAccessChange({ retriesUnlimited: 1 })).toHaveProperty("problem");
     expect(parseAccessChange({ addMocks: 0 })).toHaveProperty("problem");
     expect(parseAccessChange({ addMocks: 1.5 })).toHaveProperty("problem");
     expect(parseAccessChange({ mocksUnlimited: "yes" })).toHaveProperty("problem");
@@ -70,5 +87,9 @@ describe("one change on the admin panel", () => {
     expect(applyAccessChange(access, { addMocks: -5 })).toEqual({ ...access, mocksGranted: 0 });
     expect(applyAccessChange(access, { practicePerDay: null })).toEqual({ ...access, practicePerDay: null });
     expect(describeChange({ addMocks: 5, practiceUnlimited: true })).toBe("+5 mock, cheksiz mashq yoqildi");
+    expect(applyAccessChange({ ...access, retriesGranted: 1 }, { addRetries: -3 })).toEqual({ ...access, retriesGranted: 0 });
+    expect(applyAccessChange(access, { retriesUnlimited: true })).toEqual({ ...access, retriesUnlimited: true });
+    expect(describeChange({ addRetries: 4 })).toBe("+4 qayta urinish");
+    expect(describeChange({ retriesUnlimited: false })).toBe("cheksiz qayta urinish o’chirildi");
   });
 });

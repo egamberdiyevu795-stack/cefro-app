@@ -12,7 +12,7 @@ import { getCurrentUser } from "@/server/identity/current-user";
 
 /*
  * The admin panel (/admin): the OWNER (OWNER_EMAILS) changes the free amounts, appoints access managers and gives access;
- * an ACCESS MANAGER (users.access_manager, set by the owner) gives mocks and practice to students. Nobody else sees it:
+ * an ACCESS MANAGER (users.access_manager, set by the owner) gives mocks, practice and retries to students. Nobody else sees it:
  * every page and route answers 404 to anyone else, so its address reveals nothing.
  */
 
@@ -134,6 +134,8 @@ export async function changeAccess(admin: Admin, targetUserId: string, change: A
       mocksUnlimited: next.mocksUnlimited,
       practicePerDay: next.practicePerDay,
       practiceUnlimited: next.practiceUnlimited,
+      retriesGranted: next.retriesGranted,
+      retriesUnlimited: next.retriesUnlimited,
       ...(change.accessManager !== undefined ? { accessManager: change.accessManager } : {}),
     })
     .where(eq(users.id, targetUserId))
@@ -178,8 +180,10 @@ function safeChange(raw: string): AccessChange {
 export interface UsageWindow {
   /** Scored answers sent (practice and mock parts): each one is a paid AI call. */
   answers: number;
-  /** Of them, practice (not part of a mock). */
+  /** Of them, practice (not part of a mock, not a retry). */
   practiceAnswers: number;
+  /** Of them, retries ("Shu maqsad bilan qayta urinish"). */
+  retries: number;
   mocksStarted: number;
   /** Different people (accounts and visitors) who sent an answer. */
   activeUsers: number;
@@ -196,7 +200,7 @@ async function usageSince(since: Date): Promise<UsageWindow> {
   const db = await getDb();
   const at = since.toISOString();
   const answers = await db
-    .select({ n: count(), users: countDistinct(speakingAttempts.userId), practice: sql<number>`sum(case when ${practiceSessions.kind} = 'full_mock' then 0 else 1 end)` })
+    .select({ n: count(), users: countDistinct(speakingAttempts.userId), practice: sql<number>`sum(case when ${practiceSessions.kind} = 'full_mock' or ${speakingAttempts.previousAttemptId} is not null then 0 else 1 end)`, retries: sql<number>`sum(case when ${speakingAttempts.previousAttemptId} is not null then 1 else 0 end)` })
     .from(speakingAttempts)
     .leftJoin(practiceSessions, eq(practiceSessions.id, speakingAttempts.sessionId))
     .where(gte(speakingAttempts.createdAt, at))
@@ -206,6 +210,7 @@ async function usageSince(since: Date): Promise<UsageWindow> {
   return {
     answers: answers?.n ?? 0,
     practiceAnswers: Number(answers?.practice ?? 0),
+    retries: Number(answers?.retries ?? 0),
     mocksStarted: mocks?.n ?? 0,
     activeUsers: answers?.users ?? 0,
     newAccounts: accounts?.n ?? 0,

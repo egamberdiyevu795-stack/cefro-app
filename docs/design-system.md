@@ -1095,11 +1095,13 @@ Plan: "Paywall (draft, 30 Nov)" in the CEFRO v2 plan. Built only from `component
 - **One config file, one copy file.** Package ids, names, mock counts, prices, `offerEndsAt` and `botUsername` live only in
   `src/config/pricing.ts`. Every Uzbek string lives only in `src/content/copy/uz.ts` (PLACEHOLDERS: Umid
   replaces them; `[square brackets]` are blanks for real facts). The rules are pure functions in `src/domain/pricing/offer.ts`.
-- **Layout.** Phones: a small grey line, the title, the subtitle, a grey pill with the offer and its end date; then ONE
-  selectable list of radio cards (Tezkor selected, a grey "Tavsiya" chip), each with the mock count, the price now, the price
-  per mock and the later price crossed out (muted, 11 px, plus screen-reader text "keyinchalik N so’m"); then "Har bir mockda"
-  (✓ list), "Natija qanday ko’rinadi" (image slot), a collapsed "Offline mock bilan solishtiring" table, and the page's one black
-  button, "Telegram orqali sotib olish". From 1024 px the three packages sit side by side as cards, still one black button.
+- **Layout.** Phones: a small grey line, the title, the subtitle, a grey pill with the offer and its end date; then the
+  one-time block "Birinchi marta? Sinab ko’ring" (grey well, the 1-mock trial with "Faqat bir marta"; shown only before the
+  first purchase), then the "Paketlar" group: 1 ta mock, 5 ta mock (selected, grey "Tavsiya" chip), 10 ta mock, each with the
+  price now, "Har bir mock N so’m" and, where there is one, the later price crossed out (muted, plus screen-reader text
+  "keyinchalik N so’m"). Inside the group the price per mock goes down (a test checks). Both blocks are ONE radio group. Then
+  "Har bir mockda" (✓ list), "Natija qanday ko’rinadi", a collapsed "Offline mock bilan solishtiring" table, and the page's one
+  black button, "Telegram orqali sotib olish". From 1024 px the three packages sit side by side, still one black button.
 - **Rules.** Offer running: offer prices, later prices crossed out, the pill. After `offerEndsAt` (Tashkent time): no pill,
   nothing crossed out, the later prices are the prices. The first-purchase-only package is hidden after a first purchase. The
   button opens `https://t.me/<botUsername>?start=<packageId>-<userCode>` (userCode: the first 8 characters of the user id); with
@@ -1107,7 +1109,8 @@ Plan: "Paywall (draft, 30 Nov)" in the CEFRO v2 plan. Built only from `component
   claims or new colours (a test checks).
 - **Where it appears.** The mock start (`/practice/mock`) sends a student with 0 mocks to it; the mock result page's "Yana
   mock" (grey) and the footer's "Narxlar" link open it. Never inside a lesson (no footer link on `/lessons/*` and `/learn`).
-  `src/server/pricing/mock-access.ts` answers "unknown" until a mock balance exists, so nobody is redirected yet.
+  `src/server/pricing/mock-access.ts` reads the mock balance (domain/credits.ts); a purchase (mocks added on /admin) hides the
+  trial block. The Account page shows the student's user code and balances (`features/profile/CreditsCard.tsx`).
 - **Mock mode** (`/pricing?mock=1`): demo label, no account or database. Mock mode only: `&purchased=1` hides the first-purchase
   package, `&now=YYYY-MM-DD` pretends it is that day (e.g. `&now=2027-01-02`: the offer is over).
 - **Checks:** `src/domain/pricing/offer.test.ts`, `src/features/pricing/pricing-page.test.ts`, `e2e/pricing.spec.ts` (preview config).

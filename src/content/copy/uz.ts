@@ -185,3 +185,31 @@ export const MISTAKE_TITLES = [
 
 /** When no title matches: one per type. */
 export const MISTAKE_FALLBACK = { grammar: "Grammatik xato", vocabulary: "So’z ishlatish xatosi" } as const;
+
+/*
+ * PLACEHOLDERS: everything Umid still has to confirm or fill (30 Nov).
+ *
+ *  Config (src/config/pricing.ts, not this file)
+ *   1. Prices and later prices: trial 4 900; 1 ta mock 9 900 (no later price); 5 ta mock 39 900 (later 50 000);
+ *      10 ta mock 69 900 (later 90 000). After offerEndsAt the 5-pack costs 10 000 a mock, MORE than 1 ta mock at 9 900:
+ *      set a later price for 1 ta mock (or lower the 5-pack's) before 31 Dec so the per-mock price still goes down.
+ *   2. offerEndsAt 2026-12-31 (Asia/Tashkent): the real end date.
+ *   3. The Cefrobot bot must answer /start <packageId>-<userCode> (sinov, bitta, tezkor, jiddiy).
+ *
+ *  Copy in this file
+ *   4. PRICING_COPY: every string; the claims "taxminan 15 daqiqa", "bir necha daqiqada", "Qaysi darsni takrorlash
+ *      kerakligi ko’rsatiladi"; the comparison table's "[to’ldiriladi]" cells (CEFRO and offline price, wait, feedback).
+ *   5. PRICING_COPY.resultImages: the three example result screens and their alt text (student's permission).
+ *   6. COST_COPY: the paused, budget and account messages and the lock titles.
+ *   7. CREDITS_COPY: no mocks / no retries messages, the retry notes ("N ta qayta urinish qoldi",
+ *      "1 mock → 4 ta qayta urinish"), the lesson 8 note, the profile card wording.
+ *   8. ADMIN_COPY: all admin panel wording (only admins see it).
+ *   9. SKILL_NAMES and SKILL_SHORT_NAMES: Grammatika, So’z boyligi, Talaffuz, Ravonlik, Bog’lanish and the short forms.
+ *  10. MISTAKE_TITLES and MISTAKE_FALLBACK: the fixed list of mistake titles (and the keywords that map old English names).
+ *
+ *  Numbers to confirm (environment, Vercel)
+ *  11. DAILY_SPEND_LIMIT_USD (default 10), LIMIT_ATTEMPTS_GLOBAL_HOUR (now 60), ADMIN_EMAILS (who sees spend and the
+ *      kill switch), AI_KILL_SWITCH (off).
+ *  12. Model prices in src/server/evaluation/pricing.ts: gemini-3.8-flash and gpt-4o-transcribe are unverified;
+ *      claude-opus-5-5 is the Anthropic list price.
+ */

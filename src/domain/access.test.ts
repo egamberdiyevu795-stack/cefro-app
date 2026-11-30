@@ -57,7 +57,9 @@ describe("settings", () => {
 describe("one change on the admin panel", () => {
   it("is parsed strictly", () => {
     expect(parseAccessChange({ addMocks: 5 })).toEqual({ change: { addMocks: 5 } });
-    expect(parseAccessChange({ practicePerDay: null, practiceUnlimited: true })).toEqual({ change: { practicePerDay: null, practiceUnlimited: true } });
+    expect(parseAccessChange({ practicePerDay: null, practiceUnlimited: false })).toEqual({ change: { practicePerDay: null, practiceUnlimited: false } });
+    // Numbers only: unlimited can be switched off, never on.
+    for (const key of ["mocksUnlimited", "practiceUnlimited", "retriesUnlimited"]) expect(parseAccessChange({ [key]: true })).toHaveProperty("problem");
     expect(parseAccessChange({ addRetries: 4, retriesUnlimited: false })).toEqual({ change: { addRetries: 4, retriesUnlimited: false } });
     expect(parseAccessChange({ addRetries: 0 })).toHaveProperty("problem");
     expect(parseAccessChange({ retriesUnlimited: 1 })).toHaveProperty("problem");

@@ -138,6 +138,8 @@ export function parseAccessChange(body: unknown): { change: AccessChange } | { p
   for (const key of ["mocksUnlimited", "practiceUnlimited", "retriesUnlimited", "accessManager"] as const) {
     if (b[key] === undefined) continue;
     if (typeof b[key] !== "boolean") return { problem: "Noto’g’ri qiymat." };
+    // Numbers only (owner, 30 Nov): "unlimited" can be switched off but never on.
+    if (key !== "accessManager" && b[key] === true) return { problem: "Cheksiz ruxsat berilmaydi: sonini yozing." };
     change[key] = b[key];
   }
   if (b.practicePerDay !== undefined) {

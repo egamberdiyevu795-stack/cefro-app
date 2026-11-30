@@ -50,7 +50,7 @@ export function RecordingPlayer({ src, durationMs, label }: { src: string; durat
         onLoadedMetadata={onLoadedMetadata}
         onError={() => setFailed(true)}
       />
-      {durationMs !== null && durationMs > 0 && <p className="text-caption text-fg-muted">Length {lengthText(durationMs)}</p>}
+      {durationMs !== null && durationMs > 0 && <p className="text-caption text-fg-muted">Davomiyligi {lengthText(durationMs)}</p>}
     </div>
   );
 }

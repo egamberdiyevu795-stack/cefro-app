@@ -92,7 +92,7 @@ function Player({ src, durationMs, who, className }: { src: string; durationMs: 
             {speedLabel(value)}
           </button>
         ))}
-        {durationMs > 0 && <span className="text-caption text-fg-muted">Length {lengthText(durationMs)}</span>}
+        {durationMs > 0 && <span className="text-caption text-fg-muted">Davomiyligi {lengthText(durationMs)}</span>}
       </div>
     </div>
   );

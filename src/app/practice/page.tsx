@@ -22,14 +22,14 @@ import { demoAttempts } from "@/server/demo/demo-data";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { findInProgressMock } from "@/server/sessions/mock-service";
 
-export const metadata: Metadata = { title: "Practice" };
+export const metadata: Metadata = { title: "Mashq" };
 
 /** One line under each part's title: what the part asks, from the exam format (docs/part1-plan.md, Speaking_format). */
 const PART_NOTES: Record<ExamPartId, string> = {
-  "1.1": "Three short personal questions, one at a time.",
-  "1.2": "Three questions about two pictures.",
-  "2": "Three questions and one picture. Answer the questions: describing the picture answers none of them.",
-  "3": "One statement with a list of Pros and a list of Cons. Argue both sides.",
+  "1.1": "Uchta qisqa shaxsiy savol, birma-bir.",
+  "1.2": "Ikki rasm haqida uchta savol.",
+  "2": "Uchta savol va bitta rasm. Savollarga javob bering: rasmni tasvirlash hech biriga javob bo’lmaydi.",
+  "3": "Bitta fikr, Pros va Cons ro’yxati bilan. Ikkala tomonni ham asoslang.",
 };
 
 /** Each part's target level (docs/part1-plan.md: 1.1 targets A2, 1.2 B1). */
@@ -41,17 +41,17 @@ const PART_LEVELS: Record<ExamPartId, string> = { "1.1": "A2", "1.2": "B1", "2":
  * four, in exam order (1.1, 1.2, 2, 3). Each part's timing is said once, under its title.
  *
  * A live part (`PART_LIVE`) lists its tasks, each a link to its brief, where the consent lock (pilot, Part 1 included)
- * and the black "Start preparation" are. A part that is not live says "Coming soon": on the real page with no task
+ * and the black "Tayyorlanishni boshlash" are. A part that is not live says "Tez kunda": on the real page with no task
  * (its pages are a 404); in mock mode with its tasks, which open their mock pages (Part 1: the question-by-question
  * flow; Part 3: the Part 3 demo). No black button here.
  *
- * The "Full mock exam" card sits above the parts and holds the page's one black button (docs/v1-plan.md, step 2): "Start mock
- * exam" while all four parts are live (`fullMockLive`), "Continue your mock" when one is in progress, "Try the demo mock" in mock
- * mode, and only the text "Coming soon." (no button) before the real mock is open.
+ * The "To’liq mock imtihon" card sits above the parts and holds the page's one black button (docs/v1-plan.md, step 2): "Start mock
+ * exam" while all four parts are live (`fullMockLive`), "Mockingizni davom ettiring" when one is in progress, "Namuna mockni sinab ko’ring" in mock
+ * mode, and only the text "Tez kunda." (no button) before the real mock is open.
  *
- * "Start here" / "Try next": one live task is tagged, the one the dashboard's Practise next picks (`practiseNext`, from
+ * "Shu yerdan boshlang" / "Keyingisini sinang": one live task is tagged, the one the dashboard's Practise next picks (`practiseNext`, from
  * the student's own attempts: an unmet goal first, then a task never practised, then the one practised least
- * recently). "Start here" before any attempt, "Try next" after. A practised task says "Practised dd.mm.yy". No tag
+ * recently). "Shu yerdan boshlang" before any attempt, "Keyingisini sinang" after. A practised task says "Practised dd.mm.yy". No tag
  * or order claims how often a task comes up in the exam: we have no such data.
  *
  * `?mock=1&freq=1`: SAMPLE "Often / Sometimes / Rarely asked" labels, tasks sorted often → rarely, each card saying
@@ -81,7 +81,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
   const liveIds = new Set(liveTasks.map((t) => t.id));
   const practised = attempts.filter((a) => liveIds.has(a.taskId));
   const nextId = practiseNext(practised, liveTasks)?.taskId ?? null;
-  const tag = practised.length > 0 ? "Try next" : "Start here";
+  const tag = practised.length > 0 ? "Keyingisini sinang" : "Shu yerdan boshlang";
   const lastPractised = (taskId: string) => practised.find((a) => a.taskId === taskId)?.createdAt ?? null;
   const lastPractisedAny = (taskId: string) => attempts.find((a) => a.taskId === taskId)?.createdAt ?? null;
   // Every topic the student has answered (Part 3 included), for "2 of 7 practised".
@@ -91,7 +91,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
 
   /**
    * The part's first row (features/task-list/random-task.ts). Part 1.1: its one entry, a new question set each time,
-   * keeping its "Start here" / "Try next" tag. Parts 1.2, 2 and 3: "Random topic".
+   * keeping its "Shu yerdan boshlang" / "Keyingisini sinang" tag. Parts 1.2, 2 and 3: "Tasodifiy mavzu".
    */
   const randomRow = (part: ExamPartId, rows: TaskListRow[], { live, mock }: { live: boolean; mock: boolean }): TaskListRandom | undefined => {
     if (part === "1.1") {
@@ -100,13 +100,13 @@ export default async function PracticePage(props: PageProps<"/practice">) {
       const last = live ? lastPart11 : null;
       return {
         href: entry.href,
-        title: "Random questions",
-        detail: last ? `New questions every time · Practised ${formatDate(last)}` : "New questions every time, as in the exam",
+        title: "Tasodifiy savollar",
+        detail: last ? `New questions every time · Practised ${formatDate(last)}` : "Har safar yangi savollar, imtihondagidek",
         tag: entry.tag,
       };
     }
     if (!isTopicPart(part) || rows.length < 2) return undefined;
-    return { href: randomTopicHref(part, { mock }), title: "Random topic", detail: "Picked for you, as in the exam. New topics first." };
+    return { href: randomTopicHref(part, { mock }), title: "Tasodifiy mavzu", detail: "Siz uchun tanlandi, imtihondagidek. Avval yangi mavzular." };
   };
 
   const parts: TaskListPart[] = EXAM_PART_IDS.map((part) => {

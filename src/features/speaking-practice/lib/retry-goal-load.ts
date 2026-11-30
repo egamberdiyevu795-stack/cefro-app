@@ -1,10 +1,10 @@
 /**
  * Loading the attempt a retry opened by its link (?retry=<id>) comes from, so its goal can be shown. The brief offers
- * "Start preparation" only once this is settled, so it must never stay "loading" forever:
+ * "Tayyorlanishni boshlash" only once this is settled, so it must never stay "loading" forever:
  *
  *  - loading → loaded: the retry brief with its goal (or the plain brief if that attempt has no goal).
  *  - loading → failed (the request failed) or slow (no answer after RETRY_GOAL_TIMEOUT_MS): a short message with the
- *    black "Try again" and a quiet "Start without the goal". A slow request keeps running: if it still arrives, the goal
+ *    black "Qayta urinish" and a quiet "Maqsadsiz boshlash". A slow request keeps running: if it still arrives, the goal
  *    is shown.
  *  - Try again: a new request (a new `request` number, so an older one that arrives late is ignored).
  *  - Start without the goal: the goal is given up for good; a late answer is ignored.

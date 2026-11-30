@@ -3,7 +3,7 @@ import { Card, PillAction, PillButton } from "@/components/ds";
 /**
  * The page-failure screen, on the design system (app/error.tsx and app/global-error.tsx). Most often in production
  * this is "server not configured", so it says the service is unavailable, never why: production hides error details,
- * which stay in the server log. One black button: "Try again".
+ * which stay in the server log. One black button: "Qayta urinish".
  */
 export function ErrorScreen({ digest, onRetry }: { digest?: string; onRetry: () => void }) {
   return (
@@ -15,15 +15,15 @@ export function ErrorScreen({ digest, onRetry }: { digest?: string; onRetry: () 
             CEFRO isn&rsquo;t available right now
           </h1>
           <p className="mt-2 text-body text-fg">
-            Something on our side isn&rsquo;t working, so this page can&rsquo;t open. Please try again in a few minutes.
+            Bizda nimadir ishlamayapti, shuning uchun bu sahifa ochilmayapti. Bir necha daqiqadan keyin qayta urinib ko’ring.
           </p>
           {digest && <p className="mt-3 text-caption text-fg-muted">Reference: {digest}</p>}
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
             <PillAction size="lg" icon="retry" onClick={onRetry} className="w-full sm:w-auto">
-              Try again
+              Qayta urinish
             </PillAction>
             <PillButton href="/dashboard" variant="quiet" size="lg" className="w-full sm:w-auto">
-              Go to the dashboard
+              Bosh sahifaga o’tish
             </PillButton>
           </div>
         </Card>

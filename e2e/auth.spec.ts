@@ -11,17 +11,17 @@ const uniqueEmail = (label: string) => `${label}-${run}-${++counter}@example.com
 
 async function recordAndSubmit(page: Page, speakMs = 2500) {
   await shortPartIntros(page);
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Start speaking now" }).click();
-  await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
   await page.waitForTimeout(speakMs);
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await page.getByRole("button", { name: "Finish anyway" }).click(); // a test answer is far under a minute
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click(); // a test answer is far under a minute
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
 }
 
-/** The new result page's headline, e.g. "Part 2 · Band 2 · Higher B1". */
+/** The new result page's headline, e.g. "Part 2 · Ball 2 · Higher B1". */
 const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Band [0-5] · / });
 
 /** The design-system Account menu or tab (data-state: anonymous / authenticated). */
@@ -35,15 +35,15 @@ async function accountState(page: Page): Promise<string> {
 /** Sign out from the Account page (the Account tab opens it directly). */
 async function logOut(page: Page) {
   await page.goto("/profile");
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Chiqish" }).click();
   await expect(page).toHaveURL(/\/login$/);
 }
 
 async function register(page: Page, email: string, next = "/") {
   await page.goto(`/register${next === "/" ? "" : `?next=${encodeURIComponent(next)}`}`);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
 }
 
 async function newUserContext(browser: Browser) {
@@ -55,11 +55,11 @@ test("Journey A: an anonymous visitor practises and gets feedback without any ac
   await page.goto("/practice");
   await expect(header(page)).toHaveAttribute("data-state", "anonymous");
   // The Account tab opens the Account page: practising without an account, with Sign in / Create account.
-  await header(page).getByRole("link", { name: "Account" }).click();
-  await expect(page.getByText("Practising without an account")).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Create account" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Practice" }).click();
+  await header(page).getByRole("link", { name: "Hisob" }).click();
+  await expect(page.getByText("Hisobsiz mashq qilyapsiz")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Kirish" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Hisob ochish" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Asosiy" }).getByRole("link", { name: "Mashq" }).click();
   await openTopics(page, "2");
   await page.getByRole("link", { name: /Advice from someone/ }).click();
   await recordAndSubmit(page);
@@ -82,9 +82,9 @@ test.describe.serial("Journeys B and C: converting anonymous practice into an ac
     await expect(page).toHaveURL(new RegExp(`${TASK_URL}$`));
     await expect(header(page)).toHaveAttribute("data-state", "authenticated");
     // The Account tab opens the Account page: the real account's email, and no name (none was typed).
-    await header(page).getByRole("link", { name: "Account" }).click();
+    await header(page).getByRole("link", { name: "Hisob" }).click();
     await expect(page.getByTestId("profile-email")).toHaveText(email);
-    await expect(page.getByTestId("profile-name")).toHaveText("Not set"); // no name typed: none, never one made from the email
+    await expect(page.getByTestId("profile-name")).toHaveText("Kiritilmagan"); // no name typed: none, never one made from the email
     await page.goto(TASK_URL);
 
     // The same attempt, now owned by the account.
@@ -104,8 +104,8 @@ test.describe.serial("Journeys B and C: converting anonymous practice into an ac
     // (Playwright gives this test a fresh browser context, so sign in first, then out.)
     await page.goto("/login");
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByLabel("Parol").fill(PASSWORD);
+    await page.getByRole("button", { name: "Kirish" }).click();
     await expect(header(page)).toHaveAttribute("data-state", "authenticated");
     await page.goto(TASK_URL);
     await expect(page.getByRole("link", { name: /Attempt 2/ })).toBeVisible(); // the account's history, on a "new device"
@@ -124,14 +124,14 @@ test.describe.serial("Journeys B and C: converting anonymous practice into an ac
   test("a wrong password is refused with a clear message, and the right one signs in", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill("not the password");
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.locator("form").getByRole("alert")).toContainText("The email or password is not right.");
+    await page.getByLabel("Parol").fill("not the password");
+    await page.getByRole("button", { name: "Kirish" }).click();
+    await expect(page.locator("form").getByRole("alert")).toContainText("Email yoki parol noto’g’ri.");
     await expect(page).toHaveURL(/\/login$/);
     expect(await accountState(page)).toBe("anonymous");
 
-    await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByLabel("Parol").fill(PASSWORD);
+    await page.getByRole("button", { name: "Kirish" }).click();
     await expect(header(page)).toHaveAttribute("data-state", "authenticated");
   });
 });
@@ -139,11 +139,11 @@ test.describe.serial("Journeys B and C: converting anonymous practice into an ac
 test("sign up as a teacher: the terms are needed, the account can run a class, and Stop teaching gives the role back", async ({ page }) => {
   const email = uniqueEmail("teacher");
   await page.goto("/register");
-  const create = page.getByRole("button", { name: "Create account" });
-  await expect(page.getByLabel("Student", { exact: true })).toBeChecked();
-  await page.getByLabel("Teacher", { exact: true }).check({ force: true });
+  const create = page.getByRole("button", { name: "Hisob ochish" });
+  await expect(page.getByLabel("O’quvchi", { exact: true })).toBeChecked();
+  await page.getByLabel("Ustoz", { exact: true }).check({ force: true });
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Parol").fill(PASSWORD);
   await expect(create).toBeDisabled(); // the one promise is not ticked yet
   await page.getByLabel(/use my students' work for teaching only/).check();
   await expect(create).toBeEnabled();
@@ -168,14 +168,14 @@ test("registration rejects a too-short password and a duplicate email without si
 
   await page.goto("/register");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
   expect(await accountState(page)).toBe("anonymous");
 
   await page.getByLabel("Email").fill(uniqueEmail("short"));
-  await page.getByLabel("Password").fill("short");
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Parol").fill("short");
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
   await expect(page.locator("form").getByRole("alert")).toBeVisible();
   expect(await accountState(page)).toBe("anonymous");
 });
@@ -241,7 +241,7 @@ async function holdScripts(page: Page) {
 }
 
 for (const mode of ["login", "register"] as const) {
-  const submit = mode === "login" ? "Sign in" : "Create account";
+  const submit = mode === "login" ? "Kirish" : "Hisob ochish";
   test(`slow connection: ${submit} waits until the page is ready; the password never goes into the address`, async ({ page }) => {
     await page.goto(`/${mode}`); // compiled once, so only the delay below is slow
     const slow = await holdScripts(page);
@@ -256,8 +256,8 @@ for (const mode of ["login", "register"] as const) {
     expect(slow.held()).toBeGreaterThan(0);
     const email = uniqueEmail(`slow-${mode}`);
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByLabel("Password").press("Enter"); // implicit submission: nothing, while the only submit button is disabled
+    await page.getByLabel("Parol").fill(PASSWORD);
+    await page.getByLabel("Parol").press("Enter"); // implicit submission: nothing, while the only submit button is disabled
     await button.click({ force: true }); // a tap does nothing either
     expect(slow.navigations.every((url) => !url.includes("password"))).toBe(true);
     await page.waitForTimeout(500); // a form sent the browser's way would have started loading by now
@@ -270,7 +270,7 @@ for (const mode of ["login", "register"] as const) {
     await page.unroute("**/_next/static/chunks/**");
     await button.click();
     if (mode === "login") {
-      await expect(page.getByText("The email or password is not right.")).toBeVisible(); // no such account: the app's own answer
+      await expect(page.getByText("Email yoki parol noto’g’ri.")).toBeVisible(); // no such account: the app's own answer
     } else {
       await expect(page).toHaveURL(/\/dashboard$/); // the home page sends a signed-in visitor to the dashboard
       await expect(header(page)).toHaveAttribute("data-state", "authenticated");

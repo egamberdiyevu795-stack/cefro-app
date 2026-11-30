@@ -6,7 +6,7 @@ import { Icon, cx, styles } from "@/components/ds";
 /**
  * The part's topic list, folded away behind one line ("Or choose a topic · 2 of 7 practised"). Closed, every part card
  * is the same height whatever its list holds (Part 3 has 20 topics, Part 2 has 7), so the page reads as four equal
- * cards and "Random topic" stays the way in, as in the exam.
+ * cards and "Tasodifiy mavzu" stays the way in, as in the exam.
  *
  * A plain <details>, so it opens and closes with no JavaScript. The one script: the part linked from elsewhere
  * (a Home part tile, "/practice#part-2") opens its own list, so the student lands on what they came for.

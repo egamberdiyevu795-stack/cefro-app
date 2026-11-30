@@ -50,7 +50,7 @@ function createAuth(db: Db) {
       // Addresses are NOT verified (documented limitation): a student must be able to start without an inbox.
       requireEmailVerification: false,
       autoSignIn: true,
-      // "Forgot password" (server/auth/password-reset.ts, docs/password-reset.md). Reached only through
+      // "Parolni unutdingizmi" (server/auth/password-reset.ts, docs/password-reset.md). Reached only through
       // /api/account/forgot-password and /api/account/reset-password, never through /api/auth.
       sendResetPassword: async ({ user, url, token }) => sendPasswordResetEmail({ to: user.email, origin: new URL(url).origin, token }),
       resetPasswordTokenExpiresIn: RESET_LINK_MINUTES * 60,

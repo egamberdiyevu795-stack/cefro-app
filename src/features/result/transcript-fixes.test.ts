@@ -35,7 +35,7 @@ describe("buildTranscriptFixes", () => {
     expect(unit.pieces.map((p) => p.fixId)).toEqual([null, 0, null]);
   });
 
-  it("shows 'You said' as the transcript has it, with the changed words of 'better' marked", () => {
+  it("shows 'Siz aytdingiz' as the transcript has it, with the changed words of 'better' marked", () => {
     const view = buildTranscriptFixes(T, fixes)!;
     expect(view.items[1].youSaid).toBe("My father give me advice");
     expect(view.items[1].better.filter((p) => p.changed).map((p) => p.text)).toEqual(["gave"]);
@@ -75,9 +75,9 @@ describe("buildTranscriptFixes", () => {
 
 describe("fixCountText", () => {
   it("says it plainly", () => {
-    expect(fixCountText(6)).toBe("6 sentences to improve");
-    expect(fixCountText(1)).toBe("1 sentence to improve");
-    expect(fixCountText(0)).toBe("No sentences marked in this answer");
+    expect(fixCountText(6)).toBe("Yaxshilash uchun 6 ta gap");
+    expect(fixCountText(1)).toBe("Yaxshilash uchun 1 ta gap");
+    expect(fixCountText(0)).toBe("Bu javobda belgilangan gaplar yo’q");
   });
 });
 

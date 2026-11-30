@@ -5,7 +5,7 @@ import { listMemberships, shareWithClass } from "@/server/teacher/teacher-store"
 
 /**
  * The student's classes (S3): `GET` → `{ classes: [{ id, className, teacherName, shownName, sharedAt, endedBy }] }`.
- * `POST { code, shownName, pin? }` is the "Share with this teacher" tap (S2): the first time anything is stored; only
+ * `POST { code, shownName, pin? }` is the "Shu ustoz bilan ulashish" tap (S2): the first time anything is stored; only
  * attempts made after it are shared. → 201 `{ memberId }`.
  */
 export const GET = teacherRoute("student", async (_request, _ctx, userId) => json({ classes: await listMemberships(userId) }));

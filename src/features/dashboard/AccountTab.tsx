@@ -35,9 +35,9 @@ export function AccountTab({ source, active = false, href }: { source: "mock" | 
     <div data-testid="account-status" data-state={state}>
       <Link
         href={href ?? mockLink("/profile", source === "mock")}
-        aria-label="Account"
+        aria-label="Hisob"
         aria-current={active ? "page" : undefined}
-        title="Account"
+        title="Hisob"
         className={cx(styles.NAV_ITEM, active ? styles.NAV_ITEM_ACTIVE : styles.NAV_ITEM_IDLE)}
       >
         <Icon name="user" size={20} />

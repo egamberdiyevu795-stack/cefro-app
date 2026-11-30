@@ -35,7 +35,7 @@ describe("full mock: order", () => {
   });
 
   it("labels the thin progress line by position in the mock, not by the part's own number", () => {
-    expect(MOCK_PARTS.map(mockProgressLabel)).toEqual(["Part 1 of 4", "Part 2 of 4", "Part 3 of 4", "Part 4 of 4"]);
+    expect(MOCK_PARTS.map(mockProgressLabel)).toEqual(["4 tadan 1-qism", "4 tadan 2-qism", "4 tadan 3-qism", "4 tadan 4-qism"]);
   });
 });
 

@@ -17,7 +17,7 @@ describe("after Delete my account", () => {
     const markup = await home({ deleted: "1" });
     expect(markup).toContain('role="status"');
     expect(markup).toContain(ACCOUNT_DELETED);
-    expect(ACCOUNT_DELETED).toBe("Your account and all your data were deleted.");
+    expect(ACCOUNT_DELETED).toBe("Hisobingiz va barcha ma’lumotlaringiz o’chirildi.");
   });
 
   it("no message otherwise, and never in mock mode (nothing is deleted there)", async () => {

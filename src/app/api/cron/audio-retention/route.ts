@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
  */
 export const GET = withErrorHandling(async (request: Request) => {
   if (!authorised(request.headers.get("authorization"), getEnv().CRON_SECRET)) {
-    return errorResponse(401, "unauthorised", "Not allowed.");
+    return errorResponse(401, "unauthorised", "Ruxsat yo’q.");
   }
   const summary = await deleteExpiredAudio();
   return Response.json(summary, { headers: { "Cache-Control": "no-store" } });

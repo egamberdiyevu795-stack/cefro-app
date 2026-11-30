@@ -1,7 +1,7 @@
 /**
  * One part of a mock, as the mock result page needs it (docs/v1-plan.md, step 4). Built from the part's attempt exactly as
  * the single-part result pages read it (`resultPageState` for Parts 1.1, 1.2 and 2, the same rule for Part 3), so a part
- * shows here what its own result page shows: the same band, the same "too short to rate", the same "AI score not ready yet".
+ * shows here what its own result page shows: the same band, the same "too short to rate", the same "AI bahosi hali tayyor emas".
  * Plain data (JSON-safe), so the server can send it to the browser; no database, no provider. Browser-safe.
  */
 import { isMultilevel, isMultilevelQ8 } from "@/domain/evaluation/stored";
@@ -22,7 +22,7 @@ export type MockPartState = "not_done" | "scoring" | "scored" | "not_scored";
 /** Why a part that was done has no band. */
 export type NotScoredReason = "too_short" | "no_speech" | "ai_pending" | "failed";
 
-/** The part's own "Biggest fix" in the words of its result page, without its retry controls. */
+/** The part's own "Asosiy tuzatish" in the words of its result page, without its retry controls. */
 export interface PartFix {
   /** "Grammar · B1", "Question 3 · Not answered" … */
   label: string;
@@ -56,7 +56,7 @@ export interface MockPartSource {
   state: MockPartState;
   reason: NotScoredReason | null;
   band: MockPartBand | null;
-  /** The part's own result page ("See details"); null when the part was not done. */
+  /** The part's own result page ("Batafsil ko’rish"); null when the part was not done. */
   detailHref: string | null;
   /** Set only for a scored part: the part's biggest fix with its retry and its lesson, where they exist. */
   fix: { gap: number; view: PartFix; retryHref: string | null; lesson: { href: string; title: string } | null } | null;
@@ -73,7 +73,7 @@ export interface MockResultSource {
   parts: MockPartSource[];
   /** The level a teacher gave the whole mock (docs/v1-plan.md, step 6); absent or null: not rated. Shown beside CEFRO's, never instead. */
   teacherLevel?: EstimatedLevel | null;
-  /** "In class" (taken on a teacher's exam laptop) or "At home". Absent: not said (the demo mock). */
+  /** "Sinfda" (taken on a teacher's exam laptop) or "Uyda". Absent: not said (the demo mock). */
   place?: "in_class" | "at_home";
 }
 

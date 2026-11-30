@@ -80,7 +80,7 @@ describe("the demo student", () => {
     expect(retry.taskId).toBe(original.taskId);
     expect(original.result!.retry_focus[0].objective).toMatch(/^Answer question 3/);
     expect(goalOutcomeOf(original.result!, retry.result!)).toBe("met");
-    expect(toHistoryRows([retry], attempts)[0].retry?.goal).toBe("Goal met");
+    expect(toHistoryRows([retry], attempts)[0].retry?.goal).toBe("Maqsadga erishildi");
   });
 
   it("has an exam date ahead", () => {

@@ -3,11 +3,11 @@ import { sendEmail } from "@/server/email/email";
 import { logger } from "@/server/logging/logger";
 
 /**
- * The "Forgot password" email. The auth library makes the one-time token (random, stored in auth_verifications, valid
+ * The "Parolni unutdingizmi" email. The auth library makes the one-time token (random, stored in auth_verifications, valid
  * for RESET_LINK_MINUTES, deleted when used) and calls this; the link opens CEFRO's own page, /reset-password, which
  * sends the token back with the new password (POST /api/account/reset-password).
  *
- * A failure to send is logged and swallowed: the answer to "Forgot password" must be the same whether or not the
+ * A failure to send is logged and swallowed: the answer to "Parolni unutdingizmi" must be the same whether or not the
  * address has an account (a sending error only happens for real accounts, so letting it through would tell a stranger
  * which addresses are registered). The student sees "check your email"; the owner sees the error in the logs.
  */
@@ -18,16 +18,16 @@ export function resetPasswordLink(origin: string, token: string): string {
 }
 
 export function passwordResetEmail(to: string, link: string) {
-  const subject = "Reset your CEFRO password";
+  const subject = "CEFRO parolingizni tiklang";
   const text = [
-    "Hi,",
+    "Salom,",
     "",
     `Someone asked to reset the password of your CEFRO account (${to}).`,
     `To choose a new password, open this link. It works once, for ${RESET_LINK_MINUTES} minutes:`,
     "",
     link,
     "",
-    "If you did not ask for this, you can ignore this email. Your password stays the same.",
+    "Agar buni siz so’ramagan bo’lsangiz, bu xatga e’tibor bermang. Parolingiz o’zgarmaydi.",
     "",
     "CEFRO",
   ].join("\n");

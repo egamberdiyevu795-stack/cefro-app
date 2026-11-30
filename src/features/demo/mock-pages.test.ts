@@ -89,9 +89,9 @@ describe("mock pages on a Preview with no configuration", () => {
     const markup = await html(TaskListPage(props({ mock: "1" })));
     expect(markup).toContain(escaped(DEMO_MODE_TEXT));
     expect(markup).toContain('href="/practice/speaking/b2-part2-advice-from-someone?mock=1"');
-    expect(markup).toContain('aria-label="Main"'); // the five tabs
+    expect(markup).toContain('aria-label="Asosiy"'); // the five tabs
     expect(markup).toMatch(/<a [^>]*href="\/practice\?mock=1"[^>]*aria-current="page"|<a [^>]*aria-current="page"[^>]*href="\/practice\?mock=1"/);
-    expect(markup.match(BLACK) ?? []).toHaveLength(1); // the "Full mock exam" card is the page's one black button; choosing a single task is not
+    expect(markup.match(BLACK) ?? []).toHaveLength(1); // the "To’liq mock imtihon" card is the page's one black button; choosing a single task is not
     expect(markup).not.toMatch(SMALL);
     expectMockLinksOnly(markup);
   });
@@ -104,13 +104,13 @@ describe("mock pages on a Preview with no configuration", () => {
     expect(markup).toContain('href="/register?mock=1"');
     expect(markup).toContain('href="/login?mock=1"');
     expect(markup).not.toMatch(SMALL);
-    expect(markup).not.toContain('aria-label="Main"'); // no navigation tabs signed out
+    expect(markup).not.toContain('aria-label="Asosiy"'); // no navigation tabs signed out
     expectMockLinksOnly(markup);
   });
 
   it.each([
-    ["sign in", LoginPage, "Sign in"],
-    ["Create account", RegisterPage, "Create account"],
+    ["sign in", LoginPage, "Kirish"],
+    ["Hisob ochish", RegisterPage, "Hisob ochish"],
   ] as const)("%s (?mock=1): the form, the demo label, one black button, mock links only", async (_name, Page, submit) => {
     touched.mockHeader = true;
     const markup = await html(EntryLayout({ children: await Page(props({ mock: "1" })) }));
@@ -125,8 +125,8 @@ describe("mock pages on a Preview with no configuration", () => {
     const markup = await html(DashboardPage(props({ mock: "1" })));
     expect(markup).toContain(DEMO_DATA_TEXT);
     expect(markup).toContain('data-testid="exam-countdown"');
-    expect(markup).toContain("Recent attempts");
-    expect(markup).toContain("Biggest fix");
+    expect(markup).toContain("Oxirgi urinishlar");
+    expect(markup).toContain("Asosiy tuzatish");
     expect(mainOf(markup).match(BLACK)).toHaveLength(1);
     expect(markup).not.toMatch(SMALL);
     expectMockLinksOnly(markup);
@@ -136,8 +136,8 @@ describe("mock pages on a Preview with no configuration", () => {
     for (const query of [{ mock: "1" }, { mock: "1", part: "2" }]) {
       const markup = await html(HistoryPage(props(query)));
       expect(markup).toContain(DEMO_DATA_TEXT);
-      expect(markup).toContain("Retry");
-      expect(markup).toContain("Band over time");
+      expect(markup).toContain("Qayta urinish");
+      expect(markup).toContain("Ball o’zgarishi");
       expect(mainOf(markup)).not.toMatch(BLACK);
       expect(markup).not.toMatch(SMALL);
       expectMockLinksOnly(markup);
@@ -147,7 +147,7 @@ describe("mock pages on a Preview with no configuration", () => {
   it("a demo result shows its own task", async () => {
     const tradition = await html(ResultPage(props({ mock: "1", demo: "demo-6" })));
     expect(tradition).toContain("A tradition");
-    expect(tradition).toContain("Goal met");
+    expect(tradition).toContain("Maqsadga erishildi");
     expect(tradition).not.toContain("Advice from someone");
     const team = await html(ResultPage(props({ mock: "1", demo: "demo-3" })));
     expect(team).toContain("Working in a team");
@@ -176,10 +176,10 @@ describe("mock pages on a Preview with no configuration", () => {
     const markup = await html(PracticePage(props({ mock: "1", consent: lock }, { taskId: "b2-part2-happy-day" })));
     expect(markup).toContain(`data-lock="${lock}"`);
     expect(markup).toContain(escaped(RECORDING_LOCKED_MESSAGE[lock]));
-    if (lock === "waiting") expect(markup).toContain("Ask your parent or guardian to confirm, then we will unlock recording.");
-    expect(markup).not.toContain("Start preparation");
-    expect(markup).not.toContain("Check microphone");
-    expect(markup).toContain("Your 3 questions appear when you start"); // as in the exam: the questions come with the start
+    if (lock === "waiting") expect(markup).toContain("Ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang, keyin yozib olishni ochamiz.");
+    expect(markup).not.toContain("Tayyorlanishni boshlash");
+    expect(markup).not.toContain("Mikrofonni tekshirish");
+    expect(markup).toContain("3 ta savolingiz boshlaganingizda chiqadi"); // as in the exam: the questions come with the start
     expect(mainOf(markup).match(BLACK)).toHaveLength(1);
     expect(markup).not.toMatch(SMALL);
     expectMockLinksOnly(markup);
@@ -188,7 +188,7 @@ describe("mock pages on a Preview with no configuration", () => {
   it("practice brief in mock mode is never locked without ?consent= (CONSENT_REQUIRED does not apply to mock mode)", async () => {
     vi.stubEnv("CONSENT_REQUIRED", "true");
     const markup = await html(PracticePage(props({ mock: "1", consent: "nonsense" }, { taskId: "b2-part2-happy-day" })));
-    expect(markup).toContain("Start preparation");
+    expect(markup).toContain("Tayyorlanishni boshlash");
     expect(markup).not.toContain('data-testid="recording-locked"');
   });
 
@@ -263,8 +263,8 @@ describe("Account page (/profile) in mock mode", () => {
     expect(markup).toMatch(/data-testid="profile-email"[^>]*>student@example.com</);
     expect(markup).toContain('data-testid="exam-countdown"');
     expect(markup).toMatch(/data-testid="profile-member-since"[^>]*>Member since \d\d\.\d\d\.\d\d</);
-    expect(markup).toMatch(/data-testid="profile-attempts"[^>]*>6 practice attempts</);
-    // The demo student's latest scored Part 2 answer is the "A tradition" retry: a real level, not "No level yet".
+    expect(markup).toMatch(/data-testid="profile-attempts"[^>]*>6 ta mashq urinishi</);
+    // The demo student's latest scored Part 2 answer is the "A tradition" retry: a real level, not "Hali daraja yo’q".
     expect(markup).toMatch(/data-testid="profile-level"[^>]*>(Below B1|B1|B2|Above B2)</);
     const order = ['data-testid="profile-name"', 'data-testid="profile-email"', 'data-testid="profile-level"', 'data-testid="profile-member-since"',
       'data-testid="profile-attempts"', 'data-testid="exam-countdown"', ">Change password<", ">Sign out<", ">Delete my account<"].map((needle) => mainOf(markup).indexOf(needle));
@@ -278,11 +278,11 @@ describe("Account page (/profile) in mock mode", () => {
 
   it("pilot consent preview (&consent=): the read-only Recording consent section after the account; none without it", async () => {
     expect(await html(ProfilePage(props({ mock: "1" })))).not.toContain('data-testid="consent-status"');
-    for (const [preview, title] of [["waiting", "Waiting for consent"], ["granted", "Consent recorded on "], ["withdrawn", "Consent withdrawn on "]] as const) {
+    for (const [preview, title] of [["waiting", "Rozilik kutilmoqda"], ["granted", "Consent recorded on "], ["withdrawn", "Consent withdrawn on "]] as const) {
       const markup = mainOf(await html(ProfilePage(props({ mock: "1", consent: preview }))));
       expect(markup).toContain(`data-status="${preview}"`);
       expect(markup).toContain(title);
-      expect(markup).toContain("Recordings are deleted 30 days after scoring.");
+      expect(markup).toContain("Yozuvlar baholangandan 30 kun keyin o’chiriladi.");
       expect(markup.indexOf('data-testid="consent-status"')).toBeGreaterThan(markup.indexOf('data-testid="profile-attempts"'));
       expect(markup.indexOf('data-testid="consent-status"')).toBeLessThan(markup.indexOf('data-testid="exam-countdown"'));
       expect(markup.match(BLACK)).toBeNull(); // Account is settings: no black button at all
@@ -305,15 +305,15 @@ describe("Account page (/profile) in mock mode", () => {
 
   it("five tabs: Home, Practice, Lessons, History, Account; the Account tab is a direct link (no menu), the grey current tab", async () => {
     const markup = await html(ProfilePage(props({ mock: "1" })));
-    const nav = markup.slice(markup.indexOf('<nav aria-label="Main"'), markup.indexOf("</nav>"));
-    const labels = [...nav.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]).filter((l) => l !== "Main");
-    expect(labels).toEqual(["Home", "Practice", "Lessons", "History", "Account"]);
+    const nav = markup.slice(markup.indexOf('<nav aria-label="Asosiy"'), markup.indexOf("</nav>"));
+    const labels = [...nav.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]).filter((l) => l !== "Asosiy");
+    expect(labels).toEqual(["Bosh sahifa", "Mashq", "Darslar", "Tarix", "Hisob"]);
     expect(nav).not.toContain("aria-haspopup");
     expect(nav).not.toContain("Settings");
     const current = [...markup.matchAll(/<(a|button|span)\b[^>]*aria-current="page"[^>]*>/g)].map((m) => m[0]);
     expect(current).toHaveLength(1);
     expect(current[0]).toMatch(/^<a\b/);
-    expect(current[0]).toContain('aria-label="Account"');
+    expect(current[0]).toContain('aria-label="Hisob"');
     expect(current[0]).toContain('href="/profile?mock=1"');
     expect(current[0]).toContain("bg-well");
     expect(current[0]).not.toContain("bg-primary");
@@ -333,12 +333,12 @@ describe("Account page (/profile) in mock mode", () => {
 });
 
 describe("Check microphone on the practice brief", () => {
-  it("a grey 'Check microphone' before Start preparation, which stays the only black button", async () => {
+  it("a grey 'Mikrofonni tekshirish' before Start preparation, which stays the only black button", async () => {
     const markup = await html(PracticePage(props({ mock: "1" }, { taskId: "b2-part2-a-tradition" })));
     const main = mainOf(markup);
-    expect(main).toContain("Check microphone");
+    expect(main).toContain("Mikrofonni tekshirish");
     expect(main).toContain("Nothing is saved or uploaded.");
-    expect(main.indexOf("Check microphone")).toBeLessThan(main.indexOf("Start preparation"));
+    expect(main.indexOf("Mikrofonni tekshirish")).toBeLessThan(main.indexOf("Tayyorlanishni boshlash"));
     const check = main.match(/<button\b[^>]*>(?:(?!<\/button>).)*Check microphone/s)![0];
     expect(check).toContain("bg-well");
     expect(check).not.toContain("bg-primary");
@@ -353,7 +353,7 @@ describe("Darslar in mock mode", () => {
   it("no result links to an old lesson any more (they are retired): no \"Learn how\"", async () => {
     for (const query of [{ demo: "demo-5" }, { demo: "picture.b2-part2-advice-from-someone" }, { demo: "bare.b2-part2-advice-from-someone" }]) {
       const markup = await html(ResultPage(props({ mock: "1", ...query })));
-      expect(markup, JSON.stringify(query)).not.toContain("Learn how");
+      expect(markup, JSON.stringify(query)).not.toContain("Qanday qilishni o’rganing");
       expect(markup).not.toMatch(/href="\/lessons\/l-t/);
     }
   });

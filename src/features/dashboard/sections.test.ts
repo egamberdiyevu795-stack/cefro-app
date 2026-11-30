@@ -18,32 +18,32 @@ const classOf = (markup: string, text: string) => new RegExp(`class="([^"]*)"[^>
 const exam = (state: ExamDateState) => html(createElement(ExamDate, { state, today: "2026-11-07", max: "2028-11-06", variant: "card" }));
 
 describe("exam date", () => {
-  it("after Skip or Remove date: a small secondary 'Add exam date' where the countdown would be (not black)", () => {
+  it("after Skip or Remove date: a small secondary 'Imtihon sanasini qo’shish' where the countdown would be (not black)", () => {
     const markup = exam({ kind: "skipped" });
-    expect(markup).toContain("Your exam");
-    expect(markup).toContain("Not set");
-    expect(markup).toContain("Add exam date");
-    expect(classOf(markup, "Add exam date")).toContain("min-h-9");
-    expect(classOf(markup, "Add exam date")).not.toContain("bg-primary");
+    expect(markup).toContain("Imtihoningiz");
+    expect(markup).toContain("Kiritilmagan");
+    expect(markup).toContain("Imtihon sanasini qo’shish");
+    expect(classOf(markup, "Imtihon sanasini qo’shish")).toContain("min-h-9");
+    expect(classOf(markup, "Imtihon sanasini qo’shish")).not.toContain("bg-primary");
     expect(markup).not.toContain('type="date"'); // the picker opens on tap
   });
 
   it("countdown: Edit has a 36 px tap area, like Save and Cancel", () => {
     const markup = exam({ kind: "countdown", date: "2026-11-30", days: 23, label: "in 23 days" });
     expect(markup).toContain("in 23 days");
-    expect(classOf(markup, "Edit")).toContain("min-h-9");
+    expect(classOf(markup, "O’zgartirish")).toContain("min-h-9");
   });
 
   it("the question: Save, and Skip with a 36 px tap area; no Remove date when there is nothing to remove", () => {
     for (const state of [{ kind: "ask" }, { kind: "ask_again", passed: "2026-11-01" }] as ExamDateState[]) {
       const markup = exam(state);
       expect(markup).toContain('type="date"');
-      expect(classOf(markup, "Skip")).toContain("min-h-9");
-      expect(markup).not.toContain("Remove date");
+      expect(classOf(markup, "O’tkazib yuborish")).toContain("min-h-9");
+      expect(markup).not.toContain("Sanani o’chirish");
       expect(blacks(markup)).toBe(0);
       expect(markup).not.toMatch(TOO_SMALL);
     }
-    expect(exam({ kind: "ask_again", passed: "2026-11-01" })).toContain("When is your next exam?");
+    expect(exam({ kind: "ask_again", passed: "2026-11-01" })).toContain("Keyingi imtihoningiz qachon?");
   });
 });
 
@@ -64,10 +64,10 @@ describe("exam date before the page is ready (server HTML, before hydration)", (
   });
 });
 
-describe("Practise next", () => {
+describe("Keyingi mashq", () => {
   it("shows the whole goal, never clamped, on every screen size", () => {
     const goal = "Try adding a third conditional sentence (for example, 'If I hadn't listened to him, I would have given up') to show even greater grammatical range when you tell the story.";
-    const markup = html(createElement(PractiseNextCard, { next: { taskId: "b2-part2-advice-from-someone", title: "Advice from someone", partLabel: "Part 2", minutes: 3, reason: "Your goal isn't met yet", goal, href: "/x" } }));
+    const markup = html(createElement(PractiseNextCard, { next: { taskId: "b2-part2-advice-from-someone", title: "Advice from someone", partLabel: "Part 2", minutes: 3, reason: "Maqsadingizga hali yetmadingiz", goal, href: "/x" } }));
     const shown = `Your goal: ${goal.replace(/'/g, "&#x27;")}`;
     expect(markup).toContain(shown);
     expect(markup).not.toContain("line-clamp");
@@ -77,14 +77,14 @@ describe("Practise next", () => {
 });
 
 describe("welcome card", () => {
-  it("first visit: 'Start your first practice'; with attempts not scored yet: 'Start practice', still one black button", () => {
+  it("first visit: 'Birinchi mashqingizni boshlang'; with attempts not scored yet: 'Mashqni boshlash', still one black button", () => {
     const first = html(createElement(FindYourLevelCard, { exam: null }));
-    expect(first).toContain("Start your first practice");
-    expect(first).toContain("Welcome to CEFRO");
+    expect(first).toContain("Birinchi mashqingizni boshlang");
+    expect(first).toContain("CEFRO’ga xush kelibsiz");
     const back = html(createElement(FindYourLevelCard, { exam: null, hasAttempts: true }));
     expect(back).toContain(">Start practice<");
     expect(back).not.toContain("first practice");
-    expect(back).toContain("Welcome back");
+    expect(back).toContain("Xush kelibsiz");
     expect(blacks(first)).toBe(1);
     expect(blacks(back)).toBe(1);
   });
@@ -95,18 +95,18 @@ describe("exam part tiles", () => {
     const markup = html(
       createElement(ExamPartsCard, {
         parts: [
-          { part: "Part 1.1", name: "Personal questions", band: null, bandLabel: null, href: null },
-          { part: "Part 2", name: "Long turn", band: null, bandLabel: null, href: "/practice#part-2" },
-          { part: "Part 3", name: "Argument", band: null, bandLabel: null, href: null },
+          { part: "Part 1.1", name: "Shaxsiy savollar", band: null, bandLabel: null, href: null },
+          { part: "Part 2", name: "Uzun javob", band: null, bandLabel: null, href: "/practice#part-2" },
+          { part: "Part 3", name: "Fikr bildirish", band: null, bandLabel: null, href: null },
         ],
       }),
     );
     const tiles = markup.split('data-testid="part-tile"').slice(1);
     expect(tiles).toHaveLength(3);
     for (const i of [0, 2]) {
-      expect(tiles[i]).toContain("Coming soon");
+      expect(tiles[i]).toContain("Tez kunda");
       expect(tiles[i]).not.toContain("<a ");
-      expect(tiles[i]).not.toContain("Start");
+      expect(tiles[i]).not.toContain("Boshlash");
     }
     expect(tiles[1]).toContain('href="/practice#part-2"');
     expect(tiles[1]).toContain(">Start<");
@@ -117,14 +117,14 @@ describe("exam part tiles", () => {
 
 describe("empty Speaking progress (no scored answer yet)", () => {
   const stats = [
-    { label: "Attempts this month", value: "0" },
-    { label: "Parts practised", value: "0 of 4" },
-    { label: "Practice time this month", value: "0 min" },
+    { label: "Bu oydagi urinishlar", value: "0" },
+    { label: "Mashq qilingan qismlar", value: "4 tadan 0" },
+    { label: "Bu oydagi mashq vaqti", value: "0 daqiqa" },
   ];
   const markup = html(createElement(ProgressPreviewCard, { preview: { targetLabel: "B2", stats } }));
 
   it("shows the card and the radar's skill names, with no level, no shape and nothing that reads as a result", () => {
-    expect(markup).toContain("Speaking progress");
+    expect(markup).toContain("Speaking rivoji");
     expect(markup).toContain("· target B2");
     expect(markup).toContain(PREVIEW_UNLOCK);
     expect(markup).toContain(PREVIEW_PLACEHOLDER);
@@ -137,7 +137,7 @@ describe("empty Speaking progress (no scored answer yet)", () => {
     expect(markup).not.toContain(">Not assessed<");
   });
 
-  it("has no black button (the page's one black button stays 'Start your first practice') and no text under 11 px", () => {
+  it("has no black button (the page's one black button stays 'Birinchi mashqingizni boshlang') and no text under 11 px", () => {
     expect(blacks(markup)).toBe(0);
     expect(markup).not.toMatch(TOO_SMALL);
   });
@@ -146,9 +146,9 @@ describe("empty Speaking progress (no scored answer yet)", () => {
 describe("empty Biggest fix (no scored answer yet)", () => {
   const markup = html(createElement(BiggestFixPreviewCard, {}));
   it("says what will appear, with no quote from an answer, no black button and no text under 11 px", () => {
-    expect(markup).toContain("Biggest fix");
+    expect(markup).toContain("Asosiy tuzatish");
     expect(markup).toContain("After your first answer");
-    expect(markup).not.toContain("Start retry");
+    expect(markup).not.toContain("Qayta urinishni boshlash");
     expect(blacks(markup)).toBe(0);
     expect(markup).not.toMatch(TOO_SMALL);
   });

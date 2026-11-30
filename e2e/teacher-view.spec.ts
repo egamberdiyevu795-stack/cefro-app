@@ -75,15 +75,15 @@ test("create → join → share → attempt → Agree → Leave, all in mock mod
 
   // The demo teacher's Home: Your classes on top, Create class the one black button.
   await page.goto("/dashboard?mock=1&as=teacher");
-  await expect(page.getByTestId("your-classes")).toContainText("Demo class");
+  await expect(page.getByTestId("your-classes")).toContainText("Namuna sinf");
   await audit(page, 1);
-  await page.getByRole("link", { name: "Create class" }).click();
+  await page.getByRole("link", { name: "Sinf ochish" }).click();
   await expect(page).toHaveURL(/\/teacher\/classes\/new\?mock=1&as=teacher$/);
   await audit(page, 1);
-  await page.getByLabel("Class name").fill("Group B");
-  await page.getByRole("button", { name: "Create class" }).click();
+  await page.getByLabel("Sinf nomi").fill("Group B");
+  await page.getByRole("button", { name: "Sinf ochish" }).click();
   await expect(page.getByTestId("join-code")).toHaveText("DEMO42");
-  await expect(page.getByRole("button", { name: "Copy code" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Kodni nusxalash" })).toBeVisible();
   await audit(page, 1);
 
   // The student joins with the code (any case) and shares.
@@ -92,24 +92,24 @@ test("create → join → share → attempt → Agree → Leave, all in mock mod
   await student.goto("/profile?mock=1");
   await expect(student.getByTestId("my-classes")).toBeVisible();
   await audit(student, 0); // Account is settings: no black button
-  await student.getByRole("link", { name: "Join a class" }).click();
+  await student.getByRole("link", { name: "Sinfga qo’shilish" }).click();
   await expect(student).toHaveURL(/\/profile\/classes\/join\?mock=1$/);
   await audit(student, 1);
-  await student.getByLabel("Class code").fill("WRONG1");
-  await student.getByRole("button", { name: "Continue" }).click();
-  await expect(student.locator("#join-problem")).toHaveText("We can't find a class with this code.");
-  await student.getByLabel("Class code").fill("demo42");
-  await student.getByRole("button", { name: "Continue" }).click();
+  await student.getByLabel("Sinf kodi").fill("WRONG1");
+  await student.getByRole("button", { name: "Davom etish" }).click();
+  await expect(student.locator("#join-problem")).toHaveText("Bu kod bilan sinf topilmadi.");
+  await student.getByLabel("Sinf kodi").fill("demo42");
+  await student.getByRole("button", { name: "Davom etish" }).click();
   await expect(student.getByRole("heading", { name: "Demo teacher · Demo class" })).toBeVisible();
-  await expect(student.getByLabel("Name your teacher sees")).toHaveValue("Student");
-  await expect(student.getByText("Earlier attempts, email, exam date.")).toBeVisible();
-  await expect(student.getByText("Your recordings (deleted after 30 days)")).toBeVisible();
+  await expect(student.getByLabel("Ustozingiz ko’radigan ism")).toHaveValue("O’quvchi");
+  await expect(student.getByText("Oldingi urinishlar, email, imtihon sanasi.")).toBeVisible();
+  await expect(student.getByText("Yozuvlaringiz (30 kundan keyin o’chiriladi)")).toBeVisible();
   await audit(student, 1);
-  await student.getByLabel("Name your teacher sees").fill("Sam");
+  await student.getByLabel("Ustozingiz ko’radigan ism").fill("Sam");
   await student.getByTestId("class-pin").fill("4321"); // the class PIN is asked for on the Share screen (step 7)
-  await student.getByRole("button", { name: "Share with this teacher" }).click();
+  await student.getByRole("button", { name: "Shu ustoz bilan ulashish" }).click();
   await expect(student.getByTestId("shared")).toContainText("Demo class · Sam");
-  await student.getByRole("link", { name: "Back to your account" }).click();
+  await student.getByRole("link", { name: "Hisobingizga qaytish" }).click();
   await expect(student.getByTestId("membership")).toContainText("Demo teacher · Demo class");
 
   // The teacher: class → student → latest attempt → Agree, then Change → Choose level.
@@ -120,32 +120,32 @@ test("create → join → share → attempt → Agree → Leave, all in mock mod
   await page.getByTestId("student-row").filter({ hasText: "Madina" }).click();
   await expect(page.getByRole("heading", { name: "Madina" })).toBeVisible();
   await audit(page, 1);
-  await page.getByRole("link", { name: "Open latest attempt" }).click();
+  await page.getByRole("link", { name: "Oxirgi urinishni ochish" }).click();
   await expect(page.getByTestId("app-verdict")).toHaveText(/^CEFRO: Part 2 · Band \d · /);
   await audit(page, 0);
-  const agree = page.getByRole("button", { name: "Agree" });
-  const choose = page.getByRole("button", { name: "Choose level" });
+  const agree = page.getByRole("button", { name: "Roziman" });
+  const choose = page.getByRole("button", { name: "Darajani tanlang" });
   const [a, c] = [await agree.boundingBox(), await choose.boundingBox()];
   expect(Math.abs(a!.width - c!.width)).toBeLessThan(1);
   expect(Math.abs(a!.height - c!.height)).toBeLessThan(1);
   expect(Math.abs(a!.y - c!.y)).toBeLessThan(1); // side by side
   expect(await agree.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(await choose.evaluate((el) => getComputedStyle(el).backgroundColor));
-  for (const absent of ["Retry with this goal", "Learn how"]) await expect(page.getByText(absent)).toHaveCount(0);
+  for (const absent of ["Shu maqsad bilan qayta urinish", "Qanday qilishni o’rganing"]) await expect(page.getByText(absent)).toHaveCount(0);
   // The teacher's own player is on the page (play only: no download); the student's player is not.
   await expect(page.getByTestId("teacher-player")).toBeVisible();
   await expect(page.locator("audio")).toHaveCount(1);
   await agree.click();
-  await expect(page.getByTestId("your-rating")).toHaveText("You: Agree");
-  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByTestId("your-rating")).toHaveText("Siz: Roziman");
+  await page.getByRole("button", { name: "O’zgarish" }).click();
   await page.getByRole("button", { name: /^Band 4 · Higher B2$/ }).click();
-  await expect(page.getByTestId("your-rating")).toHaveText("You: Higher B2 (Band 4)");
+  await expect(page.getByTestId("your-rating")).toHaveText("Siz: Higher B2 (Ball 4)");
   await audit(page, 0);
 
   // The student leaves (confirm card, both buttons grey).
   await student.getByTestId("leave-class").click();
-  await expect(student.getByText("Your teacher loses access to everything.")).toBeVisible();
+  await expect(student.getByText("Ustozingiz hamma narsaga kirish huquqini yo’qotadi.")).toBeVisible();
   await audit(student, 0); // Account is settings: no black button
-  await student.getByRole("button", { name: "Leave class" }).click();
+  await student.getByRole("button", { name: "Sinfdan chiqish" }).click();
   await expect(student.getByTestId("leave-class-done")).toBeVisible();
 
   expect(seen.apiCalls).toEqual([]);

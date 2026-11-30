@@ -9,7 +9,7 @@ import { Countdown, GoalCard, LevelMeter, SPEAK_NOW_MS } from "./screens";
 /*
  * Part 1.1 and 1.2 practice screens on the design system (docs/part1-plan.md §1): one short introduction (brief), then
  * the questions one by one inside one recording. Presentational only: Part1Experience owns the player, the recorder
- * and the upload. One black button per screen: "Start" on the brief; none while the questions run (they move on by
+ * and the upload. One black button per screen: "Boshlash" on the brief; none while the questions run (they move on by
  * themselves, as in the exam).
  */
 
@@ -19,15 +19,15 @@ export function part1Label(task: Pick<PublicSpeakingTask, "level">): string {
 }
 
 function timingsText(seconds: number[]): string {
-  return seconds.every((s) => s === seconds[0]) ? `${seconds[0]} s each` : `${seconds.join(" · ")} s`;
+  return seconds.every((s) => s === seconds[0]) ? `har biriga ${seconds[0]} soniya` : `${seconds.join(" · ")} soniya`;
 }
 
 function prepText(task: PublicSpeakingTask): string {
   const seconds = task.delivery?.questions.map((q) => q.prepSeconds) ?? [];
-  return seconds.every((s) => s === 0) ? "None" : timingsText(seconds);
+  return seconds.every((s) => s === 0) ? "Yo’q" : timingsText(seconds);
 }
 
-/** The introduction: what happens, the timings, headphones, the goal of a retry, the black "Start". */
+/** The introduction: what happens, the timings, headphones, the goal of a retry, the black "Boshlash". */
 export function Part1BriefCard({
   task,
   goal,
@@ -40,7 +40,7 @@ export function Part1BriefCard({
   goal: RetryGoal | null;
   onStart: () => void;
   onDropGoal?: () => void;
-  /** Shown instead of "Start" while the microphone can't be used. */
+  /** Shown instead of "Boshlash" while the microphone can't be used. */
   microphone?: React.ReactNode;
   ready?: boolean;
 }) {
@@ -49,7 +49,7 @@ export function Part1BriefCard({
   return (
     <Card aria-labelledby="task-title">
       <p className="text-caption text-fg-muted">
-        Speaking · {part1Label(task)} · {goal ? "Retry" : "Practice"}
+        Speaking · {part1Label(task)} · {goal ? "Qayta urinish" : "Mashq"}
       </p>
       <h1 id="task-title" className="mt-1 text-stat font-light tracking-[-0.03em] text-fg">
         {task.title}
@@ -57,9 +57,9 @@ export function Part1BriefCard({
       <p className="mt-3 text-body text-fg">{task.question}</p>
 
       <dl className="mt-5 grid grid-cols-3 gap-2">
-        <Tile label="Questions" value={`${first}–${first + count - 1}`} />
-        <Tile label="Prepare" value={prepText(task)} />
-        <Tile label="Speak" value={timingsText(task.delivery?.questions.map((q) => q.speakingSeconds) ?? [])} />
+        <Tile label="Savollar" value={`${first}–${first + count - 1}`} />
+        <Tile label="Tayyorlaning" value={prepText(task)} />
+        <Tile label="Gapiring" value={timingsText(task.delivery?.questions.map((q) => q.speakingSeconds) ?? [])} />
       </dl>
       {goal && <GoalCard goal={goal} withCheck className="mt-2" />}
 
@@ -76,10 +76,10 @@ export function Part1BriefCard({
         {microphone ?? (
           <>
             <PillAction size="lg" icon="play" onClick={onStart} disabled={!ready} className="w-full sm:w-auto disabled:cursor-wait">
-              Start
+              Boshlash
             </PillAction>
             <p className="mt-3 text-label text-fg-muted">
-              We&rsquo;ll ask to use your microphone. A short spoken introduction plays first; recording starts at each chime.
+              Mikrofondan foydalanishga ruxsat so’raymiz. Avval qisqa ovozli kirish eshitiladi; yozib olish har bir signalda boshlanadi.
             </p>
             {onDropGoal && (
               <button
@@ -88,7 +88,7 @@ export function Part1BriefCard({
                 disabled={!ready}
                 className={cx("mt-3 inline-flex min-h-11 items-center text-label text-fg-muted underline hover:text-fg disabled:cursor-wait", styles.FOCUS_RING)}
               >
-                Practise without the goal
+                Maqsadsiz mashq qilish
               </button>
             )}
           </>
@@ -134,18 +134,18 @@ export function Part1QuestionCard({
   const totalMs = speaking ? step.totalMs : 1;
   const elapsedMs = speaking ? Math.max(0, step.totalMs - remainingMs) : 0;
   const status =
-    step.kind === "prompt" ? "Listen to the question" : step.kind === "chime" ? "Start speaking at the chime" : step.kind === "preparing" ? "Get ready" : "Recording";
+    step.kind === "prompt" ? "Savolni tinglang" : step.kind === "chime" ? "Signal chalinganda gapirishni boshlang" : step.kind === "preparing" ? "Tayyorlaning" : "Yozib olinmoqda";
   return (
     <Card aria-labelledby="question-title" data-testid="part1-question" data-question-index={index} data-step={step.kind} data-recorder-state={recorderState}>
       <p className="text-caption text-fg-muted" data-testid="question-counter">
-        Question {questionNumber(task, index)} · {index + 1} of {count}
+        {questionNumber(task, index)}-savol · {count} tadan {index + 1}
       </p>
       <h1 id="question-title" className="mt-2 text-title font-medium tracking-[-0.01em] text-fg" data-testid="question-text">
         {task.prompts[index]}
       </h1>
       {audioFailed && (
         <p className="mt-2 text-label text-fg-muted" data-testid="audio-failed-note">
-          The question audio didn&rsquo;t play. Read the question above.
+          Savol audiosi ijro etilmadi. Yuqoridagi savolni o’qing.
         </p>
       )}
 
@@ -162,7 +162,7 @@ export function Part1QuestionCard({
           {status}
           {speaking && elapsedMs < SPEAK_NOW_MS && (
             <span data-testid="speak-now" className="rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-fg">
-              Speak now
+              Hozir gapiring
             </span>
           )}
         </p>
@@ -171,18 +171,18 @@ export function Part1QuestionCard({
       {speaking ? (
         <>
           <Countdown remainingMs={remainingMs} label="left" />
-          <ProgressBar value={elapsedMs / totalMs} label="Speaking time used" className="mt-3" />
+          <ProgressBar value={elapsedMs / totalMs} label="Gapirish vaqti" className="mt-3" />
         </>
       ) : preparing ? (
         <>
-          <Countdown remainingMs={remainingMs} label="to get ready" />
-          <p className="mt-2 text-label text-fg-muted">Think about your answer. Recording starts at the chime.</p>
+          <Countdown remainingMs={remainingMs} label="tayyorlanish" />
+          <p className="mt-2 text-label text-fg-muted">Javobingizni o’ylang. Yozib olish signal bilan boshlanadi.</p>
         </>
       ) : (
-        <p className="mt-2 text-label text-fg-muted">Recording is paused while the question plays. It starts again at the chime.</p>
+        <p className="mt-2 text-label text-fg-muted">Savol o’qilayotganda yozib olish to’xtatiladi. Signal chalinganda yana boshlanadi.</p>
       )}
       {goal && <GoalCard goal={goal} className="mt-4" />}
-      <p className="mt-4 text-label text-fg-muted">The next question starts by itself.</p>
+      <p className="mt-4 text-label text-fg-muted">Keyingi savol o’zi boshlanadi.</p>
     </Card>
   );
 }
@@ -193,7 +193,7 @@ export function Part1IntroCard({ task, text }: { task: PublicSpeakingTask; text:
     <Card aria-labelledby="intro-title" data-testid="part1-intro">
       <p className="flex items-center gap-2 text-label font-semibold text-fg" aria-live="polite">
         <Icon name="play" size={16} className="text-fg-subtle" />
-        Listen
+        Tinglash
       </p>
       <h1 id="intro-title" className="mt-3 text-stat font-light tracking-[-0.03em] text-fg">
         {part1Label(task)}
@@ -201,7 +201,7 @@ export function Part1IntroCard({ task, text }: { task: PublicSpeakingTask; text:
       <p className="mt-3 text-body text-fg" data-testid="intro-text">
         {text.replace(/^Part 1\.[12]\.\s*/, "")}
       </p>
-      <p className="mt-4 text-label text-fg-muted">The first question starts by itself after the chime.</p>
+      <p className="mt-4 text-label text-fg-muted">Birinchi savol signaldan keyin o’zi boshlanadi.</p>
     </Card>
   );
 }
@@ -210,7 +210,7 @@ export function Part1IntroCard({ task, text }: { task: PublicSpeakingTask; text:
 export function PicturesCard({ task }: { task: PublicSpeakingTask }) {
   if (!task.images?.length) return null;
   return (
-    <Card aria-label="Pictures" data-testid="part1-pictures">
+    <Card aria-label="Rasmlar" data-testid="part1-pictures">
       <div className="grid grid-cols-2 gap-3">
         {task.images.map((image, i) => (
           <figure key={image.src}>
@@ -228,10 +228,10 @@ export function Part1SendingCard({ task }: { task: PublicSpeakingTask }) {
   return (
     <Card aria-labelledby="step-title" data-testid="part1-sending">
       <h1 id="step-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-        All {task.prompts.length} questions done
+        Barcha {task.prompts.length} ta savol tugadi
       </h1>
       <p role="status" className="mt-2 text-body text-fg">
-        Sending your answer&hellip;
+        Javobingiz yuborilmoqda&hellip;
       </p>
     </Card>
   );

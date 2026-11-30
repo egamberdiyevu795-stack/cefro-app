@@ -8,22 +8,22 @@ import type { RetryGoal } from "@/features/speaking-practice/lib/practice-flow";
 /*
  * The Part 3 practice screens (official Question 8): brief → spoken introduction → preparation (the statement and its Pros / Cons table,
  * nothing to tick, as in the real exam) → recording. Presentational only; Part3Practice owns the recorder and timers.
- * One black button per screen: "Start" (brief), none during the spoken introduction or while preparing ("Start speaking
+ * One black button per screen: "Boshlash" (brief), none during the spoken introduction or while preparing ("Start speaking
  * now" is quiet),
- * "Finish" (recording), "Keep speaking" while the early-finish warning is open.
+ * "Tugatish" (recording), "Gapirishda davom eting" while the early-finish warning is open.
  *
  * Phone: the step card first, then the statement and the lists. Desktop: [statement and lists] | [step card].
  */
 
 /**
  * The statement and its Pros / Cons lists, on every screen. Nothing is ticked (as in the real exam). A retry of an older
- * attempt that ticked points still marks them with a tick and the word "Chosen" (never colour alone).
+ * attempt that ticked points still marks them with a tick and the word "Tanlangan" (never colour alone).
  */
 export function StatementCard({ task, chosen }: { task: PublicArgumentTask; chosen: readonly PointId[] }) {
   const anyChosen = chosen.length > 0;
   return (
     <Card aria-labelledby="statement-title">
-      <CardHeader id="statement-title" title="The statement" />
+      <CardHeader id="statement-title" title="Fikr" />
       <p className="text-lead font-medium text-fg">{task.statement}</p>
       <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
         {(["for", "against"] as const).map((side) => (
@@ -40,7 +40,7 @@ export function StatementCard({ task, chosen }: { task: PublicArgumentTask; chos
                       </span>
                       <span className={cx("min-w-0 flex-1 text-body", isChosen || !anyChosen ? "text-fg" : "text-fg-muted")}>
                         <span className="font-semibold">{point.id}</span> {point.text}
-                        {isChosen && <span className="ml-2 text-caption font-semibold text-fg">Chosen</span>}
+                        {isChosen && <span className="ml-2 text-caption font-semibold text-fg">Tanlangan</span>}
                       </span>
                     </p>
                   </li>
@@ -69,7 +69,7 @@ export function Part3BriefCard({
 }) {
   return (
     <Card aria-labelledby="task-title">
-      <p className="text-caption text-fg-muted">Speaking · Part 3 · {goal ? "Retry" : "Practice"}</p>
+      <p className="text-caption text-fg-muted">Speaking · Part 3 · {goal ? "Qayta urinish" : "Mashq"}</p>
       <h1 id="task-title" className="mt-1 text-stat font-light tracking-[-0.03em] text-fg">
         {task.title}
       </h1>
@@ -79,8 +79,8 @@ export function Part3BriefCard({
         ))}
       </ol>
       <dl className="mt-5 grid grid-cols-2 gap-2">
-        <Timing label="Prepare" seconds={task.preparationSeconds} />
-        <Timing label="Speak" seconds={task.speakingSeconds} />
+        <Timing label="Tayyorlaning" seconds={task.preparationSeconds} />
+        <Timing label="Gapiring" seconds={task.speakingSeconds} />
       </dl>
       {goal && <GoalCard goal={goal} withCheck className="mt-2" />}
       <div className="mt-6 border-t border-line pt-5">
@@ -90,11 +90,11 @@ export function Part3BriefCard({
               <MicCheck ready={ready} />
             </div>
             <PillAction size="lg" icon="mic" onClick={onStart} disabled={!ready} className="w-full sm:w-auto disabled:cursor-wait">
-              Start
+              Boshlash
             </PillAction>
             <p className="mt-3 text-label text-fg-muted">
-              Turn your sound on. You hear a short introduction and a chime, then the minute of preparation starts: plan
-              your answer then. At 0:00 another chime, and recording starts by itself.
+              Ovozni yoqing. Qisqa kirish va signalni eshitasiz, keyin bir daqiqalik tayyorlanish boshlanadi: javobingizni
+              shunda rejalashtiring. 0:00 da yana signal chalinadi va yozib olish o’zi boshlanadi.
             </p>
           </>
         )}
@@ -117,7 +117,7 @@ export function Part3IntroCard({ text, goal }: { text: string; goal: RetryGoal |
   return <PartIntroCard part="Part 3" text={text} goal={goal} testId="part3-intro" />;
 }
 
-/** Preparation: one minute to plan 2 + 2 points (no ticking, as in the real exam). "Start speaking now" (quiet) skips the rest. No black button. */
+/** Preparation: one minute to plan 2 + 2 points (no ticking, as in the real exam). "Hozir gapirishni boshlash" (quiet) skips the rest. No black button. */
 export function Part3PreparationCard({
   totalMs,
   remainingMs,
@@ -133,25 +133,25 @@ export function Part3PreparationCard({
   return (
     <Card aria-labelledby="step-title">
       <h1 id="step-title" className="text-label font-semibold text-fg">
-        Preparation
+        Tayyorlanish
       </h1>
-      <Countdown remainingMs={remainingMs} label="to prepare" />
-      <ProgressBar value={1 - remainingMs / totalMs} label="Preparation time used" className="mt-3" />
+      <Countdown remainingMs={remainingMs} label="tayyorlanish" />
+      <ProgressBar value={1 - remainingMs / totalMs} label="Tayyorlanish vaqti" className="mt-3" />
       <p className="mt-4 text-body text-fg">
-        Choose two Pros and two Cons in your head and plan one reason or example for each. At 0:00 you hear the chime and recording
-        starts by itself.
+        Xayolan ikkita Pros va ikkita Cons tanlang va har biri uchun bitta sabab yoki misol o’ylang. 0:00 da signal chalinadi va yozib olish
+        o’zi boshlanadi.
       </p>
       {goal && <GoalCard goal={goal} className="mt-4" />}
       <div className="mt-5">
         <PillAction size="lg" variant="quiet" icon="mic" onClick={onSkip} className="w-full sm:w-auto">
-          Start speaking now
+          Hozir gapirishni boshlash
         </PillAction>
       </div>
     </Card>
   );
 }
 
-/** Recording: two-minute countdown, the recording indicator, the chosen points (in the statement card), the black "Finish". */
+/** Recording: two-minute countdown, the recording indicator, the chosen points (in the statement card), the black "Tugatish". */
 export function Part3RecordingCard({
   totalMs,
   remainingMs,
@@ -182,36 +182,36 @@ export function Part3RecordingCard({
             <span className="relative size-2.5 rounded-full bg-fg" />
           </span>
           Recording
-          {elapsedMs < SPEAK_NOW_MS && <span className="rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-fg">Speak now</span>}
+          {elapsedMs < SPEAK_NOW_MS && <span className="rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-fg">Hozir gapiring</span>}
         </h1>
         <LevelMeter level={level} />
       </div>
       <p role="status" className="sr-only">
-        Recording started. Speak now.
+        Yozib olish boshlandi. Gapiring.
       </p>
       <Countdown remainingMs={remainingMs} label="left" />
-      <ProgressBar value={elapsedMs / totalMs} label="Speaking time used" className="mt-3" />
+      <ProgressBar value={elapsedMs / totalMs} label="Gapirish vaqti" className="mt-3" />
       <p className="mt-3 text-label text-fg-muted">
-        You&rsquo;ve spoken for <span className="font-semibold tabular-nums text-fg">{formatClock(elapsedMs)}</span>. Argue both sides: two Pros and two Cons.
+        Siz gapirdingiz: <span className="font-semibold tabular-nums text-fg">{formatClock(elapsedMs)}</span>. Ikkala tomonni asoslang: ikkita Pros va ikkita Cons.
       </p>
       {goal && <GoalCard goal={goal} className="mt-4" />}
       <div className="mt-5">
         {earlyWarning ? (
           <div role="alert" className="rounded-tile bg-well p-4">
-            <p className="text-body font-semibold text-fg">Finish already? You&rsquo;ve spoken for {formatClock(elapsedMs)}.</p>
-            <p className="mt-1 text-body text-fg">Part 3 answers take about 2 min. An answer this short may not cover both sides. The recording is still running.</p>
+            <p className="text-body font-semibold text-fg">Tugatasizmi? Siz {formatClock(elapsedMs)} gapirdingiz.</p>
+            <p className="mt-1 text-body text-fg">Part 3 javobi taxminan 2 daqiqa davom etadi. Bunday qisqa javob ikkala tomonni qamramasligi mumkin. Yozib olish davom etmoqda.</p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
               <PillAction size="lg" icon="mic" onClick={onKeepSpeaking} autoFocus className="w-full sm:w-auto">
-                Keep speaking
+                Gapirishda davom eting
               </PillAction>
               <PillAction size="lg" variant="light" icon="stop" onClick={onFinishAnyway} className="w-full sm:w-auto">
-                Finish anyway
+                Baribir tugatish
               </PillAction>
             </div>
           </div>
         ) : (
           <PillAction size="lg" icon="stop" onClick={onFinish} className="w-full sm:w-auto">
-            Finish
+            Tugatish
           </PillAction>
         )}
       </div>

@@ -8,9 +8,9 @@ import { CommonProblemsCard } from "@/features/teacher/sections";
 import { finishedText, firstUnrated, sortByLevel, type ResultRow, type SortDirection } from "./results-view";
 
 /**
- * T8 Class mock: results (docs/v1-plan.md section 5). One row per student: name, level, the four part bands, and a quiet "Listen"
+ * T8 Class mock: results (docs/v1-plan.md section 5). One row per student: name, level, the four part bands, and a quiet "Tinglash"
  * to T6. Sorted by level (a small grey control flips it), the common problems of this mock, and the page's one black button,
- * "Open first unrated" (the first row, in the order shown, with something to rate and no rating). Built from what the teacher
+ * "Birinchi baholanmaganini ochish" (the first row, in the order shown, with something to rate and no rating). Built from what the teacher
  * may already read; no PIN, hash or email.
  */
 export function ResultsView({
@@ -54,21 +54,21 @@ export function ResultsView({
         </div>
         {first?.mockId ? (
           <PillButton href={mockHref(first.mockId)} size="lg" icon="play" label={`Open first unrated: ${first.name}`} className="w-full sm:w-auto">
-            Open first unrated
+            Birinchi baholanmaganini ochish
           </PillButton>
         ) : (
           <p className="text-body text-fg-muted" data-testid="all-rated">
-            Nothing left to rate.
+            Baholanadigan narsa qolmadi.
           </p>
         )}
       </div>
       <Card aria-labelledby="results-title" data-testid="results-card" className="lg:col-start-1">
         <CardHeader
           id="results-title"
-          title="Students"
+          title="O’quvchilar"
           action={
             <button type="button" onClick={() => setDirection((d) => (d === "high" ? "low" : "high"))} className={cx(styles.SMALL_ACTION, "min-h-9 px-2")} data-testid="sort-toggle">
-              Sort by level: {direction === "high" ? "highest first" : "lowest first"}
+              Daraja bo’yicha saralash: {direction === "high" ? "eng yuqorisi birinchi" : "eng pasti birinchi"}
             </button>
           }
         />
@@ -81,11 +81,11 @@ export function ResultsView({
                   {row.levelText}
                 </span>
               </span>
-              {/* Not started: just "Not started", not four "Part 1.1 —" cells. */}
+              {/* Not started: just "Boshlanmagan", not four "Part 1.1 —" cells. */}
               {row.state === "not_started" ? (
                 <span className="flex-1" />
               ) : (
-              <ul className="flex min-w-0 flex-1 flex-wrap gap-x-5 gap-y-1" aria-label={`${row.name}: part levels`}>
+              <ul className="flex min-w-0 flex-1 flex-wrap gap-x-5 gap-y-1" aria-label={`${row.name}: qismlar darajasi`}>
                 {row.bands.map((b) => (
                   <li key={b.part} className="text-label text-fg-muted">
                     {b.label} <span className="font-medium text-fg">{b.text}</span>
@@ -97,7 +97,7 @@ export function ResultsView({
               )}
               {row.mockId ? (
                 <PillButton href={mockHref(row.mockId)} variant="quiet" size="sm" icon="play" label={`Listen: ${row.name}`}>
-                  Listen
+                  Tinglash
                 </PillButton>
               ) : (
                 <span className="text-label text-fg-muted sm:w-16">&nbsp;</span>

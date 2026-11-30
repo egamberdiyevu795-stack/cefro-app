@@ -340,7 +340,7 @@ describe("what the teacher reads", () => {
     expect(student.student.rows.map((r) => r.id)).toEqual([w.single3]);
   });
 
-  it("the whole mock's level: Agree, Choose level, Change; bad levels refused; never in the student's own mock data apart from 'Your teacher'", async () => {
+  it("the whole mock's level: Agree, Choose level, Change; bad levels refused; never in the student's own mock data apart from 'Ustozingiz'", async () => {
     const w = await world();
     actAs(w.teacher);
     const at = ctx({ classId: w.classId, mockId: w.mockId });
@@ -356,7 +356,7 @@ describe("what the teacher reads", () => {
     const reread = (await (await getMock(req("/x"), at)).json()) as { mock: { rating: unknown } };
     expect(reread.mock.rating).toEqual({ agrees: false, level: "C1" });
 
-    // The student sees it as "Your teacher", next to CEFRO's level.
+    // The student sees it as "Ustozingiz", next to CEFRO's level.
     actAs(w.alice);
     const result = (await (await getMockResult(req("/x"), ctx({ mockId: w.mockId }))).json()) as { result: { teacherLevel: string } };
     expect(result.result.teacherLevel).toBe("C1");
@@ -434,7 +434,7 @@ describe("an old membership (first Share wording)", () => {
     expect((await getAudio(req("/x"), ctx({ classId: w.classId, attemptId: part2 }))).status).toBe(404);
     for (const [name, call] of newEndpoints(w)) expect((await call()).status, name).toBe(404);
     const overview = (await (await getClass(req("/x"), ctx({ classId: w.classId }))).json()) as { students: { scopeNote: string; attempts: number; lastMock: string }[] };
-    expect(overview.students[0]).toMatchObject({ scopeNote: "Shares Part 2 only", attempts: 2, lastMock: "—" }); // the two Part 2 answers (one was played inside a mock: the mock itself is not shared)
+    expect(overview.students[0]).toMatchObject({ scopeNote: "Faqat Part 2 ni ulashadi", attempts: 2, lastMock: "—" }); // the two Part 2 answers (one was played inside a mock: the mock itself is not shared)
   });
 
   it("Share recordings too: nothing changes until the tap; then new answers (not old ones) open up; asked once", async () => {

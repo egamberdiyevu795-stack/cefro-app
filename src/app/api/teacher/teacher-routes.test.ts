@@ -455,7 +455,7 @@ describe("joining", () => {
     for (let i = 0; i < 10; i++) {
       const response = await postLookup(req("/x", "POST", { code: `WRONG${i}` }), ctx({}));
       expect(response.status).toBe(404);
-      expect(((await response.json()) as { error: { message: string } }).error.message).toBe("We can't find a class with this code.");
+      expect(((await response.json()) as { error: { message: string } }).error.message).toBe("Bu kod bilan sinf topilmadi.");
     }
     expect((await postLookup(req("/x", "POST", { code: w.code }), ctx({}))).status).toBe(429);
     expect((await postShare(req("/x", "POST", { code: w.code, shownName: "Bob" }), ctx({}))).status).toBe(429);

@@ -40,9 +40,9 @@ describe("exam date", () => {
 
   it("a date can be saved from today up to two years ahead", () => {
     expect(examDateProblem("2026-11-06", NOON)).toBeNull();
-    expect(examDateProblem("2026-11-05", NOON)).toBe("Choose today or a later date.");
-    expect(examDateProblem("2030-01-01", NOON)).toBe("Choose a date within the next two years.");
-    expect(examDateProblem("", NOON)).toBe("Choose a date.");
-    expect(examDateProblem("2026-13-01", NOON)).toBe("Choose a date.");
+    expect(examDateProblem("2026-11-05", NOON)).toBe("Bugunni yoki keyingi sanani tanlang.");
+    expect(examDateProblem("2030-01-01", NOON)).toBe("Keyingi ikki yil ichidagi sanani tanlang.");
+    expect(examDateProblem("", NOON)).toBe("Sanani tanlang.");
+    expect(examDateProblem("2026-13-01", NOON)).toBe("Sanani tanlang.");
   });
 });

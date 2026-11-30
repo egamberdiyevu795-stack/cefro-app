@@ -11,10 +11,10 @@ import { buildMockResultView, type FixView, type LevelTile, type MockResultView,
 const POLL_MS = 3000;
 
 /**
- * The mock result page (docs/v1-plan.md, step 4; docs/design-system.md, "Mock result"): the speaking-only estimate with its
+ * The mock result page (docs/v1-plan.md, step 4; docs/design-system.md, "Mock natijasi"): the speaking-only estimate with its
  * line and, beside it, the teacher's level when there is one; one row per part that fills in when scored; the biggest fix
  * across the mock. While a part is still being scored the page asks the server again every few seconds (real mocks only: the
- * demo has nothing to wait for). One black button: "Retry with this goal", else "Back to Practice".
+ * demo has nothing to wait for). One black button: "Shu maqsad bilan qayta urinish", else "Mashq sahifasiga qaytish".
  */
 export function MockResult({ initial, demo = false, practiceHref }: { initial: MockResultSource; demo?: boolean; practiceHref: string }) {
   const [source, setSource] = useState(initial);
@@ -47,7 +47,7 @@ export function MockResult({ initial, demo = false, practiceHref }: { initial: M
   const wasScoring = useRef(view.scoring);
   const [announce, setAnnounce] = useState("");
   useEffect(() => {
-    if (wasScoring.current && !view.scoring) setAnnounce("Your estimate is ready.");
+    if (wasScoring.current && !view.scoring) setAnnounce("Taxminiy bahoingiz tayyor.");
     wasScoring.current = view.scoring;
   }, [view.scoring]);
 
@@ -66,7 +66,7 @@ export function MockResult({ initial, demo = false, practiceHref }: { initial: M
         <FixCard view={view} />
         <div className="flex">
           <PillButton href={practiceHref} variant={hasRetry || view.scoring ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
-            Back to Practice
+            Mashq sahifasiga qaytish
           </PillButton>
         </div>
       </div>
@@ -91,11 +91,11 @@ function WaitingCard({ view }: { view: MockResultView }) {
       </p>
       <h1 id="mock-result-title" className="mt-1 flex items-center gap-2 text-title font-medium tracking-[-0.01em] text-fg">
         <Icon name="check" size={20} className="text-fg-subtle" />
-        Mock submitted
+        Mock topshirildi
       </h1>
       <div
         role="progressbar"
-        aria-label="Parts scored"
+        aria-label="Baholangan qismlar"
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={done}
@@ -107,7 +107,7 @@ function WaitingCard({ view }: { view: MockResultView }) {
         ))}
       </div>
       <p className="mt-2 text-body font-medium text-fg" data-testid="mock-progress-text">
-        {done} of {total} parts scored
+        {total} qismdan {done} tasi baholandi
       </p>
       {view.headline.kind === "not_ready" && (
         <p className="mt-1 text-body text-fg-muted" data-testid="mock-not-ready">
@@ -115,7 +115,7 @@ function WaitingCard({ view }: { view: MockResultView }) {
         </p>
       )}
       <p className="mt-3 text-body text-fg-muted">
-        Long answers take a few minutes to score carefully. You don&rsquo;t have to wait here: your estimate will be in History when it&rsquo;s ready.
+        Uzun javoblarni sinchiklab baholash bir necha daqiqa oladi. Bu yerda kutishingiz shart emas: taxminiy bahoingiz tayyor bo’lgach, Tarix sahifasida bo’ladi.
       </p>
       {readNow && (
         <Link
@@ -123,7 +123,7 @@ function WaitingCard({ view }: { view: MockResultView }) {
           data-testid="mock-read-now"
           className={cx("mt-1 inline-flex min-h-11 items-center gap-1 text-label font-medium text-fg underline underline-offset-2", styles.FOCUS_RING)}
         >
-          While you wait: read your {readNow.partLabel} feedback
+          Kutayotganingizda: {readNow.partLabel} bo’yicha fikrni o’qing
           <Icon name="chevronDown" size={14} className="-rotate-90 text-fg-subtle" />
         </Link>
       )}
@@ -153,7 +153,7 @@ function LevelCard({ view }: { view: MockResultView }) {
         )}
       </p>
       <h1 id="mock-result-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
-        {headline.kind === "level" ? "Your estimated speaking level" : headline.title}
+        {headline.kind === "level" ? "Taxminiy speaking darajangiz" : headline.title}
       </h1>
       {view.notFinishedNote && (
         <p className="mt-3 text-body text-fg" data-testid="mock-not-finished">
@@ -186,7 +186,7 @@ function Tile({ tile }: { tile: LevelTile }) {
         {tile.value ? (
           <span className="text-stat font-light tracking-[-0.03em] text-fg">{tile.value}</span>
         ) : (
-          <span className="text-lead font-medium text-fg">Estimate not ready yet</span>
+          <span className="text-lead font-medium text-fg">Taxminiy baho hali tayyor emas</span>
         )}
       </p>
       {tile.value && tile.score !== null && (
@@ -201,7 +201,7 @@ function Tile({ tile }: { tile: LevelTile }) {
 function PartsCard({ rows }: { rows: readonly MockRowView[] }) {
   return (
     <Card aria-labelledby="mock-parts-title">
-      <CardHeader id="mock-parts-title" title="Your four parts" />
+      <CardHeader id="mock-parts-title" title="To’rtta qismingiz" />
       <ul className="-my-1 divide-y divide-line" aria-live="polite" data-testid="mock-parts">
         {rows.map((row) => (
           <PartRow key={row.part} row={row} />
@@ -222,7 +222,7 @@ function PartRow({ row }: { row: MockRowView }) {
         {row.taskTitle && <span className="block truncate text-caption text-fg-muted">{row.taskTitle}</span>}
         {row.teacherLevel && (
           <span className="block text-caption text-fg" data-testid="part-teacher">
-            Your teacher: {row.teacherLevel}
+            Ustozingiz: {row.teacherLevel}
           </span>
         )}
       </span>
@@ -239,7 +239,7 @@ function PartRow({ row }: { row: MockRowView }) {
       )}
       {open && (
         <>
-          <span className="hidden shrink-0 text-label font-medium text-fg sm:inline">See details</span>
+          <span className="hidden shrink-0 text-label font-medium text-fg sm:inline">Batafsil ko’rish</span>
           <Icon name="chevronDown" size={16} className="-rotate-90 shrink-0 text-fg-subtle" />
         </>
       )}
@@ -268,12 +268,12 @@ function FixCard({ view }: { view: MockResultView }) {
   const { fix } = view;
   return (
     <Card aria-labelledby="mock-fix-title" data-testid="mock-fix">
-      <CardHeader id="mock-fix-title" title="Biggest fix across the mock" />
+      <CardHeader id="mock-fix-title" title="Mock bo’yicha asosiy tuzatish" />
       {fix ? (
         <Fix fix={fix} />
       ) : view.fixWaiting ? (
         <div>
-          <p className="text-body text-fg-muted">Your biggest fix appears when every part is scored.</p>
+          <p className="text-body text-fg-muted">Barcha qismlar baholangach, asosiy tuzatishingiz chiqadi.</p>
           <div className="mt-4 grid gap-2" aria-hidden="true">
             <span className="h-3 w-1/3 rounded-full bg-well motion-safe:animate-pulse" />
             <span className="h-3 w-full rounded-full bg-well motion-safe:animate-pulse" />
@@ -281,7 +281,7 @@ function FixCard({ view }: { view: MockResultView }) {
           </div>
         </div>
       ) : (
-        <p className="text-body text-fg-muted">No part was scored, so there is no fix to show yet.</p>
+        <p className="text-body text-fg-muted">Hech bir qism baholanmadi, shuning uchun hali ko’rsatiladigan tuzatish yo’q.</p>
       )}
     </Card>
   );
@@ -304,19 +304,19 @@ function Fix({ fix }: { fix: FixView }) {
       <p className="mt-1 text-body text-fg">{view.tryInstead}</p>
       {view.goal && (
         <>
-          <p className="mt-3 text-caption font-semibold text-fg">Goal for your retry</p>
+          <p className="mt-3 text-caption font-semibold text-fg">Qayta urinish uchun maqsad</p>
           <p className="mt-1 text-body text-fg">{view.goal}</p>
         </>
       )}
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {fix.retryHref && (
           <PillButton href={fix.retryHref} icon="retry" className="w-full sm:w-auto">
-            Retry with this goal
+            Shu maqsad bilan qayta urinish
           </PillButton>
         )}
         {fix.lesson && (
           <PillButton href={fix.lesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Learn how: ${fix.lesson.title}`}>
-            Learn how
+            Qanday qilishni o’rganing
           </PillButton>
         )}
       </div>

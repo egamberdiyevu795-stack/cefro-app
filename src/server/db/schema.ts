@@ -41,7 +41,7 @@ export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   /** "anonymous": a browser's low-trust cookie identity. "registered": an account with credentials (see auth_accounts). */
   kind: text("kind", { enum: ["anonymous", "registered"] }).notNull().default("anonymous"),
-  /** Registered users only: lower-cased sign-in email. Unverified (email is sent only for "Forgot password"). Null for anonymous users. */
+  /** Registered users only: lower-cased sign-in email. Unverified (email is sent only for "Parolni unutdingizmi"). Null for anonymous users. */
   email: text("email"),
   name: text("name"),
   /** Required by the auth library's user model; profile images are not used. */
@@ -56,7 +56,7 @@ export const users = sqliteTable("users", {
   mergedIntoUserId: text("merged_into_user_id").references((): AnySQLiteColumn => users.id),
   /** The student's exam date, "YYYY-MM-DD" (a calendar day in Uzbekistan). Null until they give one. */
   examDate: text("exam_date"),
-  /** When the student answered "When is your exam?" with Skip (ISO time). Cleared when they save a date. */
+  /** When the student answered "Imtihoningiz qachon?" with Skip (ISO time). Cleared when they save a date. */
   examDateSkippedAt: text("exam_date_skipped_at"),
   /** When the student finished the one-time CEFRO intro that runs before their first lesson (ISO time). Null until then. */
   lessonIntroSeenAt: text("lesson_intro_seen_at"),
@@ -142,7 +142,7 @@ export const authAccounts = sqliteTable(
 );
 
 /**
- * Short-lived tokens for email verification and password reset. Part of the library's required schema. "Forgot password"
+ * Short-lived tokens for email verification and password reset. Part of the library's required schema. "Parolni unutdingizmi"
  * writes one row per link (`reset-password:<token>` → user id, 60 minutes, deleted when used: docs/password-reset.md).
  */
 export const authVerifications = sqliteTable(
@@ -175,7 +175,7 @@ export const practiceSessions = sqliteTable(
     status: text("status", { enum: ["in_progress", "finished", "not_finished"] }),
     finishedAt: text("finished_at"),
     /**
-     * Migration 0010. Set when the mock was taken on a teacher's exam laptop ("In class"); null = taken at home. A plain text
+     * Migration 0010. Set when the mock was taken on a teacher's exam laptop ("Sinfda"); null = taken at home. A plain text
      * id with no foreign key on purpose: it is a label that must survive its teacher's account being deleted.
      */
     classMockId: text("class_mock_id"),
@@ -237,7 +237,7 @@ export const speakingAttempts = sqliteTable(
     /** Deterministic speech metrics (see domain/speaking/metrics.ts). */
     metrics: text("metrics", { mode: "json" }),
     /**
-     * The student's one answer to "Was this feedback helpful?" on the result page (true = Yes, false = No), null
+     * The student's one answer to "Bu fikr foydali bo’ldimi?" on the result page (true = Yes, false = No), null
      * until they answer. One answer per attempt: the first one is kept.
      */
     feedbackHelpful: integer("feedback_helpful", { mode: "boolean" }),
@@ -392,7 +392,7 @@ export const classes = sqliteTable(
 );
 
 /**
- * A student sharing with a class, from the tap on "Share with this teacher" (`shared_at`). Only attempts created after
+ * A student sharing with a class, from the tap on "Shu ustoz bilan ulashish" (`shared_at`). Only attempts created after
  * `shared_at` are shared. Ended by the student (Leave), the teacher (Remove) or Close: `ended_at` / `ended_by`; rejoining
  * is a new row. At most one open row per class and student.
  */
@@ -402,7 +402,7 @@ export const classMembers = sqliteTable(
     id: text("id").primaryKey(),
     classId: text("class_id").notNull().references(() => classes.id),
     studentUserId: text("student_user_id").notNull().references(() => users.id),
-    /** "Name your teacher sees", confirmed by the student for this class only. */
+    /** "Ustozingiz ko’radigan ism", confirmed by the student for this class only. */
     shownName: text("shown_name").notNull(),
     sharedAt: text("shared_at").notNull(),
     /** Which wording of the Share screen the student agreed to. */
@@ -411,11 +411,11 @@ export const classMembers = sqliteTable(
     endedBy: text("ended_by", { enum: ["student", "teacher", "class_closed"] }),
     /**
      * Migration 0009. A membership made on the first Share wording ("2026-11-07": Part 2 attempts only, no recordings)
-     * keeps it. When its student taps "Share recordings too?" on the Account page, this is that moment: from then on
+     * keeps it. When its student taps "Yozuvlarni ham ulashasizmi?" on the Account page, this is that moment: from then on
      * every part, every mock and the recordings are shared. Null: never (and always null on the current wording).
      */
     allPartsFrom: text("all_parts_from"),
-    /** Migration 0009. When the student answered "Not now" to that one-time card; the card is not shown again. */
+    /** Migration 0009. When the student answered "Hozir emas" to that one-time card; the card is not shown again. */
     upgradeDeclinedAt: text("upgrade_declined_at"),
     /**
      * Migration 0010. The student's 4-digit class PIN for the exam laptop, hashed (scrypt, per-row salt; `server/exam-laptop/pin.ts`).
@@ -495,7 +495,7 @@ export const ratingPairs = sqliteTable("rating_pairs", {
 });
 
 /**
- * Exam laptop mode (docs/v1-plan.md section 6, migration 0010): one row per "Start exam laptop". Two laptops in two rooms
+ * Exam laptop mode (docs/v1-plan.md section 6, migration 0010): one row per "Imtihon noutbukini boshlash". Two laptops in two rooms
  * share the open row of a class. `task_*` hold the one paper everyone sits; all four null = a different paper for each student.
  */
 export const classMocks = sqliteTable(

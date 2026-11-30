@@ -18,7 +18,7 @@ export interface EmbeddedRecording {
 
 export interface EmbeddedPart {
   /**
-   * One audio element for the whole mock, created inside the "Start mock" tap: phones only allow sound that a tap
+   * One audio element for the whole mock, created inside the "Mockni boshlash" tap: phones only allow sound that a tap
    * unlocked, and a part that starts by itself (Part 2 after Part 1.2) would otherwise lose its spoken introduction.
    */
   audio: HTMLAudioElement;

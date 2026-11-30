@@ -36,7 +36,7 @@ describe("result page view model (saved live fixtures, no provider)", () => {
       LIVE_36_FLASH_FIXTURES[anchor].runs.forEach((run, i) => {
         const view = scored({ anchor, run: String(i + 1) });
         const s = run.evaluation.result.scoring;
-        expect(view.headline).toBe(`Part 2 · Band ${s.band} · ${s.label}`);
+        expect(view.headline).toBe(`Part 2 · Ball ${s.band} · ${s.label}`);
         expect(view.target.band).toBe(s.target_band);
         expect(view.questions).toHaveLength(3);
         expect(view.skills.map((k) => k.name)).toEqual(["Grammar", "Vocabulary", "Pronunciation", "Fluency", "Cohesion"]);
@@ -44,10 +44,10 @@ describe("result page view model (saved live fixtures, no provider)", () => {
     }
   });
 
-  it("A2: Part 2 · Band 2 · Higher B1, one band to the target, three questions answered, vocabulary fix with its correction", () => {
+  it("A2: Part 2 · Ball 2 · Higher B1, one band to the target, three questions answered, vocabulary fix with its correction", () => {
     const view = scored({ anchor: "A2-b1-all-three", run: "1" });
-    expect(view.headline).toBe("Part 2 · Band 2 · Higher B1");
-    expect(view.target.text).toBe("1 band to your target, Band 3 · Lower B2");
+    expect(view.headline).toBe("Part 2 · Ball 2 · Higher B1");
+    expect(view.target.text).toBe("maqsadingizgacha (Ball 3 · Lower B2) 1 ball");
     expect(view.questions.map((q) => q.verdict)).toEqual(["answered", "answered", "answered"]);
     expect(view.fix).toMatchObject({ label: "Vocabulary · B1", quoteKind: "student", quote: "my speaking became better", tryInstead: "my speaking improved" });
     expect(view.fix.goal).toMatch(/collocations/);
@@ -63,12 +63,12 @@ describe("result page view model (saved live fixtures, no provider)", () => {
 
   it("A0-below-b1 defaults to run 1 (band 2); runs 2 and 3 stay available, run 3 is band 0 and says why", () => {
     expect(selectMock({ anchor: "A0-below-b1" }).run).toBe(1);
-    expect(scored({ anchor: "A0-below-b1" }).headline).toBe("Part 2 · Band 2 · Higher B1");
+    expect(scored({ anchor: "A0-below-b1" }).headline).toBe("Part 2 · Ball 2 · Higher B1");
     expect(scored({ anchor: "A0-below-b1", run: "2" }).band).toBe(2);
     const view = scored({ anchor: "A0-below-b1", run: "3" });
     expect(view.band).toBe(0);
     expect(view.zeroReason).toBe("below_B1");
-    expect(view.target.text).toBe("3 bands to your target, Band 3 · Lower B2");
+    expect(view.target.text).toBe("maqsadingizgacha (Ball 3 · Lower B2) 3 ball");
   });
 
   it("memorised answer: the fix asks for own words, quoting how the answer began", () => {
@@ -77,12 +77,12 @@ describe("result page view model (saved live fixtures, no provider)", () => {
     expect(view.fix.quote).toBe("I would like to talk about my favourite hobby, which is playing football.");
   });
 
-  it("pronunciation is 'Not assessed' (audio step off in every saved run) and the page says it wasn't checked", () => {
+  it("pronunciation is 'Baholanmadi' (audio step off in every saved run) and the page says it wasn't checked", () => {
     const view = scored({ anchor: "A4-b2-all-three" });
-    expect(view.skills.find((s) => s.feature === "pronunciation")).toMatchObject({ level: null, levelLabel: "Not assessed" });
+    expect(view.skills.find((s) => s.feature === "pronunciation")).toMatchObject({ level: null, levelLabel: "Baholanmadi" });
     expect(view.provisional).toBe(true);
-    expect(view.target.above).toEqual({ next: "Band 5 · Above B2" });
-    expect(view.pronunciationNote).toBe("Pronunciation wasn't checked in this attempt.");
+    expect(view.target.above).toEqual({ next: "Ball 5 · Above B2" });
+    expect(view.pronunciationNote).toBe("Bu urinishda Pronunciation tekshirilmadi.");
     const html = render(stateFor({ anchor: "A4-b2-all-three" }));
     expect(html).toContain("Pronunciation wasn&#x27;t checked in this attempt.");
     expect(html).not.toMatch(/provisional/i);
@@ -110,15 +110,15 @@ describe("result page view model (saved live fixtures, no provider)", () => {
 
 describe("quote labels come only from the evaluator's lists", () => {
   it("biggest fix: an error keeps 'You said / Try instead'; a listed strength is 'Your best sentence / Next step'", () => {
-    expect(scored({ anchor: "A2-b1-all-three", run: "1" }).fix).toMatchObject({ quoteLabel: "You said", adviceLabel: "Try instead" });
+    expect(scored({ anchor: "A2-b1-all-three", run: "1" }).fix).toMatchObject({ quoteLabel: "Siz aytdingiz", adviceLabel: "Buning o’rniga sinang" });
     const a4 = scored({ anchor: "A4-b2-all-three", run: "3" }).fix;
-    expect(a4).toMatchObject({ quoteLabel: "Your best sentence", adviceLabel: "Next step" });
+    expect(a4).toMatchObject({ quoteLabel: "Eng yaxshi gapingiz", adviceLabel: "Keyingi qadam" });
     expect(a4.quote).toBe(LIVE_36_FLASH_FIXTURES["A4-b2-all-three"].runs[2].evaluation.result.assessment.strengths.find((x) => x.feature === "vocabulary")!.quote);
   });
 
-  it("biggest fix: not an error and no listed strength → their words as 'You said', never 'best'", () => {
+  it("biggest fix: not an error and no listed strength → their words as 'Siz aytdingiz', never 'best'", () => {
     // A2 run 2: vocabulary is the fix but its only error is typed grammar and it has no strengths.
-    expect(scored({ anchor: "A2-b1-all-three", run: "2" }).fix).toMatchObject({ quoteLabel: "You said", adviceLabel: "Next step" });
+    expect(scored({ anchor: "A2-b1-all-three", run: "2" }).fix).toMatchObject({ quoteLabel: "Siz aytdingiz", adviceLabel: "Keyingi qadam" });
   });
 
   it("skills: every label matches a listed strength or error of that skill; unlisted quotes stay unlabelled", () => {
@@ -129,7 +129,7 @@ describe("quote labels come only from the evaluator's lists", () => {
         for (const skill of scored({ anchor, run: String(i + 1) }).skills) {
           if (!skill.quoteLabel) continue;
           labelled++;
-          const list = skill.quoteLabel === "What you did well" ? a.strengths.filter((x) => x.feature === skill.feature) : a.errors.filter((e) => e.type === skill.feature);
+          const list = skill.quoteLabel === "Yaxshi qilganingiz" ? a.strengths.filter((x) => x.feature === skill.feature) : a.errors.filter((e) => e.type === skill.feature);
           const q = skill.quote!.toLowerCase();
           expect(list.some((x) => q.includes(x.quote.toLowerCase()) || x.quote.toLowerCase().includes(q)), `${anchor} ${i + 1} ${skill.feature}`).toBe(true);
         }
@@ -138,7 +138,7 @@ describe("quote labels come only from the evaluator's lists", () => {
     expect(labelled).toBeGreaterThan(0);
     // A2 run 1 fluency has neither a strength nor an error listed: no label.
     expect(scored({ anchor: "A2-b1-all-three", run: "1" }).skills.find((x) => x.feature === "fluency")!.quoteLabel).toBeNull();
-    expect(scored({ anchor: "A2-b1-all-three", run: "1" }).skills.find((x) => x.feature === "vocabulary")).toMatchObject({ quoteLabel: "To improve", quote: "my speaking became better" });
+    expect(scored({ anchor: "A2-b1-all-three", run: "1" }).skills.find((x) => x.feature === "vocabulary")).toMatchObject({ quoteLabel: "Yaxshilash uchun", quote: "my speaking became better" });
   });
 
   it("answered questions show no note; partly / not counted do", () => {
@@ -148,10 +148,10 @@ describe("quote labels come only from the evaluator's lists", () => {
     expect(html).toContain(notes[2].note.replace(/'/g, "&#x27;"));
   });
 
-  it("above the target: lime 'Above your target' and the next band, no 'band above'", () => {
+  it("above the target: lime 'Maqsadingizdan yuqori' and the next band, no 'band above'", () => {
     const html = render(stateFor({ anchor: "A4-b2-all-three" }));
-    expect(html).toContain("Above your target");
-    expect(html).toContain("Next: Band 5 · Above B2");
+    expect(html).toContain("Maqsadingizdan yuqori");
+    expect(html).toContain("Keyingisi: Ball 5 · Above B2");
     expect(html).not.toMatch(/band above/);
     expect(scored({ anchor: "A5-above-b2" }).target.above).toEqual({ next: null });
   });
@@ -177,7 +177,7 @@ describe("result page markup", () => {
   it("Learn how: a quiet link to the lesson when one is given, none otherwise (never a black button)", () => {
     const state = stateFor({});
     if (state.kind !== "scored") throw new Error(state.kind);
-    expect(render(state)).not.toContain("Learn how");
+    expect(render(state)).not.toContain("Qanday qilishni o’rganing");
     const html = renderToStaticMarkup(
       createElement(ScoredResult, { view: state.view, task, lesson: { href: "/lessons/l-t1?demo=demo-5&mock=1", title: "Answer every question" } }),
     );
@@ -203,12 +203,12 @@ describe("patterns in this answer", () => {
       expect(p.quote).toBe(a.errors.find((e) => e.pattern === p.name)!.quote);
     });
     const html = render(stateFor({ anchor: "A0-below-b1" }));
-    expect(html).toContain("Patterns in this answer");
+    expect(html).toContain("Bu javobdagi takrorlanuvchi xatolar");
     expect(html).toContain("2 times");
   });
 
   it("no patterns: the section is hidden", () => {
     expect(scored({ anchor: "A4-b2-all-three" }).patterns).toEqual([]);
-    expect(render(stateFor({ anchor: "A4-b2-all-three" }))).not.toContain("Patterns in this answer");
+    expect(render(stateFor({ anchor: "A4-b2-all-three" }))).not.toContain("Bu javobdagi takrorlanuvchi xatolar");
   });
 });

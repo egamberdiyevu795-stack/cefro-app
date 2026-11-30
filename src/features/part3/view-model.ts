@@ -37,7 +37,7 @@ export interface FixView {
   quoteKind: "student" | "task";
   quoteLabel: string;
   quote: string;
-  adviceLabel: "Try instead" | "Next step";
+  adviceLabel: "Buning o’rniga sinang" | "Keyingi qadam";
   tryInstead: string;
   goal: string | null;
   check: string | null;
@@ -80,25 +80,25 @@ export interface Part3ResultView {
   developmentEvaluator: boolean;
 }
 
-export const GOAL_TEXT: Record<GoalOutcome, string> = { met: "Goal met", partly: "Not yet", not_met: "Not yet" };
+export const GOAL_TEXT: Record<GoalOutcome, string> = { met: "Maqsadga erishildi", partly: "Hali yo’q", not_met: "Hali yo’q" };
 
 const VERDICT_LABEL: Record<PointVerdict, string> = {
-  developed: "Developed",
-  stated: "Stated, no reason",
-  not_used: "Not used",
-  misread: "Misread",
+  developed: "Rivojlantirilgan",
+  stated: "Aytilgan, sababsiz",
+  not_used: "Ishlatilmagan",
+  misread: "Noto’g’ri tushunilgan",
 };
 
 const DEPENDENCE_LABEL = {
-  own_development: "In your own words",
-  heavily_dependent: "Leaning on the list",
-  reads_prompts: "Read from the list",
+  own_development: "O’z so’zlaringiz bilan",
+  heavily_dependent: "Ro’yxatga tayangan",
+  reads_prompts: "Ro’yxatdan o’qilgan",
 } as const;
 
 const ZERO_TEXT = {
-  memorized_or_irrelevant: "Band 0 because the answer doesn't argue this statement: it sounds prepared or is about something else.",
-  no_point_addressed: "Band 0 because no point from either list was used.",
-  below_B1: "Band 0 because the language is below B1.",
+  memorized_or_irrelevant: "Ball 0, chunki javob bu fikrni asoslamaydi: u tayyorlab kelingandek yoki boshqa narsa haqida.",
+  no_point_addressed: "Ball 0, chunki hech bir ro’yxatdan fikr ishlatilmadi.",
+  below_B1: "Ball 0, chunki til darajasi B1 dan past.",
 } as const;
 
 function verdictOf(status: PointStatus): PointVerdict {
@@ -177,10 +177,10 @@ export function buildPart3View(
   const gap = s.target_band - s.band;
   const targetText =
     gap > 0
-      ? `Target: Band ${s.target_band} (${targetLabel}). You are ${gap} ${gap === 1 ? "band" : "bands"} below it.`
+      ? `Maqsad: Ball ${s.target_band} (${targetLabel}). Siz undan ${gap} ball pastdasiz.`
       : gap === 0
-        ? `You reached your target: Band ${s.target_band} (${targetLabel}).`
-        : `Above your target of Band ${s.target_band} (${targetLabel}).`;
+        ? `Maqsadingizga yetdingiz: Ball ${s.target_band} (${targetLabel}).`
+        : `Maqsadingizdan (Ball ${s.target_band}, ${targetLabel}) yuqori.`;
 
   const side = (which: Side): SideView => {
     const rows = a.points
@@ -192,7 +192,7 @@ export function buildPart3View(
           text: pointById(task, p.id).text,
           chosen: result.chosen_points.includes(p.id),
           verdict,
-          verdictLabel: verdict === "stated" && p.rebutted ? "Stated, then argued against" : VERDICT_LABEL[verdict],
+          verdictLabel: verdict === "stated" && p.rebutted ? "Aytilgan, keyin rad etilgan" : VERDICT_LABEL[verdict],
           note: p.note,
           quote: verdict === "not_used" ? "" : p.development_evidence || p.evidence,
         };
@@ -219,7 +219,7 @@ export function buildPart3View(
       feature,
       name: FEATURE_LABELS[feature],
       level,
-      levelLabel: level ? Q8_LEVEL_LABELS[level] : "Not assessed",
+      levelLabel: level ? Q8_LEVEL_LABELS[level] : "Baholanmadi",
       previousLevelLabel,
       quote: f.evidence[0] ?? null,
       note: f.note || null,
@@ -233,7 +233,7 @@ export function buildPart3View(
     bandLabel: s.label,
     bandMax: s.band_max,
     targetBand: s.target_band,
-    headline: `Part 3 · Band ${s.band} · ${s.label}`,
+    headline: `Part 3 · Ball ${s.band} · ${s.label}`,
     targetText,
     zeroText: s.zero_reason ? ZERO_TEXT[s.zero_reason] : null,
     provisional: s.provisional,
@@ -284,36 +284,36 @@ function fixView(result: Q8Result, task: Pick<PublicArgumentTask, "points">, cop
   switch (fix.kind) {
     case "own_words":
       return {
-        label: "Own words",
+        label: "O’z so’zlari",
         quoteKind: "student",
-        quoteLabel: "Your answer began",
+        quoteLabel: "Javobingiz shunday boshlandi",
         quote: firstSentence || a.features.grammar.evidence[0] || "",
-        adviceLabel: "Next step",
-        tryInstead: "Argue the statement you were given, with points from both lists.",
+        adviceLabel: "Keyingi qadam",
+        tryInstead: "Berilgan fikrni ikkala ro’yxatdagi fikrlar bilan asoslang.",
         ...goalFor(""),
       };
     case "prompt_dependence": {
       const headline = fix.level === "reads_prompts" ? OWN_WORDS_HEADLINE : EXPLAIN_HEADLINE;
       return {
-        label: `Words from the list · ${DEPENDENCE_LABEL[fix.level]}`,
+        label: `Ro’yxatdagi so’zlar · ${DEPENDENCE_LABEL[fix.level]}`,
         quoteKind: "student",
-        quoteLabel: "You said, word for word from the list",
+        quoteLabel: "Ro’yxatdan so’zma-so’z aytdingiz",
         quote: copied[0] ?? a.prompt_dependence.evidence[0] ?? firstSentence,
-        adviceLabel: "Next step",
+        adviceLabel: "Keyingi qadam",
         tryInstead: headline,
         ...goalFor(headline),
       };
     }
     case "section_coverage": {
       const point = a.points.find((p) => p.id === fix.point_id);
-      const sideName = fix.missing_side === "both" ? "Both sides" : `${SIDE_LABELS[fix.missing_side]} side`;
+      const sideName = fix.missing_side === "both" ? "Ikkala tomon" : `${SIDE_LABELS[fix.missing_side]} side`;
       const tryInstead = point?.model_answer || CHOOSE_TWO;
       return {
         label: `${sideName} · Not used`,
         quoteKind: "task",
-        quoteLabel: "A point you could use",
+        quoteLabel: "Ishlatsa bo’ladigan fikr",
         quote: pointText(fix.point_id),
-        adviceLabel: "Try instead",
+        adviceLabel: "Buning o’rniga sinang",
         tryInstead,
         ...goalFor(tryInstead),
       };
@@ -323,12 +323,12 @@ function fixView(result: Q8Result, task: Pick<PublicArgumentTask, "points">, cop
       if (fix.reason === "too_few_points" || fix.point_id === null) {
         const used = result.scoring.sides[fix.side].covered;
         return {
-          label: `${sideName} · ${used} of 2 points`,
+          label: `${sideName} · 2 tadan ${used} ta fikr`,
           quoteKind: "task",
-          quoteLabel: "What the task asks",
+          quoteLabel: "Topshiriq nima so’raydi",
           quote: CHOOSE_TWO,
-          adviceLabel: "Next step",
-          tryInstead: `Add a second point from the ${SIDE_LABELS[fix.side]} list and give it a reason or an example.`,
+          adviceLabel: "Keyingi qadam",
+          tryInstead: `${SIDE_LABELS[fix.side]} ro’yxatidan ikkinchi fikrni qo’shing va unga sabab yoki misol keltiring.`,
           ...goalFor(""),
         };
       }
@@ -337,9 +337,9 @@ function fixView(result: Q8Result, task: Pick<PublicArgumentTask, "points">, cop
         return {
           label: `${fix.point_id} · Stated, then argued against`,
           quoteKind: "student",
-          quoteLabel: "You said",
+          quoteLabel: "Siz aytdingiz",
           quote: point.evidence,
-          adviceLabel: "Next step",
+          adviceLabel: "Keyingi qadam",
           tryInstead: REBUTTAL_HEADLINE,
           ...goalFor(REBUTTAL_HEADLINE),
         };
@@ -348,9 +348,9 @@ function fixView(result: Q8Result, task: Pick<PublicArgumentTask, "points">, cop
       return {
         label: `${fix.point_id} · Stated, no reason`,
         quoteKind: "student",
-        quoteLabel: "You said",
+        quoteLabel: "Siz aytdingiz",
         quote: point.evidence,
-        adviceLabel: "Try instead",
+        adviceLabel: "Buning o’rniga sinang",
         tryInstead,
         ...goalFor(tryInstead),
       };
@@ -358,17 +358,17 @@ function fixView(result: Q8Result, task: Pick<PublicArgumentTask, "points">, cop
     case "feature": {
       const f = a.features[fix.feature];
       const error = a.errors.find((e) => e.type === fix.feature);
-      const label = `${FEATURE_LABELS[fix.feature]} · ${f.level === "not_assessed" ? "Not assessed" : Q8_LEVEL_LABELS[f.level as Q8Level]}`;
+      const label = `${FEATURE_LABELS[fix.feature]} · ${f.level === "not_assessed" ? "Baholanmadi" : Q8_LEVEL_LABELS[f.level as Q8Level]}`;
       if (error) {
-        return { label, quoteKind: "student", quoteLabel: "You said", quote: error.quote, adviceLabel: "Try instead", tryInstead: error.correction, ...goalFor(error.correction) };
+        return { label, quoteKind: "student", quoteLabel: "Siz aytdingiz", quote: error.quote, adviceLabel: "Buning o’rniga sinang", tryInstead: error.correction, ...goalFor(error.correction) };
       }
       const tryInstead = f.how_to_improve;
       return {
         label,
         quoteKind: "student",
-        quoteLabel: "Your words",
+        quoteLabel: "So’zlaringiz",
         quote: f.evidence[0] ?? firstSentence,
-        adviceLabel: "Next step",
+        adviceLabel: "Keyingi qadam",
         tryInstead,
         ...goalFor(tryInstead),
       };

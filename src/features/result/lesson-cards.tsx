@@ -52,7 +52,7 @@ export function FixCardCard({
         </PillButton>
         {moreLesson && (
           <PillButton href={moreLesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Learn how: ${moreLesson.title}`}>
-            Learn how
+            Qanday qilishni o’rganing
           </PillButton>
         )}
       </div>

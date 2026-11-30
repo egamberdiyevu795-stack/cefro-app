@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 /*
- * "Forgot password?" end to end, on a phone-sized screen: Sign in → Forgot password? → Send link → the link from the
+ * "Parolni unutdingizmi?" end to end, on a phone-sized screen: Sign in → Forgot password? → Send link → the link from the
  * email (the dev server writes emails to this run's outbox file instead of sending them, see playwright.config.ts) →
  * Choose a new password → Sign in with it. Plus the link working only once, and mock mode sending nothing.
  */
@@ -48,8 +48,8 @@ async function createAccount(page: Page, email: string) {
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Parol").fill(password);
+  await page.getByRole("button", { name: "Kirish" }).click();
 }
 
 test("a student who forgot their password gets a link by email, chooses a new one and signs in with it", async ({ page }) => {
@@ -57,29 +57,29 @@ test("a student who forgot their password gets a link by email, chooses a new on
   await createAccount(page, email);
 
   await page.goto("/login");
-  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await page.getByRole("link", { name: "Parolni unutdingizmi?" }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
-  await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Parolingizni unutdingizmi?" })).toBeVisible();
   await page.getByLabel("Email").fill(email.toUpperCase());
-  await page.getByRole("button", { name: "Send link" }).click();
+  await page.getByRole("button", { name: "Havola yuborish" }).click();
   await expect(page.getByText("If an account uses this email, we have sent it a link.")).toBeVisible();
   await page.screenshot({ path: "test-results/forgot-password-sent.png" });
 
   const link = await resetLinkFor(email);
   await page.goto(link);
-  await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
-  await page.getByLabel("New password").fill("short");
-  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page.getByRole("heading", { name: "Yangi parol tanlang" })).toBeVisible();
+  await page.getByLabel("Yangi parol").fill("short");
+  await page.getByRole("button", { name: "Yangi parolni saqlash" }).click();
   await expect(page.locator("main").getByRole("alert")).toHaveText("Use at least 8 characters.");
-  await page.getByLabel("New password").fill(NEW_PASSWORD);
-  await page.getByRole("button", { name: "Save new password" }).click();
-  await expect(page.getByText("Your password is changed. Sign in with your new password.")).toBeVisible();
+  await page.getByLabel("Yangi parol").fill(NEW_PASSWORD);
+  await page.getByRole("button", { name: "Yangi parolni saqlash" }).click();
+  await expect(page.getByText("Parolingiz o’zgartirildi. Yangi parol bilan kiring.")).toBeVisible();
   await page.screenshot({ path: "test-results/forgot-password-done.png" });
-  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Kirish" }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   await signIn(page, email, PASSWORD);
-  await expect(page.locator("main").getByRole("alert")).toHaveText("The email or password is not right.");
+  await expect(page.locator("main").getByRole("alert")).toHaveText("Email yoki parol noto’g’ri.");
   await signIn(page, email, NEW_PASSWORD);
   await expect(page).not.toHaveURL(/\/login/);
   expect((await (await page.request.get("/api/account/me")).json()).state).toBe("authenticated");
@@ -87,22 +87,22 @@ test("a student who forgot their password gets a link by email, chooses a new on
   // The same link a second time: it says so, and offers a new one.
   await page.context().clearCookies();
   await page.goto(link);
-  await page.getByLabel("New password").fill("yet another password");
-  await page.getByRole("button", { name: "Save new password" }).click();
-  await expect(page.locator("main").getByRole("alert")).toHaveText("This link has expired or was already used. Ask for a new one.");
-  await page.getByRole("link", { name: "Send a new link" }).click();
+  await page.getByLabel("Yangi parol").fill("yet another password");
+  await page.getByRole("button", { name: "Yangi parolni saqlash" }).click();
+  await expect(page.locator("main").getByRole("alert")).toHaveText("Bu havolaning muddati tugagan yoki u allaqachon ishlatilgan. Yangisini so’rang.");
+  await page.getByRole("link", { name: "Yangi havola yuborish" }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
 });
 
 test("an unknown address gets the same answer, and a link with no token says it cannot be used", async ({ page }) => {
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill(uniqueEmail("nobody"));
-  await page.getByRole("button", { name: "Send link" }).click();
+  await page.getByRole("button", { name: "Havola yuborish" }).click();
   await expect(page.getByText("If an account uses this email, we have sent it a link.")).toBeVisible();
 
   await page.goto("/reset-password");
-  await expect(page.locator("main").getByRole("alert")).toHaveText("This link has expired or was already used. Ask for a new one.");
-  await expect(page.getByLabel("New password")).toHaveCount(0);
+  await expect(page.locator("main").getByRole("alert")).toHaveText("Bu havolaning muddati tugagan yoki u allaqachon ishlatilgan. Yangisini so’rang.");
+  await expect(page.getByLabel("Yangi parol")).toHaveCount(0);
 });
 
 test("mock mode: the whole flow is clickable and nothing is sent", async ({ page }) => {
@@ -112,19 +112,19 @@ test("mock mode: the whole flow is clickable and nothing is sent", async ({ page
   });
   await page.goto("/login?mock=1");
   await page.screenshot({ path: "test-results/forgot-password-login.png" });
-  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await page.getByRole("link", { name: "Parolni unutdingizmi?" }).click();
   await expect(page).toHaveURL(/\/forgot-password\?mock=1$/);
   await page.screenshot({ path: "test-results/forgot-password-form.png" });
   await page.getByLabel("Email").fill("demo@example.com");
-  await page.getByRole("button", { name: "Send link" }).click();
-  await expect(page.getByText("Demo mode: nothing was sent and no account was used.")).toBeVisible();
+  await page.getByRole("button", { name: "Havola yuborish" }).click();
+  await expect(page.getByText("Namuna rejimi: hech narsa yuborilmadi va hisob ishlatilmadi.")).toBeVisible();
 
   await page.goto("/reset-password?mock=1");
   await page.screenshot({ path: "test-results/forgot-password-new.png" });
-  await page.getByLabel("New password").fill(NEW_PASSWORD);
-  await page.getByRole("button", { name: "Save new password" }).click();
+  await page.getByLabel("Yangi parol").fill(NEW_PASSWORD);
+  await page.getByRole("button", { name: "Yangi parolni saqlash" }).click();
   await expect(page.getByText("Your password is changed.")).toBeVisible();
-  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Kirish" }).click();
   await expect(page).toHaveURL(/\/login\?mock=1$/);
   expect(requests).toEqual([]);
 });

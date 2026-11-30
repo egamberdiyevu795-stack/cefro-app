@@ -35,9 +35,9 @@ export function canShareWithTeacher(required: boolean, subject: ConsentSubject |
 }
 
 export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
-  guest: "Recording needs an account. Create one or sign in, then ask your parent or guardian to confirm, and we will unlock recording.",
-  waiting: "Ask your parent or guardian to confirm, then we will unlock recording.",
-  withdrawn: "Consent for recording was withdrawn. Ask your parent or guardian to confirm again, then we will unlock recording.",
+  guest: "Yozib olish uchun hisob kerak. Hisob oching yoki kiring, keyin ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang va biz yozib olishni ochamiz.",
+  waiting: "Ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang, keyin yozib olishni ochamiz.",
+  withdrawn: "Yozib olishga rozilik bekor qilindi. Ota-onangiz yoki vasiyingizdan qayta tasdiqlashini so’rang, keyin yozib olishni ochamiz.",
 };
 
 /** The `?consent=` preview switch of the practice page's mock mode (shows a locked screen; nothing is read). */
@@ -62,27 +62,27 @@ export function parseConsentPreview(value: string | undefined, now: Date): Conse
   return null;
 }
 
-/** The Account page's "Recording consent" lines: a heading, what it means, and the audio rule. Plain, no blame. */
+/** The Account page's "Yozib olishga rozilik" lines: a heading, what it means, and the audio rule. Plain, no blame. */
 export function consentLines(record: ConsentRecord): { title: string; body: string; retention: string } {
-  const retention = `Recordings are deleted ${AUDIO_RETENTION_DAYS} days after scoring. Transcripts and feedback are kept until you delete your account.`;
+  const retention = `Yozuvlar baholangandan ${AUDIO_RETENTION_DAYS} kun keyin o’chiriladi. Matnlar va fikrlar hisobingizni o’chirmaguningizcha saqlanadi.`;
   if (record.status === "granted") {
     return {
-      title: record.at ? `Consent recorded on ${shortDate(record.at)}` : "Consent recorded",
-      body: `Recording is unlocked. Sharing with a teacher: ${record.teacherSharing ? "agreed" : "not agreed"}.`,
+      title: record.at ? `Rozilik ${shortDate(record.at)} da qayd etildi` : "Rozilik qayd etildi",
+      body: `Yozib olish ochiq. Ustoz bilan ulashish: ${record.teacherSharing ? "rozilik berilgan" : "rozilik berilmagan"}.`,
       retention,
     };
   }
   if (record.status === "withdrawn") {
     return {
-      title: record.at ? `Consent withdrawn on ${shortDate(record.at)}` : "Consent withdrawn",
-      body: "Recording is locked. Your past answers stay until you delete your account below.",
+      title: record.at ? `Rozilik ${shortDate(record.at)} da bekor qilindi` : "Rozilik bekor qilindi",
+      body: "Yozib olish yopiq. Oldingi javoblaringiz hisobingizni pastda o’chirmaguningizcha saqlanadi.",
       retention,
     };
   }
   return {
-    title: "Waiting for consent",
+    title: "Rozilik kutilmoqda",
     body:
-      "Recording unlocks once a parent or guardian has agreed (or you, if you are 18 or older) and the person who invited you has recorded it.",
+      "Ota-onangiz yoki vasiyingiz rozi bo’lgach (18 yoshdan katta bo’lsangiz, o’zingiz) va sizni taklif qilgan odam buni qayd etgach, yozib olish ochiladi.",
     retention,
   };
 }

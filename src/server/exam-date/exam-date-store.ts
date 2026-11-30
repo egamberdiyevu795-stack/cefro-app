@@ -23,12 +23,12 @@ export async function saveExamDate(userId: string, date: unknown, now = new Date
   await (await getDb()).update(users).set({ examDate: date as string, examDateSkippedAt: null }).where(eq(users.id, userId)).run();
 }
 
-/** "Skip": stop asking. A date saved earlier is kept (it is simply past, or the student is asked again after it). */
+/** "O’tkazib yuborish": stop asking. A date saved earlier is kept (it is simply past, or the student is asked again after it). */
 export async function skipExamDate(userId: string): Promise<void> {
   await (await getDb()).update(users).set({ examDateSkippedAt: nowIso() }).where(eq(users.id, userId)).run();
 }
 
-/** "Remove date": clear the date and stop asking (the dashboard then offers "Add exam date", as after Skip). */
+/** "Sanani o’chirish": clear the date and stop asking (the dashboard then offers "Imtihon sanasini qo’shish", as after Skip). */
 export async function removeExamDate(userId: string): Promise<void> {
   await (await getDb()).update(users).set({ examDate: null, examDateSkippedAt: nowIso() }).where(eq(users.id, userId)).run();
 }

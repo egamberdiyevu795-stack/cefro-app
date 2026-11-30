@@ -19,7 +19,7 @@ import { createAttempt, listAttemptHistory, listAttemptSummaries } from "./attem
 
 /**
  * "Advice from someone" went from v2 to v3 when its picture's licence changed. Attempts store the version they were
- * made against, but History, the brief's "Your attempts", Practise next and retry all identify a task by its id, so a
+ * made against, but History, the brief's "Urinishlaringiz", Practise next and retry all identify a task by its id, so a
  * v2 attempt and a v3 attempt are the same task. This proves it end to end on a real (in-memory) database.
  */
 const TASK = getSpeakingTask("b2-part2-advice-from-someone")!;
@@ -95,12 +95,12 @@ describe("Advice from someone v2 and v3 are one task", () => {
     expect(view.rows[0]).toMatchObject({ title: "Advice from someone", partLabel: "Part 2" });
     expect(view.rows[0].retry).toBeTruthy();
 
-    // The brief's "Your attempts": both versions.
+    // The brief's "Urinishlaringiz": both versions.
     expect((await listAttemptSummaries(USER, TASK.id)).map((a) => a.id).sort()).toEqual([oldId, retry.id].sort());
 
     // Practise next: Advice from someone counts as practised (by either version), so the next task is suggested.
     const tasks: TaskInfo[] = listSpeakingTasks().map(({ id, title, part, level, preparationSeconds, speakingSeconds }) => ({ id, title, part, level, preparationSeconds, speakingSeconds }));
     const onlyOld = history.filter((a) => a.id === oldId);
-    expect(practiseNext(onlyOld, tasks)).toMatchObject({ title: "An important decision", reason: "Not practised yet" });
+    expect(practiseNext(onlyOld, tasks)).toMatchObject({ title: "An important decision", reason: "Hali mashq qilinmagan" });
   });
 });

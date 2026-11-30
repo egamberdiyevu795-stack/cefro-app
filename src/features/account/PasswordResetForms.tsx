@@ -7,15 +7,15 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/domain/account";
 import { FORGOT, RESET } from "@/features/entry/content";
 
 /**
- * The two "Forgot password" forms (docs/password-reset.md). Like AuthForm: built only from design-system components,
+ * The two "Parolni unutdingizmi" forms (docs/password-reset.md). Like AuthForm: built only from design-system components,
  * the one black button is disabled until the page is ready (`useHydrated`, so a tap before the scripts ran never sends
  * the form the browser's way), `method="post"` as the second layer, and mock mode (`?mock=1`) never calls an API.
  */
 
 type ErrorBody = { error?: { code?: string; message?: string } } | null;
 
-const OFFLINE = "We couldn't reach CEFRO. Check your internet connection and try again.";
-const DEMO = "Demo mode: nothing was sent and no account was used.";
+const OFFLINE = "CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.";
+const DEMO = "Namuna rejimi: hech narsa yuborilmadi va hisob ishlatilmadi.";
 
 /** Step 1: the email. Afterwards the same words whether or not the address has an account. */
 export function ForgotPasswordForm({ mock = false }: { mock?: boolean }) {
@@ -33,7 +33,7 @@ export function ForgotPasswordForm({ mock = false }: { mock?: boolean }) {
     }
     const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
     if (!email) {
-      setError("Enter the email you signed up with.");
+      setError("Ro’yxatdan o’tgan emailingizni kiriting.");
       return;
     }
     setBusy(true);
@@ -46,7 +46,7 @@ export function ForgotPasswordForm({ mock = false }: { mock?: boolean }) {
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as ErrorBody;
-        setError(body?.error?.message ?? "Something went wrong. Please try again.");
+        setError(body?.error?.message ?? "Nimadir xato ketdi. Qayta urinib ko’ring.");
         return;
       }
       setSent(true);
@@ -70,13 +70,13 @@ export function ForgotPasswordForm({ mock = false }: { mock?: boolean }) {
       <TextField id="email" name="email" label="Email" type="email" autoComplete="email" required />
       {error && <Notice tone="alert">{error}</Notice>}
       <PillAction type="submit" size="lg" disabled={busy || !ready} className="w-full">
-        {busy ? "One moment…" : FORGOT.submit}
+        {busy ? "Bir lahza…" : FORGOT.submit}
       </PillAction>
     </form>
   );
 }
 
-/** Step 2: the new password, with the token from the email's link. Done: the black button becomes "Sign in". */
+/** Step 2: the new password, with the token from the email's link. Done: the black button becomes "Kirish". */
 export function ResetPasswordForm({ token, mock = false, signInHref, forgotHref }: { token: string; mock?: boolean; signInHref: string; forgotHref: string }) {
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<"form" | "done" | "expired">(token || mock ? "form" : "expired");
@@ -88,7 +88,7 @@ export function ResetPasswordForm({ token, mock = false, signInHref, forgotHref 
     setError(null);
     const newPassword = String(new FormData(event.currentTarget).get("password") ?? "");
     if (newPassword.length < PASSWORD_MIN_LENGTH) {
-      setError(`Use at least ${PASSWORD_MIN_LENGTH} characters.`);
+      setError(`Kamida ${PASSWORD_MIN_LENGTH} ta belgi ishlating.`);
       return;
     }
     if (mock) {
@@ -106,7 +106,7 @@ export function ResetPasswordForm({ token, mock = false, signInHref, forgotHref 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as ErrorBody;
         if (body?.error?.code === "invalid_token") setState("expired");
-        else setError(body?.error?.message ?? "Something went wrong. Please try again.");
+        else setError(body?.error?.message ?? "Nimadir xato ketdi. Qayta urinib ko’ring.");
         return;
       }
       setState("done");
@@ -143,17 +143,17 @@ export function ResetPasswordForm({ token, mock = false, signInHref, forgotHref 
       <TextField
         id="password"
         name="password"
-        label="New password"
+        label="Yangi parol"
         type="password"
         autoComplete="new-password"
         required
         minLength={PASSWORD_MIN_LENGTH}
         maxLength={PASSWORD_MAX_LENGTH}
-        hint="At least 8 characters."
+        hint="Kamida 8 ta belgi."
       />
       {error && <Notice tone="alert">{error}</Notice>}
       <PillAction type="submit" size="lg" disabled={busy || !ready} className="w-full">
-        {busy ? "One moment…" : RESET.submit}
+        {busy ? "Bir lahza…" : RESET.submit}
       </PillAction>
     </form>
   );

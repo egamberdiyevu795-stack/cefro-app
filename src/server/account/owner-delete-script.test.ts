@@ -31,7 +31,7 @@ import { seedAttempt, seedSession, seedUsers } from "../../../test/db-helpers";
 
 /*
  * scripts/delete-account.mjs (the owner deletes an account when a parent asks, without the student's password) must
- * remove exactly what "Delete my account" (deleteAccount) removes. Both run on the same data, in two copies; every
+ * remove exactly what "Hisobimni o’chirish" (deleteAccount) removes. Both run on the same data, in two copies; every
  * table and the audio folder must end up identical.
  */
 
@@ -87,7 +87,7 @@ async function seed(db: Db, audioDir: string) {
     { id: "cm-x2", classId: "class-bob", teacherUserId: "bob", title: "Mock 1", openedAt: NOW },
   ]).run();
   await db.insert(examPasses).values([
-    { id: "p-alice", classMockId: "cm-x2", studentUserId: "alice", deviceLabel: "Room 1", laptopId: "laptop-aaaaaaaaaaaaaaaa", sessionId: "ps-alice", createdAt: NOW, expiresAt: NOW },
+    { id: "p-alice", classMockId: "cm-x2", studentUserId: "alice", deviceLabel: "1-xona", laptopId: "laptop-aaaaaaaaaaaaaaaa", sessionId: "ps-alice", createdAt: NOW, expiresAt: NOW },
     { id: "p-bob", classMockId: "cm-x1", studentUserId: "bob", deviceLabel: "Room 2", laptopId: "laptop-bbbbbbbbbbbbbbbb", sessionId: "ps-bob", createdAt: NOW, expiresAt: NOW },
   ]).run();
   await db.update(practiceSessions).set({ classMockId: "cm-x2" }).where(eq(practiceSessions.id, "ps-alice")).run();

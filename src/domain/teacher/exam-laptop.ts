@@ -15,13 +15,13 @@ export const MAX_PIN_FAILURES = 5;
 export const MAX_PIN_FAILURES_TOTAL = 10;
 
 export const ROOM_LABEL_MAX_LENGTH = 20;
-export const DEFAULT_ROOM_LABEL = "Room 1";
+export const DEFAULT_ROOM_LABEL = "1-xona";
 
 export function isPin(value: unknown): value is string {
   return typeof value === "string" && /^\d{4}$/.test(value);
 }
 
-export const PIN_PROBLEM = "Use exactly 4 digits.";
+export const PIN_PROBLEM = "Aynan 4 ta raqam kiriting.";
 
 /** The student's input as a PIN problem for the screen, or null. */
 export function pinProblem(value: unknown): string | null {
@@ -120,13 +120,13 @@ export function passRefusal(
 }
 
 export const PASS_REFUSAL_MESSAGE: Record<PassRefusal, string> = {
-  other_class_mock: "This pass is for another class mock.",
-  wrong_student: "This pass is for another student.",
-  other_laptop: "This pass belongs to another laptop.",
-  expired: "This pass has run out. Ask the student to enter their PIN again.",
-  used_up: "This mock is already finished on this laptop.",
-  locked: "This student is locked on this laptop. Ask your teacher.",
-  class_mock_closed: "This class mock is closed.",
+  other_class_mock: "Bu ruxsat boshqa sinf mocki uchun.",
+  wrong_student: "Bu ruxsat boshqa o’quvchi uchun.",
+  other_laptop: "Bu ruxsat boshqa noutbukka tegishli.",
+  expired: "Bu ruxsat muddati tugadi. O’quvchidan PIN’ni qayta kiritishini so’rang.",
+  used_up: "Bu mock shu noutbukda allaqachon tugagan.",
+  locked: "Bu o’quvchi shu noutbukda bloklangan. Ustozingizdan so’rang.",
+  class_mock_closed: "Bu sinf mocki yopilgan.",
 };
 
 export function passExpiry(now: number): string {
@@ -151,9 +151,9 @@ export function rosterState(facts: RosterFacts): RosterState {
 }
 
 export function rosterStateLabel(state: RosterState, room: string | null): string {
-  if (state === "done") return "Done";
-  if (state === "in_progress") return room ? `In progress (${room})` : "In progress";
-  return "Not started";
+  if (state === "done") return "Tayyor";
+  if (state === "in_progress") return room ? `In progress (${room})` : "Davom etmoqda";
+  return "Boshlanmagan";
 }
 
 /** Can the student be tapped on this laptop? Not when done, in progress anywhere else, without a PIN, or locked on this laptop. */
@@ -198,21 +198,21 @@ export const classMockTitle = (earlier: number) => `Mock ${earlier + 1}`;
 
 export type MockPlace = "in_class" | "at_home";
 export const placeOfMock = (classMockId: string | null | undefined): MockPlace => (classMockId ? "in_class" : "at_home");
-export const placeLabel = (place: MockPlace) => (place === "in_class" ? "In class" : "At home");
+export const placeLabel = (place: MockPlace) => (place === "in_class" ? "Sinfda" : "Uyda");
 
 /* ------------------------------------------------------------------------------------------------------ messages */
 
 export const EXAM_MESSAGES = {
-  locked: "Too many wrong PINs. Ask your teacher to unlock you.",
-  wrongPin: "That PIN isn't right.",
-  noPin: "No PIN yet. Set one on your phone: Account, Your classes.",
-  inProgressElsewhere: "This student is taking the mock on another laptop.",
-  alreadyDone: "This student has already done this mock.",
-  closed: "This class mock is closed. No new mock can start.",
-  needsPassword: "Enter your password to end the exam laptop.",
-  wrongPassword: "That password isn't right.",
-  needsCredentials: "Enter your email and password.",
-  wrongCredentials: "That email and password don't match.",
+  locked: "PIN juda ko’p marta noto’g’ri kiritildi. Ustozingizdan blokni ochishini so’rang.",
+  wrongPin: "PIN noto’g’ri.",
+  noPin: "Hali PIN yo’q. Telefoningizda o’rnating: Hisob, Sinflaringiz.",
+  inProgressElsewhere: "Bu o’quvchi mockni boshqa noutbukda topshirmoqda.",
+  alreadyDone: "Bu o’quvchi bu mockni allaqachon topshirgan.",
+  closed: "Bu sinf mocki yopilgan. Yangi mock boshlab bo’lmaydi.",
+  needsPassword: "Imtihon noutbukini yopish uchun parolingizni kiriting.",
+  wrongPassword: "Parol noto’g’ri.",
+  needsCredentials: "Email va parolingizni kiriting.",
+  wrongCredentials: "Email va parol mos kelmadi.",
   /** Start exam laptop while the full mock is switched off (FULL_MOCK_LIVE): said to the teacher, never in front of the class. */
-  mockNotLive: "The full mock exam is not switched on yet, so an exam laptop can't start. Ask the owner to set FULL_MOCK_LIVE=true.",
+  mockNotLive: "To’liq mock imtihon hali yoqilmagan, shuning uchun imtihon noutbuki ishga tushmaydi. Egasidan FULL_MOCK_LIVE=true qilishini so’rang.",
 } as const;

@@ -4,7 +4,7 @@ import { getEnv, type ServerEnv } from "@/server/config/env";
 import { logger } from "@/server/logging/logger";
 
 /**
- * Sending email (today: only the "Forgot password" link). Provider-agnostic: any SMTP service works (a Gmail account
+ * Sending email (today: only the "Parolni unutdingizmi" link). Provider-agnostic: any SMTP service works (a Gmail account
  * with an app password for the pilot, Resend / Brevo / Mailgun / Amazon SES later with CEFRO's own domain), so changing
  * service is a change of environment variables, never of code. Setup: docs/password-reset.md.
  *
@@ -14,7 +14,7 @@ import { logger } from "@/server/logging/logger";
  *  - "smtp": SMTP (and "off" when one of the three is missing: a half-configured sender never pretends to work).
  *  - "log": nothing leaves the server; the message is written to the server log (and to EMAIL_OUTBOX_FILE when set,
  *    which the browser tests read). Refused in production, where it would put working reset links in the logs.
- *  - "off": email is not sent; features that need it are hidden ("Forgot password?" is not shown).
+ *  - "off": email is not sent; features that need it are hidden ("Parolni unutdingizmi?" is not shown).
  */
 export interface EmailMessage {
   to: string;
@@ -40,7 +40,7 @@ export function emailMode(env: ServerEnv = getEnv()): EmailMode {
   }
 }
 
-/** Can this server send email at all? (Decides whether "Forgot password?" is offered.) */
+/** Can this server send email at all? (Decides whether "Parolni unutdingizmi?" is offered.) */
 export function emailAvailable(env: ServerEnv = getEnv()): boolean {
   return emailMode(env) !== "off";
 }

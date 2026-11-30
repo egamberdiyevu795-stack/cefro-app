@@ -8,12 +8,12 @@ import { ApiError, saveFeedbackHelpful } from "@/features/speaking-practice/lib/
 /** Where the answer goes: the student's own stored attempt, or nowhere (demo results: the page only says thanks). */
 export type FeedbackHelpfulTarget = { attemptId: string; initial: boolean | null } | { demo: true };
 
-export const HELPFUL_QUESTION = "Was this feedback helpful?";
-export const HELPFUL_THANKS = "Thanks for telling us.";
-const THANKS_NOTE = "Your answer helps us make the feedback better.";
+export const HELPFUL_QUESTION = "Bu fikr foydali bo’ldimi?";
+export const HELPFUL_THANKS = "Xabar berganingiz uchun rahmat.";
+const THANKS_NOTE = "Javobingiz fikrlarni yaxshilashga yordam beradi.";
 const ANSWERED: Record<"yes" | "no", string> = {
-  yes: "You found this feedback helpful.",
-  no: "You told us this feedback wasn't helpful.",
+  yes: "Bu fikrni foydali deb topdingiz.",
+  no: "Bu fikr foydali bo’lmaganini aytdingiz.",
 };
 
 type State =
@@ -22,9 +22,9 @@ type State =
   | { kind: "answered"; helpful: boolean; justNow: boolean };
 
 /**
- * "Was this feedback helpful?" under the Biggest fix: one tap, Yes or No, then a short thank-you in its place. One
+ * "Bu fikr foydali bo’ldimi?" under the Biggest fix: one tap, Yes or No, then a short thank-you in its place. One
  * answer per attempt (the server keeps the first). Both answers are quiet grey pills: the page's one black button
- * stays "Retry with this goal". The buttons are disabled until the page's scripts run (`useHydrated`), and while the
+ * stays "Shu maqsad bilan qayta urinish". The buttons are disabled until the page's scripts run (`useHydrated`), and while the
  * answer is being saved. Demo results never send anything.
  */
 export function FeedbackHelpful({ target, className }: { target: FeedbackHelpfulTarget; className?: string }) {
@@ -46,7 +46,7 @@ export function FeedbackHelpful({ target, className }: { target: FeedbackHelpful
       const saved = await saveFeedbackHelpful(target.attemptId, helpful);
       setState({ kind: "answered", helpful: saved.helpful, justNow: true });
     } catch (error) {
-      const message = error instanceof ApiError && error.kind !== "http" ? error.userMessage : "We couldn't save your answer. Please try again.";
+      const message = error instanceof ApiError && error.kind !== "http" ? error.userMessage : "Javobingizni saqlab bo’lmadi. Qayta urinib ko’ring.";
       setState({ kind: "ask", error: message, saving: null });
     }
   };
@@ -84,7 +84,7 @@ export function FeedbackHelpful({ target, className }: { target: FeedbackHelpful
                 disabled={!hydrated || state.saving !== null}
                 onClick={() => void answer(helpful)}
               >
-                {state.saving === helpful ? "Saving…" : helpful ? "Yes" : "No"}
+                {state.saving === helpful ? "Saqlanmoqda…" : helpful ? "Ha" : "Yo’q"}
               </PillAction>
             ))}
           </div>

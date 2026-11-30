@@ -31,20 +31,20 @@ describe("Your teacher on the student's result", () => {
     const html = renderToStaticMarkup(createElement(ScoredResult, { view, task, yourTeacher: "C1" }));
     expect(html).toContain('data-testid="your-teacher"');
     expect(html).toMatch(/CEFRO: [^<]+ · <\/span>Your teacher: <span[^>]*>C1<\/span>/);
-    expect(html).toContain(`Band ${view.band}`); // CEFRO's own heading is still there
+    expect(html).toContain(`Ball ${view.band}`); // CEFRO's own heading is still there
     expect(html).toContain(view.bandLabel);
     expect(html.match(/class="[^"]*\bbg-primary text-on-primary\b/g) ?? []).toHaveLength(1); // still one black button
     expect(html).not.toMatch(/text-\[(\d|10)(\.\d+)?px\]|text-xs\b/);
   });
 
   it("nothing when the teacher has not rated", () => {
-    expect(renderToStaticMarkup(createElement(ScoredResult, { view: scored(), task }))).not.toContain("Your teacher");
+    expect(renderToStaticMarkup(createElement(ScoredResult, { view: scored(), task }))).not.toContain("Ustozingiz");
   });
 
   it("the real result page component passes it through, and a teacher's page never shows it to the teacher", () => {
     const initial = mockRetryAttempt({ anchor: "A4-b2-all-three", run: 1 }, task);
     expect(renderToStaticMarkup(createElement(AttemptResult, { initial, previous: null, task, bandLabels, yourTeacher: "B2" }))).toContain("Your teacher: <span");
-    expect(renderToStaticMarkup(createElement(AttemptResult, { initial, previous: null, task, bandLabels }))).not.toContain("Your teacher");
+    expect(renderToStaticMarkup(createElement(AttemptResult, { initial, previous: null, task, bandLabels }))).not.toContain("Ustozingiz");
   });
 });
 

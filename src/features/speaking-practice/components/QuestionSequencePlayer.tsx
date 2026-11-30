@@ -38,7 +38,7 @@ export function QuestionSequencePlayer({
           ))}
         </ul>
         <Button size="lg" onClick={start}>
-          Start
+          Boshlash
         </Button>
       </Card>
     );
@@ -46,10 +46,10 @@ export function QuestionSequencePlayer({
 
   if (phase.kind === "failed") {
     return (
-      <Alert tone="danger" title="Recording stopped">
+      <Alert tone="danger" title="Yozib olish to’xtadi">
         {["microphone_unavailable", "permission_denied", "no_microphone", "unsupported"].includes(phase.reason)
-          ? "We couldn't use your microphone. Allow microphone access and try again."
-          : "Something went wrong with the recording. Please try again."}
+          ? "Mikrofoningizdan foydalanib bo’lmadi. Mikrofonga ruxsat berib, qayta urinib ko’ring."
+          : "Yozib olishda xato yuz berdi. Qayta urinib ko’ring."}
       </Alert>
     );
   }
@@ -57,7 +57,7 @@ export function QuestionSequencePlayer({
   if (phase.kind === "finished") {
     return (
       <Card className="p-6" data-testid="sequence-finished">
-        <p className="font-medium">All {count} questions done.</p>
+        <p className="font-medium">Barcha {count} ta savol tugadi.</p>
       </Card>
     );
   }
@@ -65,7 +65,7 @@ export function QuestionSequencePlayer({
   if (phase.kind === "intro") {
     return (
       <Card className="p-6" data-testid="sequence-intro">
-        <p className="font-medium">Introduction</p>
+        <p className="font-medium">Kirish</p>
         <p className="mt-2">{task.intro?.text}</p>
       </Card>
     );
@@ -76,18 +76,18 @@ export function QuestionSequencePlayer({
   const audioFailed = state.audioFailures.some((f) => f.index === index && f.cue === "question");
   const stepLabel =
     step.kind === "prompt"
-      ? "Listen to the question"
+      ? "Savolni tinglang"
       : step.kind === "preparing"
-        ? "Get ready"
+        ? "Tayyorlaning"
         : step.kind === "chime"
-          ? "Start speaking at the chime"
-          : "Speak now";
+          ? "Signal chalinganda gapirishni boshlang"
+          : "Hozir gapiring";
 
   return (
     <Card className="space-y-5 p-6" data-testid="sequence-question" data-question-index={index} data-step={step.kind} data-recorder-state={recorderState}>
       <div>
         <p className="text-sm font-medium text-subtle" data-testid="question-counter">
-          Question {index + 1} of {count}
+          {count} tadan {index + 1}-savol
         </p>
         <h2 className="mt-1 text-xl font-semibold" data-testid="question-text">
           {question.text}
@@ -95,7 +95,7 @@ export function QuestionSequencePlayer({
       </div>
       {audioFailed && (
         <p className="text-sm text-muted" data-testid="audio-failed-note">
-          The question audio didn&apos;t play. Read the question above.
+          Savol audiosi ijro etilmadi. Yuqoridagi savolni o’qing.
         </p>
       )}
       <p className="text-sm font-medium" data-testid="step-label" aria-live="polite">
@@ -105,7 +105,7 @@ export function QuestionSequencePlayer({
         <CountdownRing
           remainingMs={remainingMs}
           totalMs={step.totalMs}
-          label={step.kind === "speaking" ? "to speak" : "to prepare"}
+          label={step.kind === "speaking" ? "gapirish" : "tayyorlanish"}
           tone={step.kind === "speaking" ? "record" : "brand"}
         />
       )}

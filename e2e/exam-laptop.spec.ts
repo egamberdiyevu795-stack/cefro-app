@@ -4,9 +4,9 @@ import { shortPartIntros } from "./short-intro";
 
 /*
  * Exam laptop mode in MOCK MODE (docs/v1-plan.md, step 7), at laptop width (1280 px) first and at 390 px: the class page's one
- * black "Start exam laptop" and its "Class mocks" list, choosing the paper, T7 (the list, the PIN pad, "Hi …", the whole mock,
+ * black "Imtihon noutbukini boshlash" and its "Sinf mocklari" list, choosing the paper, T7 (the list, the PIN pad, "Hi …", the whole mock,
  * "Done. Your results will be on your phone.", back to the list), two students in a row, the 5-wrong-PIN lock and its password-
- * gated unlock, End exam laptop, T8 (results, sort, "Open first unrated", Listen), "In class" / "At home", the Share screen's PIN
+ * gated unlock, End exam laptop, T8 (results, sort, "Birinchi baholanmaganini ochish", Listen), "Sinfda" / "Uyda", the Share screen's PIN
  * and Account's Set PIN. Nothing is sent: no /api call at all. The real two-laptop test is e2e/exam-laptop-real.spec.ts.
  */
 
@@ -35,26 +35,26 @@ function watchApi(page: Page) {
 /** The whole demo mock on the laptop, from "Before you start" to the end screen (nothing is sent). */
 async function playMock(page: Page) {
   const progress = page.getByTestId("mock-progress");
-  await page.getByRole("button", { name: "Start mock" }).click();
+  await page.getByRole("button", { name: "Mockni boshlash" }).click();
   await expect(progress).toContainText("Part 1 of 4");
   await expect(progress).toContainText("Part 2 of 4", { timeout: 90_000 });
   await expect(progress).toContainText("Part 3 of 4", { timeout: 60_000 });
-  const skipPrep = page.getByRole("button", { name: "Start speaking now" });
+  const skipPrep = page.getByRole("button", { name: "Hozir gapirishni boshlash" });
   await expect(skipPrep).toBeVisible({ timeout: 30_000 });
   await skipPrep.click();
-  const finish = page.getByRole("button", { name: "Finish", exact: true });
+  const finish = page.getByRole("button", { name: "Tugatish", exact: true });
   await expect(finish).toBeEnabled();
   await page.waitForTimeout(400);
   await finish.click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
   await expect(progress).toContainText("Part 4 of 4");
-  await expect(page.getByRole("button", { name: "Start speaking now" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Hozir gapirishni boshlash" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("checkbox")).toHaveCount(0); // Part 3: the Pros / Cons table, nothing to tick
-  await page.getByRole("button", { name: "Start speaking now" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
   await expect(finish).toBeVisible();
   await page.waitForTimeout(800);
   await finish.click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
   await expect(page.getByTestId("laptop-done")).toBeVisible({ timeout: 30_000 });
 }
 
@@ -68,13 +68,13 @@ test.describe("laptop width (1280 px)", () => {
   test("T3: one black button, Start exam laptop; Copy join code is grey; Class mocks lists Mock 3 and opens T8", async ({ page }) => {
     const calls = watchApi(page);
     await page.goto(`${CLASS}?mock=1&as=teacher`);
-    await expect(page.getByRole("link", { name: "Start exam laptop" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Imtihon noutbukini boshlash" })).toBeVisible();
     await audit(page, 1);
     await expect(page.locator(BLACK)).toHaveText(/Start exam laptop/);
-    await expect(page.getByRole("button", { name: "Copy join code" })).not.toHaveClass(/bg-primary/);
+    await expect(page.getByRole("button", { name: "Qo’shilish kodini nusxalash" })).not.toHaveClass(/bg-primary/);
     const row = page.getByTestId("class-mock-row");
     await expect(row).toContainText("Mock 3");
-    await expect(row).toContainText("2 of 6 finished");
+    await expect(row).toContainText("6 tadan 2 tasi tugatdi");
     await row.click();
     await expect(page).toHaveURL(/\/exam\/demo-class-mock\?mock=1&as=teacher$/);
     expect(calls).toEqual([]);
@@ -83,17 +83,17 @@ test.describe("laptop width (1280 px)", () => {
   test("Start exam laptop: same paper (four suggested tasks) or a different paper per student; one black button; opens T7", async ({ page }) => {
     const calls = watchApi(page);
     await page.goto(`${CLASS}?mock=1&as=teacher`);
-    await page.getByRole("link", { name: "Start exam laptop" }).click();
-    await expect(page.getByRole("heading", { name: "Start exam laptop" })).toBeVisible();
+    await page.getByRole("link", { name: "Imtihon noutbukini boshlash" }).click();
+    await expect(page.getByRole("heading", { name: "Imtihon noutbukini boshlash" })).toBeVisible();
     await expect(page.getByTestId("suggested-paper").getByRole("listitem")).toHaveCount(4);
-    await expect(page.getByRole("radio", { name: "Same paper" })).toBeChecked();
-    await expect(page.getByRole("radio", { name: "Different papers" })).toBeAttached();
+    await expect(page.getByRole("radio", { name: "Bir xil variant" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Har xil variantlar" })).toBeAttached();
     await audit(page, 1);
-    await page.getByRole("radio", { name: "Different papers" }).check({ force: true });
+    await page.getByRole("radio", { name: "Har xil variantlar" }).check({ force: true });
     await expect(page.getByTestId("suggested-paper")).toHaveCount(0);
     await page.getByRole("radio", { name: /Same paper/ }).check({ force: true });
-    await page.getByLabel("Name of this laptop").fill("Room 2");
-    await page.getByRole("button", { name: "Start exam laptop" }).click();
+    await page.getByLabel("Noutbuk nomi").fill("Room 2");
+    await page.getByRole("button", { name: "Imtihon noutbukini boshlash" }).click();
     await expect(page).toHaveURL(/\/exam\/demo-class-mock\/laptop\?room=Room\+2&mock=1&as=teacher/);
     await expect(page.getByTestId("laptop-room")).toContainText("Room 2");
     expect(calls).toEqual([]);
@@ -102,8 +102,8 @@ test.describe("laptop width (1280 px)", () => {
   test("T7: class name, Tap your name, Not started / In progress (Room 2) / Done; no navigation out; no result or level on the screen", async ({ page }) => {
     const calls = watchApi(page);
     await page.goto(LAPTOP);
-    await expect(page.getByRole("heading", { name: "Tap your name" })).toBeVisible();
-    await expect(page.getByTestId("laptop-room")).toContainText("Demo class");
+    await expect(page.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
+    await expect(page.getByTestId("laptop-room")).toContainText("Namuna sinf");
     await expect(page.getByTestId("roster-not_started")).toContainText("Madina");
     await expect(page.getByTestId("roster-in_progress")).toContainText("In progress (Room 2)");
     await expect(page.getByTestId("roster-in_progress")).toContainText("Dilnoza");
@@ -134,20 +134,20 @@ test.describe("laptop width (1280 px)", () => {
     await page.getByTestId("pin-continue").click();
     await expect(page.getByTestId("pin-problem")).toContainText("That PIN isn't right. 4 tries left.");
     await page.getByRole("button", { name: "7" }).click(); // the keys work too
-    await page.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "O’chirish" }).click();
     await typePin(page, "1234");
     await page.getByTestId("pin-continue").click();
     await expect(page.getByRole("heading", { name: "Hi Madina, this mock is saved to your account" })).toBeVisible();
     await audit(page, 1);
     await playMock(page);
-    await expect(page.getByRole("heading", { name: "Done." })).toBeVisible();
-    await expect(page.getByText("Your results will be on your phone.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tayyor." })).toBeVisible();
+    await expect(page.getByText("Natijalaringiz telefoningizda bo’ladi.")).toBeVisible();
     await audit(page, 1);
     await expect(page.getByTestId("exam-laptop")).not.toContainText(/Band \d|Your estimated|Below B1/);
 
     // Back to the list: Madina is Done and can't be picked again; the next student starts from the list.
-    await page.getByRole("button", { name: "Back to the list" }).click();
-    await expect(page.getByRole("heading", { name: "Tap your name" })).toBeVisible();
+    await page.getByRole("button", { name: "Ro’yxatga qaytish" }).click();
+    await expect(page.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
     await expect(page.getByTestId("roster-done")).toContainText("Madina");
     await expect(page.getByTestId("roster-name").filter({ hasText: "Madina" })).toHaveCount(0);
 
@@ -158,7 +158,7 @@ test.describe("laptop width (1280 px)", () => {
     await expect(page.getByRole("heading", { name: "Hi Bekzod, this mock is saved to your account" })).toBeVisible();
     await expect(page.getByText("Madina")).toHaveCount(0);
     await playMock(page);
-    await page.getByRole("button", { name: "Back to the list" }).click();
+    await page.getByRole("button", { name: "Ro’yxatga qaytish" }).click();
     await expect(page.getByTestId("roster-done")).toContainText("Bekzod");
     await expect(page.getByTestId("roster-done")).toContainText("Madina");
     expect(calls).toEqual([]);
@@ -176,8 +176,8 @@ test.describe("laptop width (1280 px)", () => {
     await typePin(page, "9999");
     await page.getByTestId("pin-continue").click();
     // The fifth wrong PIN sends the student back to the list, where their name is no longer a button.
-    await expect(page.getByRole("heading", { name: "Tap your name" })).toBeVisible();
-    await expect(page.getByTestId("roster-name-fixed").filter({ hasText: "Bekzod" })).toContainText("Locked. Ask your teacher.");
+    await expect(page.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
+    await expect(page.getByTestId("roster-name-fixed").filter({ hasText: "Bekzod" })).toContainText("Bloklangan. Ustozingizdan so’rang.");
     await expect(page.getByTestId("roster-name").filter({ hasText: "Bekzod" })).toHaveCount(0);
     await audit(page, 0);
 
@@ -185,7 +185,7 @@ test.describe("laptop width (1280 px)", () => {
     await page.getByTestId("teacher-options-open").click();
     await expect(page.getByRole("button", { name: "Unlock Bekzod" })).toBeVisible();
     await page.getByRole("button", { name: "Unlock Bekzod" }).click();
-    await expect(page.getByTestId("teacher-options-message")).toHaveText("Enter your email and password.");
+    await expect(page.getByTestId("teacher-options-message")).toHaveText("Email va parolingizni kiriting.");
     await page.getByTestId("teacher-email").fill("teacher@example.com");
     await page.getByTestId("teacher-password").fill("my password");
     await audit(page, 0);
@@ -214,14 +214,14 @@ test.describe("laptop width (1280 px)", () => {
     const calls = watchApi(page);
     await page.goto(`${CLASS}/exam/demo-class-mock?mock=1&as=teacher`);
     await expect(page.getByRole("heading", { name: /^Mock 3 · \d\d\.\d\d\.\d\d$/ })).toBeVisible();
-    await expect(page.getByTestId("results-summary")).toHaveText("2 of 6 finished");
+    await expect(page.getByTestId("results-summary")).toHaveText("6 tadan 2 tasi tugatdi");
     const rows = page.getByTestId("result-row");
     await expect(rows).toHaveCount(6);
     // Finished students first, highest level first; then the rest by name.
     const levels = await page.getByTestId("result-level").allTextContents();
-    expect(levels.slice(2)).toEqual(["Not started", "Not started", "Not started", "Not started"]);
+    expect(levels.slice(2)).toEqual(["Boshlanmagan", "Boshlanmagan", "Boshlanmagan", "Boshlanmagan"]);
     for (const level of levels.slice(0, 2)) expect(level).toMatch(/^(Below B1|B1|B2|C1|Estimate not ready yet)$/);
-    await expect(rows.filter({ hasText: "Bekzod" })).toContainText("Not started"); // his mock was at home: not part of this class mock
+    await expect(rows.filter({ hasText: "Bekzod" })).toContainText("Boshlanmagan"); // his mock was at home: not part of this class mock
     // Each part cell leads with the level, with its exam band under it, as everywhere else.
     const cells = rows.first().getByRole("list", { name: /part levels/ }).getByRole("listitem");
     await expect(cells).toHaveCount(4);
@@ -231,12 +231,12 @@ test.describe("laptop width (1280 px)", () => {
     await expect(page.locator(BLACK)).toHaveText(/Open first unrated/);
 
     // Sort flips; the black button opens the first unrated student's mock (T6); Listen opens a row's own.
-    await expect(page.getByTestId("sort-toggle")).toContainText("highest first");
+    await expect(page.getByTestId("sort-toggle")).toContainText("eng yuqorisi birinchi");
     await page.getByTestId("sort-toggle").click();
-    await expect(page.getByTestId("sort-toggle")).toContainText("lowest first");
+    await expect(page.getByTestId("sort-toggle")).toContainText("eng pasti birinchi");
     await page.getByRole("link", { name: /^Listen: / }).first().click();
     await expect(page).toHaveURL(/\/mocks\/(aziza|jasur)-mock\?mock=1&as=teacher$/);
-    await expect(page.getByTestId("mock-place")).toHaveText("In class");
+    await expect(page.getByTestId("mock-place")).toHaveText("Sinfda");
     await page.goBack();
     await page.locator(BLACK).click();
     await expect(page).toHaveURL(/\/mocks\/(aziza|jasur)-mock\?mock=1&as=teacher$/);
@@ -245,13 +245,13 @@ test.describe("laptop width (1280 px)", () => {
 
   test("In class on the laptop mock and At home on a home mock, on the teacher's pages", async ({ page }) => {
     await page.goto(`${CLASS}/mocks/aziza-mock?mock=1&as=teacher`);
-    await expect(page.getByTestId("mock-place")).toHaveText("In class");
+    await expect(page.getByTestId("mock-place")).toHaveText("Sinfda");
     await page.goto(`${CLASS}/mocks/bekzod-mock?mock=1&as=teacher`);
-    await expect(page.getByTestId("mock-place")).toHaveText("At home");
+    await expect(page.getByTestId("mock-place")).toHaveText("Uyda");
     await page.goto(`${CLASS}/students/s1?mock=1&as=teacher`);
-    await expect(page.getByTestId("student-mocks")).toContainText("In class");
+    await expect(page.getByTestId("student-mocks")).toContainText("Sinfda");
     await page.goto(`${CLASS}/students/s2?mock=1&as=teacher`);
-    await expect(page.getByTestId("student-mocks")).toContainText("At home");
+    await expect(page.getByTestId("student-mocks")).toContainText("Uyda");
   });
 });
 
@@ -264,12 +264,12 @@ test.describe("phone width (390 px)", () => {
     await page.goto(`${CLASS}/exam?mock=1&as=teacher`);
     await audit(page, 1);
     await page.goto(LAPTOP);
-    await expect(page.getByRole("heading", { name: "Tap your name" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
     await audit(page, 0);
     await page.getByTestId("roster-name").first().click();
     await expect(page.getByTestId("pin-pad")).toBeVisible();
     await audit(page, 1);
-    await page.getByTestId("pin-pad").getByRole("button", { name: "Back to the list" }).click();
+    await page.getByTestId("pin-pad").getByRole("button", { name: "Ro’yxatga qaytish" }).click();
     await page.getByTestId("teacher-options-open").click();
     await audit(page, 0);
     await page.goto(`${CLASS}/exam/demo-class-mock?mock=1&as=teacher`);
@@ -285,7 +285,7 @@ test.describe("phone width (390 px)", () => {
     await page.getByTestId("pin-continue").click();
     await expect(page.getByRole("heading", { name: "Hi Madina, this mock is saved to your account" })).toBeVisible();
     await audit(page, 1);
-    await page.getByRole("button", { name: "Start mock" }).click();
+    await page.getByRole("button", { name: "Mockni boshlash" }).click();
     await expect(page.getByTestId("question-counter")).toBeVisible({ timeout: 30_000 });
     await audit(page, 0);
   });
@@ -303,24 +303,24 @@ test.describe("the student's side: Share screen and Account", () => {
     await expect(page.getByText("Your teacher can’t see it", { exact: false })).toBeVisible();
     await audit(page, 1);
     // Without a PIN nothing is shared; letters are not accepted; four digits are.
-    await page.getByRole("button", { name: "Share with this teacher" }).click();
-    await expect(page.getByText("Use exactly 4 digits.")).toBeVisible();
+    await page.getByRole("button", { name: "Shu ustoz bilan ulashish" }).click();
+    await expect(page.getByText("Aynan 4 ta raqam kiriting.")).toBeVisible();
     await pin.fill("a1b2");
     await expect(pin).toHaveValue("12"); // letters are dropped as they are typed
     await pin.fill("1234");
     await expect(pin).toHaveValue("1234");
-    await page.getByRole("button", { name: "Share with this teacher" }).click();
+    await page.getByRole("button", { name: "Shu ustoz bilan ulashish" }).click();
     await expect(page.getByTestId("shared")).toBeVisible();
 
     await page.goto("/profile?mock=1&joined=DEMO42");
     const control = page.getByTestId("class-pin-control");
-    await expect(control).toContainText("not set yet");
+    await expect(control).toContainText("hali o’rnatilmagan");
     await page.getByTestId("class-pin-open").click();
-    await page.getByLabel("New 4-digit PIN").fill("4321");
+    await page.getByLabel("Yangi 4 xonali PIN").fill("4321");
     await audit(page, 0); // Account is settings: no black button, and Save PIN is grey
-    await page.getByRole("button", { name: "Save PIN" }).click();
+    await page.getByRole("button", { name: "PIN’ni saqlash" }).click();
     await expect(control).toContainText("Class PIN: set");
-    await expect(control.getByRole("status")).toContainText("PIN saved.");
+    await expect(control.getByRole("status")).toContainText("PIN saqlandi.");
     expect(calls).toEqual([]);
   });
 });

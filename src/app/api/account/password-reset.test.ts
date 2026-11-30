@@ -75,7 +75,7 @@ describe("Forgot password: asking for the link", () => {
     const [email, ...more] = newEmails();
     expect(more).toHaveLength(0);
     expect(email.to).toBe("student@example.com");
-    expect(email.subject).toBe("Reset your CEFRO password");
+    expect(email.subject).toBe("CEFRO parolingizni tiklang");
     expect(email.text).toContain("60 minutes");
     const token = tokenFrom(email);
     expect(token.length).toBeGreaterThanOrEqual(20);

@@ -1,5 +1,5 @@
 /**
- * "Random topic" on the task list: the exam gives the student a topic they did not choose, so practice should too.
+ * "Tasodifiy mavzu" on the task list: the exam gives the student a topic they did not choose, so practice should too.
  *
  * Pure and browser-safe. The pick is random but never wasteful:
  *   1. a topic the student has never practised, if there is one (they cover the whole part sooner);
@@ -53,7 +53,7 @@ export function isTopicPart(value: unknown): value is TopicPart {
   return value === "1.2" || value === "2" || value === "3";
 }
 
-/** The task list's "Random topic" link for a part: a page that picks, then opens the topic's brief. */
+/** The task list's "Tasodifiy mavzu" link for a part: a page that picks, then opens the topic's brief. */
 export function randomTopicHref(part: TopicPart, options: { mock?: boolean } = {}): string {
   return `/practice/random/${part}${options.mock ? "?mock=1" : ""}`;
 }

@@ -222,8 +222,8 @@ describe("task list page (/practice)", () => {
 
   it("the timing is said once per part, in its header, never on each row", async () => {
     const html = await homePage();
-    expect(html.match(/1 min to prepare · 2 min to speak/g)).toHaveLength(2); // Part 2 and Part 3
-    expect(sectionOf(html, "part-1-1")).toContain("3 questions · 30 s each");
+    expect(html.match(/1 daqiqa tayyorlanish · 2 daqiqa gapirish/g)).toHaveLength(2); // Part 2 and Part 3
+    expect(sectionOf(html, "part-1-1")).toContain("3 ta savol · har biriga 30 soniya");
     expect(sectionOf(html, "part-1-2")).toContain("3 questions · 45 s for the first, 30 s for the others");
     expect(html).not.toContain("preparation · ");
   });
@@ -281,7 +281,7 @@ describe("task list page (/practice)", () => {
     expect(part2).toContain('href="/practice/random/2"');
     expect(part2).toContain(">Random topic<");
     expect(part2).toContain("Or choose a topic");
-    expect(part2).toContain("0 of 7 practised");
+    expect(part2).toContain("7 tadan 0 tasi mashq qilindi");
     // Exactly one random row per open part; none on a part that is Coming soon.
     expect(sectionOf(await homePage(), "part-3")).not.toContain("random-link");
 
@@ -340,7 +340,7 @@ describe("Part 2 listening screens", () => {
     expect(markup).toContain("Listen");
     expect(markup).toContain("The minute of preparation starts by itself when the reading ends.");
     expect(markup).toContain("Your goal:");
-    expect(markup).not.toMatch(/<button|bg-primary text-on-primary|to prepare/);
+    expect(markup).not.toMatch(/<button|bg-primary text-on-primary|tayyorlanish/);
     const intro = renderToStaticMarkup(
       createElement(PartIntroCard, { part: "Part 2", text: "Part 2. Hello.", goal: null, note: "After the chime, you will hear the questions." }),
     );

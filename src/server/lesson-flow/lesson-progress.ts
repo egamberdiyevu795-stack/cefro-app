@@ -21,15 +21,15 @@ async function write(userId: string, value: LessonProgress): Promise<void> {
  * never undoes a newer one, and a finished lesson stays finished.
  */
 export async function saveLessonProgress(userId: string, input: unknown): Promise<LessonProgress> {
-  if (typeof input !== "object" || input === null) throw new HttpError(400, "invalid_body", "Nothing to save.");
+  if (typeof input !== "object" || input === null) throw new HttpError(400, "invalid_body", "Saqlanadigan narsa yo’q.");
   const body = input as { step?: unknown; resume?: unknown; done?: unknown };
-  if (!isProgressStep(body.step)) throw new HttpError(400, "invalid_step", "Unknown lesson.");
+  if (!isProgressStep(body.step)) throw new HttpError(400, "invalid_step", "Noma’lum dars.");
   const step = body.step;
   let change: LessonProgress;
   if (body.done === true) change = { done: { [step]: Date.now() }, resume: {} };
   else {
     const resume = parseResume(body.resume);
-    if (!resume) throw new HttpError(400, "invalid_body", "Nothing to save.");
+    if (!resume) throw new HttpError(400, "invalid_body", "Saqlanadigan narsa yo’q.");
     // The browser's clock may be off: never in the future, so a later save can still win.
     change = { done: {}, resume: { [step]: { ...resume, at: Math.min(resume.at, Date.now()) } } };
   }

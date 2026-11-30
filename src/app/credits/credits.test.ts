@@ -44,7 +44,7 @@ describe("the footer", () => {
     pathname = "/dashboard";
     const html = renderToStaticMarkup(createElement(SiteFooter));
     expect(html).toContain('href="/credits"');
-    expect(html).toContain("Credits");
+    expect(html).toContain("Mualliflik");
     expect(html).not.toContain("<button");
   });
 

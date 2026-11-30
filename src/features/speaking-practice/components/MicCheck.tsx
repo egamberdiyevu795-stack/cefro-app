@@ -11,14 +11,14 @@ export const MIC_CHECK_SECONDS = 3;
 
 export const MIC_CHECK_ERRORS: Record<RecorderErrorKind, string> = {
   permission_denied:
-    "Your microphone is blocked for CEFRO. Allow the microphone for this site in your browser's settings (the icon next to the address), then try again.",
-  no_microphone: "No microphone was found. Connect one, then try again.",
-  unsupported: "This browser can't record here. Try the latest Chrome, Safari or Firefox.",
-  recorder_failed: "The recording didn't work. Try again.",
+    "CEFRO uchun mikrofoningiz bloklangan. Brauzer sozlamalarida (manzil yonidagi belgi) bu sayt uchun mikrofonga ruxsat bering, keyin qayta urinib ko’ring.",
+  no_microphone: "Mikrofon topilmadi. Mikrofon ulab, qayta urinib ko’ring.",
+  unsupported: "Bu brauzer bu yerda yozib ololmaydi. Chrome, Safari yoki Firefox’ning so’nggi versiyasini sinab ko’ring.",
+  recorder_failed: "Yozib olish ishlamadi. Qayta urinib ko’ring.",
 };
 
 /**
- * "Check microphone", on the practice brief before Start preparation: record up to 3 s, then play it back. The
+ * "Mikrofonni tekshirish", on the practice brief before Start preparation: record up to 3 s, then play it back. The
  * recording stays in this page (a blob URL in the browser): nothing is saved or uploaded, and it is gone when the page
  * closes. The microphone is released as soon as the recording stops, and when the brief closes (Start preparation).
  * Grey controls only: Start preparation stays the screen's one black button.
@@ -51,7 +51,7 @@ export function MicCheck({ ready: pageReady = true }: { ready?: boolean }) {
       {status === "recording" ? (
         <div className="flex flex-wrap items-center gap-3">
           <PillAction onClick={() => void stop().then(() => releaseStream())} variant="quiet" icon="stop">
-            Stop
+            To’xtatish
           </PillAction>
           <span role="timer" aria-live="off" className="text-label text-fg">
             Recording 0:0{elapsed} / 0:0{MIC_CHECK_SECONDS}
@@ -60,15 +60,15 @@ export function MicCheck({ ready: pageReady = true }: { ready?: boolean }) {
       ) : (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <PillAction onClick={() => void check()} variant="quiet" icon="mic" disabled={!ready || status === "requesting"} className="disabled:cursor-wait">
-            {recording ? "Check again" : "Check microphone"}
+            {recording ? "Qayta tekshirish" : "Mikrofonni tekshirish"}
           </PillAction>
-          <span className="text-label text-fg-muted">Up to {MIC_CHECK_SECONDS} s, then listen back. Nothing is saved or uploaded.</span>
+          <span className="text-label text-fg-muted">{MIC_CHECK_SECONDS} soniyagacha, keyin qayta tinglang. Hech narsa saqlanmaydi va yuborilmaydi.</span>
         </div>
       )}
       {recording && status !== "recording" && (
         <div className="flex flex-col gap-1">
-          <p className="text-label text-fg">Listen back. Can you hear yourself clearly?</p>
-          <RecordingPlayer src={recording.url} durationMs={recording.durationMs} label="Your microphone check" />
+          <p className="text-label text-fg">Qayta tinglang. O’zingizni aniq eshityapsizmi?</p>
+          <RecordingPlayer src={recording.url} durationMs={recording.durationMs} label="Mikrofon tekshiruvingiz" />
         </div>
       )}
       {error && (

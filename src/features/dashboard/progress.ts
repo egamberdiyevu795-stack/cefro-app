@@ -108,9 +108,9 @@ export function progress(attempts: readonly HistoryAttempt[], options: { target:
     level,
     levelLabel: LEVEL_LABELS[level],
     targetLabel: LEVEL_LABELS[options.target],
-    basis: n === 1 ? "Based on your last answer" : `Based on your last ${n} answers`,
+    basis: n === 1 ? "Oxirgi javobingiz asosida" : `Oxirgi ${n} ta javobingiz asosida`,
     skills,
-    goal: { atTarget, assessed: assessed.length, label: `${atTarget} of ${assessed.length} skills at ${LEVEL_LABELS[options.target]}` },
+    goal: { atTarget, assessed: assessed.length, label: `${assessed.length} ko’nikmadan ${atTarget} tasi ${LEVEL_LABELS[options.target]} darajasida` },
     upFrom,
     stats: practiceStats(attempts, options.now),
   };
@@ -123,17 +123,17 @@ export function practiceStats(attempts: readonly HistoryAttempt[], now: Date): A
   const parts = new Set(attempts.flatMap((a) => (a.part ? [a.part] : [])));
   const minutes = Math.round(thisMonth.reduce((total, a) => total + a.recordingDurationMs, 0) / 60_000);
   return [
-    { label: "Attempts this month", value: String(thisMonth.length) },
-    { label: "Parts practised", value: `${parts.size} of ${EXAM_PART_IDS.length}` },
-    { label: "Practice time this month", value: formatMinutes(minutes) },
+    { label: "Bu oydagi urinishlar", value: String(thisMonth.length) },
+    { label: "Mashq qilingan qismlar", value: `${EXAM_PART_IDS.length} tadan ${parts.size}` },
+    { label: "Bu oydagi mashq vaqti", value: formatMinutes(minutes) },
   ];
 }
 
 export function formatMinutes(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return `${minutes} daqiqa`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+  return m === 0 ? `${h} h` : `${h} soat ${m} daqiqa`;
 }
 
 /** Radar order as the dashboard shows it (clockwise from the top), and the short names for narrow charts. */
@@ -270,12 +270,12 @@ export interface TaskInfo {
 }
 
 export interface PractiseNext {
-  /** The task to practise (the task list tags its row "Try next"). */
+  /** The task to practise (the task list tags its row "Keyingisini sinang"). */
   taskId: string;
   title: string;
   partLabel: string;
   minutes: number;
-  /** Why this one: "Your goal isn't met yet", "Finish your goal", "Not practised yet", "Last practised 04.11.26". */
+  /** Why this one: "Maqsadingizga hali yetmadingiz", "Maqsadingizni yakunlang", "Hali mashq qilinmagan", "Last practised 04.11.26". */
   reason: string;
   /** A retry: its goal, shown on the card. */
   goal: string | null;
@@ -286,7 +286,7 @@ export interface PractiseNext {
  * What to practise next.
  * 1. An unfinished goal: the latest attempt is a retry that was not scored (it failed, or was too short) → that
  *    retry again, with the same goal.
- * 2. The latest scored attempt is a retry whose goal is "Not yet" → that retry again, with the same goal.
+ * 2. The latest scored attempt is a retry whose goal is "Hali yo’q" → that retry again, with the same goal.
  * 3. Otherwise the task practised least recently (a task never practised first; ties in the task list's order).
  */
 export function practiseNext(attempts: readonly HistoryAttempt[], tasks: readonly TaskInfo[]): PractiseNext | null {
@@ -301,7 +301,7 @@ export function practiseNext(attempts: readonly HistoryAttempt[], tasks: readonl
   };
 
   if (latest?.previousAttemptId && !isInProgress(latest) && !scoredAttempts([latest]).length) {
-    const next = retryOf(latest, "Finish your goal");
+    const next = retryOf(latest, "Maqsadingizni yakunlang");
     if (next) return next;
   }
   const latestScored = scoredAttempts(attempts)[0];
@@ -309,7 +309,7 @@ export function practiseNext(attempts: readonly HistoryAttempt[], tasks: readonl
     const original = byId.get(latestScored.previousAttemptId);
     const goal = original?.result ? goalOutcomeOf(original.result, latestScored.result) : null;
     if (goal === "partly" || goal === "not_met") {
-      const next = retryOf(latestScored, "Your goal isn't met yet");
+      const next = retryOf(latestScored, "Maqsadingizga hali yetmadingiz");
       if (next) return next;
     }
   }
@@ -322,7 +322,7 @@ export function practiseNext(attempts: readonly HistoryAttempt[], tasks: readonl
   if (!pick) return null;
   return {
     ...describe(pick.task),
-    reason: pick.last ? `Last practised ${formatDate(pick.last)}` : "Not practised yet",
+    reason: pick.last ? `Last practised ${formatDate(pick.last)}` : "Hali mashq qilinmagan",
     goal: null,
     href: `/practice/speaking/${pick.task.id}`,
   };
@@ -345,20 +345,20 @@ function describe(task: TaskInfo) {
 /* ── Exam parts ──────────────────────────────────────────────────────────────────────────────────────────────── */
 
 export const PART_NAMES: Record<ExamPartId, string> = {
-  "1.1": "Personal questions",
-  "1.2": "Compare pictures",
-  "2": "Long turn",
-  "3": "Argument",
+  "1.1": "Shaxsiy savollar",
+  "1.2": "Rasmlarni solishtirish",
+  "2": "Uzun javob",
+  "3": "Fikr bildirish",
 };
 
 export interface PartTile {
   part: ExamPartId;
   partLabel: string;
   name: string;
-  /** The latest scored band of this part; null when none is scored yet ("Start"). */
+  /** The latest scored band of this part; null when none is scored yet ("Boshlash"). */
   band: number | null;
   bandLabel: string | null;
-  /** That part's tasks on the task list; null when the part is not live yet (the tile says "Coming soon"). */
+  /** That part's tasks on the task list; null when the part is not live yet (the tile says "Tez kunda"). */
   href: string | null;
 }
 
@@ -389,7 +389,7 @@ export function partTiles(
 /**
  * - "returning": at least one scored answer (level, skills, biggest fix, Practise next).
  * - "not_scored_yet": attempts, none scored (still scoring, failed, too short): no level yet, but Recent attempts and
- *   "Start practice" (never the first visit's "Start your first practice").
+ *   "Mashqni boshlash" (never the first visit's "Birinchi mashqingizni boshlang").
  * - "first_visit": no attempts at all.
  */
 export type DashboardView = "returning" | "not_scored_yet" | "first_visit";

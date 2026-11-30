@@ -28,9 +28,9 @@ async function send(url: string, method: string, body?: unknown): Promise<{ ok: 
     });
     const data = response.status === 204 ? null : await response.json().catch(() => null);
     if (response.ok) return { ok: true, data };
-    return { ok: false, message: (data as { error?: { message?: string } } | null)?.error?.message ?? "That didn't work. Please try again." };
+    return { ok: false, message: (data as { error?: { message?: string } } | null)?.error?.message ?? "Bo’lmadi. Qayta urinib ko’ring." };
   } catch {
-    return { ok: false, message: "We couldn't reach CEFRO. Check your connection and try again." };
+    return { ok: false, message: "CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring." };
   }
 }
 
@@ -47,7 +47,7 @@ function Problem({ text, id }: { text: string | null; id?: string }) {
 /* ------------------------------------------------------------------------------------------------ join code (T3) */
 
 /**
- * The class's join code, large, with the black "Copy join code" and a quiet "Reset code" (the old code stops at
+ * The class's join code, large, with the black "Qo’shilish kodini nusxalash" and a quiet "Kodni yangilash" (the old code stops at
  * once; members stay). Demo: Reset makes a new code on the page only.
  */
 export function JoinCodeCard({ code: initial, classId, demo, primary = true }: { code: string; classId: string; demo: boolean; primary?: boolean }) {
@@ -59,9 +59,9 @@ export function JoinCodeCard({ code: initial, classId, demo, primary = true }: {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(code);
-      setStatus("Copied.");
+      setStatus("Nusxalandi.");
     } catch {
-      setStatus("Copy it by hand: select the code above.");
+      setStatus("Qo’lda nusxalang: yuqoridagi kodni belgilang.");
     }
   };
   /** /join/CODE opens the normal Join screen with the code filled in (nothing is shared by opening it). */
@@ -69,7 +69,7 @@ export function JoinCodeCard({ code: initial, classId, demo, primary = true }: {
     const link = `${window.location.origin}${joinLinkPath(code)}${demo ? "?mock=1" : ""}`;
     try {
       await navigator.clipboard.writeText(link);
-      setStatus("Link copied. Opening it only fills in the code: students still choose to share.");
+      setStatus("Havola nusxalandi. Uni ochish faqat kodni to’ldiradi: o’quvchilar ulashishni o’zlari tanlaydi.");
     } catch {
       setStatus(`Copy it by hand: ${link}`);
     }
@@ -78,12 +78,12 @@ export function JoinCodeCard({ code: initial, classId, demo, primary = true }: {
     setBusy(true);
     if (demo) {
       setCode(demoCode(code));
-      setStatus("New code. The old one no longer works. Demo mode: nothing was saved.");
+      setStatus("Yangi kod. Eskisi endi ishlamaydi. Namuna rejimi: hech narsa saqlanmadi.");
     } else {
       const result = await send(`/api/teacher/classes/${encodeURIComponent(classId)}/code`, "POST");
       if (result.ok) {
         setCode((result.data as { joinCode: string }).joinCode);
-        setStatus("New code. The old one no longer works.");
+        setStatus("Yangi kod. Eskisi endi ishlamaydi.");
       } else setStatus(result.message);
     }
     setBusy(false);
@@ -91,20 +91,20 @@ export function JoinCodeCard({ code: initial, classId, demo, primary = true }: {
 
   return (
     <div>
-      <p className="text-caption text-fg-muted">Join code</p>
+      <p className="text-caption text-fg-muted">Qo’shilish kodi</p>
       <p className="mt-1 text-stat font-light tracking-[0.12em] text-fg" data-testid="join-code" aria-label={`Join code ${code.split("").join(" ")}`}>
         {code}
       </p>
-      <p className="mt-2 text-body text-fg-muted">Students enter this on their Account page, or open the join link.</p>
+      <p className="mt-2 text-body text-fg-muted">O’quvchilar buni Hisob sahifasida kiritadi yoki qo’shilish havolasini ochadi.</p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <PillAction onClick={() => void copy()} variant={primary ? "primary" : "quiet"} icon="layers" disabled={!ready}>
-          Copy join code
+          Qo’shilish kodini nusxalash
         </PillAction>
         <PillAction onClick={() => void copyLink()} variant="quiet" disabled={!ready}>
-          Copy join link
+          Qo’shilish havolasini nusxalash
         </PillAction>
         <button type="button" onClick={() => void reset()} disabled={!ready || busy} className={cx(styles.SMALL_DANGER_ACTION, "min-h-9 px-2 disabled:opacity-60")}>
-          Reset code
+          Kodni yangilash
         </button>
       </div>
       <p role="status" className="mt-2 min-h-4 text-label text-fg">
@@ -199,7 +199,7 @@ export function ConfirmAction({
           {confirmLabel}
         </PillAction>
         <PillAction onClick={() => setOpen(false)} variant="quiet" disabled={busy}>
-          Cancel
+          Bekor qilish
         </PillAction>
       </div>
       <Problem text={message} />
@@ -210,8 +210,8 @@ export function ConfirmAction({
 /* ----------------------------------------------------------------------------------------------- your view (T5) */
 
 /**
- * "Your view" on a shared attempt: the app's verdict, then Agree and Choose level, both grey, the same size, side by
- * side, so nothing pushes agreement. Choose level lists the part's bands with our labels. After: "You: Agree" or
+ * "Sizning fikringiz" on a shared attempt: the app's verdict, then Agree and Choose level, both grey, the same size, side by
+ * side, so nothing pushes agreement. Choose level lists the part's bands with our labels. After: "Siz: Roziman" or
  * "You: Higher B2 (Band 4)" with a quiet Change. Demo: the page only.
  */
 export function YourView({
@@ -265,11 +265,11 @@ export function YourView({
     >
       {compact ? (
         <h3 id={`${idPrefix}-title`} className="text-caption font-semibold text-fg">
-          Your view
+          Sizning fikringiz
         </h3>
       ) : (
         <h2 id={`${idPrefix}-title`} className="text-title font-medium tracking-[-0.01em] text-fg">
-          Your view
+          Sizning fikringiz
         </h2>
       )}
       <p className="mt-2 text-body text-fg" data-testid="app-verdict">
@@ -281,12 +281,12 @@ export function YourView({
             {ratingText(rating, bands)}
           </p>
           <button type="button" onClick={() => setChoosing(true)} disabled={!ready} className={cx(styles.SMALL_ACTION, "min-h-9 px-2 disabled:opacity-60")}>
-            Change
+            O’zgarish
           </button>
         </div>
       ) : choosing ? (
         <fieldset className="mt-4">
-          <legend className="text-caption font-semibold text-fg">Choose level</legend>
+          <legend className="text-caption font-semibold text-fg">Darajani tanlang</legend>
           <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {[...bands].reverse().map((band) => (
               <li key={band.band}>
@@ -297,20 +297,20 @@ export function YourView({
             ))}
           </ul>
           <button type="button" onClick={() => setChoosing(false)} disabled={!ready} className={cx(styles.SMALL_ACTION, "mt-2 min-h-9 px-2")}>
-            Cancel
+            Bekor qilish
           </button>
         </fieldset>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-2" data-testid="your-view-actions">
           <PillAction onClick={() => void save({ agrees: true })} variant="quiet" disabled={!ready || busy} className="w-full">
-            Agree
+            Roziman
           </PillAction>
           <PillAction onClick={() => setChoosing(true)} variant="quiet" disabled={!ready || busy} className="w-full">
-            Choose level
+            Darajani tanlang
           </PillAction>
         </div>
       )}
-      {demo && rating && <p className="mt-2 text-label text-fg-muted">Demo mode. Nothing was saved.</p>}
+      {demo && rating && <p className="mt-2 text-label text-fg-muted">Namuna rejimi. Hech narsa saqlanmadi.</p>}
       <Problem text={message} />
     </section>
   );
@@ -318,7 +318,7 @@ export function YourView({
 
 /* ---------------------------------------------------------------------------------------------- create class (T2) */
 
-/** T2: the class name, the black "Create class"; then the code, large, and the black "Copy code". */
+/** T2: the class name, the black "Sinf ochish"; then the code, large, and the black "Kodni nusxalash". */
 export function CreateClassForm({ demo }: { demo: boolean }) {
   const classHref = (id: string) => teacherHref(teacherLinks.cls(id), { mock: demo, demoTeacher: true });
   const ready = useHydrated();
@@ -330,7 +330,7 @@ export function CreateClassForm({ demo }: { demo: boolean }) {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!name.trim()) return setMessage("Enter a name for the class.");
+    if (!name.trim()) return setMessage("Sinf nomini kiriting.");
     setBusy(true);
     setMessage(null);
     if (demo) setCreated({ id: "demo-class", name: name.trim(), joinCode: "DEMO42" });
@@ -349,22 +349,22 @@ export function CreateClassForm({ demo }: { demo: boolean }) {
         <p className="mt-1 text-stat font-light tracking-[0.12em] text-fg" data-testid="join-code">
           {created.joinCode}
         </p>
-        <p className="mt-2 text-body text-fg">Students enter this on their Account page.</p>
-        {demo && <p className="mt-1 text-label text-fg-muted">Demo mode. Nothing was saved: this is the demo class&rsquo;s code.</p>}
+        <p className="mt-2 text-body text-fg">O’quvchilar buni Hisob sahifasida kiritadi.</p>
+        {demo && <p className="mt-1 text-label text-fg-muted">Namuna rejimi. Hech narsa saqlanmadi: bu namuna sinf kodi.</p>}
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <PillAction
             onClick={() =>
               void navigator.clipboard.writeText(created.joinCode).then(
-                () => setCopied("Copied."),
-                () => setCopied("Copy it by hand: select the code above."),
+                () => setCopied("Nusxalandi."),
+                () => setCopied("Qo’lda nusxalang: yuqoridagi kodni belgilang."),
               )
             }
             icon="layers"
           >
-            Copy code
+            Kodni nusxalash
           </PillAction>
           <Link href={classHref(created.id)} className={cx(styles.SMALL_ACTION, "min-h-9 px-2")}>
-            Open class
+            Sinfni ochish
           </Link>
         </div>
         <p role="status" className="mt-2 min-h-4 text-label text-fg">
@@ -376,7 +376,7 @@ export function CreateClassForm({ demo }: { demo: boolean }) {
   return (
     <form method="post" onSubmit={(e) => void submit(e)} noValidate>
       <label htmlFor="class-name" className="text-caption font-semibold text-fg">
-        Class name
+        Sinf nomi
       </label>
       <input
         id="class-name"
@@ -385,7 +385,7 @@ export function CreateClassForm({ demo }: { demo: boolean }) {
         onChange={(e) => setName(e.target.value)}
         maxLength={40}
         autoComplete="off"
-        placeholder="e.g. Group B"
+        placeholder="masalan: B guruh"
         className={cx(FIELD, "mt-1")}
         disabled={!ready}
         aria-describedby={message ? "class-name-problem" : undefined}
@@ -396,7 +396,7 @@ export function CreateClassForm({ demo }: { demo: boolean }) {
         disabled={!ready || busy}
         className={cx("mt-5 inline-flex h-11 items-center justify-center rounded-full bg-primary text-on-primary px-6 text-body font-medium hover:bg-primary/85 disabled:opacity-60", styles.FOCUS_RING)}
       >
-        Create class
+        Sinf ochish
       </button>
     </form>
   );
@@ -406,7 +406,7 @@ export function CreateClassForm({ demo }: { demo: boolean }) {
 /* -------------------------------------------------------------------------------- the whole mock's level (T6, optional) */
 
 /**
- * "Your level for this mock" (optional): the app's estimate, then Agree and Choose level, grey, the same size, side by
+ * "Bu mock uchun sizning bahoingiz" (optional): the app's estimate, then Agree and Choose level, grey, the same size, side by
  * side (as on a part). Choose level lists Below B1, B1, B2, C1. Demo: the page only.
  */
 export function MockLevelView({
@@ -445,24 +445,24 @@ export function MockLevelView({
   return (
     <section aria-labelledby="mock-level-title" className="rounded-card bg-card p-5 shadow-card sm:p-6" data-testid="mock-level-view">
       <h2 id="mock-level-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-        Your level for this mock
+        Bu mock uchun sizning bahoingiz
       </h2>
-      <p className="mt-1 text-label text-fg-muted">Optional. Your level for each part is above.</p>
+      <p className="mt-1 text-label text-fg-muted">Ixtiyoriy. Har bir qism bo’yicha darajangiz yuqorida.</p>
       <p className="mt-2 text-body text-fg" data-testid="mock-app-estimate">
-        {estimate ? `CEFRO: ${estimate}` : "CEFRO: estimate not ready yet"}
+        {estimate ? `CEFRO: ${estimate}` : "CEFRO: taxminiy baho hali tayyor emas"}
       </p>
       {rating && !choosing ? (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <p className="text-body font-semibold text-fg" data-testid="your-mock-rating">
-            {rating.agrees ? "You: Agree" : `You: ${rating.level}`}
+            {rating.agrees ? "Siz: Roziman" : `Siz: ${rating.level}`}
           </p>
           <button type="button" onClick={() => setChoosing(true)} disabled={!ready} className={cx(styles.SMALL_ACTION, "min-h-9 px-2 disabled:opacity-60")}>
-            Change
+            O’zgarish
           </button>
         </div>
       ) : choosing ? (
         <fieldset className="mt-4">
-          <legend className="text-caption font-semibold text-fg">Choose level</legend>
+          <legend className="text-caption font-semibold text-fg">Darajani tanlang</legend>
           <ul className="mt-2 grid grid-cols-2 gap-2">
             {MOCK_LEVELS.map((level) => (
               <li key={level}>
@@ -473,30 +473,30 @@ export function MockLevelView({
             ))}
           </ul>
           <button type="button" onClick={() => setChoosing(false)} disabled={!ready} className={cx(styles.SMALL_ACTION, "mt-2 min-h-9 px-2")}>
-            Cancel
+            Bekor qilish
           </button>
         </fieldset>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-2">
           <PillAction onClick={() => void save({ agrees: true })} variant="quiet" disabled={!ready || busy || !estimate} className="w-full">
-            Agree
+            Roziman
           </PillAction>
           <PillAction onClick={() => setChoosing(true)} variant="quiet" disabled={!ready || busy} className="w-full">
-            Choose level
+            Darajani tanlang
           </PillAction>
         </div>
       )}
-      {demo && rating && <p className="mt-2 text-label text-fg-muted">Demo mode. Nothing was saved.</p>}
+      {demo && rating && <p className="mt-2 text-label text-fg-muted">Namuna rejimi. Hech narsa saqlanmadi.</p>}
       <Problem text={message} />
     </section>
   );
 }
 
-/* ---------------------------------------------------------------------------- "Share recordings too?" (Account, once) */
+/* ---------------------------------------------------------------------------- "Yozuvlarni ham ulashasizmi?" (Account, once) */
 
 /**
  * The one-time card for a membership made on the first Share wording (Part 2 attempts only, no recordings). Nothing
- * changes until the student taps "Share recordings too"; "Not now" keeps things as they are and the card is not shown
+ * changes until the student taps "Yozuvlarni ham ulashish"; "Hozir emas" keeps things as they are and the card is not shown
  * again. Both grey: the Account page keeps its own black button. Demo: the page only.
  */
 export function ShareMoreCard({ memberId, teacherName, className, demo }: { memberId: string; teacherName: string; className: string; demo: boolean }) {
@@ -523,8 +523,8 @@ export function ShareMoreCard({ memberId, teacherName, className, demo }: { memb
   if (state !== "asking") {
     return (
       <p role="status" className="mt-2 text-label text-fg" data-testid="share-more-done">
-        {state === "shared" ? `Done. ${teacherName} now also sees every part, your mocks and your recordings from now on.` : "OK. Nothing changed."}
-        {demo && " Demo mode: nothing was saved."}
+        {state === "shared" ? `Tayyor. ${teacherName} endi bundan keyingi barcha qismlar, mocklaringiz va yozuvlaringizni ham ko’radi.` : "Yaxshi. Hech narsa o’zgarmadi."}
+        {demo && " Namuna rejimi: hech narsa saqlanmadi."}
       </p>
     );
   }
@@ -572,13 +572,13 @@ export function ClassPinControl({ memberId, hasPin, demo }: { memberId: string; 
     if (demo) {
       setSaved(true);
       setOpen(false);
-      setStatus("PIN saved. Demo mode: nothing was saved.");
+      setStatus("PIN saqlandi. Namuna rejimi: hech narsa saqlanmadi.");
     } else {
       const result = await send(`/api/classes/${encodeURIComponent(memberId)}/pin`, "PUT", { pin });
       if (result.ok) {
         setSaved(true);
         setOpen(false);
-        setStatus("PIN saved.");
+        setStatus("PIN saqlandi.");
         router.refresh();
       } else setMessage(result.message);
     }
@@ -590,19 +590,19 @@ export function ClassPinControl({ memberId, hasPin, demo }: { memberId: string; 
     <div className="mt-1" data-testid="class-pin-control">
       <p className="flex flex-wrap items-center gap-x-3 text-label text-fg-muted">
         <span>
-          Class PIN: <span className="text-fg">{saved ? "set" : "not set yet"}</span>
+          Sinf PIN’i: <span className="text-fg">{saved ? "set" : "hali o’rnatilmagan"}</span>
         </span>
         {!open && (
           /* The padding gives a 36 px tap target without making the line tall (-my-2 takes it back). */
           <button type="button" onClick={() => setOpen(true)} disabled={!ready} className={cx(styles.SMALL_ACTION, "-my-2 py-2 underline underline-offset-4 disabled:opacity-60")} data-testid="class-pin-open">
-            {saved ? "Change PIN" : "Set PIN"}
+            {saved ? "PIN’ni o’zgartirish" : "PIN o’rnatish"}
           </button>
         )}
       </p>
       {open && (
         <form method="post" onSubmit={(e) => void save(e)} noValidate className="mt-2 rounded-tile bg-well p-3" data-testid="class-pin-form">
           <label htmlFor={`pin-${memberId}`} className="text-caption font-semibold text-fg">
-            New 4-digit PIN
+            Yangi 4 xonali PIN
           </label>
           <input
             id={`pin-${memberId}`}
@@ -617,14 +617,14 @@ export function ClassPinControl({ memberId, hasPin, demo }: { memberId: string; 
             aria-describedby={`pin-note-${memberId}`}
           />
           <p id={`pin-note-${memberId}`} className="mt-1 text-label text-fg-muted">
-            You type it on your teacher&rsquo;s laptop. Your teacher can&rsquo;t see it.
+            Uni ustozingiz noutbukida yozasiz. Ustozingiz uni ko’rmaydi.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <PillAction type="submit" variant="light" disabled={!ready || busy} className="min-h-9">
-              Save PIN
+              PIN’ni saqlash
             </PillAction>
             <button type="button" onClick={() => { setOpen(false); setPin(""); setMessage(null); }} className={cx(styles.SMALL_ACTION, "min-h-9 px-2")}>
-              Cancel
+              Bekor qilish
             </button>
           </div>
           <Problem text={message} />

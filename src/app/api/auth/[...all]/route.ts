@@ -19,7 +19,7 @@ const ALLOWED = ["/sign-up/email", "/sign-in/email", "/sign-out"] as const;
 type AllowedPath = (typeof ALLOWED)[number];
 
 const limited = (code: string, message: string, retryAfterSeconds: number) => errorResponse(429, code, message, retryAfterSeconds);
-const notFound = () => errorResponse(404, "not_found", "Not found.");
+const notFound = () => errorResponse(404, "not_found", "Topilmadi.");
 
 function allowedPath(request: Request): AllowedPath | null {
   const pathname = new URL(request.url).pathname.replace(/\/+$/, "");
@@ -36,10 +36,10 @@ const MAX_AUTH_BODY_BYTES = 8 * 1024;
 async function handlePost(original: Request) {
   const path = allowedPath(original);
   if (!path) return notFound();
-  if (isCrossSite(original)) return errorResponse(403, "cross_site_request", "This request was not made from CEFRO.");
+  if (isCrossSite(original)) return errorResponse(403, "cross_site_request", "Bu so’rov CEFRO’dan yuborilmagan.");
   let request: Request;
   try {
-    const body = await readBodyWithLimit(original, MAX_AUTH_BODY_BYTES, () => new HttpError(413, "request_too_large", "That request is too large."));
+    const body = await readBodyWithLimit(original, MAX_AUTH_BODY_BYTES, () => new HttpError(413, "request_too_large", "So’rov juda katta."));
     request = new Request(original.url, { method: original.method, headers: original.headers, body: new Uint8Array(body) });
   } catch (error) {
     if (error instanceof HttpError) return errorResponse(error.status, error.code, error.publicMessage);
@@ -53,9 +53,9 @@ async function handlePost(original: Request) {
     if (named instanceof Response) return named;
     request = named;
     const perIp = limits.registerByIp.hit(ip);
-    if (!perIp.allowed) return limited("registration_rate_limited", "Too many accounts were created from this connection. Please try again later.", perIp.retryAfterSeconds);
+    if (!perIp.allowed) return limited("registration_rate_limited", "Bu tarmoqdan juda ko’p hisob ochildi. Keyinroq qayta urinib ko’ring.", perIp.retryAfterSeconds);
     const total = limits.registerGlobal.hit("all");
-    if (!total.allowed) return limited("registration_rate_limited", "Registration is temporarily unavailable. Please try again later.", total.retryAfterSeconds);
+    if (!total.allowed) return limited("registration_rate_limited", "Ro’yxatdan o’tish vaqtincha ishlamayapti. Keyinroq qayta urinib ko’ring.", total.retryAfterSeconds);
     return withoutSessionToken(await (await getAuth()).handler(request));
   }
 
@@ -63,7 +63,7 @@ async function handlePost(original: Request) {
     const email = await emailOf(request);
     for (const state of [passwordFailureBlocked(email, ip), limits.loginByIp.isBlocked(ip)]) {
       if (state.blocked) {
-        return limited("login_rate_limited", "Too many failed sign-in attempts. Please wait a few minutes and try again.", state.retryAfterSeconds);
+        return limited("login_rate_limited", "Kirish urinishlari juda ko’p muvaffaqiyatsiz bo’ldi. Bir necha daqiqa kutib, qayta urinib ko’ring.", state.retryAfterSeconds);
       }
     }
     const response = await (await getAuth()).handler(request);

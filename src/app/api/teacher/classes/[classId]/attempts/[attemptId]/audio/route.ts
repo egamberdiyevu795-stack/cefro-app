@@ -13,9 +13,9 @@ import { teacherCanHear } from "@/server/teacher/teacher-store";
 export const GET = teacherRoute("teacher", async (request, ctx: RouteContext<"/api/teacher/classes/[classId]/attempts/[attemptId]/audio">, userId) => {
   const { classId, attemptId } = await ctx.params;
   const hearable = await teacherCanHear(userId, attemptId);
-  if (!hearable || hearable.visible.classId !== classId) return errorResponse(404, "not_found", "Not found.");
+  if (!hearable || hearable.visible.classId !== classId) return errorResponse(404, "not_found", "Topilmadi.");
   const data = await getAudioStorage().read(hearable.storageKey).catch(() => null);
-  if (!data) return errorResponse(404, "not_found", "Not found.");
+  if (!data) return errorResponse(404, "not_found", "Topilmadi.");
   const response = audioResponse(data, hearable.mimeType, request.headers.get("range"));
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Content-Disposition", "inline");

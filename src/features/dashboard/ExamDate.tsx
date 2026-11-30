@@ -11,10 +11,10 @@ export const EXAM_TEXT_ACTION = cx(styles.SMALL_ACTION, "min-h-9 min-w-11 justif
 
 /**
  * The exam date on the dashboard (flag `examCountdown`).
- * - "ask": "When is your exam?" with a date picker, Save and Skip.
+ * - "ask": "Imtihoningiz qachon?" with a date picker, Save and Skip.
  * - "ask_again": the saved date has passed: the countdown is gone and the student is asked for the next date.
  * - "countdown": "Your exam: in N days", the date, and Edit (the same picker, with Cancel and Remove date).
- * - "skipped" (Skip, or Remove date): "Your exam · Not set" and a small "Add exam date" that opens the picker.
+ * - "skipped" (Skip, or Remove date): "Your exam · Not set" and a small "Imtihon sanasini qo’shish" that opens the picker.
  * Saved per user (`PUT /api/account/exam-date`), then the page re-renders from the server.
  * Save is the quiet pill: the screen's one black button is elsewhere (Practise next / Start practice).
  *
@@ -51,23 +51,23 @@ export function ExamDate({
   if (state.kind === "countdown" && !editing) {
     body = (
       <Summary title={<span data-testid="exam-countdown">{state.label}</span>} detail={formatDay(state.date)} big>
-        <button type="button" disabled={!ready} onClick={() => setEditing(true)} aria-label="Edit exam date" className={EXAM_TEXT_ACTION}>
-          Edit
+        <button type="button" disabled={!ready} onClick={() => setEditing(true)} aria-label="Imtihon sanasini o’zgartirish" className={EXAM_TEXT_ACTION}>
+          O’zgartirish
         </button>
       </Summary>
     );
   } else if (state.kind === "skipped" && !editing) {
     body = (
-      <Summary title="Not set">
+      <Summary title="Kiritilmagan">
         <button type="button" disabled={!ready} onClick={() => setEditing(true)} className={EXAM_TEXT_ACTION} data-testid="exam-add">
-          Add exam date
+          Imtihon sanasini qo’shish
         </button>
       </Summary>
     );
   } else {
     body = (
       <ExamDateForm
-        question={state.kind === "ask_again" ? "When is your next exam?" : state.kind === "countdown" ? "Change your exam date" : "When is your exam?"}
+        question={state.kind === "ask_again" ? "Keyingi imtihoningiz qachon?" : state.kind === "countdown" ? "Imtihon sanangizni o’zgartiring" : "Imtihoningiz qachon?"}
         note={state.kind === "ask_again" ? `Your exam date, ${formatDay(state.passed)}, has passed.` : null}
         initial={state.kind === "countdown" ? state.date : ""}
         today={today}
@@ -90,18 +90,18 @@ export function ExamDate({
 
   if (variant === "inline") return <div className={className}>{body}</div>;
   return (
-    <Card aria-label="Your exam date" className={cx("flex flex-col justify-center", className)}>
+    <Card aria-label="Imtihon sanangiz" className={cx("flex flex-col justify-center", className)}>
       {body}
     </Card>
   );
 }
 
-/** "Your exam", a line (the countdown, or "Not set"), an optional detail, and one small action on the right. */
+/** "Imtihoningiz", a line (the countdown, or "Kiritilmagan"), an optional detail, and one small action on the right. */
 function Summary({ title, detail, big = false, children }: { title: React.ReactNode; detail?: string; big?: boolean; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <div>
-        <p className="text-caption text-fg-muted">Your exam</p>
+        <p className="text-caption text-fg-muted">Imtihoningiz</p>
         <p className={cx("mt-0.5", big ? "text-title font-medium tracking-[-0.01em] text-fg" : "text-label text-fg-muted")}>{title}</p>
         {detail && <p className="mt-0.5 text-label text-fg-muted">{detail}</p>}
       </div>
@@ -130,7 +130,7 @@ function ExamDateForm({
   max: string;
   /** Back to the summary. Without it the form offers Skip. */
   onCancel: (() => void) | null;
-  /** Edit of a saved date: "Remove date" clears it. */
+  /** Edit of a saved date: "Sanani o’chirish" clears it. */
   canRemove: boolean;
   onSaved: () => void;
   /** Mock mode: called instead of sending anything. */
@@ -164,13 +164,13 @@ function ExamDateForm({
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-        setError(data?.error?.message ?? "That didn't work. Please try again.");
+        setError(data?.error?.message ?? "Bo’lmadi. Qayta urinib ko’ring.");
         return;
       }
       onSaved();
       router.refresh();
     } catch {
-      setError("That didn't work. Check your connection and try again.");
+      setError("Bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
     } finally {
       setBusy(false);
     }
@@ -180,7 +180,7 @@ function ExamDateForm({
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (!date) setError("Choose a date.");
+        if (!date) setError("Sanani tanlang.");
         else void send({ date });
       }}
       noValidate
@@ -203,22 +203,22 @@ function ExamDateForm({
           className={cx("h-9 min-w-0 rounded-full border border-fg-subtle bg-card px-4 text-body text-fg disabled:cursor-wait", styles.FOCUS_RING)}
         />
         <button type="submit" disabled={busy || !ready} className={cx(styles.PILL_QUIET, "disabled:opacity-60")}>
-          Save
+          Saqlash
         </button>
         {onCancel ? (
           <button type="button" disabled={!ready} onClick={onCancel} className={EXAM_TEXT_ACTION}>
-            Cancel
+            Bekor qilish
           </button>
         ) : (
           <button type="button" disabled={busy || !ready} onClick={() => void send({ skip: true })} className={EXAM_TEXT_ACTION}>
-            Skip
+            O’tkazib yuborish
           </button>
         )}
       </div>
       {canRemove && (
         // On its own line, away from Save, so it is not tapped by mistake.
         <button type="button" disabled={busy || !ready} onClick={() => void send({ remove: true })} className={cx(EXAM_TEXT_ACTION, "-ml-1 mt-1")}>
-          Remove date
+          Sanani o’chirish
         </button>
       )}
       {error && (

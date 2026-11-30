@@ -51,15 +51,15 @@ describe("current level on Account: the same level as Home, never invented", () 
     const attempts = [attempt(0, { status: "evaluating", result: null }), attempt(1, { result: result("A4-b2-all-three") }), attempt(3), attempt(5)];
     const home = progress(attempts, OPTIONS)!;
     expect(currentLevel(attempts, OPTIONS)).toEqual({ kind: "level", level: home.levelLabel, target: home.targetLabel, basis: home.basis });
-    expect(home.basis).toBe("Based on your last 3 answers");
+    expect(home.basis).toBe("Oxirgi 3 ta javobingiz asosida");
   });
 });
 
 describe("Profile text", () => {
   it("counts every attempt", () => {
-    expect(attemptCountText(0)).toBe("No practice attempts yet");
-    expect(attemptCountText(1)).toBe("1 practice attempt");
-    expect(attemptCountText(6)).toBe("6 practice attempts");
+    expect(attemptCountText(0)).toBe("Hali mashq urinishlari yo’q");
+    expect(attemptCountText(1)).toBe("1 ta mashq urinishi");
+    expect(attemptCountText(6)).toBe("6 ta mashq urinishi");
   });
 
   it("member since: the day in Uzbekistan", () => {

@@ -131,12 +131,12 @@ interface World {
   aliceMember: string;
   bobMember: string;
   classMockId: string;
-  /** Each laptop's browser: the exam laptop DEVICE session (no teacher login), made by "Start exam laptop" / joining. */
+  /** Each laptop's browser: the exam laptop DEVICE session (no teacher login), made by "Imtihon noutbukini boshlash" / joining. */
   devices: Record<string, Browser>;
 }
 
-const ROOMS: Record<string, string> = { [L1]: "Room 1", [L2]: "Room 2" };
-/** "Start exam laptop" (or joining) on a laptop: the teacher's login on that browser is replaced by a device session. */
+const ROOMS: Record<string, string> = { [L1]: "1-xona", [L2]: "Room 2" };
+/** "Imtihon noutbukini boshlash" (or joining) on a laptop: the teacher's login on that browser is replaced by a device session. */
 /** A fresh browser with its own teacher login. (A successful Start signs THAT login out, so a test that starts twice needs two.) */
 async function loginTeacher(): Promise<Browser> {
   jar.clear();
@@ -280,7 +280,7 @@ describe("the class PIN, student side", () => {
   });
 
   it("Share refuses a PIN that is not 4 digits, and stores nothing", async () => {
-    const teacher = await register("t@school.example", "Teacher", "teacher");
+    const teacher = await register("t@school.example", "Ustoz", "teacher");
     actAs(teacher.browser);
     const created = (await read(await postClass(req("/api/teacher/classes", "POST", { name: "C" }), ctx({})))) as { class: { joinCode: string } };
     const student = await register("s@example.com", "S");
@@ -374,7 +374,7 @@ describe("every exam route × caller", () => {
     const w = await world();
     const teacherCalls = (): [string, () => Promise<Response>][] => [
       ["GET exam", () => getExam(req("/x"), ctx({ classId: w.classId }))],
-      ["POST exam", () => postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "Room 1" }), ctx({ classId: w.classId }))],
+      ["POST exam", () => postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "1-xona" }), ctx({ classId: w.classId }))],
       ["GET results", () => getResults(req("/x"), resultsCtx(w))],
     ];
     for (const [name, call] of teacherCalls()) {
@@ -407,7 +407,7 @@ describe("starting and joining a class mock", () => {
     actAs(w.teacher);
     mockSwitch.on = false;
     try {
-      const refused = await postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "Room 1" }), ctx({ classId: w.classId }));
+      const refused = await postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "1-xona" }), ctx({ classId: w.classId }));
       expect(refused.status).toBe(409);
       const body = (await read(refused)) as { error: { code: string; message: string } };
       expect(body.error.code).toBe("mock_not_live");
@@ -419,7 +419,7 @@ describe("starting and joining a class mock", () => {
       mockSwitch.on = true;
     }
     // On again: it starts (or joins the class mock the test world already has open).
-    expect((await postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "Room 1" }), ctx({ classId: w.classId }))).status).toBeLessThan(300);
+    expect((await postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "1-xona" }), ctx({ classId: w.classId }))).status).toBeLessThan(300);
   });
 
   it("'same paper' suggests four tasks nobody in the class has done; the second laptop joins the open class mock", async () => {
@@ -432,7 +432,7 @@ describe("starting and joining a class mock", () => {
     expect(exam.suggestion.map((s) => s.part)).toEqual(["1.1", "1.2", "2", "3"]);
     // The screen sends the paper it showed, so what the teacher saw is what is used.
     const shown = Object.fromEntries(exam.suggestion.map((s) => [s.part, s.taskId]));
-    const started = await postExam(req("/x", "POST", { mode: "same", tasks: shown, laptopId: L1, room: "Room 1" }), ctx({ classId: created.class.id }));
+    const started = await postExam(req("/x", "POST", { mode: "same", tasks: shown, laptopId: L1, room: "1-xona" }), ctx({ classId: created.class.id }));
     expect(started.status).toBe(201);
     const first = (await read(started)) as { classMock: { id: string; title: string; paper: { part: string; taskId: string }[] }; joined: boolean };
     expect(first.joined).toBe(false);
@@ -449,7 +449,7 @@ describe("starting and joining a class mock", () => {
   it("Start needs a laptop id and a room name, and nothing changes without them", async () => {
     const w = await world();
     actAs(w.teacher);
-    for (const body of [{ mode: "different" }, { mode: "different", laptopId: "short", room: "Room 1" }, { mode: "different", laptopId: L1 }, { mode: "different", laptopId: L1, room: "" }]) {
+    for (const body of [{ mode: "different" }, { mode: "different", laptopId: "short", room: "1-xona" }, { mode: "different", laptopId: L1 }, { mode: "different", laptopId: L1, room: "" }]) {
       const response = await postExam(req("/x", "POST", body), ctx({ classId: w.classId }));
       expect(response.status, JSON.stringify(body)).toBe(400);
       expect(response.headers.getSetCookie()).toEqual([]); // still the teacher's login: nothing signed out
@@ -462,7 +462,7 @@ describe("starting and joining a class mock", () => {
     const created = (await read(await postClass(req("/api/teacher/classes", "POST", { name: "Group F" }), ctx({})))) as { class: { id: string } };
     const c = () => ctx({ classId: created.class.id });
     const answers = await Promise.all([
-      postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "Room 1" }), c()),
+      postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "1-xona" }), c()),
       postExam(req("/x", "POST", { mode: "different", laptopId: L2, room: "Room 2" }), c()),
     ]);
     const ids = new Set((await Promise.all(answers.map(read))).map((a) => a.classMock.id));
@@ -477,7 +477,7 @@ describe("starting and joining a class mock", () => {
     actAs(await loginTeacher());
     const created = (await read(await postClass(req("/api/teacher/classes", "POST", { name: "Group D" }), ctx({})))) as { class: { id: string } };
     const c = ctx({ classId: created.class.id });
-    const ids = { laptopId: L1, room: "Room 1" };
+    const ids = { laptopId: L1, room: "1-xona" };
     expect((await postExam(req("/x", "POST", { mode: "everyone", ...ids }), c)).status).toBe(400);
     // "same" without a paper uses the app's own suggestion: four valid tasks.
     const other = (await read(await postClass(req("/api/teacher/classes", "POST", { name: "Group E" }), ctx({})))) as { class: { id: string } };
@@ -542,11 +542,11 @@ describe("the device session", () => {
     const w = await world();
     const cookie = [...(await dev(w, L1)).entries()].find(([k]) => k === "cefro_exam_device")![1];
     const { parseDeviceCookie, signDeviceSession } = await import("@/server/exam-laptop/device-session");
-    expect(parseDeviceCookie(cookie)).toMatchObject({ teacherId: w.teacherId, classId: w.classId, classMockId: w.classMockId, laptopId: L1, room: "Room 1" });
+    expect(parseDeviceCookie(cookie)).toMatchObject({ teacherId: w.teacherId, classId: w.classId, classMockId: w.classMockId, laptopId: L1, room: "1-xona" });
     expect(parseDeviceCookie(`${cookie}x`)).toBeNull(); // tampered signature
     expect(parseDeviceCookie(cookie.replace(/^[^.]+/, (b) => b.slice(0, -2) + "AA"))).toBeNull(); // tampered body
     expect(parseDeviceCookie(cookie, Date.now() + 13 * 3_600_000)).toBeNull(); // 12 hours at most
-    const forged = signDeviceSession({ teacherId: w.teacherId, classId: w.classId, classMockId: "00000000-0000-4000-8000-000000000000", laptopId: L1, room: "Room 1" });
+    const forged = signDeviceSession({ teacherId: w.teacherId, classId: w.classId, classMockId: "00000000-0000-4000-8000-000000000000", laptopId: L1, room: "1-xona" });
     actAs(new Map([["cefro_exam_device", forged]]));
     expect((await getRoster(req("/x"), ctx({ mockId: "00000000-0000-4000-8000-000000000000" }))).status).toBe(404); // no such class mock
   });
@@ -615,7 +615,7 @@ describe("what a device session can NOT reach", () => {
       ["PUT mock rating", () => putMockRating(req("/x", "PUT", { agrees: true }), ctx({ ...c, mockId: mock }))],
       ["GET results (T8)", () => getResults(req("/x"), resultsCtx(w))],
       ["GET Start page data", () => getExam(req("/x"), ctx(c))],
-      ["POST Start", () => postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "Room 1" }), ctx(c))],
+      ["POST Start", () => postExam(req("/x", "POST", { mode: "different", laptopId: L1, room: "1-xona" }), ctx(c))],
       ["GET the student's own recording", () => getMyAudio(req("/x"), ctx({ attemptId }))],
       ["GET the student's attempt", () => getAttempt(req("/x"), ctx({ attemptId }))],
       ["GET the student's mock result", () => getMockResult(req("/x"), ctx({ mockId: mock }))],
@@ -636,11 +636,11 @@ describe("what a device session can NOT reach", () => {
     actAs(await dev(w, L1));
     const pages: [string, () => Promise<unknown>][] = [
       ["T3", () => ClassPage(p({ classId: w.classId }))],
-      ["Start", () => StartPage(p({ classId: w.classId }))],
+      ["Boshlash", () => StartPage(p({ classId: w.classId }))],
       ["T5", () => AttemptPage(p({ classId: w.classId, attemptId }))],
       ["T6", () => MockPage(p({ classId: w.classId, mockId: mock }))],
       ["T8", () => ResultsPage(p({ classId: w.classId, classMockId: w.classMockId }))],
-      ["Account", () => AccountPage(p({}))],
+      ["Hisob", () => AccountPage(p({}))],
     ];
     for (const [name, render] of pages) await expect(render(), name).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404|NEXT_NOT_FOUND/);
   });
@@ -933,7 +933,7 @@ describe("Remove and Close class", () => {
   });
 });
 
-/** "End exam laptop" on a laptop with the teacher's credentials; the browser then holds a normal teacher session. */
+/** "Imtihon noutbukini tugatish" on a laptop with the teacher's credentials; the browser then holds a normal teacher session. */
 async function endAs(w: World, laptop: string, close: boolean): Promise<Response> {
   actAs(await dev(w, laptop));
   const response = await postEnd(req("/x", "POST", { email: "karimova@school.example", password: PASSWORD, close }), examCtx(w));
@@ -943,7 +943,7 @@ async function endAs(w: World, laptop: string, close: boolean): Promise<Response
   return response;
 }
 
-describe("End exam laptop", () => {
+describe("Imtihon noutbukini tugatish", () => {
   it("needs the teacher's email and password: wrong or missing changes nothing; the right ones end this laptop's passes only", async () => {
     const w = await world();
     const room1 = await pass(w, "alice", L1);
@@ -978,7 +978,7 @@ describe("End exam laptop", () => {
 });
 
 describe("results (T8) and In class / At home", () => {
-  it("one row per student with level and part bands, 'In class' for the laptop mock and 'At home' for another; closed mocks keep their results", async () => {
+  it("one row per student with level and part bands, 'Sinfda' for the laptop mock and 'Uyda' for another; closed mocks keep their results", async () => {
     const w = await world();
     const passId = await pass(w, "alice");
     const mock = (await read(await startMockWith(w, passId))).mock.id as string;

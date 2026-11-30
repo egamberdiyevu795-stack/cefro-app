@@ -12,7 +12,7 @@ import { resultPageState } from "./view-model";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }) }));
 
 /*
- * "Was this feedback helpful?" on the result page: under the Biggest fix, two quiet pills (never black), disabled in
+ * "Bu fikr foydali bo’ldimi?" on the result page: under the Biggest fix, two quiet pills (never black), disabled in
  * the server HTML until the page's scripts run, a stored answer shown instead of the question, never on the teacher's
  * view, and no text under 11 px. (Saving is checked in app/api/feedback-helpful.test.ts and the browser test.)
  */
@@ -27,7 +27,7 @@ const view = (() => {
 const BLACK = /class="[^"]*\bbg-primary text-on-primary\b/g;
 const TINY = /text-\[(\d|10)(\.\d+)?px\]|text-xs\b/;
 
-describe("Was this feedback helpful?", () => {
+describe("Bu fikr foydali bo’ldimi?", () => {
   it("asks with two quiet Yes / No pills, disabled until the page is ready", () => {
     const html = renderToStaticMarkup(createElement(FeedbackHelpful, { target: { attemptId: "a", initial: null } }));
     expect(html).toContain(HELPFUL_QUESTION);
@@ -42,7 +42,7 @@ describe("Was this feedback helpful?", () => {
 
   it("shows the stored answer instead of the question on a later visit", () => {
     const yes = renderToStaticMarkup(createElement(FeedbackHelpful, { target: { attemptId: "a", initial: true } }));
-    expect(yes).toContain("You found this feedback helpful.");
+    expect(yes).toContain("Bu fikrni foydali deb topdingiz.");
     expect(yes).not.toContain("<button");
     const no = renderToStaticMarkup(createElement(FeedbackHelpful, { target: { attemptId: "a", initial: false } }));
     expect(no).toContain("You told us this feedback wasn&#x27;t helpful.");
@@ -51,7 +51,7 @@ describe("Was this feedback helpful?", () => {
 
   it("sits after the Biggest fix, and the page keeps exactly one black button", () => {
     const html = renderToStaticMarkup(createElement(ScoredResult, { view, task, helpful: { attemptId: "a", initial: null } }));
-    expect(html.indexOf(HELPFUL_QUESTION)).toBeGreaterThan(html.indexOf("Biggest fix"));
+    expect(html.indexOf(HELPFUL_QUESTION)).toBeGreaterThan(html.indexOf("Asosiy tuzatish"));
     expect(html.match(BLACK) ?? []).toHaveLength(1);
     expect(html).not.toMatch(TINY);
   });

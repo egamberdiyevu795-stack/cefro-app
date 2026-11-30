@@ -54,7 +54,7 @@ import { teacherLive } from "@/server/teacher/release";
 import { classWithStudents } from "@/server/teacher/teacher-service";
 import { listOwnClasses, userRole } from "@/server/teacher/teacher-store";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Bosh sahifa" };
 
 /*
  * The student's dashboard, from their own attempts (`listAttemptHistory`, the same owner rule as History and the
@@ -68,27 +68,27 @@ export const metadata: Metadata = { title: "Dashboard" };
  * First visit (no attempts), and attempts none scored yet: the returning layout's cards in the same places, each showing
  *   what will appear in it: [ Find your level | When is your exam?* ], [ Speaking progress, empty | Exam parts ],
  *   [ Recent attempts (empty, or the unscored ones) | Biggest fix, empty ]. Nothing moves when the first result
- *   arrives. No black button but "Start your first practice" / "Start practice", no number that reads as a result.
+ *   arrives. No black button but "Birinchi mashqingizni boshlang" / "Mashqni boshlash", no number that reads as a result.
  * The Account tab (a link to the Account page) is always in the nav, whatever the flags.
- * Signed out (no account, not mock mode): a quiet "You are not signed in" card (GuestCard), whatever the view: first on
+ * Signed out (no account, not mock mode): a quiet "Siz tizimga kirmagansiz" card (GuestCard), whatever the view: first on
  *   phones, under the cards on desktop (the cards have fixed rows).
  *
  * * flag `examCountdown`; with it off, Practise next takes the full row. After Skip (or Remove date) the slot shows a
- *   small "Add exam date".
- * Exam part tiles: all four, always. A live part (`PART_LIVE`) says Start / Practise; the others "Coming soon" (text,
- *   no link: the only "Coming soon" on any page). No control on this page does nothing (no search, bell, Mock exam,
+ *   small "Imtihon sanasini qo’shish".
+ * Exam part tiles: all four, always. A live part (`PART_LIVE`) says Start / Practise; the others "Tez kunda" (text,
+ *   no link: the only "Tez kunda" on any page). No control on this page does nothing (no search, bell, Mock exam,
  *   period filter or attempt row menu: removed before launch).
  * `?flags=off` previews the page with every flag off.
- * A full mock in progress (docs/v1-plan.md, step 2; only while the real mock is open) puts "Continue your mock" on top of
- * Home: its "Continue" is then the page's one black button, and Practise next / Start practice are grey.
+ * A full mock in progress (docs/v1-plan.md, step 2; only while the real mock is open) puts "Mockingizni davom ettiring" on top of
+ * Home: its "Davom etish" is then the page's one black button, and Practise next / Start practice are grey.
  *
  * `?mock=1` (mock mode): the demo student (server/demo/demo-data.ts) instead of the caller's own data, through the
  * same code. No database, no cookie read, no API call (the exam date changes only on the page); works with no
  * configuration at all (a Vercel Preview with no variables). Every link keeps ?mock=1, and the demo label is shown.
  *
- * Teacher view (docs/teacher-plan.md, T1): a teacher's Home starts with "Your classes", whose "Create class" is the
+ * Teacher view (docs/teacher-plan.md, T1): a teacher's Home starts with "Sinflaringiz", whose "Sinf ochish" is the
  * page's one black button (Practise next / Start practice are grey for a teacher). A teacher never sees the student
- * "Find your level" onboarding card (their Home is about their classes; the Exam parts tiles stay, so they can still
+ * "Darajangizni aniqlang" onboarding card (their Home is about their classes; the Exam parts tiles stay, so they can still
  * open a task). Real teachers only once the Teacher
  * view is on (parent consent); `?mock=1&as=teacher` is the demo teacher (Demo class, six made-up students, no
  * practice of their own).
@@ -191,7 +191,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               <TopBar
                 actions={
                   <TopBarLink href={mockLink("/practice", mock)} icon="layers">
-                    All tasks
+                    Barcha topshiriqlar
                   </TopBarLink>
                 }
               />
@@ -247,13 +247,13 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 {countdown && examSlot("card", "order-2 lg:order-none lg:col-start-2 lg:row-start-1")}
                 <ProgressPreviewCard preview={progressPreview(attempts, { target, now })} className="order-3 lg:order-none lg:col-start-1 lg:row-start-2" />
                 <ExamPartsCard
-                  parts={tiles.map((t) => (t.part === "Part 2" ? { ...t, recommendation: "Start with Part 2 · shows your level fastest" } : t))}
+                  parts={tiles.map((t) => (t.part === "Part 2" ? { ...t, recommendation: "Part 2 dan boshlang · darajangizni eng tez ko’rsatadi" } : t))}
                   className="order-7 lg:order-none lg:col-start-2 lg:row-start-2"
                 />
                 <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-6 lg:order-none lg:col-start-1 lg:row-start-3" />
                 <BiggestFixPreviewCard className="order-4 lg:order-none lg:col-start-2 lg:row-start-3" />
               </>
-            ) : null /* A teacher's Home is their classes: no student "Exam parts" card ("Recommended", "shows your level fastest"). */}
+            ) : null /* A teacher's Home is their classes: no student "Imtihon qismlari" card ("Tavsiya etiladi", "shows your level fastest"). */}
           </main>
         </div>
       </div>

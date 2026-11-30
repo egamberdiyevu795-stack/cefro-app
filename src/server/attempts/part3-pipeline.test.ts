@@ -26,7 +26,7 @@ import { createAttempt, getAttemptViewForUser, getRecordingAudio } from "./attem
 /*
  * Part 3 through the real pipeline, with the mock providers only (no model is called): create attempt, upload audio,
  * process (transcribe + score), stored result. Part 3 is not live (`PART_LIVE["3"]` is off), so these tests pass their
- * own release rule, and one test checks the real rule refuses. The "AI score not ready yet" tests run for Parts 1, 2
+ * own release rule, and one test checks the real rule refuses. The "AI bahosi hali tayyor emas" tests run for Parts 1, 2
  * and 3: scoring fails, the recording and transcript stay.
  */
 const USER = "33333333-3333-4333-8333-333333333333";
@@ -152,7 +152,7 @@ describe("AI score not ready yet: scoring can't run, the recording and transcrip
 
   for (const { part, taskId, answer, install, extra } of cases) {
     for (const code of ["provider_not_configured", "provider_rate_limited", "evaluation_failed"] as const) {
-      it(`${part}: ${code} keeps the recording and transcript; the page says "AI score not ready yet"; scoring runs later from the saved recording`, async () => {
+      it(`${part}: ${code} keeps the recording and transcript; the page says "AI bahosi hali tayyor emas"; scoring runs later from the saved recording`, async () => {
         transcript = answer;
         install(failing(code));
         const created = await submit(taskId, extra);
@@ -167,7 +167,7 @@ describe("AI score not ready yet: scoring can't run, the recording and transcrip
         expect(stored.recording.audioDeletedAt).toBeNull();
         expect((await getRecordingAudio(USER, created.id)).data.byteLength).toBeGreaterThan(0);
 
-        // The result page's state: not an error screen but "AI score not ready yet" (aiPending), with the transcript.
+        // The result page's state: not an error screen but "AI bahosi hali tayyor emas" (aiPending), with the transcript.
         const source = resultSourceFromAttempt(view, { task: { id: taskId, title: "t", part: 2, prompts: [] }, bandLabels: [] });
         expect(resultPageState(source!)).toMatchObject({ kind: "failed", aiPending: true, transcript: answer });
 
@@ -180,7 +180,7 @@ describe("AI score not ready yet: scoring can't run, the recording and transcrip
     }
   }
 
-  it("a failure before the transcript exists is not 'AI score not ready yet'", async () => {
+  it("a failure before the transcript exists is not 'AI bahosi hali tayyor emas'", async () => {
     setTranscriptionProviderForTesting({ name: "broken", model: "m", transcribe: async () => { throw new ProviderError("transcription_failed", "down"); } });
     const created = await submit();
     await processAttempt(created.id);

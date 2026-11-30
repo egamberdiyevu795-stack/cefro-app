@@ -14,7 +14,7 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { listMockHistory } from "@/server/sessions/mock-history";
 
-export const metadata: Metadata = { title: "History" };
+export const metadata: Metadata = { title: "Tarix" };
 
 /*
  * Every attempt of the student, newest first (`?part=1.1|1.2|2|3|mock` filters, `?show=40` shows more). Only the owner's
@@ -55,7 +55,7 @@ export default async function HistoryPage(props: PageProps<"/history">) {
   );
 }
 
-/** The same view with mock-mode links: rows open the demo results; the filter and "Show more" keep ?mock=1. */
+/** The same view with mock-mode links: rows open the demo results; the filter and "Ko’proq ko’rsatish" keep ?mock=1. */
 function demoView(view: HistoryView): HistoryView {
   return {
     ...view,

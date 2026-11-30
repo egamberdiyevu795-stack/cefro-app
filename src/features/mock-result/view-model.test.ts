@@ -20,7 +20,7 @@ function scored(part: ExamPartId, band: number, over: Partial<MockPartSource> = 
     reason: null,
     band: { band, label: ["Below B1", "Lower B1", "Higher B1", "Lower B2", "Higher B2", "Above B2"][band], bandMax: 5, targetBand: band + gap },
     detailHref: `/result/a-${part}`,
-    fix: { gap, view: { label: `Fix ${part}`, quoteLabel: "You said", quote: `q${part}`, adviceLabel: "Try instead", tryInstead: `t${part}`, goal: null }, retryHref: `/retry/${part}`, lesson: null },
+    fix: { gap, view: { label: `Fix ${part}`, quoteLabel: "Siz aytdingiz", quote: `q${part}`, adviceLabel: "Buning o’rniga sinang", tryInstead: `t${part}`, goal: null }, retryHref: `/retry/${part}`, lesson: null },
     teacher: null,
     ...over,
   };
@@ -35,7 +35,7 @@ describe("the estimate on the page", () => {
     expect(view.headline).toEqual({ kind: "level", level: "B2" });
     // Bands 3 + 3 + 4 + 4 = raw 14 -> 51 / 75 (official table) -> B2 (official bands).
     expect(view.levels).toEqual([{ name: "CEFRO", value: "B2", score: 51 }]);
-    expect(view.line).toBe("Speaking only. An estimate from this mock, not an official UZBMB score.");
+    expect(view.line).toBe("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
     expect(view.title).toBe("Mock exam · 11.11.26");
   });
 
@@ -48,10 +48,10 @@ describe("the estimate on the page", () => {
     });
   });
 
-  it("says 'Estimate not ready yet' and names the parts, with no level, while a needed part is scoring, missing or has no AI band", () => {
+  it("says 'Taxminiy baho hali tayyor emas' and names the parts, with no level, while a needed part is scoring, missing or has no AI band", () => {
     const parts = [scored("1.1", 4), scored("1.2", 3), scoring("2"), { ...scored("3", 0), state: "not_scored" as const, reason: "ai_pending" as const, band: null, fix: null }];
     const view = buildMockResultView(source(parts));
-    expect(view.headline).toEqual({ kind: "not_ready", title: "Estimate not ready yet", reason: "Part 2 is still being scored · Part 3 has no AI score yet." });
+    expect(view.headline).toEqual({ kind: "not_ready", title: "Taxminiy baho hali tayyor emas", reason: "Part 2 is still being scored · Part 3 has no AI score yet." });
     expect(view.levels).toEqual([{ name: "CEFRO", value: null, score: null }]);
     const unfinished = buildMockResultView(source([scored("1.1", 4), NOT_DONE_PART("1.2"), NOT_DONE_PART("2"), NOT_DONE_PART("3")], "not_finished"));
     expect(unfinished.headline).toMatchObject({ kind: "not_ready", reason: "Part 1.2 was not done · Part 2 was not done · Part 3 was not done." });
@@ -62,13 +62,13 @@ describe("the estimate on the page", () => {
 
 describe("two levels side by side", () => {
   const rated = (band: number) => ({ band, level: "B2" });
-  it("shows 'Your teacher' beside CEFRO once the teacher rated every part the rule needs, and never instead of it", () => {
+  it("shows 'Ustozingiz' beside CEFRO once the teacher rated every part the rule needs, and never instead of it", () => {
     const parts = four([3, 3, 4, 4]).map((p) => (p.part === "1.1" ? p : { ...p, teacher: rated(3) }));
     const view = buildMockResultView(source(parts));
     // The teacher rated 1.2, 2 and 3 only (not Part 1.1): no score from their marks, only the interim level.
     expect(view.levels).toEqual([
       { name: "CEFRO", value: "B2", score: 51 },
-      { name: "Your teacher", value: "B2", score: null },
+      { name: "Ustozingiz", value: "B2", score: null },
     ]);
     expect(view.rows.map((r) => r.teacherLevel)).toEqual([null, "B2", "B2", "B2"]);
   });
@@ -77,7 +77,7 @@ describe("two levels side by side", () => {
     // The teacher rated every part (5 + 5 + 5 + 5 = raw 20 -> 71 / 75 -> C1); the estimate stays ours (raw 14 -> 51 -> B2).
     const parts = four([3, 3, 4, 4]).map((p) => ({ ...p, teacher: p.part === "3" ? { band: 5, level: "C1" } : rated(5) }));
     const view = buildMockResultView(source(parts));
-    expect(view.levels.map((l) => [l.name, l.value, l.score])).toEqual([["CEFRO", "B2", 51], ["Your teacher", "C1", 71]]);
+    expect(view.levels.map((l) => [l.name, l.value, l.score])).toEqual([["CEFRO", "B2", 51], ["Ustozingiz", "C1", 71]]);
   });
 
   it("shows nothing about a teacher when nobody rated, or when the rule's parts are only partly rated", () => {
@@ -94,7 +94,7 @@ describe("two levels side by side", () => {
     const view = buildMockResultView(source(parts));
     expect(view.levels).toEqual([
       { name: "CEFRO", value: null, score: null },
-      { name: "Your teacher", value: "B2", score: null },
+      { name: "Ustozingiz", value: "B2", score: null },
     ]);
   });
 
@@ -106,20 +106,20 @@ describe("two levels side by side", () => {
 });
 
 describe("the rows", () => {
-  it("is one row per part in exam order: band and level, 'See details' to the part's own result", () => {
+  it("is one row per part in exam order: band and level, 'Batafsil ko’rish' to the part's own result", () => {
     const view = buildMockResultView(source(four([3, 3, 4, 4])));
     expect(view.rows.map((r) => [r.partLabel, r.cefro?.level, r.cefro?.bandText, r.detailHref])).toEqual([
-      ["Part 1.1", "B2", "Band 3 · Lower B2", "/result/a-1.1"],
-      ["Part 1.2", "B2", "Band 3 · Lower B2", "/result/a-1.2"],
-      ["Part 2", "B2", "Band 4 · Higher B2", "/result/a-2"],
-      ["Part 3", "B2", "Band 4 · Higher B2", "/result/a-3"],
+      ["Part 1.1", "B2", "Ball 3 · Lower B2", "/result/a-1.1"],
+      ["Part 1.2", "B2", "Ball 3 · Lower B2", "/result/a-1.2"],
+      ["Part 2", "B2", "Ball 4 · Higher B2", "/result/a-2"],
+      ["Part 3", "B2", "Ball 4 · Higher B2", "/result/a-3"],
     ]);
   });
 
   it("fills in as parts are scored: 'Scoring Part 2…' until then", () => {
     const view = buildMockResultView(source([scored("1.1", 3), scored("1.2", 3), scoring("2"), scoring("3")]));
     expect(view.scoring).toBe(true);
-    expect(view.rows.map((r) => r.status)).toEqual([null, null, "Scoring Part 2…", "Scoring Part 3…"]);
+    expect(view.rows.map((r) => r.status)).toEqual([null, null, "Part 2 baholanmoqda…", "Part 3 baholanmoqda…"]);
     const done = buildMockResultView(source(four([3, 3, 4, 4])));
     expect(done.scoring).toBe(false);
     expect(done.rows.every((r) => r.status === null)).toBe(true);
@@ -128,11 +128,11 @@ describe("the rows", () => {
   it("says why a part has no band", () => {
     const part = (reason: MockPartSource["reason"]): MockPartSource => ({ ...scored("2", 0), state: "not_scored", reason, band: null, fix: null });
     const text = (reason: MockPartSource["reason"]) => buildMockResultView(source([part(reason)])).rows[0].status;
-    expect(text("too_short")).toBe("Too short to rate");
-    expect(text("no_speech")).toBe("No speech found");
-    expect(text("ai_pending")).toBe("AI score not ready yet");
-    expect(text("failed")).toBe("Not scored");
-    expect(buildMockResultView(source([NOT_DONE_PART("3")])).rows[0].status).toBe("Not done");
+    expect(text("too_short")).toBe("Baholash uchun juda qisqa");
+    expect(text("no_speech")).toBe("Nutq topilmadi");
+    expect(text("ai_pending")).toBe("AI bahosi hali tayyor emas");
+    expect(text("failed")).toBe("Baholanmagan");
+    expect(buildMockResultView(source([NOT_DONE_PART("3")])).rows[0].status).toBe("Bajarilmagan");
   });
 });
 
@@ -145,7 +145,7 @@ describe("the biggest fix across the mock", () => {
   });
 
   it("carries the lesson link when the part has one", () => {
-    const withLesson = scored("2", 2, { fix: { gap: 3, view: { label: "Q3", quoteLabel: "You said", quote: "x", adviceLabel: "Try instead", tryInstead: "y", goal: "z" }, retryHref: "/retry/2", lesson: { href: "/lessons/l-t1?attempt=a-2", title: "Answer every question" } } });
+    const withLesson = scored("2", 2, { fix: { gap: 3, view: { label: "Q3", quoteLabel: "Siz aytdingiz", quote: "x", adviceLabel: "Buning o’rniga sinang", tryInstead: "y", goal: "z" }, retryHref: "/retry/2", lesson: { href: "/lessons/l-t1?attempt=a-2", title: "Answer every question" } } });
     const view = buildMockResultView(source([scored("1.2", 3), withLesson, scored("3", 3)]));
     expect(view.fix?.lesson).toEqual({ href: "/lessons/l-t1?attempt=a-2", title: "Answer every question" });
   });
@@ -161,7 +161,7 @@ describe("the biggest fix across the mock", () => {
 });
 
 describe("not finished", () => {
-  it("says 'Not finished' and keeps the parts that were done", () => {
+  it("says 'Tugallanmagan' and keeps the parts that were done", () => {
     const view = buildMockResultView(source([scored("1.1", 3), scored("1.2", 3), NOT_DONE_PART("2"), NOT_DONE_PART("3")], "not_finished"));
     expect(view.notFinishedNote).toMatch(/^Not finished\./);
     expect(view.rows.map((r) => r.state)).toEqual(["scored", "scored", "not_done", "not_done"]);
@@ -206,7 +206,7 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
     // The official 0-75 score appears only when all four parts are scored, and is labelled an estimate by the line under it.
     const full = options.state === undefined || options.state === "finished";
     expect(/Speaking: \d{1,2} \/ 75/.test(html)).toBe(full);
-    expect(html).toContain("Speaking only. An estimate from this mock, not an official UZBMB score.");
+    expect(html).toContain("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
   });
 
   it("the demo with a teacher shows 'CEFRO: B1' and 'Your teacher: B2' with their /75 scores, next to each other", async () => {
@@ -216,24 +216,24 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
     expect(html).toMatch(/Your teacher:<\/span> <span[^>]*>B2<\/span>/);
     expect(html).toContain("Speaking: 49 / 75");
     expect(html).toContain("Speaking: 51 / 75");
-    expect(html.indexOf("CEFRO:")).toBeLessThan(html.indexOf("Your teacher:"));
+    expect(html.indexOf("CEFRO:")).toBeLessThan(html.indexOf("Ustozingiz:"));
     const without = render(await demoMockResult());
-    expect(without).not.toContain("Your teacher");
+    expect(without).not.toContain("Ustozingiz");
   });
 
-  it("while scoring: 'Mock submitted', how many parts are in, no fix yet; 'Back to Practice' is quiet", async () => {
+  it("while scoring: 'Mock topshirildi', how many parts are in, no fix yet; 'Mashq sahifasiga qaytish' is quiet", async () => {
     const html = render(await demoMockResult({ state: "scoring" }));
-    expect(html).toContain("Mock submitted");
-    expect(html).toMatch(/2 of 4 parts scored|2<!-- --> of <!-- -->4<!-- --> parts scored/);
-    expect(html).not.toContain("Estimate not ready yet");
-    expect(html).toContain("Scoring Part 2…");
-    expect(html).toContain("Scoring Part 3…");
+    expect(html).toContain("Mock topshirildi");
+    expect(html).toMatch(/4 qismdan 2 tasi baholandi|4<!-- --> qismdan <!-- -->2<!-- --> tasi baholandi/);
+    expect(html).not.toContain("Taxminiy baho hali tayyor emas");
+    expect(html).toContain("Part 2 baholanmoqda…");
+    expect(html).toContain("Part 3 baholanmoqda…");
     expect(html).toContain("appears when every part is scored");
-    expect(html).not.toContain("Retry with this goal");
+    expect(html).not.toContain("Shu maqsad bilan qayta urinish");
     expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Back to Practice/);
   });
 
-  it("with a retry the black button is 'Retry with this goal' and 'Back to Practice' is quiet", async () => {
+  it("with a retry the black button is 'Shu maqsad bilan qayta urinish' and 'Mashq sahifasiga qaytish' is quiet", async () => {
     const html = render(await demoMockResult());
     expect(html).toMatch(/bg-primary text-on-primary[^>]*>(<svg.*?<\/svg>)?Retry with this goal/s);
     expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Back to Practice/);
@@ -242,10 +242,10 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
 
 describe("the level a teacher gave the whole mock (docs/v1-plan.md step 6)", () => {
   const rated = (band: number) => ({ band, level: "B2" });
-  it("is shown as 'Your teacher' beside CEFRO's level, and wins over the rule applied to part ratings", () => {
+  it("is shown as 'Ustozingiz' beside CEFRO's level, and wins over the rule applied to part ratings", () => {
     const parts = four([3, 3, 4, 4]).map((p) => (p.part === "1.1" ? p : { ...p, teacher: rated(3) })); // part ratings would say B2
     const view = buildMockResultView({ id: "m", status: "finished", createdAt: "2026-11-01T09:00:00.000Z", finishedAt: null, parts, teacherLevel: "C1" });
-    expect(view.levels.map((l) => [l.name, l.value])).toEqual([["CEFRO", "B2"], ["Your teacher", "C1"]]);
+    expect(view.levels.map((l) => [l.name, l.value])).toEqual([["CEFRO", "B2"], ["Ustozingiz", "C1"]]);
   });
 
   it("shows nothing when the teacher gave no level for the mock and rated no part", () => {
@@ -256,7 +256,7 @@ describe("the level a teacher gave the whole mock (docs/v1-plan.md step 6)", () 
   it("a whole-mock level is shown even when the AI estimate is not ready: the teacher's level carries it", () => {
     const parts = four([3, 3, 4, 4]).map((p) => (p.part === "3" ? { ...p, state: "not_scored" as const, reason: "ai_pending" as const, band: null } : p));
     const view = buildMockResultView({ id: "m", status: "finished", createdAt: "2026-11-01T09:00:00.000Z", finishedAt: null, parts, teacherLevel: "B2" });
-    expect(view.levels).toEqual([{ name: "CEFRO", value: null, score: null }, { name: "Your teacher", value: "B2", score: null }]);
+    expect(view.levels).toEqual([{ name: "CEFRO", value: null, score: null }, { name: "Ustozingiz", value: "B2", score: null }]);
   });
 });
 
@@ -266,7 +266,7 @@ describe("the 0-75 speaking score (official UZBMB table), full mock only", () =>
     expect(buildMockResultView(source(four([3, 3, 3, 4]))).levels).toEqual([{ name: "CEFRO", value: "B1", score: 49 }]); // raw 13
     const html = renderToStaticMarkup(createElement(MockResult, { initial: source(four([3, 3, 4, 4])), demo: true, practiceHref: "/practice?mock=1" }));
     expect(html).toContain("Speaking: 51 / 75");
-    expect(html).toContain("Speaking only. An estimate from this mock, not an official UZBMB score.");
+    expect(html).toContain("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
   });
 
   it("falls back to the interim level, with no score, when Part 1.1 has no band", () => {
@@ -278,6 +278,6 @@ describe("the 0-75 speaking score (official UZBMB table), full mock only", () =>
 
   it("a teacher's level for the whole mock has no score", () => {
     const view = buildMockResultView({ ...source(four([3, 3, 4, 4])), teacherLevel: "C1" });
-    expect(view.levels[1]).toEqual({ name: "Your teacher", value: "C1", score: null });
+    expect(view.levels[1]).toEqual({ name: "Ustozingiz", value: "C1", score: null });
   });
 });

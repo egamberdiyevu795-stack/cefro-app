@@ -28,7 +28,7 @@ type Query = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 /**
- * What the intro fills in: the student's saved exam date (the dashboard's "When is your exam?"). The intro says nothing
+ * What the intro fills in: the student's saved exam date (the dashboard's "Imtihoningiz qachon?"). The intro says nothing
  * about a part or a score, so nothing else is read.
  *
  * Demo mode (`?mock=1`) shows a made-up date: `?days=7|1|0|none|past` (default: not set, the 14-day plan; any other whole number of days works).

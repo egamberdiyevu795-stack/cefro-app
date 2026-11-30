@@ -17,7 +17,7 @@ import { resultPageState, type ResultPageState } from "./view-model";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }) }));
 
 /**
- * "Demo result. Your answer was not scored." marks every screen built from mock data, so a tester can't mistake a
+ * "Namuna natija. Javobingiz baholanmagan." marks every screen built from mock data, so a tester can't mistake a
  * saved demo score for their own. It must never appear on a real result.
  */
 const speakingTask = getSpeakingTask("b2-part2-advice-from-someone")!;
@@ -54,7 +54,7 @@ describe("demo label on mock results (/result prototype)", () => {
     const html = renderMock(state, true);
     expect(html.match(LABEL)).toHaveLength(1);
     expect(html).toContain(DEMO_RESULT_TEXT);
-    expect(DEMO_RESULT_TEXT).toBe("Demo result. Your answer was not scored.");
+    expect(DEMO_RESULT_TEXT).toBe("Namuna natija. Javobingiz baholanmagan.");
     // First thing inside the result card: before "Your result · …" and the heading.
     const card = html.slice(html.indexOf('aria-labelledby="result-title"'));
     expect(card.indexOf("demo-label")).toBeGreaterThan(-1);
@@ -101,9 +101,9 @@ describe("no demo label on real results", () => {
 
 describe("demo label wording", () => {
   it("results say 'Demo result'; the practice page in mock mode says 'Demo mode'", () => {
-    expect(renderToStaticMarkup(createElement(DemoLabel))).toContain("Demo result. Your answer was not scored.");
+    expect(renderToStaticMarkup(createElement(DemoLabel))).toContain("Namuna natija. Javobingiz baholanmagan.");
     const mode = renderToStaticMarkup(createElement(DemoLabel, { variant: "mode" }));
-    expect(DEMO_MODE_TEXT).toBe("Demo mode. Your answer won't be scored.");
+    expect(DEMO_MODE_TEXT).toBe("Namuna rejimi. Javobingiz baholanmaydi.");
     expect(mode).toContain("Demo mode. Your answer won&#x27;t be scored.");
     expect(mode).not.toContain("Demo result");
     for (const html of [mode, renderToStaticMarkup(createElement(DemoLabel))]) {

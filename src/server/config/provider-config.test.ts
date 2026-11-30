@@ -148,7 +148,7 @@ describe("assertServerConfigured (enforced per route: API wrapper, app pages, he
   });
 
   it("a missing AI SCORING key does not stop recording, transcripts or result pages in production; the health check still fails", () => {
-    // Everything is set except the scoring provider's key: the app still records and shows results ("AI score not ready yet").
+    // Everything is set except the scoring provider's key: the app still records and shows results ("AI bahosi hali tayyor emas").
     state.env = env({ NODE_ENV: "production", OPENAI_API_KEY: "k", AUTH_SECRET: "x".repeat(40), APP_URL: "https://app.example.com" });
     expect(() => assertServerConfigured()).not.toThrow();
     expect(isServerConfigured({ scoring: false })).toBe(true);

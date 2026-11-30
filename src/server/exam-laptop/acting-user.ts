@@ -16,7 +16,7 @@ export interface Acting {
   pass: ResolvedPass | null;
 }
 
-const invalid = () => new HttpError(403, "exam_pass_invalid", "This pass is not valid.");
+const invalid = () => new HttpError(403, "exam_pass_invalid", "Bu ruxsat yaroqsiz.");
 
 /**
  * Who a mock or upload request acts as. THE one place a pass is turned into a student, and ONLY the routes that call it
@@ -33,10 +33,10 @@ const invalid = () => new HttpError(403, "exam_pass_invalid", "This pass is not 
 export async function actingUser(request: Request): Promise<Acting> {
   const passId = request.headers.get(EXAM_PASS_HEADER);
   if (!passId) return { userId: await getOrCreateCurrentUserId(), pass: null };
-  if (!teacherLive()) throw new HttpError(404, "not_found", "Not found.");
+  if (!teacherLive()) throw new HttpError(404, "not_found", "Topilmadi.");
   const device = await readDeviceSession((await headers()).get("cookie"), { allowClosed: true });
   if (!device) throw invalid();
   const pass = await resolvePass(device.teacherId, passId, device.laptopId);
-  if (pass.classMock.id !== device.classMockId) throw new HttpError(403, "exam_pass_other_class_mock", "This pass is for another class mock.");
+  if (pass.classMock.id !== device.classMockId) throw new HttpError(403, "exam_pass_other_class_mock", "Bu ruxsat boshqa sinf mocki uchun.");
   return { userId: pass.studentUserId, pass };
 }

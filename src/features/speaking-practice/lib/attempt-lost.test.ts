@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "./api-client";
 import { LOST_AFTER_NOT_FOUND, isAttemptNotFound, nextNotFoundCount } from "./attempt-lost";
 
-const notFound = new ApiError("http", "attempt_not_found", "This attempt could not be found.", 404);
-const serverError = new ApiError("http", "internal_error", "Something went wrong.", 500);
+const notFound = new ApiError("http", "attempt_not_found", "Bu urinish topilmadi.", 404);
+const serverError = new ApiError("http", "internal_error", "Nimadir xato ketdi.", 500);
 const offline = new ApiError("network", "network", "We couldn't reach CEFRO.");
 
 describe("attempt lost detection", () => {

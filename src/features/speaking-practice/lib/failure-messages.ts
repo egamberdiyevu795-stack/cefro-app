@@ -29,59 +29,59 @@ export function describeFailure(failure: AttemptFailure | null): FailureCopy {
   switch (failure?.code) {
     case "transcription_empty":
       return {
-        title: "We couldn't hear enough speech",
+        title: "Yetarli nutq eshitilmadi",
         message:
-          "Your recording seems to be silent or very short. Check that the right microphone is selected and record again.",
+          "Yozuvingiz jim yoki juda qisqaga o’xshaydi. To’g’ri mikrofon tanlanganini tekshirib, qayta yozib oling.",
         canRetryProcessing: false,
         suggestReRecord: true,
       };
     case "audio_unavailable":
       return {
-        title: "Your recording couldn't be read",
-        message: "Something went wrong with the saved audio. Please record your answer again.",
+        title: "Yozuvingizni o’qib bo’lmadi",
+        message: "Saqlangan audioda xato bor. Javobingizni qayta yozib oling.",
         canRetryProcessing: true,
         suggestReRecord: true,
       };
     case "provider_not_configured":
       return {
-        title: "Feedback is temporarily unavailable",
-        message: "Your recording is saved. Our feedback service isn't available right now — please try again later.",
+        title: "Fikr vaqtincha mavjud emas",
+        message: "Yozuvingiz saqlangan. Fikr xizmatimiz hozir ishlamayapti — keyinroq qayta urinib ko’ring.",
         canRetryProcessing: true,
         suggestReRecord: false,
       };
     case "provider_rate_limited":
       return {
         title: "We're very busy right now",
-        message: "Your recording is saved. Please wait a minute and try again.",
+        message: "Yozuvingiz saqlangan. Bir daqiqa kutib, qayta urinib ko’ring.",
         canRetryProcessing: true,
         suggestReRecord: false,
       };
     case "provider_timeout":
     case "processing_stalled":
       return {
-        title: "This is taking longer than expected",
-        message: "Your recording is saved. Try again and we'll pick up where we left off.",
+        title: "Bu kutilganidan uzoqroq davom etyapti",
+        message: "Yozuvingiz saqlangan. Qayta urinib ko’ring, to’xtagan joyimizdan davom etamiz.",
         canRetryProcessing: true,
         suggestReRecord: false,
       };
     case "transcription_failed":
       return {
-        title: "We couldn't transcribe your answer",
-        message: "Your recording is saved. Please try again.",
+        title: "Javobingizni matnga aylantirib bo’lmadi",
+        message: "Yozuvingiz saqlangan. Qayta urinib ko’ring.",
         canRetryProcessing: true,
         suggestReRecord: false,
       };
     case "audio_unsupported":
       return {
-        title: "We couldn't read your recording",
-        message: "The audio file seems to be damaged or in a format we can't use. Please record your answer again.",
+        title: "Yozuvingizni o’qib bo’lmadi",
+        message: "Audio fayl buzilgan yoki biz ishlata olmaydigan formatda. Javobingizni qayta yozib oling.",
         canRetryProcessing: false,
         suggestReRecord: true,
       };
     case "evaluation_refused":
       return {
-        title: "We couldn't assess this answer",
-        message: "Your recording and transcript are saved. Please try again, or record a new answer to the task question.",
+        title: "Bu javobni baholab bo’lmadi",
+        message: "Yozuvingiz va matni saqlangan. Qayta urinib ko’ring yoki topshiriq savoliga yangi javob yozib oling.",
         canRetryProcessing: true,
         suggestReRecord: true,
       };
@@ -89,15 +89,15 @@ export function describeFailure(failure: AttemptFailure | null): FailureCopy {
     case "evaluation_invalid_output":
     case "evaluation_quality_rejected":
       return {
-        title: "We couldn't prepare your feedback",
-        message: "Your recording and transcript are saved. Please try again.",
+        title: "Fikringizni tayyorlab bo’lmadi",
+        message: "Yozuvingiz va matni saqlangan. Qayta urinib ko’ring.",
         canRetryProcessing: true,
         suggestReRecord: false,
       };
     default:
       return {
-        title: "Something went wrong",
-        message: "Your recording is saved. Please try again.",
+        title: "Nimadir xato ketdi",
+        message: "Yozuvingiz saqlangan. Qayta urinib ko’ring.",
         canRetryProcessing: true,
         suggestReRecord: false,
       };

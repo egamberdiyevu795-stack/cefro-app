@@ -23,7 +23,7 @@ import type { MockPartSource, MockResultSource, NotScoredReason, PartFix } from 
 
 /** A level shown next to a name: "CEFRO: B2", "Your teacher: B2". `value` is null while it cannot be given. */
 export interface LevelTile {
-  /** "CEFRO" or "Your teacher". */
+  /** "CEFRO" or "Ustozingiz". */
   name: string;
   value: EstimatedLevel | null;
   /** The official 0-75 speaking score for the tile ("Speaking: 58 / 75"); null when it cannot be computed (full mock only). */
@@ -45,7 +45,7 @@ export interface MockRowView {
   cefro: { level: string; bandText: string } | null;
   /** "Your teacher: B2" for this part; null when no teacher has rated it. */
   teacherLevel: string | null;
-  /** What stands in place of a band: "Scoring Part 2…", "AI score not ready yet", "Not done" … Null when scored. */
+  /** What stands in place of a band: "Scoring Part 2…", "AI bahosi hali tayyor emas", "Bajarilmagan" … Null when scored. */
   status: string | null;
   detailHref: string | null;
 }
@@ -63,9 +63,9 @@ export interface MockResultView {
   /** "Mock exam · 11.11.26" */
   title: string;
   date: string;
-  /** "Not finished" for a mock closed after 24 hours; null otherwise. */
+  /** "Tugallanmagan" for a mock closed after 24 hours; null otherwise. */
   notFinishedNote: string | null;
-  /** "In class" (on a teacher's exam laptop) or "At home"; null when the source does not say (the demo mock). */
+  /** "Sinfda" (on a teacher's exam laptop) or "Uyda"; null when the source does not say (the demo mock). */
   placeText: string | null;
   headline: Headline;
   /** The CEFRO level, and the teacher's when there is one: side by side, never instead of each other. */
@@ -89,10 +89,10 @@ export function bandsOf(parts: readonly MockPartSource[]): PartBands {
 }
 
 const REASON_TEXT: Record<NotScoredReason, string> = {
-  too_short: "Too short to rate",
-  no_speech: "No speech found",
-  ai_pending: "AI score not ready yet",
-  failed: "Not scored",
+  too_short: "Baholash uchun juda qisqa",
+  no_speech: "Nutq topilmadi",
+  ai_pending: "AI bahosi hali tayyor emas",
+  failed: "Baholanmagan",
 };
 
 function statusOf(p: MockPartSource): string | null {
@@ -100,27 +100,27 @@ function statusOf(p: MockPartSource): string | null {
     case "scored":
       return null;
     case "scoring":
-      return `Scoring ${examPartLabel(p.part)}…`;
+      return `${examPartLabel(p.part)} baholanmoqda…`;
     case "not_done":
-      return "Not done";
+      return "Bajarilmagan";
     case "not_scored":
       return REASON_TEXT[p.reason ?? "failed"];
   }
 }
 
 const MISSING_TEXT: Record<NotScoredReason, string> = {
-  too_short: "was too short to rate",
-  no_speech: "had no speech to rate",
-  ai_pending: "has no AI score yet",
-  failed: "could not be scored",
+  too_short: "baholash uchun juda qisqa",
+  no_speech: "baholanadigan nutq yo’q",
+  ai_pending: "hali AI bahosi yo’q",
+  failed: "baholab bo’lmadi",
 };
 
 /** "Part 2 is still being scored · Part 3 has no AI score yet." Names every part the estimate is waiting for, and why. */
 function missingReason(parts: readonly MockPartSource[], missing: readonly ExamPartId[]): string {
   const bits = missing.map((id) => {
     const p = parts.find((x) => x.part === id);
-    const why = !p || p.state === "not_done" ? "was not done" : p.state === "scoring" ? "is still being scored" : MISSING_TEXT[p.reason ?? "failed"];
-    return `${examPartLabel(id)} ${why}`;
+    const why = !p || p.state === "not_done" ? "bajarilmagan" : p.state === "scoring" ? "hali baholanmoqda" : MISSING_TEXT[p.reason ?? "failed"];
+    return `${examPartLabel(id)}: ${why}`;
   });
   return `${bits.join(" · ")}.`;
 }
@@ -169,11 +169,11 @@ export function buildMockResultView(source: MockResultSource): MockResultView {
     title: `Mock exam · ${date}`,
     date,
     placeText: source.place ? placeLabel(source.place) : null,
-    notFinishedNote: source.status === "not_finished" ? "Not finished. This mock took longer than 24 hours, so it is closed. The parts you finished keep their results." : null,
+    notFinishedNote: source.status === "not_finished" ? "Tugallanmagan. Bu mock 24 soatdan uzoq davom etgani uchun yopildi. Tugatgan qismlaringiz natijasi saqlanadi." : null,
     headline,
     levels: [
       { name: "CEFRO", value: estimate.kind === "ready" ? estimate.level : null, score: estimate.kind === "ready" ? estimate.score : null },
-      ...(teacher ? [{ name: "Your teacher", value: teacher.level, score: teacher.score }] : []),
+      ...(teacher ? [{ name: "Ustozingiz", value: teacher.level, score: teacher.score }] : []),
     ],
     line: SPEAKING_ONLY_LINE,
     rows: parts.map((p) => ({
@@ -182,7 +182,7 @@ export function buildMockResultView(source: MockResultSource): MockResultView {
       name: PART_NAMES[p.part],
       taskTitle: p.taskTitle,
       state: p.state,
-      cefro: p.band ? { level: levelOfBand(p.band.label), bandText: `Band ${p.band.band} · ${p.band.label}` } : null,
+      cefro: p.band ? { level: levelOfBand(p.band.label), bandText: `Ball ${p.band.band} · ${p.band.label}` } : null,
       teacherLevel: p.teacher?.level ?? null,
       status: statusOf(p),
       detailHref: p.detailHref,

@@ -28,7 +28,7 @@ import { demoAccount, demoAttempts, demoExamDate } from "@/server/demo/demo-data
 import { readExamDate } from "@/server/exam-date/exam-date-store";
 import { findCurrentUserId } from "@/server/identity/current-user";
 
-export const metadata: Metadata = { title: "Account" };
+export const metadata: Metadata = { title: "Hisob" };
 
 /*
  * The Account page, opened directly by the Account tab (Profile and Settings merged, approved by Asadbek on
@@ -42,13 +42,13 @@ export const metadata: Metadata = { title: "Account" };
  * attempts, level and exam date, then Sign in / Create account; no password or delete sections.
  *
  * `?mock=1`: the demo student (server/demo/demo-data.ts) through the same code. No configuration check, no cookie, no
- * database, no API call: nothing is saved or changed. "Demo mode. Changes are not saved."
+ * database, no API call: nothing is saved or changed. "Namuna rejimi. O’zgarishlar saqlanmaydi."
  *
- * Teacher view (docs/teacher-plan.md): a student's "Your classes" (S3, grey "Join a class"); a teacher's quiet link to
+ * Teacher view (docs/teacher-plan.md): a student's "Sinflaringiz" (S3, grey "Sinfga qo’shilish"); a teacher's quiet link to
  * Your classes on Home. Real accounts only once the Teacher view is on (parent consent); in mock mode always:
  * `&joined=DEMO42` shows the demo class after Share, `&as=teacher` is the demo teacher.
  *
- * Pilot consent (CONSENT_REQUIRED on): a read-only "Recording consent" section for a signed-in account, after the
+ * Pilot consent (CONSENT_REQUIRED on): a read-only "Yozib olishga rozilik" section for a signed-in account, after the
  * account. Mock mode shows it only with `&consent=waiting|granted|withdrawn` (a made-up record).
  */
 export default async function AccountPage(props: PageProps<"/profile">) {
@@ -75,7 +75,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           role: "student",
           memberships:
             query.joined === DEMO_CLASS.joinCode
-              ? [{ id: "demo-member", className: DEMO_CLASS.name, teacherName: DEMO_TEACHER.name, shownName: "Student", sharedAt: now.toISOString(), ended: false, needsUpgrade: query.legacy === "1", hasPin: false }]
+              ? [{ id: "demo-member", className: DEMO_CLASS.name, teacherName: DEMO_TEACHER.name, shownName: "O’quvchi", sharedAt: now.toISOString(), ended: false, needsUpgrade: query.legacy === "1", hasPin: false }]
               : [],
         };
   } else {
@@ -100,7 +100,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/profile" demoTeacher={demoTeacher}>
       {mock && <DemoLabel variant="changes" className="mb-4 bg-card" />}
-      <h1 className="mb-4 text-title font-medium tracking-[-0.01em] text-fg">Account</h1>
+      <h1 className="mb-4 text-title font-medium tracking-[-0.01em] text-fg">Hisob</h1>
       <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:mx-0">
         <AccountCard
           account={account}
@@ -126,7 +126,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
 }
 
 /**
- * The Account page never asks "When is your exam?" unprompted (that question belongs to the dashboard): no date reads
+ * The Account page never asks "Imtihoningiz qachon?" unprompted (that question belongs to the dashboard): no date reads
  * "Not set · Add exam date", as after Skip. A passed date still asks for the next one; a set date has Edit and, inside
  * it, Remove date.
  */

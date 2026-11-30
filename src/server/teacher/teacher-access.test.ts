@@ -189,7 +189,7 @@ describe("teacherCanSee / teacherCanHear through the database", () => {
     await expect(upgradeMembership("stranger", "m1")).rejects.toMatchObject({ status: 404 });
   });
 
-  it("'Not now' keeps the old scope and the card does not come back", async () => {
+  it("'Hozir emas' keeps the old scope and the card does not come back", async () => {
     await join({ shareTextVersion: LEGACY_SHARE_TEXT_VERSION });
     await declineUpgrade("student", "m1");
     expect((await listMemberships("student"))[0].needsUpgrade).toBe(false);

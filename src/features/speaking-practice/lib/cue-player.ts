@@ -46,7 +46,7 @@ export class CuePlayer {
   ) {}
 
   /**
-   * Play `src`. Call the first cue from the "Start" click so the browser unlocks audio for the whole part.
+   * Play `src`. Call the first cue from the "Boshlash" click so the browser unlocks audio for the whole part.
    * Starting a new cue settles the previous one as "superseded".
    */
   play(src: string): Promise<CueResult> {

@@ -14,12 +14,12 @@ import { demoYourTeacher } from "@/server/demo/demo-mock";
 import { durationOf } from "@/server/demo/demo-data";
 import { getArgumentRubric } from "@/server/evaluation/rubrics/q8";
 
-export const metadata: Metadata = { title: "Your Part 3 result" };
+export const metadata: Metadata = { title: "Part 3 natijangiz" };
 
 /*
  * A Part 3 demo result, mock mode only (`?mock=1`): `?demo=<key>` (features/part3/links.ts), produced by the real
  * Part 3 evaluation with the Part 3 mock evaluator for the points the student chose. `&state=scoring&next=1` shows
- * "Scoring…" first and then opens the result. Every link keeps ?mock=1.
+ * "Baholanmoqda…" first and then opens the result. Every link keeps ?mock=1.
  */
 export default async function Part3ResultPage(props: PageProps<"/result/part3">) {
   const query = await props.searchParams;

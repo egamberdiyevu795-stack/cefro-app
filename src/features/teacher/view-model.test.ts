@@ -87,8 +87,8 @@ describe("the name a teacher sees", () => {
 
   it("required, at most 30 characters, no email address", () => {
     expect(shownNameProblem("Ali")).toBeNull();
-    expect(shownNameProblem("")).toBe("Enter the name your teacher sees.");
-    expect(shownNameProblem("a@b.c")).toBe("Use your name, not an email address.");
+    expect(shownNameProblem("")).toBe("Ustozingiz ko’radigan ismni kiriting.");
+    expect(shownNameProblem("a@b.c")).toBe("Email emas, ismingizni yozing.");
     expect(shownNameProblem("x".repeat(31))).toMatch(/30/);
   });
 });
@@ -114,12 +114,12 @@ describe("most common problems", () => {
     ];
     const problems = commonProblems(students);
     expect(problems.map((p) => [p.label, p.count, p.of])).toEqual([
-      ["Question 3 · Not answered", 2, 5],
+      ["3-savol · Javob berilmadi", 2, 5],
       ["Grammar", 1, 5],
       ["Cohesion", 1, 5],
     ]);
-    expect(countText(problems[0])).toBe("2 of 5 students");
-    expect(countText({ count: 1, of: 1 })).toBe("1 of 1 student");
+    expect(countText(problems[0])).toBe("5 o’quvchidan 2 tasi");
+    expect(countText({ count: 1, of: 1 })).toBe("1 o’quvchidan 1 tasi");
   });
 
   it("links only an approved lesson: a missing question has L-T1; a skill fix has none", () => {
@@ -131,11 +131,11 @@ describe("most common problems", () => {
 
 describe("student rows", () => {
   it("level, attempts, last practice, biggest fix, retry goal; — with nothing shared", () => {
-    expect(studentRow(student("F", []))).toEqual({ memberId: "F", name: "F", level: "No level yet", attempts: 0, lastPractice: "—", biggestFix: "—", retryGoal: "—", lastMock: "—", scopeNote: null });
+    expect(studentRow(student("F", []))).toEqual({ memberId: "F", name: "F", level: "Hali daraja yo’q", attempts: 0, lastPractice: "—", biggestFix: "—", retryGoal: "—", lastMock: "—", scopeNote: null });
     const first = attempt(result(Q3, { q3: "missing" }), { createdAt: "2026-11-03T10:00:00.000Z" });
     const retry = attempt(result(GRAMMAR, { band: 3 }), { previousAttemptId: first.id, createdAt: "2026-11-04T10:00:00.000Z" });
     const row = studentRow(student("A", [retry, first]));
-    expect(row).toMatchObject({ level: "B1", attempts: 2, lastPractice: "04.11.26", biggestFix: "Grammar", retryGoal: "Goal met" });
+    expect(row).toMatchObject({ level: "B1", attempts: 2, lastPractice: "04.11.26", biggestFix: "Grammar", retryGoal: "Maqsadga erishildi" });
   });
 
   it("a retry whose original was before sharing (no previous) shows —", () => {
@@ -149,10 +149,10 @@ describe("band labels", () => {
     { band: 4, label: "Higher B2" },
   ];
   it("with the part's own labels", () => {
-    expect(bandOptionLabel(bands[1])).toBe("Band 4 · Higher B2");
-    expect(appVerdictText(2, 3, "Lower B2")).toBe("CEFRO: Part 2 · Band 3 · Lower B2");
-    expect(ratingText({ agrees: true }, bands)).toBe("You: Agree");
-    expect(ratingText({ agrees: false, band: 4 }, bands)).toBe("You: Higher B2 (Band 4)");
+    expect(bandOptionLabel(bands[1])).toBe("Ball 4 · Higher B2");
+    expect(appVerdictText(2, 3, "Lower B2")).toBe("CEFRO: Part 2 · Ball 3 · Lower B2");
+    expect(ratingText({ agrees: true }, bands)).toBe("Siz: Roziman");
+    expect(ratingText({ agrees: false, band: 4 }, bands)).toBe("Siz: Higher B2 (Ball 4)");
   });
 });
 
@@ -162,7 +162,7 @@ describe("the shown name never carries the student's email", () => {
     for (const name of ["ali.karimov99", "ALI.KARIMOV99", "Ali.karimov99 A", "mail.example.com"]) expect(shownNameUsesEmail(name, email), name).toBe(true);
     for (const name of ["Ali", "Ali Karimov"]) expect(shownNameUsesEmail(name, email), name).toBe(false);
     expect(shownNameUsesEmail("Bobby", "bob@example.com")).toBe(false);
-    expect(teacherSafeShownName("bob", "bob@example.com")).toBe("Student");
+    expect(teacherSafeShownName("bob", "bob@example.com")).toBe("O’quvchi");
     expect(teacherSafeShownName("Bobby", "bob@example.com")).toBe("Bobby");
     expect(suggestedShownName(null)).toBe("");
   });

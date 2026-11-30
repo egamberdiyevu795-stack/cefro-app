@@ -80,7 +80,7 @@ export async function openClassMockOf(classId: string): Promise<ClassMockRow | n
   return (await (await getDb()).select().from(classMocks).where(and(eq(classMocks.classId, classId), isNull(classMocks.closedAt))).orderBy(desc(classMocks.openedAt)).get()) ?? null;
 }
 
-/** Every class mock of the teacher's own open class, newest first (T3's "Class mocks" list). */
+/** Every class mock of the teacher's own open class, newest first (T3's "Sinf mocklari" list). */
 export async function listClassMocks(teacherId: string, classId: string): Promise<ClassMockRow[]> {
   await ownOpenClass(teacherId, classId);
   return (await getDb()).select().from(classMocks).where(eq(classMocks.classId, classId)).orderBy(desc(classMocks.openedAt)).all();
@@ -95,7 +95,7 @@ export async function ownClassMock(teacherId: string, classId: string, classMock
   return row;
 }
 
-/** T3's "Class mocks": every class mock of the class with "k of n finished" (n = the students who share with the class). */
+/** T3's "Sinf mocklari": every class mock of the class with "k of n finished" (n = the students who share with the class). */
 export async function classMockSummaries(teacherId: string, classId: string): Promise<{ id: string; title: string; date: string; finished: number; total: number; closed: boolean }[]> {
   const rows = await listClassMocks(teacherId, classId);
   const total = (await openMembers(classId)).length;
@@ -127,14 +127,14 @@ export interface StartInput {
 }
 
 /**
- * "Start exam laptop": opens the class's class mock, or JOINS the one already open (the second laptop). A class has at
+ * "Imtihon noutbukini boshlash": opens the class's class mock, or JOINS the one already open (the second laptop). A class has at
  * most one open class mock. `joined`: it was already open (the mode and tasks asked for are ignored then).
  */
 export async function startClassMock(teacherId: string, classId: string, input: StartInput, random: () => number = Math.random): Promise<{ classMock: ClassMockRow; joined: boolean }> {
   await ownOpenClass(teacherId, classId);
   const existing = await openClassMockOf(classId);
   if (existing) return { classMock: existing, joined: true };
-  if (!isPaperMode(input.mode)) throw new HttpError(400, "invalid_paper", "Choose the same paper for everyone, or a different paper for each student.");
+  if (!isPaperMode(input.mode)) throw new HttpError(400, "invalid_paper", "Hamma uchun bir xil variantni yoki har bir o’quvchiga boshqa variantni tanlang.");
   const tasks = input.mode === "same" ? await chosenPaper(teacherId, classId, input.tasks, random) : null;
   const db = await getDb();
   const earlier = (await db.select({ id: classMocks.id }).from(classMocks).where(eq(classMocks.classId, classId)).all()).length;
@@ -166,14 +166,14 @@ async function chosenPaper(teacherId: string, classId: string, tasks: unknown, r
     const suggested = await suggestPaper(teacherId, classId, random);
     return Object.fromEntries(suggested.map((s) => [s.part, s.taskId]));
   }
-  if (typeof tasks !== "object" || Array.isArray(tasks)) throw new HttpError(400, "invalid_paper", "That paper could not be read.");
+  if (typeof tasks !== "object" || Array.isArray(tasks)) throw new HttpError(400, "invalid_paper", "Bu variantni o’qib bo’lmadi.");
   const out: Partial<Record<ExamPartId, string>> = {};
   for (const part of MOCK_PARTS) {
     const id = (tasks as Record<string, unknown>)[part];
     // Any task of the part by id: a listed one, or a Part 1.1 question set (made from its id), or a retired one.
     const task = typeof id === "string" ? getAnySpeakingTask(id) : undefined;
     if (typeof id !== "string" || !task || examPartOf(task) !== part) {
-      throw new HttpError(400, "invalid_paper", "Choose one task for every part.");
+      throw new HttpError(400, "invalid_paper", "Har bir qism uchun bitta topshiriq tanlang.");
     }
     out[part] = resolvePart11Pick(id, [], random);
   }
@@ -209,7 +209,7 @@ const passIsActive = (pass: Pick<PassRecord, "usedUpAt" | "expiresAt">, now: num
 
 /** Not started / In progress (Room 2) / Done for every student who shared with the class. For this teacher's laptop (`laptopId`) only. */
 export async function roster(teacherId: string, classId: string, classMockId: string, laptopId: string, now = Date.now()): Promise<Roster> {
-  if (!isLaptopId(laptopId)) throw new HttpError(400, "invalid_laptop", "This laptop could not be identified.");
+  if (!isLaptopId(laptopId)) throw new HttpError(400, "invalid_laptop", "Bu noutbukni aniqlab bo’lmadi.");
   const cls = await ownOpenClass(teacherId, classId);
   const cm = await ownClassMock(teacherId, classId, classMockId, { allowClosed: true });
   const db = await getDb();
@@ -267,7 +267,7 @@ async function bumpFailures(memberId: string, laptopId: string): Promise<{ count
     const update = db.update(classMembers).set({ pinFailures: serialisePinFailures(after) }).where(and(eq(classMembers.id, memberId), before === null ? isNull(classMembers.pinFailures) : eq(classMembers.pinFailures, before)));
     if ((await update.run()).rowsAffected === 1) return { count: failuresOn(after, laptopId), locked: isLockedOn(after, laptopId) };
   }
-  throw new HttpError(503, "busy", "Please try again.");
+  throw new HttpError(503, "busy", "Qayta urinib ko’ring.");
 }
 
 /**
@@ -283,9 +283,9 @@ export async function enterPin(
   input: { memberId: unknown; pin: unknown; laptopId: unknown; room: unknown },
   now = Date.now(),
 ): Promise<PinSuccess> {
-  if (!isLaptopId(input.laptopId)) throw new HttpError(400, "invalid_laptop", "This laptop could not be identified.");
+  if (!isLaptopId(input.laptopId)) throw new HttpError(400, "invalid_laptop", "Bu noutbukni aniqlab bo’lmadi.");
   const room = normaliseRoomLabel(input.room);
-  if (!room) throw new HttpError(400, "invalid_room", "Give this laptop a name, like Room 2.");
+  if (!room) throw new HttpError(400, "invalid_room", "Bu noutbukka nom bering, masalan: 2-xona.");
   if (typeof input.memberId !== "string") throw notFound();
   const cm = await ownClassMock(teacherId, classId, classMockId);
   const db = await getDb();
@@ -303,7 +303,7 @@ export async function enterPin(
   // The student's own consent check (the same one the upload makes), before a PIN is even tried.
   await assertCanRecord(member.studentUserId);
 
-  if (typeof input.pin !== "string" || !isPin(input.pin)) throw new HttpError(400, "invalid_pin", "Use exactly 4 digits.");
+  if (typeof input.pin !== "string" || !isPin(input.pin)) throw new HttpError(400, "invalid_pin", "Aynan 4 ta raqam kiriting.");
   if (!(await verifyPin(input.pin, member.pinHash))) {
     const { count, locked } = await bumpFailures(member.id, input.laptopId);
     if (locked) throw new HttpError(403, "pin_locked", EXAM_MESSAGES.locked);
@@ -366,15 +366,15 @@ export interface ResolvedPass {
  */
 export async function resolvePass(teacherId: string, passId: unknown, laptopId: unknown, now = Date.now()): Promise<ResolvedPass> {
   const denied = (code: string, message: string) => new HttpError(403, code, message);
-  if (typeof passId !== "string" || !isLaptopId(laptopId)) throw denied("exam_pass_invalid", "This pass is not valid.");
+  if (typeof passId !== "string" || !isLaptopId(laptopId)) throw denied("exam_pass_invalid", "Bu ruxsat yaroqsiz.");
   const db = await getDb();
   const pass = await db.select().from(examPasses).where(eq(examPasses.id, passId)).get();
   const cm = pass ? await db.select().from(classMocks).where(eq(classMocks.id, pass.classMockId)).get() : undefined;
   // Someone else's pass looks exactly like one that does not exist.
-  if (!pass || !cm || cm.teacherUserId !== teacherId) throw denied("exam_pass_invalid", "This pass is not valid.");
+  if (!pass || !cm || cm.teacherUserId !== teacherId) throw denied("exam_pass_invalid", "Bu ruxsat yaroqsiz.");
   const member = await db.select().from(classMembers).where(and(eq(classMembers.classId, cm.classId), eq(classMembers.studentUserId, pass.studentUserId), isNull(classMembers.endedAt))).get();
   // The student left or was removed, or shares no more: the pass is dead.
-  if (!member || !(await teacherSharingAllowed(pass.studentUserId))) throw denied("exam_pass_invalid", "This pass is not valid.");
+  if (!member || !(await teacherSharingAllowed(pass.studentUserId))) throw denied("exam_pass_invalid", "Bu ruxsat yaroqsiz.");
   const row: PassRow = { classMockId: pass.classMockId, studentUserId: pass.studentUserId, laptopId: pass.laptopId, sessionId: pass.sessionId, expiresAt: pass.expiresAt, usedUpAt: pass.usedUpAt };
   const refusal = passRefusal(row, {
     classMockId: cm.id,
@@ -389,8 +389,8 @@ export async function resolvePass(teacherId: string, passId: unknown, laptopId: 
 }
 
 /**
- * "Start mock" with a pass: the student's mock for this class mock (resumed if the pass already started one, or an earlier
- * pass left one in progress). It carries `class_mock_id`, which is what makes it "In class".
+ * "Mockni boshlash" with a pass: the student's mock for this class mock (resumed if the pass already started one, or an earlier
+ * pass left one in progress). It carries `class_mock_id`, which is what makes it "Sinfda".
  */
 export async function startPassMock(resolved: ResolvedPass, now = Date.now()): Promise<{ mock: MockView; resumed: boolean }> {
   const { pass, classMock, studentUserId } = resolved;
@@ -423,11 +423,11 @@ export async function finishPassMock(resolved: ResolvedPass, now = Date.now()): 
 /* --------------------------------------------------------------------------------------------------- ending */
 
 /**
- * "End exam laptop" (the route has already checked the teacher's password): this laptop's passes end. `close`: the class
+ * "Imtihon noutbukini tugatish" (the route has already checked the teacher's password): this laptop's passes end. `close`: the class
  * mock is closed too, so no new PIN or mock starts on any laptop. A student already under way on another laptop finishes.
  */
 export async function endLaptop(teacherId: string, classId: string, classMockId: string, laptopId: unknown, close: boolean, now = Date.now()): Promise<void> {
-  if (!isLaptopId(laptopId)) throw new HttpError(400, "invalid_laptop", "This laptop could not be identified.");
+  if (!isLaptopId(laptopId)) throw new HttpError(400, "invalid_laptop", "Bu noutbukni aniqlab bo’lmadi.");
   const cm = await ownClassMock(teacherId, classId, classMockId, { allowClosed: true });
   const db = await getDb();
   await db.update(examPasses).set({ usedUpAt: new Date(now).toISOString() }).where(and(eq(examPasses.classMockId, cm.id), eq(examPasses.laptopId, laptopId), isNull(examPasses.usedUpAt))).run();

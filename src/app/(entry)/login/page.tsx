@@ -7,11 +7,11 @@ import { SIGN_IN, entryHref } from "@/features/entry/content";
 import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFrame";
 import { emailAvailable } from "@/server/email/email";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Kirish" };
 
 /**
- * Sign in ("Welcome back"): email, password, "Forgot password?" (only when this server can send the email; always in mock
- * mode), the black "Sign in". `?next=` (a path on this site) is where the student goes after it.
+ * Sign in ("Xush kelibsiz"): email, password, "Parolni unutdingizmi?" (only when this server can send the email; always in mock
+ * mode), the black "Kirish". `?next=` (a path on this site) is where the student goes after it.
  */
 export default async function Page(props: PageProps<"/login">) {
   const query = await props.searchParams;

@@ -4,15 +4,15 @@ import { resultPageState } from "./view-model";
 
 /* The Part 1 result in the Part 2 style: its own part label, the numbers the student saw, its own skills. */
 describe("Part 1 result view", () => {
-  it("Part 1.1: 'Part 1.1 · Band 3 · Lower A2', questions 1–3, no cohesion, target A2 band 3", async () => {
+  it("Part 1.1: 'Part 1.1 · Ball 3 · Lower A2', questions 1–3, no cohesion, target A2 band 3", async () => {
     const state = resultPageState((await demoResultSource("answer.a2-part1-1-daily-life"))!);
     if (state.kind !== "scored") throw new Error(state.kind);
     const v = state.view;
-    expect(v.headline).toBe("Part 1.1 · Band 3 · Lower A2");
+    expect(v.headline).toBe("Part 1.1 · Ball 3 · Lower A2");
     expect(v.questions.map((q) => q.number)).toEqual([1, 2, 3]);
     expect(v.skills.map((s) => s.name)).toEqual(["Grammar", "Vocabulary", "Pronunciation", "Fluency"]);
-    expect(v.target.text).toBe("Target reached: Band 3 · Lower A2");
-    expect(v.fix.label).toBe("Question 3 · Not answered");
+    expect(v.target.text).toBe("Maqsadga erishildi: Ball 3 · Lower A2");
+    expect(v.fix.label).toBe("3-savol · Javob berilmadi");
   });
 
   it("Part 1.2: questions numbered 4–6, Question 4's hint, cohesion rated, the goal names question 6", async () => {
@@ -21,10 +21,10 @@ describe("Part 1 result view", () => {
     const v = state.view;
     expect(v.partLabel).toBe("Part 1.2");
     expect(v.questions.map((q) => q.number)).toEqual([4, 5, 6]);
-    expect(v.questions[0]).toMatchObject({ verdictLabel: "Partly answered", hint: "Next time, talk about both pictures." });
+    expect(v.questions[0]).toMatchObject({ verdictLabel: "Qisman javob berildi", hint: "Next time, talk about both pictures." });
     expect(v.skills.map((s) => s.name)).toContain("Cohesion");
     expect(v.skills.find((s) => s.name === "Grammar")!.levelLabel).toBe("B1");
-    expect(v.fix.label).toBe("Question 6 · Not answered");
+    expect(v.fix.label).toBe("6-savol · Javob berilmadi");
     expect(v.fix.goal).toMatch(/^Answer question 6: /);
   });
 

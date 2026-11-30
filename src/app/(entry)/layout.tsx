@@ -21,7 +21,7 @@ export default async function EntryLayout({ children }: { children: React.ReactN
         href="#main"
         className="sr-only font-ui text-body text-fg focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-full focus:bg-card focus:px-4 focus:py-2 focus:shadow-card"
       >
-        Skip to content
+        Asosiy qismga o’tish
       </a>
       {children}
     </>

@@ -32,31 +32,31 @@ const four = (over: Partial<Record<TeacherMockPartView["part"], Partial<TeacherM
 describe("T6 header", () => {
   it("estimated level, date and Finished", () => {
     const header = teacherMockHeader(mock(four()));
-    expect(header).toMatchObject({ title: "Mock exam · 10.11.26", statusText: "Finished", estimate: "B1", estimateText: "B1", note: null, ratingText: null });
+    expect(header).toMatchObject({ title: "Mock exam · 10.11.26", statusText: "Tugallangan", estimate: "B1", estimateText: "B1", note: null, ratingText: null });
     // Four Band 3 marks: raw 12 -> 46 / 75 -> B1 (official table and bands).
     expect(header.scoreText).toBe("Speaking: 46 / 75");
     expect(header.teacherText).toBeNull();
-    expect(header.line).toBe("Speaking only. An estimate from this mock, not an official UZBMB score.");
+    expect(header.line).toBe("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
   });
 
   it("Not finished says why and keeps the parts; the estimate waits for the parts the rule needs", () => {
     const notDone = { state: "not_done" as const, band: null, attemptId: null, taskTitle: null };
     const header = teacherMockHeader(mock(four({ "2": notDone, "3": notDone }), { status: "not_finished" }));
-    expect(header.statusText).toBe("Not finished");
+    expect(header.statusText).toBe("Tugallanmagan");
     expect(header.note).toMatch(/24 hours/);
     expect(header.estimate).toBeNull();
-    expect(header.estimateText).toBe("Estimate not ready yet");
-    expect(teacherMockHeader(mock(four(), { status: "in_progress" })).statusText).toBe("In progress");
+    expect(header.estimateText).toBe("Taxminiy baho hali tayyor emas");
+    expect(teacherMockHeader(mock(four(), { status: "in_progress" })).statusText).toBe("Davom etmoqda");
   });
 
   it("shows the teacher's own score and level from their marks, only when every part is rated (Agree keeps the app's band)", () => {
     const rated = (rating: TeacherMockPartView["rating"]) => ({ rating });
     // Agree, Agree, Band 4, Band 4: 3 + 3 + 4 + 4 = raw 14 -> 51 / 75 -> B2.
     const header = teacherMockHeader(mock(four({ "1.1": rated({ agrees: true }), "1.2": rated({ agrees: true }), "2": rated({ agrees: false, band: 4 }), "3": rated({ agrees: false, band: 4 }) })));
-    expect(header.teacherText).toBe("Your marks: B2 · Speaking: 51 / 75");
+    expect(header.teacherText).toBe("Sizning bahoingiz: B2 · Speaking: 51 / 75");
     expect(header.scoreText).toBe("Speaking: 46 / 75");
     // Part 1.1 not rated: no score from the teacher's marks, only the interim level.
-    expect(teacherMockHeader(mock(four({ "1.2": rated({ agrees: true }), "2": rated({ agrees: true }), "3": rated({ agrees: true }) }))).teacherText).toBe("Your marks: B2");
+    expect(teacherMockHeader(mock(four({ "1.2": rated({ agrees: true }), "2": rated({ agrees: true }), "3": rated({ agrees: true }) }))).teacherText).toBe("Sizning bahoingiz: B2");
     expect(teacherMockHeader(mock(four({ "2": rated({ agrees: true }) }))).teacherText).toBeNull();
   });
 
@@ -67,16 +67,16 @@ describe("T6 header", () => {
   });
 
   it("the teacher's own level for the mock", () => {
-    expect(teacherMockHeader(mock(four(), { rating: { agrees: true } })).ratingText).toBe("You: Agree");
-    expect(teacherMockHeader(mock(four(), { rating: { agrees: false, level: "C1" } })).ratingText).toBe("You: C1");
+    expect(teacherMockHeader(mock(four(), { rating: { agrees: true } })).ratingText).toBe("Siz: Roziman");
+    expect(teacherMockHeader(mock(four(), { rating: { agrees: false, level: "C1" } })).ratingText).toBe("Siz: C1");
   });
 
   it("what stands in place of a band", () => {
     expect(partStatusText({ part: "2", state: "scored", reason: null })).toBeNull();
-    expect(partStatusText({ part: "2", state: "scoring", reason: null })).toBe("Scoring Part 2…");
-    expect(partStatusText({ part: "3", state: "not_done", reason: null })).toBe("Not done");
-    expect(partStatusText({ part: "3", state: "not_scored", reason: "ai_pending" })).toBe("AI score not ready yet");
-    expect(partStatusText({ part: "1.2", state: "not_scored", reason: "too_short" })).toBe("Too short to rate");
+    expect(partStatusText({ part: "2", state: "scoring", reason: null })).toBe("Part 2 baholanmoqda…");
+    expect(partStatusText({ part: "3", state: "not_done", reason: null })).toBe("Bajarilmagan");
+    expect(partStatusText({ part: "3", state: "not_scored", reason: "ai_pending" })).toBe("AI bahosi hali tayyor emas");
+    expect(partStatusText({ part: "1.2", state: "not_scored", reason: "too_short" })).toBe("Baholash uchun juda qisqa");
     expect(appEstimate(four({ "3": { state: "not_scored", band: null } }))).toBeNull();
   });
 });

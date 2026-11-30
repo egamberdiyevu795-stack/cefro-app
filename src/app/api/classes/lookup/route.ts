@@ -5,7 +5,7 @@ import { lookUpCode } from "@/server/teacher/teacher-store";
 
 /**
  * Join a class, step 1 (S1 → S2): `POST { code }` → `{ className, teacherName }`. Nothing is stored. A code that
- * matches no open class: 404 "We can't find a class with this code." Wrong codes count: 10 per account per hour.
+ * matches no open class: 404 "Bu kod bilan sinf topilmadi." Wrong codes count: 10 per account per hour.
  */
 export const POST = teacherRoute("student", async (request, _ctx, userId) => {
   assertJoinAllowed(userId);

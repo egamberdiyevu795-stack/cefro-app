@@ -10,12 +10,12 @@ import { notFound } from "next/navigation";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { readAccount } from "@/server/account/account-store";
 
-export const metadata: Metadata = { title: "Join a class" };
+export const metadata: Metadata = { title: "Sinfga qo’shilish" };
 
 /**
  * A teacher's join link (docs/v1-plan.md section 4.1): `/join/K7M4QD` opens the normal Join screen with the code filled
  * in (nothing is looked up, nothing is stored, nothing is shared by opening it). The student still taps Continue, reads
- * the Share screen and taps "Share with this teacher". Signed out: sign in first, then back to the same link.
+ * the Share screen and taps "Shu ustoz bilan ulashish". Signed out: sign in first, then back to the same link.
  * `?mock=1`: the demo's Join and Share screens. A 404 while the Teacher view is off.
  */
 export default async function JoinLinkPage(props: PageProps<"/join/[code]">) {

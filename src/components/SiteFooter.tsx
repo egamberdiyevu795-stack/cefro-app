@@ -13,13 +13,13 @@ function CreditsLink() {
   const mock = useSearchParams().get("mock") === "1";
   return (
     <Link href={mock ? "/credits?mock=1" : "/credits"} className={CLASSES}>
-      Credits
+      Mualliflik
     </Link>
   );
 }
 
 /**
- * The quiet footer on every page: one small "Credits" link (the voice attribution CC BY 4.0 asks for). No button, nothing else.
+ * The quiet footer on every page: one small "Mualliflik" link (the voice attribution CC BY 4.0 asks for). No button, nothing else.
  * It is left out of the exam laptop page only. It sits below the page's own full-height frame, so it never competes with a screen.
  * The query is read inside a Suspense boundary, so statically built pages stay static; until it is read the plain link shows.
  */
@@ -31,7 +31,7 @@ export function SiteFooter() {
       <Suspense
         fallback={
           <Link href="/credits" className={CLASSES}>
-            Credits
+            Mualliflik
           </Link>
         }
       >

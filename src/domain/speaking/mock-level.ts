@@ -25,10 +25,10 @@ export type LevelEstimate =
   | { kind: "not_ready"; missing: ExamPartId[] };
 
 /** The line that goes under every estimate, exactly as docs/official-scale.md section 5 words it. */
-export const SPEAKING_ONLY_LINE = "Speaking only. An estimate from this mock, not an official UZBMB score.";
+export const SPEAKING_ONLY_LINE = "Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.";
 
 /** What the headline says while the estimate cannot be given. */
-export const ESTIMATE_NOT_READY = "Estimate not ready yet";
+export const ESTIMATE_NOT_READY = "Taxminiy baho hali tayyor emas";
 
 /**
  * The highest level that its own part supports:

@@ -42,13 +42,13 @@ describe("practice screens", () => {
     expect(markup).toContain("You don&#x27;t need to describe the picture");
   });
 
-  it("brief shows the title, timings and one 'Start preparation'", () => {
+  it("brief shows the title, timings and one 'Tayyorlanishni boshlash'", () => {
     const markup = screen(createElement(BriefCard, { task, goal: null, onStart: noop }));
     expect(markup).toContain(task.title);
-    expect(markup).toContain("1 min");
-    expect(markup).toContain("2 min");
-    expect(markup).toContain("Start preparation");
-    expect(markup).not.toContain("Your goal:");
+    expect(markup).toContain("1 daqiqa");
+    expect(markup).toContain("2 daqiqa");
+    expect(markup).toContain("Tayyorlanishni boshlash");
+    expect(markup).not.toContain("Maqsadingiz:");
   });
 
   it("a retry shows 'Your goal: …' on brief, preparation and recording", () => {
@@ -59,8 +59,8 @@ describe("practice screens", () => {
   it("the microphone states: asking has no button; denied says how to fix it on each device", () => {
     expect(html(createElement(MicrophoneState, { kind: "asking", onRetry: noop }))).not.toContain("<button");
     const denied = html(createElement(MicrophoneState, { kind: "permission_denied", onRetry: noop }));
-    for (const device of ["On a computer", "iPhone or iPad (Safari)", "Android (Chrome)"]) expect(denied).toContain(device);
-    expect(html(createElement(MicrophoneState, { kind: "no_microphone", onRetry: noop }))).toContain("No microphone found");
+    for (const device of ["Kompyuterda", "iPhone or iPad (Safari)", "Android (Chrome)"]) expect(denied).toContain(device);
+    expect(html(createElement(MicrophoneState, { kind: "no_microphone", onRetry: noop }))).toContain("Mikrofon topilmadi");
   });
 
   it("finishing under a minute is 'very early'", () => {
@@ -79,21 +79,21 @@ describe("retry goal hand-off (mock mode)", () => {
     expect(mockScoringHref(null)).toBe("/result?state=scoring&next=1&mock=1");
   });
 
-  it("Scoring… shows the same goal, then opens the retry result, which says 'Goal met' or 'Not yet'", () => {
+  it("Scoring… shows the same goal, then opens the retry result, which says 'Maqsadga erishildi' or 'Hali yo’q'", () => {
     const query = { state: "scoring", next: "1", from: "A2-b1-all-three", fromRun: "1" };
     const selection = selectMock(query);
     const state = resultPageState(mockResultSource(selection, task, config));
     if (state.kind !== "scoring") throw new Error(state.kind);
     expect(state.goal).toBe(goal!.objective);
-    expect(html(createElement(ScoringResult, { state }))).toContain("Your goal:");
+    expect(html(createElement(ScoringResult, { state }))).toContain("Maqsadingiz:");
     expect(mockResultHref(selection)).toBe("/result?state=retry&from=A2-b1-all-three&fromRun=1&mock=1");
     expect(mockResultHref(selectMock({ state: "scoring", next: "1" }))).toBe("/result?anchor=A2-b1-all-three&mock=1");
 
     const met = resultPageState(mockResultSource(selectMock({ state: "retry", from: "A2-b1-all-three", fromRun: "1" }), task, config));
     const notYet = resultPageState(mockResultSource(selectMock({ state: "retry", from: "A3-b2-q3-missing", fromRun: "1" }), task, config));
     if (met.kind !== "scored" || notYet.kind !== "scored") throw new Error("expected scored");
-    expect(GOAL_LABEL[met.view.retry!.goal!]).toBe("Goal met");
-    expect(GOAL_LABEL[notYet.view.retry!.goal!]).toBe("Not yet");
+    expect(GOAL_LABEL[met.view.retry!.goal!]).toBe("Maqsadga erishildi");
+    expect(GOAL_LABEL[notYet.view.retry!.goal!]).toBe("Hali yo’q");
     expect(notYet.view.retry!.goalText).toBe(mockRetryAttempt({ anchor: "A3-b2-q3-missing", run: 1 }, task).evaluation!.result.retry_focus[0].objective);
   });
 
@@ -110,7 +110,7 @@ describe("retry goal loading", () => {
     const html = renderToStaticMarkup(createElement(BriefCard, { task, goal: null, onStart: () => {}, microphone: createElement(RetryGoalLoading) }));
     expect(html).toContain("Loading your goal");
     expect(html).toContain('role="status"');
-    expect(html).not.toContain("Start preparation");
+    expect(html).not.toContain("Tayyorlanishni boshlash");
     expect(html.match(/class="[^"]*\bbg-primary text-on-primary\b/g) ?? []).toHaveLength(0);
     expect(html).not.toMatch(/text-\[(\d|10)(\.\d+)?px\]|text-xs\b/);
   });
@@ -122,13 +122,13 @@ describe("retry goal unavailable (failed or slow load)", () => {
     const task = toPublicTask(getSpeakingTask("b2-part2-advice-from-someone")!);
     const action = createElement(RetryGoalUnavailable, { reason, onTryAgain: () => {}, onStartWithoutGoal: () => {} });
     const html = renderToStaticMarkup(createElement(BriefCard, { task, goal: null, onStart: () => {}, microphone: action }));
-    expect(html).toContain(reason === "failed" ? "We couldn’t load your goal." : "Your goal is taking too long to load.");
-    expect(html).toContain("Try again, or practise this task without the goal.");
+    expect(html).toContain(reason === "failed" ? "We couldn’t load your goal." : "Maqsadingiz yuklanishi juda uzoq davom etyapti.");
+    expect(html).toContain("Qayta urinib ko’ring yoki bu topshiriqni maqsadsiz mashq qiling.");
     expect(html).toContain('role="alert"');
-    expect(html).not.toContain("Start preparation"); // the message replaces it
+    expect(html).not.toContain("Tayyorlanishni boshlash"); // the message replaces it
     const blacks = html.match(/<button[^>]*class="[^"]*\bbg-primary text-on-primary\b[^"]*"[^>]*>(.*?)<\/button>/g) ?? [];
     expect(blacks).toHaveLength(1);
-    expect(blacks[0]).toContain("Try again");
+    expect(blacks[0]).toContain("Qayta urinish");
     expect(html).toMatch(/<button[^>]*class="[^"]*\bbg-well\b[^"]*"[^>]*>.*?Start without the goal<\/button>/);
     expect(html).not.toMatch(/text-\[(\d|10)(\.\d+)?px\]|text-xs\b/);
   });

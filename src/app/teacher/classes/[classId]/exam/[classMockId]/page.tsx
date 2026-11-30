@@ -12,11 +12,11 @@ import { DEMO_CLASS, DEMO_CLASS_MOCK, demoClassStudents } from "@/server/demo/de
 import { classMockResults } from "@/server/exam-laptop/results";
 import { orNotFound, teacherPage } from "@/server/teacher/page-context";
 
-export const metadata: Metadata = { title: "Class mock results" };
+export const metadata: Metadata = { title: "Sinf mock natijalari" };
 
 /**
- * T8 Class mock: results. One row per student (level, part bands, "Listen" to T6), sorted by level, the common problems of this
- * mock, and the black "Open first unrated". Its own teacher only. `?mock=1`: the demo class mock "Mock 3".
+ * T8 Class mock: results. One row per student (level, part bands, "Tinglash" to T6), sorted by level, the common problems of this
+ * mock, and the black "Birinchi baholanmaganini ochish". Its own teacher only. `?mock=1`: the demo class mock "Mock 3".
  */
 export default async function ClassMockResultsPage(props: PageProps<"/teacher/classes/[classId]/exam/[classMockId]">) {
   await connection();

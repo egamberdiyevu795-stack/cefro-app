@@ -15,9 +15,9 @@ import { setOwnRole } from "@/server/teacher/teacher-store";
 export const PUT = withErrorHandling(async (request: Request) => {
   const body = (await request.json().catch(() => null)) as { role?: unknown; acceptedTerms?: unknown } | null;
   const role = body?.role;
-  if (role !== "teacher" && role !== "student") throw new HttpError(400, "invalid_role", "Choose student or teacher.");
+  if (role !== "teacher" && role !== "student") throw new HttpError(400, "invalid_role", "O’quvchi yoki ustozni tanlang.");
   if (role === "teacher" && body?.acceptedTerms !== true) {
-    throw new HttpError(400, "terms_required", "Please accept the teacher terms first.");
+    throw new HttpError(400, "terms_required", "Avval ustoz shartlariga rozilik bering.");
   }
   await setOwnRole(await getCurrentUserId(), role, role === "teacher" ? TEACHER_TERMS_VERSION : null);
   return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });

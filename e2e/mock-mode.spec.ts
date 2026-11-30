@@ -15,9 +15,9 @@ test.beforeEach(async ({ context }) => {
  */
 
 const PREVIEW = process.env.E2E_PREVIEW === "1";
-const DEMO_MODE = "Demo mode. Your answer won't be scored.";
-const DEMO_RESULT = "Demo result. Your answer was not scored.";
-const DEMO_DATA = "Demo mode. These are example attempts, not yours.";
+const DEMO_MODE = "Namuna rejimi. Javobingiz baholanmaydi.";
+const DEMO_RESULT = "Namuna natija. Javobingiz baholanmagan.";
+const DEMO_DATA = "Namuna rejimi. Bular namuna urinishlar, sizniki emas.";
 const BLACK = ":is(a, button).bg-primary.text-on-primary";
 
 /** Watches the page: no API call, and every page it loads is a mock-mode address. */
@@ -66,12 +66,12 @@ async function auditPhone(page: Page) {
 }
 
 async function record(page: Page) {
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await page.getByRole("button", { name: "Start speaking now" }).click();
-  await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
   await page.waitForTimeout(1000);
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
 }
 
 test("mock mode: task list → brief → practice → result → retry → dashboard → History, all demo, all ?mock=1, no API call", async ({ page }) => {
@@ -92,7 +92,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await expect(page.getByRole("main").locator(BLACK)).toHaveCount(1);
   await expectMockLinks(page);
   await record(page);
-  await expect(page.getByRole("heading", { name: "Scoring…" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
   await expect(demo).toHaveText(DEMO_RESULT);
   await expect(page.getByRole("heading", { name: /^Part 2 · Band / })).toBeVisible({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/result\?demo=answer\.b2-part2-happy-day&mock=1$/);
@@ -101,53 +101,53 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await expect(demo).toHaveText(DEMO_RESULT);
   await expectMockLinks(page);
 
-  // Retry with the goal, to "Goal met".
+  // Retry with the goal, to "Maqsadga erishildi".
   await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
-  await expect(page.getByTestId("goal-card")).toContainText("Your goal:");
+  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await expect(demo).toHaveText(DEMO_MODE);
   await expectMockLinks(page);
   await record(page);
-  await expect(page.getByText("Goal met")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Maqsadga erishildi")).toBeVisible({ timeout: 15_000 });
   await expect(demo).toHaveText(DEMO_RESULT);
 
   // Dashboard: the demo student.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+  await page.getByRole("navigation", { name: "Asosiy" }).getByRole("link", { name: "Bosh sahifa" }).click();
   await expect(page).toHaveURL(/\/dashboard\?mock=1$/);
   await expect(demo).toHaveText(DEMO_DATA);
   await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
-  await expect(page.getByRole("heading", { name: "Recent attempts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Oxirgi urinishlar" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^(Biggest fix|Tuzatish)$/ })).toBeVisible();
   await expect(page.getByRole("main").locator(BLACK)).toHaveCount(1);
   await expectMockLinks(page);
   await auditPhone(page);
 
   // The exam date can be changed on the page; nothing is sent.
-  await page.getByRole("button", { name: "Edit exam date" }).click();
+  await page.getByRole("button", { name: "Imtihon sanasini o’zgartirish" }).click();
   const in40 = await page.evaluate(() => {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     const d = new Date(`${today}T00:00:00Z`);
     d.setUTCDate(d.getUTCDate() + 40);
     return d.toISOString().slice(0, 10);
   });
-  await page.getByLabel("Change your exam date").fill(in40);
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByLabel("Imtihon sanangizni o’zgartiring").fill(in40);
+  await page.getByRole("button", { name: "Saqlash" }).click();
   await expect(page.getByTestId("exam-countdown")).toHaveText("in 40 days");
 
   // History, its filter, and a row's demo result.
-  await page.getByRole("link", { name: "See all attempts" }).click();
+  await page.getByRole("link", { name: "Barcha urinishlarni ko’rish" }).click();
   await expect(page).toHaveURL(/\/history\?mock=1$/);
   await expect(demo).toHaveText(DEMO_DATA);
-  await expect(page.getByRole("heading", { name: "Band over time" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ball o’zgarishi" })).toBeVisible();
   await expectMockLinks(page);
   await auditPhone(page);
-  await page.getByRole("navigation", { name: "Filter by part" }).getByRole("link", { name: "Part 2" }).click();
+  await page.getByRole("navigation", { name: "Qism bo’yicha saralash" }).getByRole("link", { name: "Part 2" }).click();
   await expect(page).toHaveURL(/\/history\?part=2&mock=1$/);
   // A demo attempt opens its own result: the retry of "A tradition" (goal met), and "Advice from someone".
   await page.getByRole("link", { name: /A tradition/ }).first().click();
   await expect(page).toHaveURL(/\/result\?demo=demo-6&mock=1$/);
   await expect(demo).toHaveText(DEMO_RESULT);
   await expect(page.getByText("A tradition").first()).toBeVisible();
-  await expect(page.getByText("Goal met")).toBeVisible();
+  await expect(page.getByText("Maqsadga erishildi")).toBeVisible();
   await expect(page.getByText(/Advice from someone/)).toHaveCount(0);
   await expectMockLinks(page);
   await page.goBack();
@@ -157,10 +157,10 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await expect(page.getByText(/A tradition/)).toHaveCount(0);
 
   // The navigation stays in mock mode too.
-  await page.getByRole("link", { name: "Practice" }).first().click();
+  await page.getByRole("link", { name: "Mashq" }).first().click();
   await expect(page).toHaveURL(/\/practice\?mock=1$/);
   await page.goto("/history?mock=1");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).click();
+  await page.getByRole("navigation", { name: "Asosiy" }).getByRole("link", { name: "Bosh sahifa" }).click();
   await expect(page).toHaveURL(/\/dashboard\?mock=1$/);
 
   expect(seen.apiCalls).toEqual([]);
@@ -182,7 +182,7 @@ test("mock mode at 390 px: every main page has at most one black control, naviga
     const black = await page.locator(BLACK).evaluateAll((els) => els.filter((el) => (el as HTMLElement).offsetParent !== null || getComputedStyle(el).position === "fixed").length);
     expect(black, url).toBeLessThanOrEqual(1);
     // The current tab is the grey square, never black.
-    const current = page.getByRole("navigation", { name: "Main" }).locator('[aria-current="page"]');
+    const current = page.getByRole("navigation", { name: "Asosiy" }).locator('[aria-current="page"]');
     await expect(current, url).toHaveCount(1);
     await expect(current, url).not.toHaveClass(/bg-primary/);
   }
@@ -191,11 +191,11 @@ test("mock mode at 390 px: every main page has at most one black control, naviga
 test("mock mode: the Account tab opens the demo Account page directly (no menu, no API, no real page)", async ({ page }) => {
   const seen = watch(page);
   await page.goto("/dashboard?mock=1");
-  const tab = page.getByTestId("account-status").getByRole("link", { name: "Account" });
+  const tab = page.getByTestId("account-status").getByRole("link", { name: "Hisob" });
   await expect(tab).toHaveAttribute("href", "/profile?mock=1");
   await tab.click();
   await expect(page).toHaveURL(/\/profile\?mock=1$/);
-  await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hisob", level: 1 })).toBeVisible();
   await expect(page.getByRole("menuitem")).toHaveCount(0);
   expect(seen.apiCalls).toEqual([]);
   expect(seen.realPages).toEqual([]);

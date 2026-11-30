@@ -15,7 +15,7 @@ import { speakingAttempts } from "@/server/db/schema";
 import { seedAttempt, seedUsers } from "../../../test/db-helpers";
 import { POST as postFeedback } from "./speaking/attempts/[attemptId]/feedback/route";
 
-/** "Was this feedback helpful?" (result page): one stored answer per scored attempt, owner only. */
+/** "Bu fikr foydali bo’ldimi?" (result page): one stored answer per scored attempt, owner only. */
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";

@@ -103,7 +103,7 @@ describe("a browser with the exam laptop's device cookie", () => {
   it.each(REFUSED_APIS)("gets the JSON 404 for %s", async (path) => {
     const response = get(path, COOKIE);
     expect(response.status, path).toBe(404);
-    expect(await response.json()).toEqual({ error: { code: "not_found", message: "Not found." } });
+    expect(await response.json()).toEqual({ error: { code: "not_found", message: "Topilmadi." } });
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 

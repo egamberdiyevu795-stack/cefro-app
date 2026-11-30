@@ -25,7 +25,7 @@ export async function teacherLevelOfOwnAttempt(attemptId: string, bandLabels: re
   return row ? teacherRatingOf(row, bandLabels) : null;
 }
 
-/** The level the teacher gave the caller's own whole mock ("Agree" counts as the estimate they agreed with); null when not rated. */
+/** The level the teacher gave the caller's own whole mock ("Roziman" counts as the estimate they agreed with); null when not rated. */
 export async function teacherLevelOfOwnMock(sessionId: string): Promise<EstimatedLevel | null> {
   const row = await (await getDb())
     .select()

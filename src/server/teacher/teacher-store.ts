@@ -40,7 +40,7 @@ import { hashPin } from "@/server/exam-laptop/pin";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-export const notFound = () => new HttpError(404, "not_found", "Not found.");
+export const notFound = () => new HttpError(404, "not_found", "Topilmadi.");
 
 /** The caller's role. Null for an unknown id. */
 export async function userRole(userId: string): Promise<"student" | "teacher" | null> {
@@ -61,7 +61,7 @@ export async function setOwnRole(userId: string, role: "student" | "teacher", te
   const db = await getDb();
   const row = await db.select({ kind: users.kind, role: users.role }).from(users).where(eq(users.id, userId)).get();
   if (!row) throw notFound();
-  if (row.kind !== "registered") throw new HttpError(403, "account_required", "Create an account first.");
+  if (row.kind !== "registered") throw new HttpError(403, "account_required", "Avval hisob oching.");
   if (row.role === role) return;
   if (role === "student") for (const open of await listOwnClasses(userId)) await closeClass(userId, open.id);
   await db
@@ -228,7 +228,7 @@ export interface Visible {
   studentUserId: string;
   /** Which wording this membership agreed to (`share_text_version`): decides what the teacher may see and hear. */
   shareTextVersion: string;
-  /** Set when an old member upgraded ("Share recordings too"). */
+  /** Set when an old member upgraded ("Yozuvlarni ham ulashish"). */
   allPartsFrom: string | null;
 }
 
@@ -332,7 +332,7 @@ export async function saveRating(
   app: { band: number; bandMax: number; evaluatorVersion: string; rubricVersion: string },
 ): Promise<RatingRow> {
   if (!input.agrees && (!Number.isInteger(input.band) || input.band < 0 || input.band > app.bandMax)) {
-    throw new HttpError(400, "invalid_band", "Choose a band from the list.");
+    throw new HttpError(400, "invalid_band", "Ro’yxatdan ball tanlang.");
   }
   const db = await getDb();
   const now = nowIso();
@@ -382,7 +382,7 @@ export async function lookUpCode(code: unknown): Promise<ClassInvite | null> {
 
 /** A teacher's name as students see it: the account's display name (never the email, nor a name made from it). */
 export function teacherDisplayName(name: string | null, email: string | null = null): string {
-  return accountDisplayName(name, email) ?? "Your teacher";
+  return accountDisplayName(name, email) ?? "Ustozingiz";
 }
 
 /** The account's email, to keep it out of what a teacher sees (`teacherSafeShownName`). Never sent anywhere. */
@@ -391,7 +391,7 @@ export async function accountEmail(userId: string): Promise<string | null> {
 }
 
 /**
- * The S2 tap ("Share with this teacher"): the first time anything is stored. `shared_at` is now; only attempts made
+ * The S2 tap ("Shu ustoz bilan ulashish"): the first time anything is stored. `shared_at` is now; only attempts made
  * after it are shared. Null for a code that matches no open class. Already in the class: 409.
  */
 export async function shareWithClass(studentId: string, code: unknown, shownName: unknown, pin?: unknown): Promise<{ memberId: string } | null> {
@@ -403,11 +403,11 @@ export async function shareWithClass(studentId: string, code: unknown, shownName
   if (pin != null && !isPin(pin)) throw new HttpError(400, "invalid_pin", PIN_PROBLEM);
   const found = await classByCode(code);
   if (!found) return null;
-  if (found.teacherUserId === studentId) throw new HttpError(400, "own_class", "This is your own class.");
+  if (found.teacherUserId === studentId) throw new HttpError(400, "own_class", "Bu o’zingizning sinfingiz.");
   if (shownNameUsesEmail(shownName as string, await accountEmail(studentId))) throw new HttpError(400, "invalid_shown_name", SHOWN_NAME_FROM_EMAIL);
   const db = await getDb();
   const open = await db.select({ id: classMembers.id }).from(classMembers).where(and(eq(classMembers.classId, found.id), eq(classMembers.studentUserId, studentId), isNull(classMembers.endedAt))).get();
-  if (open) throw new HttpError(409, "already_member", "You're already sharing with this class.");
+  if (open) throw new HttpError(409, "already_member", "Siz bu sinf bilan allaqachon ulashyapsiz.");
   const memberId = newId();
   await db
     .insert(classMembers)
@@ -444,7 +444,7 @@ export interface Membership {
   sharedAt: string;
   /** Null while sharing. */
   endedBy: EndedBy | null;
-  /** An old wording, not upgraded and not declined: the Account page shows "Share recordings too?" once. */
+  /** An old wording, not upgraded and not declined: the Account page shows "Yozuvlarni ham ulashasizmi?" once. */
   needsUpgrade: boolean;
   /** The student has set a class PIN (never the PIN or its hash). Only for a membership that is still open. */
   hasPin: boolean;
@@ -502,8 +502,8 @@ export async function saveMockRating(
   input: { agrees: true } | { agrees: false; level: string },
   appLevel: MockLevel | null,
 ): Promise<MockRatingRow> {
-  if (input.agrees && !appLevel) throw new HttpError(409, "estimate_not_ready", "There is no estimate to agree with yet. Choose a level instead.");
-  if (!input.agrees && !isMockLevel(input.level)) throw new HttpError(400, "invalid_level", "Choose a level from the list.");
+  if (input.agrees && !appLevel) throw new HttpError(409, "estimate_not_ready", "Hali rozi bo’ladigan taxminiy baho yo’q. O’rniga darajani tanlang.");
+  if (!input.agrees && !isMockLevel(input.level)) throw new HttpError(400, "invalid_level", "Ro’yxatdan daraja tanlang.");
   const now = nowIso();
   const values = { agrees: input.agrees, teacherLevel: input.agrees ? null : input.level, appLevel, classId: visible.classId, updatedAt: now };
   await (await getDb())
@@ -514,10 +514,10 @@ export async function saveMockRating(
   return (await findMockRating(teacherId, sessionId))!;
 }
 
-/* --------------------------------------------------------------------------------- "Share recordings too?" (old members) */
+/* --------------------------------------------------------------------------------- "Yozuvlarni ham ulashasizmi?" (old members) */
 
 /**
- * The one-time card on the Account page: an old membership's owner taps "Share recordings too". From that moment every
+ * The one-time card on the Account page: an old membership's owner taps "Yozuvlarni ham ulashish". From that moment every
  * part, every mock and the recordings are shared; nothing from before is. The wording stays what they agreed to
  * (`share_text_version` is not rewritten): `all_parts_from` records the upgrade. Needs teacher-sharing consent like Share.
  */
@@ -527,7 +527,7 @@ export async function upgradeMembership(studentId: string, memberId: string): Pr
   await (await getDb()).update(classMembers).set({ allPartsFrom: nowIso() }).where(eq(classMembers.id, member.id)).run();
 }
 
-/** "Not now": nothing changes, the card is not shown again. */
+/** "Hozir emas": nothing changes, the card is not shown again. */
 export async function declineUpgrade(studentId: string, memberId: string): Promise<void> {
   const member = await ownCardMember(studentId, memberId);
   await (await getDb()).update(classMembers).set({ upgradeDeclinedAt: nowIso() }).where(eq(classMembers.id, member.id)).run();

@@ -18,7 +18,7 @@ describe("page-failure screen", () => {
   it("one black button (Try again), a quiet link to the dashboard, no text under 11 px", () => {
     const html = render();
     expect(html.match(/class="[^"]*\bbg-primary text-on-primary\b/g) ?? []).toHaveLength(1);
-    expect(html).toContain("Try again");
+    expect(html).toContain("Qayta urinish");
     expect(html).toContain('href="/dashboard"');
     expect(html).not.toContain("Reference:");
     expect(html).not.toMatch(/text-\[(\d|10)(\.\d+)?px\]|text-xs\b/);

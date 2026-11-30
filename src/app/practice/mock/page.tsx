@@ -14,11 +14,11 @@ import { consentRequired, recordingLockFor } from "@/server/consent/consent";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { findInProgressMock, mockTasksForPart, planMockTasks } from "@/server/sessions/mock-service";
 
-export const metadata: Metadata = { title: "Full mock exam" };
+export const metadata: Metadata = { title: "To’liq mock imtihon" };
 
 /*
- * The full mock exam (docs/v1-plan.md, step 2): "Before you start" (or "Continue your mock"), then Parts 1.1, 1.2, 2 and 3 back
- * to back (features/full-mock). Opened from the "Full mock exam" card on /practice and the dashboard's "Continue your mock".
+ * The full mock exam (docs/v1-plan.md, step 2): "Before you start" (or "Mockingizni davom ettiring"), then Parts 1.1, 1.2, 2 and 3 back
+ * to back (features/full-mock). Opened from the "To’liq mock imtihon" card on /practice and the dashboard's "Mockingizni davom ettiring".
  *
  *   (no mock)   the REAL mock, only while all four parts are live (or on a test server, CEFRO_TEST_FULL_MOCK_LIVE): a 404
  *               otherwise. Reads who is signed in (creates nothing: the session is made by the Start tap), asks the consent

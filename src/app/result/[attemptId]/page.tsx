@@ -21,7 +21,7 @@ import { getArgumentRubric } from "@/server/evaluation/rubrics/q8";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { teacherLevelOfOwnAttempt } from "@/server/teacher/student-view";
 
-export const metadata: Metadata = { title: "Your result" };
+export const metadata: Metadata = { title: "Natijangiz" };
 
 /** The caller's own attempt, or null: missing, malformed and other people's attempts all look the same (404). */
 async function ownAttempt(userId: string, attemptId: string): Promise<AttemptView | null> {

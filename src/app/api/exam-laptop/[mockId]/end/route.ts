@@ -5,7 +5,7 @@ import { signInDeviceTeacher } from "@/server/exam-laptop/teacher-signin";
 import { NO_STORE, readJson } from "@/server/teacher/routes";
 
 /**
- * "End exam laptop": needs the teacher's EMAIL and password again (so a student can't wander into the teacher's account). `POST
+ * "Imtihon noutbukini tugatish": needs the teacher's EMAIL and password again (so a student can't wander into the teacher's account). `POST
  * { email, password, close? }` → 204. This laptop's passes end, the device session is removed and the browser gets a normal teacher
  * session back. `close: true` also closes the class mock, which then refuses every new PIN and start (a student already under way
  * on another laptop finishes). Wrong passwords count like failed sign-ins (429 after too many).

@@ -2,7 +2,7 @@ import { betterParts, type BetterPart, type SentenceFix } from "@/domain/evaluat
 import { locateQuote } from "@/domain/evaluation/evidence";
 
 /**
- * The "Your answer" transcript with the student's mistakes marked (docs/v1-plan.md §3.3). Pure: from the transcript and
+ * The "Javobingiz" transcript with the student's mistakes marked (docs/v1-plan.md §3.3). Pure: from the transcript and
  * the checked `sentence_fixes` list of a result it builds what the page draws, so the same code serves the result page,
  * Part 3's result page and the teacher's read-only attempt page.
  *
@@ -10,7 +10,7 @@ import { locateQuote } from "@/domain/evaluation/evidence";
  *    underlined (amber, never red), the rest of the sentence is plain.
  *  - Tapping it opens, under it, You said / Better / Why for each mistake in that sentence.
  *  - The count is the number of sentences with a mistake ("6 sentences to improve").
- *  - "You said" is shown exactly as the transcript has it (the located words, not the model's copy).
+ *  - "Siz aytdingiz" is shown exactly as the transcript has it (the located words, not the model's copy).
  *
  * `null` = the result has no list (scored before evaluator 3.6.0): the page shows the plain transcript, as before.
  */
@@ -127,6 +127,6 @@ export function buildTranscriptFixes(
 
 /** "6 sentences to improve" / "1 sentence to improve" / "No sentences marked". */
 export function fixCountText(count: number): string {
-  if (count === 0) return "No sentences marked in this answer";
-  return `${count} ${count === 1 ? "sentence" : "sentences"} to improve`;
+  if (count === 0) return "Bu javobda belgilangan gaplar yo’q";
+  return `Yaxshilash uchun ${count} ta gap`;
 }

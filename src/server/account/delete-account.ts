@@ -44,7 +44,7 @@ export interface DeletionSummary {
 }
 
 /**
- * "Delete my account": removes everything CEFRO holds for this user, for good.
+ * "Hisobimni o’chirish": removes everything CEFRO holds for this user, for good.
  *
  * - The account: the `users` row (name, email, exam date and its Skip), its password (`auth_accounts`), every login
  *   session (`auth_sessions`, so every device is signed out) and any verification token for its email.

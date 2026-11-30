@@ -403,6 +403,7 @@ export function StartRound({
   const help = speech.ready && !done && !speech.listening ? speechMessage(speech.error, speech.available, emptyTries) : null;
   const failedTry = tried && !done && !speech.listening && !showList;
   const sentenceLabel = (i: number) => `${i + 1}-gap`;
+  const showAgain = done && round === 3 && manyPeeks(priorPeeks + peeks);
 
   return (
     <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>

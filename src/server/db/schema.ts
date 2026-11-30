@@ -58,6 +58,13 @@ export const users = sqliteTable("users", {
   examDate: text("exam_date"),
   /** When the student answered "When is your exam?" with Skip (ISO time). Cleared when they save a date. */
   examDateSkippedAt: text("exam_date_skipped_at"),
+  /** When the student finished the one-time CEFRO intro that runs before their first lesson (ISO time). Null until then. */
+  lessonIntroSeenAt: text("lesson_intro_seen_at"),
+  /**
+   * What lesson 2 saved for later lessons (JSON, docs/ "Part 2, lesson 2"): the student's five details (exam, year, age,
+   * place, people) and whether the START is marked for extra review. Null until they enter their details.
+   */
+  part2Start: text("part2_start"),
   /**
    * "student" (everyone) or "teacher" (docs/teacher-plan.md). A person chooses it for their own account, at sign-up or
    * on the Account page (`PUT /api/account/role`), and the owner's script (scripts/set-role.mjs) can still set or take

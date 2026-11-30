@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `lesson_intro_seen_at` text;

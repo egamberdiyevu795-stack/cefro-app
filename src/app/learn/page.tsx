@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
+import { LessonsMap } from "@/features/lesson-flow/LessonsMap";
+import { assertServerConfigured } from "@/server/config/boot-check";
+import { findCurrentUserId } from "@/server/identity/current-user";
+
+export const metadata: Metadata = { title: "Darslar" };
+
+/*
+ * "Darslar": the lessons map (from the dashboard and from a lesson's ✕). Part 2 lessons 0–8 as done / current / next,
+ * from this browser's lesson progress (features/lesson-flow/progress.ts), kept per student. `?mock=1` keeps every link
+ * in mock mode and reads nothing on the server.
+ */
+export default async function LessonsMapPage(props: PageProps<"/learn">) {
+  const query = await props.searchParams;
+  const mock = isMockQuery(query);
+  let owner = "demo";
+  if (!mock) {
+    await connection();
+    assertServerConfigured();
+    owner = (await findCurrentUserId()) ?? "anon";
+  }
+  return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} />;
+}

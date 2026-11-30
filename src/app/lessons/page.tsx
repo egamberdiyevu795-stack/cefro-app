@@ -25,7 +25,7 @@ export default async function LessonsPage(props: PageProps<"/lessons">) {
   }
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/lessons">
-      <LessonList lessons={shownLessons()} href={(lesson) => mockLink(`/lessons/${encodeURIComponent(lesson.slug)}`, mock)} />
+      <LessonList lessons={shownLessons()} href={(lesson) => mockLink(`/lessons/${encodeURIComponent(lesson.slug)}`, mock)} part2Href={mockLink("/lessons/part2", mock)} />
     </AppShell>
   );
 }

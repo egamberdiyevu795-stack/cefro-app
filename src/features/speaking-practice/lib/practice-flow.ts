@@ -79,6 +79,9 @@ export function demoPracticeKey(taskId: string, retryOf: string | null): string 
 }
 
 /** Mock mode, after Finish: "Scoring…" of the practised task's demo result, which then opens that result. */
-export function demoScoringHref(taskId: string, retryOf: string | null): string {
-  return `/result?${new URLSearchParams({ demo: demoPracticeKey(taskId, retryOf), state: "scoring", next: "1", mock: "1" })}`;
+export function demoScoringHref(taskId: string, retryOf: string | null, lesson: string | null = null): string {
+  const params = new URLSearchParams({ demo: demoPracticeKey(taskId, retryOf), state: "scoring", next: "1", mock: "1" });
+  // Opened from lesson 8 (the retest): the result page adds the entry-test comparison.
+  if (lesson) params.set("lesson", lesson);
+  return `/result?${params}`;
 }

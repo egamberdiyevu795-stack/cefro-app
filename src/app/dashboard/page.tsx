@@ -9,6 +9,7 @@ import type { HistoryAttempt, HistoryMock } from "@/domain/speaking/history";
 import { AccountTab } from "@/features/dashboard/AccountTab";
 import { ExamDate } from "@/features/dashboard/ExamDate";
 import { ContinueMockCard } from "@/features/full-mock/screens";
+import { LessonsCard } from "@/features/lesson-flow/LessonsCard";
 import { demoAttempts, demoExamDate, demoHref, demoTranscript } from "@/server/demo/demo-data";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { navItemsFor } from "@/features/dashboard/mock-data";
@@ -214,6 +215,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 className="order-first lg:col-span-2"
               />
             )}
+            {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
+            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>
                 <PractiseNextCard next={next} quiet={quietNext} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />

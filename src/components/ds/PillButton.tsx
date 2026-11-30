@@ -30,6 +30,7 @@ export function PillButton({
   icon,
   label,
   className,
+  onClick,
   children,
 }: {
   href: string;
@@ -39,11 +40,14 @@ export function PillButton({
   /** Accessible name, when the visible text alone is ambiguous (e.g. several "Practise" pills). */
   label?: string;
   className?: string;
+  /** Runs as the link is followed (e.g. to show that the next page is loading). */
+  onClick?: () => void;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       aria-label={label}
       className={cx(
         "inline-flex items-center justify-center rounded-full font-medium transition-colors",

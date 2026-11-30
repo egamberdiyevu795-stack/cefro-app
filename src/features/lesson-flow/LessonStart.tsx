@@ -1,0 +1,698 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Card, Icon, PillAction, cx } from "@/components/ds";
+import type { ChunkId } from "@/domain/part2/answer";
+import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs, middleSentences, personalWords } from "@/domain/part2/chunk-rounds";
+import type { RoundStats } from "@/domain/part2/round-log";
+import {
+  EXAMS,
+  GRADE_CHIPS,
+  HOURS_CHIPS,
+  PEOPLE_CHIPS,
+  PLACE_CHIPS,
+  START_TOPIC,
+  UNIVERSITY_CHIP,
+  manyPeeks,
+  sentencesPassed,
+  startRoundTokens,
+  startSentences,
+  type ExtraDetails,
+  type StartDetails,
+  type StartDetailKey,
+  type StartPiece,
+} from "@/domain/part2/start-details";
+import type { Token } from "@/domain/part2/rounds";
+import { matchShare } from "@/domain/part2/speech-match";
+import { nowMs } from "@/features/part2/log";
+import { useSpeechCheck } from "@/features/part2/speech";
+import { AZIZ } from "@/content/lesson-flow/part2-lesson-2";
+import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
+import { HelpNotice, SpeakButton, speechMessage } from "./LessonHelp";
+
+/** The MIDDLE drill: round 1 is read this many times; "Davom etish" joins "Ko’rishsiz yana bir marta" after this many tries. */
+const MIDDLE_READS = 3;
+const MIDDLE_TRIES = 3;
+
+/** The lesson a part is learned in (for the round log). */
+const LESSON_OF: Record<ChunkId, string> = { start: "2", middle1: "3a", middle2: "3b", end: "4" };
+
+/** The sentences a round says and the words it shows. */
+function roundContent(a: { round: 1 | 2 | 3 | 4; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails }): { texts: string[]; tokens: Token[][] } {
+  if (a.flip) {
+    // The flip drill: the END of "Trying and failing"; only the five changing words are hidden, as ( ? ), each with
+    // its number badge (①–⑤) matching its row in "Yordam". Slots that read the same on both cards stay as text.
+    const sentences = chunkSentences("end", a.details, a.extras, FLIP_CARD, "bad");
+    const changed = flipPairs().map((p) => p.bad);
+    const tokens = sentences.map((s) => {
+      const out: Token[] = [];
+      for (const seg of s.segments) {
+        const words = seg.text.split(/\s+/).filter(Boolean);
+        const badge = seg.kind === "slot" ? changed.indexOf(seg.text) + 1 : 0;
+        words.forEach((word, i) => {
+          if (badge > 0) out.push({ word, shown: i === 0 ? "( ? )" : "", hidden: true, cue: false, ...(i === 0 && { badge }) });
+          else if (out.length > 0 && /^[^\p{L}\p{N}]+$/u.test(word)) out[out.length - 1].word += word;
+          else out.push({ word, shown: word, hidden: false, cue: false });
+        });
+      }
+      return out;
+    });
+    return { texts: sentences.map((s) => s.text), tokens };
+  }
+  if (a.chunk === "start") {
+    const texts = startSentences(a.topic, a.details).map((s) => s.map((p) => p.text).join(""));
+    return { texts, tokens: startRoundTokens(texts, a.round === 4 ? 3 : a.round, a.topic, a.details) };
+  }
+  const sentences = a.round === 4 ? middleSentences(a.details, a.extras) : chunkSentences(a.chunk, a.details, a.extras);
+  const texts = sentences.map((s) => s.text);
+  return { texts, tokens: chunkRoundTokens(texts, a.round, personalWords(sentences)) };
+}
+
+const GAP_BOX = "inline-block rounded-md border border-dashed border-fg-subtle px-1.5 text-center text-label leading-6 text-fg-muted";
+const GAP_CHIP = "inline-block rounded-full bg-well px-2 text-center font-medium text-fg";
+
+/**
+ * What an empty gap shows: its own label (Uzbek, what goes there), never an empty ☐ box (that read as a checkbox or a
+ * broken font). The topic gap is the grey chip with the card's topic word.
+ */
+export const GAP_LABELS: Record<StartDetailKey, string> = { exam: "imtihon", year: "yil", age: "yosh", place: "joy", people: "kim bilan" };
+
+/** An empty detail gap, as in the START card: a dashed box with its label (also used inside lesson messages). */
+export function GapBox({ label }: { label: string }) {
+  return (
+    <span className={GAP_BOX} lang="uz" data-testid="gap">
+      <span className="sr-only">bo’sh joy: </span>
+      {label}
+    </span>
+  );
+}
+
+/** The topic gap: the grey chip ("happy days"), the only word that changes with the card. */
+export function TopicChip({ text }: { text: string }) {
+  return (
+    <span className={GAP_CHIP} lang="en" data-testid="gap-topic">
+      {text}
+    </span>
+  );
+}
+
+/** One START sentence, piece by piece: gaps show their label (a grey chip for the topic, a dashed box for a detail); score lines are green. */
+function Pieces({ pieces, highlight, scoreLines }: { pieces: StartPiece[]; highlight: boolean; scoreLines: boolean }) {
+  return (
+    <>
+      {pieces.map((p, i) => {
+        if (p.kind === "text") return <span key={i}>{p.text}</span>;
+        if (p.kind === "score") return <span key={i} className={cx(scoreLines && "rounded bg-good px-0.5")}>{p.text}</span>;
+        if (!p.filled) return p.kind === "topic" ? <TopicChip key={i} text={START_TOPIC} /> : <GapBox key={i} label={GAP_LABELS[p.key]} />;
+        return (
+          <span key={i} className={cx("font-semibold", highlight && (p.kind === "topic" ? "rounded-full bg-well px-2" : "rounded-md bg-well px-1"))}>
+            {p.text}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * The START as a card (screens 2.2, 2.3, 2.5). `empty`: the structure with its gaps; `example`: Aziz's filled START
+ * (filled gaps highlighted, with a listen button: the browser's voice, no sound file); `personal`: the student's own,
+ * its score line green.
+ */
+export function StartCard({ mode, topic, details }: { mode: "empty" | "example" | "personal"; topic: string; details: StartDetails }) {
+  const sentences = startSentences(topic, details, mode === "empty");
+  const plain = sentences.map((s) => s.map((p) => p.text).join("")).join(" ");
+  return (
+    <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4" data-testid={`start-card-${mode}`}>
+      {mode === "example" && (
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-label font-medium text-fg-muted">Aziz · 0:15</p>
+          <SpeakButton size="sm" text={plain} />
+        </div>
+      )}
+      <p lang="en" className="text-body leading-7">
+        <span aria-label="1-qism" className="mr-1.5 font-semibold">①</span>
+        {sentences.map((pieces, i) => (
+          <span key={i} className="mr-1">
+            <Pieces pieces={pieces} highlight={mode === "example"} scoreLines={mode === "personal"} />
+          </span>
+        ))}
+      </p>
+    </Card>
+  );
+}
+
+/** Screen 2.4: the student's five details. "Qayerda" and "Kim bilan" are written in English (their own words go straight into the answer). */
+export function DetailsForm({ details, onChange }: { details: StartDetails; onChange: (patch: StartDetails) => void }) {
+  return (
+    <Card className="lesson-pop max-w-[90%] space-y-4 !p-4 sm:!p-4" data-testid="details-form">
+      <Field label="Imtihon">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Imtihon">
+          {EXAMS.map((exam) => (
+            <Chip key={exam} on={details.exam === exam} onClick={() => onChange({ exam })} testId={`exam-${exam}`}>
+              {exam}
+            </Chip>
+          ))}
+        </div>
+      </Field>
+      <Field label="Yil">
+        <TextInput value={details.year ?? ""} onChange={(year) => onChange({ year: year.replace(/\D/g, "").slice(0, 4) })} numeric label="Yil" testId="detail-year" />
+        <Fallback value={FALLBACKS.year} on={details.year === FALLBACKS.year} onPick={() => onChange({ year: FALLBACKS.year })} testId="fallback-year" />
+      </Field>
+      <Field label="Yoshingiz">
+        <TextInput value={details.age ?? ""} onChange={(age) => onChange({ age: age.replace(/\D/g, "").slice(0, 2) })} numeric label="Yoshingiz" testId="detail-age" />
+        <Fallback value={FALLBACKS.age} on={details.age === FALLBACKS.age} onPick={() => onChange({ age: FALLBACKS.age })} testId="fallback-age" />
+      </Field>
+      <ChipsField label="Qayerda" chips={PLACE_CHIPS} value={details.place ?? ""} onChange={(place) => onChange({ place })} id="place" />
+      <ChipsField label="Kim bilan" chips={PEOPLE_CHIPS} value={details.people ?? ""} onChange={(people) => onChange({ people })} id="people" />
+    </Card>
+  );
+}
+
+/** Lesson 3a: the grade and the hours a day (English chips). Lesson 4: the university (free English text, plus one chip). */
+export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "university"; extras: ExtraDetails; onChange: (patch: ExtraDetails) => void }) {
+  if (form === "university") {
+    return (
+      <Card className="lesson-pop max-w-[90%] space-y-3 !p-4 sm:!p-4" data-testid="extras-form">
+        <Field label="Universitet">
+          <TextInput value={extras.university ?? ""} onChange={(university) => onChange({ university })} label="Universitet" hint="ingliz tilida yozing" testId="detail-university" />
+          <Fallback value={UNIVERSITY_CHIP} on={extras.university === UNIVERSITY_CHIP} onPick={() => onChange({ university: UNIVERSITY_CHIP })} testId="university-chip" />
+        </Field>
+      </Card>
+    );
+  }
+  return (
+    <Card className="lesson-pop max-w-[90%] space-y-4 !p-4 sm:!p-4" data-testid="extras-form">
+      <Field label="Nechanchi sinfda boshladingiz">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Nechanchi sinfda boshladingiz">
+          {GRADE_CHIPS.map((grade) => (
+            <Chip key={grade} on={extras.grade === grade} onClick={() => onChange({ grade })} testId={`grade-${grade}`}>
+              {grade}
+            </Chip>
+          ))}
+        </div>
+      </Field>
+      <Field label="Kuniga necha soat o’qirdingiz">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Kuniga necha soat o’qirdingiz">
+          {HOURS_CHIPS.map((hours) => (
+            <Chip key={hours} on={extras.hours === hours} onClick={() => onChange({ hours })} testId={`hours-${hours}`}>
+              {hours}
+            </Chip>
+          ))}
+        </div>
+      </Field>
+    </Card>
+  );
+}
+
+/**
+ * A slot field's one fallback, for a student who does not know what to write: a small line above it ("if you don't
+ * know, tap this") and a tappable pill with "+" that fills the field with it. Typed text or the fallback both count.
+ * Year and age use the example student's (Aziz) answers, so the sentence stays true to the master answer.
+ */
+const FALLBACKS = { year: AZIZ.year, age: AZIZ.age } as const;
+
+function Fallback({ value, on, onPick, testId }: { value: string; on: boolean; onPick: () => void; testId: string }) {
+  return (
+    <div className="mt-2">
+      <p className="mb-1 text-caption text-fg-muted">{PLACEHOLDER_COPY.fallbackLabel}</p>
+      <button
+        type="button"
+        aria-pressed={on}
+        onClick={onPick}
+        data-testid={testId}
+        lang="en"
+        className={cx(
+          "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          on ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
+        )}
+      >
+        <Icon name={on ? "check" : "plus"} size={14} />
+        {value}
+      </button>
+    </div>
+  );
+}
+
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    // data-field: the lesson scrolls a focused field (with its label) above the phone keyboard.
+    <div data-field className="scroll-mt-3">
+      <p className="mb-1.5 text-label font-medium text-fg-muted">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+export function Chip({ on, onClick, children, testId }: { on: boolean; onClick: () => void; children: React.ReactNode; testId?: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      data-testid={testId}
+      className={cx(
+        "h-11 rounded-full border px-4 text-body font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        on ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function TextInput({ value, onChange, label, numeric, hint, testId }: { value: string; onChange: (v: string) => void; label: string; numeric?: boolean; hint?: string; testId?: string }) {
+  return (
+    <input
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={label}
+      inputMode={numeric ? "numeric" : "text"}
+      placeholder={hint}
+      lang="en"
+      maxLength={numeric ? 4 : 40}
+      data-testid={testId}
+      className="h-11 w-full rounded-tile border border-line bg-card px-3 text-body text-fg focus-visible:outline-2 focus-visible:outline-accent"
+    />
+  );
+}
+
+/** Quick chips plus "+ boshqa" (a text box: "ingliz tilida yozing"). */
+function ChipsField({ label, chips, value, onChange, id }: { label: string; chips: readonly string[]; value: string; onChange: (v: string) => void; id: string }) {
+  const [other, setOther] = useState(false);
+  const typed = other || (value !== "" && !chips.includes(value));
+  return (
+    <Field label={label}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+        {chips.map((chip) => (
+          <Chip
+            key={chip}
+            on={!typed && value === chip}
+            onClick={() => {
+              setOther(false);
+              onChange(chip);
+            }}
+            testId={`${id}-${chip.replace(/\s/g, "-")}`}
+          >
+            {chip}
+          </Chip>
+        ))}
+        <Chip
+          on={typed}
+          onClick={() => {
+            setOther(true);
+            if (chips.includes(value)) onChange("");
+          }}
+          testId={`${id}-other`}
+        >
+          <span className="inline-flex items-center gap-1">
+            <Icon name="plus" size={14} /> boshqa
+          </span>
+        </Chip>
+      </div>
+      {typed && (
+        <div className="mt-2">
+          <TextInput value={chips.includes(value) ? "" : value} onChange={onChange} label={`${label} (boshqa)`} hint="ingliz tilida yozing" testId={`${id}-text`} />
+        </div>
+      )}
+    </Field>
+  );
+}
+
+/**
+ * A word of a memorising round. A hidden word keeps its real width: its hidden letters are drawn in the same font and
+ * size but invisible, over an underline (round 2: the whole word; round 3: all but the first letter), so the words and
+ * the line breaks never move, and "Ko’rish" (or a passed sentence) only makes the letters visible, in place. The flip
+ * drill's "( ? )" marks are the one exception: they stand for a word that changes.
+ */
+/** A changing slot's number (①–⑤): a small grey circle in the text's own font, also in front of its "Yordam" row. */
+export function SlotBadge({ n }: { n: number }) {
+  return (
+    <span className="mr-1 inline-flex size-5 shrink-0 -translate-y-px items-center justify-center rounded-full bg-well align-middle text-caption font-semibold text-fg-muted" data-testid="slot-badge">
+      {n}
+    </span>
+  );
+}
+
+function RoundWord({ token, open }: { token: Token; open: boolean }) {
+  // The badge stays while the student speaks (and after): it is part of the text.
+  if (token.badge) return (
+    <>
+      <SlotBadge n={token.badge} />
+      <RoundWord token={{ ...token, badge: undefined }} open={open} />
+    </>
+  );
+  if (!token.hidden || open) return <span>{token.word}</span>;
+  if (token.shown === "( ? )" || token.shown === "") return <span className="text-fg-muted">{token.shown}</span>;
+  const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
+  const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
+  // The letters the round shows: round 3 the first one or two ("th▁▁"); round 2's underscores mean none.
+  const keep = token.shown.replace(/^[^\p{L}\p{N}_]*/u, "").match(/^[\p{L}\p{N}]*/u)?.[0].length ?? 0;
+  const shownPart = body.slice(0, keep);
+  const hiddenPart = body.slice(keep);
+  return (
+    <span>
+      {lead}
+      {shownPart}
+      {hiddenPart && (
+        <>
+          <span aria-hidden="true" className="text-transparent underline decoration-fg-subtle decoration-1 underline-offset-[5px] [text-decoration-skip-ink:none]">
+            {hiddenPart}
+          </span>
+          <span className="sr-only">…</span>
+        </>
+      )}
+      {trail}
+    </span>
+  );
+}
+
+/**
+ * One memorising round of the student's START: 1 read aloud, 2 half the words hidden, 3 first letters. The student says it;
+ * each sentence passes at ~80% of its words heard (the browser's speech check; tap-to-confirm where it is not available)
+ * and its hidden words appear. Peeks (a 3-second look) never block; retries and time are counted. All three are logged.
+ */
+export function StartRound({
+  round,
+  chunk = "start",
+  flip = false,
+  topic,
+  details,
+  extras = {},
+  card,
+  priorPeeks,
+  onPassed,
+  initiallyPassed = false,
+}: {
+  /** 1 read aloud, 2 half hidden, 3 first letters, 4 the join round (the whole MIDDLE from one cue word per sentence). */
+  round: 1 | 2 | 3 | 4;
+  /** Which part of the answer is learned (lessons 2, 3a, 3b, 4). */
+  chunk?: ChunkId;
+  /** The flip drill (lesson 4): the END of "Trying and failing" with only the five changing words hidden as ( ? ). */
+  flip?: boolean;
+  topic: string;
+  details: StartDetails;
+  extras?: ExtraDetails;
+  /** The speaking task the START belongs to (for the log). */
+  card: string;
+  /** Peeks already made in the earlier rounds, to decide whether "Yana bir marta" is offered after round 3. */
+  priorPeeks: number;
+  onPassed: (stats: RoundStats) => void;
+  /** Coming back to a round already passed (‹ back): it shows as passed and asks for nothing again. */
+  initiallyPassed?: boolean;
+}) {
+  const speech = useSpeechCheck();
+  const { texts, tokens } = roundContent({ round, chunk, flip, topic, details, extras });
+  const [passed, setPassed] = useState<boolean[]>(() => texts.map(() => initiallyPassed));
+  // Tries in a row where the check heard nothing at all (a muted or blocked microphone, not the student).
+  const [emptyTries, setEmptyTries] = useState(0);
+  const [peeks, setPeeks] = useState(0);
+  const [retries, setRetries] = useState(0);
+  const [best, setBest] = useState<number | null>(null);
+  const [peeking, setPeeking] = useState(false);
+  // A try was made (the results show per sentence), and the try heard nothing (tap-to-confirm list from then on).
+  const [tried, setTried] = useState(false);
+  const [tapList, setTapList] = useState(false);
+  const [done, setDone] = useState(initiallyPassed);
+  // The MIDDLE drill (lessons 3a and 3b): reads of round 1 so far, and tries of rounds 2–3 that used "Ko’rish".
+  const middle = !flip && (chunk === "middle1" || chunk === "middle2");
+  const [reads, setReads] = useState(0);
+  const [tries, setTries] = useState(0);
+  const [repeatOffer, setRepeatOffer] = useState<{ method: "speech" | "tap"; matchPct: number | null; allPeeks: number } | null>(null);
+  const earlierPeeks = useRef(0);
+  const startedAt = useRef(0);
+  // The round's "Tinglash" buttons register how to stop their voice: reading aloud stops it first.
+  const stopVoiceRef = useRef<(() => void) | null>(null);
+  const stopSlowRef = useRef<(() => void) | null>(null);
+  const stopVoice = () => {
+    stopVoiceRef.current?.();
+    stopSlowRef.current?.();
+  };
+
+  useEffect(() => {
+    startedAt.current = nowMs();
+  }, []);
+
+  function pass(method: "speech" | "tap", matchPct: number | null, allPeeks: number) {
+    setDone(true);
+    setPassed(texts.map(() => true));
+    onPassed({ lesson: LESSON_OF[chunk], chunk: flip ? "flip" : chunk, round: flip ? 5 : round, peeks: allPeeks, retries, ms: nowMs() - startedAt.current, matchPct, method, card });
+  }
+
+  function finish(method: "speech" | "tap", matchPct: number | null, extraPeeks = 0) {
+    if (done || repeatOffer) return;
+    const allPeeks = earlierPeeks.current + peeks + extraPeeks;
+    // MIDDLE round 1: the full text is read three times (1/3 · 2/3 · 3/3) before round 2 opens.
+    if (middle && round === 1 && reads + 1 < MIDDLE_READS) {
+      setReads((r) => r + 1);
+      setPassed(texts.map(() => false));
+      setTried(false);
+      setTapList(false);
+      return;
+    }
+    // MIDDLE rounds 2 and 3: a round where "Ko’rish" was used ends with "Ko’rishsiz yana bir marta" (after 3 tries,
+    // "Davom etish" too). Only a round done with no peek moves on by itself.
+    if (middle && (round === 2 || round === 3) && peeks + extraPeeks > 0) {
+      setPassed(texts.map(() => true));
+      setTries((t) => t + 1);
+      setRepeatOffer({ method, matchPct, allPeeks });
+      return;
+    }
+    pass(method, matchPct, allPeeks);
+  }
+
+  /** "Ko’rishsiz yana bir marta": the same round again, from the start; the peeks so far still count in the log. */
+  function repeat() {
+    earlierPeeks.current += peeks;
+    setPeeks(0);
+    setPassed(texts.map(() => false));
+    setTried(false);
+    setTapList(false);
+    setRepeatOffer(null);
+  }
+
+  function check(heard: string) {
+    const empty = heard.trim() === "";
+    const emptyNow = empty ? emptyTries + 1 : 0;
+    setEmptyTries(emptyNow);
+    // Nothing heard at all (no recognition result, e.g. Safari with Siri off): first the likely fix and "Mikrofonni
+    // qayta sinash"; heard nothing again, the tap-to-confirm list.
+    if (empty) {
+      if (emptyNow >= 2) setTapList(true);
+      return;
+    }
+    setTried(true);
+    const next = sentencesPassed(texts, passed, heard);
+    const pct = Math.round(matchShare(texts.join(" "), heard) * 100);
+    setBest((b) => Math.max(b ?? 0, pct));
+    setPassed(next);
+    if (next.every(Boolean)) finish("speech", Math.max(best ?? 0, pct));
+    else setRetries((r) => r + 1);
+  }
+
+  function peek() {
+    if (peeking) return;
+    setPeeks((n) => n + 1);
+    setPeeking(true);
+    window.setTimeout(() => setPeeking(false), 3000);
+  }
+
+  function again() {
+    setPassed(texts.map(() => false));
+    setPeeks(0);
+    setRetries(0);
+    setBest(null);
+    setTried(false);
+    setTapList(false);
+    setDone(false);
+    setEmptyTries(0);
+    startedAt.current = nowMs();
+  }
+
+  /** "O’qish"/"Aytish": the voice stops first (it would be heard as the student), then the check listens. */
+  function listen() {
+    stopVoice();
+    speech.start(check);
+  }
+
+  /** "Qayta o’qish": every sentence check is cleared and the step starts again (both with the microphone and with ticks). */
+  function restartStep() {
+    if (speech.listening) speech.stop();
+    stopVoice();
+    setPassed(texts.map(() => false));
+    setTried(false);
+    setEmptyTries(0);
+  }
+
+  /** Tap-to-confirm list: one sentence said (ticked); the round passes once every sentence is ticked. */
+  function tick(i: number) {
+    const next = passed.map((p, j) => (j === i ? !p : p));
+    setPassed(next);
+    if (next.every(Boolean)) finish("tap", best);
+  }
+
+  // The speech check cannot be used: no recognition in this browser, permission refused or the service unreachable.
+  const noCheck = speech.ready && !speech.supported;
+  const showList = !done && !repeatOffer && speech.ready && (noCheck || tapList);
+  // Heard nothing once: the likely fix (iPhone: Siri & Dictation) and one more try with the microphone.
+  const silentOffer = speech.ready && speech.supported && !done && !repeatOffer && !speech.listening && !showList && emptyTries === 1;
+  const help = speech.ready && !done && !speech.listening && !silentOffer ? speechMessage(speech.error, speech.available, emptyTries) : null;
+  const canRestart = !done && !repeatOffer && !speech.listening && (tried || passed.some(Boolean));
+  const failedTry = tried && !done && !repeatOffer && !speech.listening && !showList;
+  const sentenceLabel = (i: number) => `${i + 1}-gap`;
+  const showAgain = done && !middle && round === 3 && manyPeeks(priorPeeks + peeks);
+
+  return (
+    <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>
+      <Card className="max-w-[90%] !p-4 sm:!p-4">
+        <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="round-text">
+          {tokens.map((sentence, i) => (
+            <span key={i} className={cx("rounded", passed[i] && "bg-good px-0.5")} data-passed={passed[i] || undefined}>
+              {(tried || done) && (
+                // After a try: each sentence ticked (heard) or marked (not yet).
+                <span className="mr-1 inline-flex translate-y-0.5" aria-hidden="true">
+                  {passed[i] ? <Icon name="check" size={14} /> : <Icon name="alert" size={14} className="text-mark" />}
+                </span>
+              )}
+              {(tried || done) && <span className="sr-only">{passed[i] ? "Aytildi: " : "Hali aytilmadi: "}</span>}
+              {sentence.map((t, j) => (
+                <span key={j}>
+                  <RoundWord token={t} open={peeking || passed[i]} />{" "}
+                </span>
+              ))}
+            </span>
+          ))}
+        </p>
+      </Card>
+      {help && <HelpNotice testId="round-help">{help}</HelpNotice>}
+      {speech.listening && (
+        <p role="status" className="flex items-center gap-2 px-1 text-label font-medium" data-testid="round-recording">
+          <span className="size-2 animate-pulse rounded-full bg-mark" aria-hidden="true" />
+          Yozilmoqda… Tugatgach “To’xtatish” ni bosing.
+        </p>
+      )}
+      {silentOffer && (
+        <div className="space-y-2" data-testid="round-silent">
+          <HelpNotice>{PLACEHOLDER_COPY.heardNothing}</HelpNotice>
+          <div className="flex flex-wrap items-center gap-2">
+            <PillAction icon="mic" onClick={listen} testId="round-retry-mic">
+              {PLACEHOLDER_COPY.retryMic}
+            </PillAction>
+            <PillAction variant="light" icon="check" onClick={() => setTapList(true)} testId="round-tap-instead">
+              {PLACEHOLDER_COPY.tapInstead}
+            </PillAction>
+          </div>
+        </div>
+      )}
+      {failedTry && (
+        <p role="status" className="px-1 text-label text-fg-muted" data-testid="round-note">
+          {passed.filter(Boolean).length} / {texts.length} gap eshitildi. Belgilanmaganlarini qayta o’qing.
+        </p>
+      )}
+
+      {/* The tap-to-confirm list: the speech check cannot be used, or it heard nothing. */}
+      {showList && (
+        <div className="max-w-[90%] space-y-2" data-testid="round-tap-list">
+          <p className="px-1 text-label text-fg-muted">Har bir gapni ovoz chiqarib ayting va belgilang:</p>
+          <ul className="space-y-1.5">
+            {texts.map((_, i) => (
+              <li key={i}>
+                <button
+                  type="button"
+                  aria-pressed={passed[i]}
+                  onClick={() => tick(i)}
+                  data-testid={`round-tick-${i}`}
+                  className={cx(
+                    "flex h-11 w-full items-center gap-3 rounded-tile border px-3 text-left text-body font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    passed[i] ? "border-line bg-good" : "border-line bg-card hover:bg-well",
+                  )}
+                >
+                  <span className={cx("flex size-5 shrink-0 items-center justify-center rounded-md border", passed[i] ? "border-fg bg-card" : "border-fg-subtle")} aria-hidden="true">
+                    {passed[i] && <Icon name="check" size={12} />}
+                  </span>
+                  {sentenceLabel(i)}: aytdim
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {middle && round === 1 && !done && (
+        <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-reads">
+          <span className="font-medium text-fg">O’qish {reads + 1}/{MIDDLE_READS}</span>
+          {Array.from({ length: MIDDLE_READS }, (_, i) => (
+            <span key={i} aria-hidden="true" className={cx("h-1.5 w-6 rounded-full", i < reads ? "bg-accent" : i === reads ? "bg-fg-subtle" : "bg-well")} />
+          ))}
+          {reads > 0 && <span>Zo’r! Yana bir marta o’qing.</span>}
+        </p>
+      )}
+      {repeatOffer && (
+        <div className="space-y-2" data-testid="round-repeat">
+          <p role="status" className="px-1 text-label text-fg-muted">
+            “Ko’rish” ishlatildi. Endi ko’rmasdan yana bir marta ayting.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <PillAction icon="retry" onClick={repeat} testId="round-repeat-again">
+              Ko’rishsiz yana bir marta
+            </PillAction>
+            {tries >= MIDDLE_TRIES && (
+              <PillAction variant="light" icon="chevronRight" onClick={() => pass(repeatOffer.method, repeatOffer.matchPct, repeatOffer.allPeeks)} testId="round-repeat-continue">
+                Davom etish
+              </PillAction>
+            )}
+          </div>
+        </div>
+      )}
+      {!done && !repeatOffer && !silentOffer && speech.ready && (
+        <div className="flex flex-wrap items-center gap-2">
+          {round === 1 ? (
+            <SpeakButton text={texts.join(" ")} stopRef={stopVoiceRef} />
+          ) : (
+            <PillAction variant="quiet" icon="eyeOff" onClick={peek} disabled={peeking} testId="round-peek">
+              Ko’rish
+            </PillAction>
+          )}
+          {round === 1 && chunk === "middle1" && (
+            <SpeakButton text={texts[2]} rate={0.55} testId="round-slow" stopRef={stopSlowRef}>
+              Shartli gapni sekin tinglash
+            </SpeakButton>
+          )}
+          {showList ? (
+            <PillAction icon="check" onClick={() => finish("tap", best)} testId="round-tap">
+              Hammasini aytdim
+            </PillAction>
+          ) : speech.listening ? (
+            <PillAction icon="stop" onClick={speech.stop} testId="round-stop">
+              To’xtatish
+            </PillAction>
+          ) : (
+            <PillAction icon="mic" onClick={listen} testId="round-say">
+              {round === 1 ? "O’qish" : "Aytish"}
+            </PillAction>
+          )}
+          {canRestart && (
+            // Every speaking step can start again: all sentence checks cleared (secondary, never black).
+            <PillAction variant="light" icon="retry" onClick={restartStep} testId="round-restart">
+              Qayta o’qish
+            </PillAction>
+          )}
+          {failedTry && (
+            // After one failed try the student may go on (counted quietly, like a peek).
+            <PillAction variant="light" icon="chevronRight" onClick={() => finish("tap", best, 1)} testId="round-tap">
+              Davom etish
+            </PillAction>
+          )}
+        </div>
+      )}
+      {showAgain && (
+        <div className="flex flex-wrap items-center gap-2" data-testid="round-again">
+          <PillAction variant="quiet" icon="retry" onClick={again}>
+            Yana bir marta
+          </PillAction>
+        </div>
+      )}
+    </div>
+  );
+}
+

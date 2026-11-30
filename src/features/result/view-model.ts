@@ -7,6 +7,7 @@
  *
  * The quality-gate report (`evaluation.quality`) is optional and never read: the page needs nothing from it.
  */
+import { detectFixCard, type FixCardView } from "./fix-cards";
 import { buildTranscriptFixes, type TranscriptFixesView } from "./transcript-fixes";
 import { FEATURES, FEATURE_LABELS, LEVEL_LABELS, ladderOf, levelValue, type Feature, type FeatureLevel, type PronunciationLevel, type QuestionStatus } from "@/domain/evaluation/multilevel/levels";
 import { featureLevels, type MultilevelResult, type MultilevelRetryFocus } from "@/domain/evaluation/multilevel/result";
@@ -196,6 +197,11 @@ export interface ResultView {
   zeroReason: MultilevelResult["scoring"]["zero_reason"];
   questions: QuestionRow[];
   fix: BiggestFixView;
+  /**
+   * A fix card (Part 2): a specific problem the lessons teach, found in this attempt. It replaces the generic Biggest fix
+   * on the page; null when nothing is detected (then Biggest fix stays).
+   */
+  fixCard: FixCardView | null;
   /** "Patterns in this answer": empty when the evaluator listed none (the section is then hidden). */
   patterns: PatternRow[];
   skills: SkillRow[];
@@ -273,6 +279,7 @@ export function buildResultView(
       };
     }),
     fix: biggestFix(result, ctx.task.prompts, ctx.transcript),
+    fixCard: detectFixCard(result, ctx.transcript, ctx.durationMs),
     patterns: patternRows(result),
     // Only the part's own skills (Part 1.1 has no cohesion).
     skills: FEATURES.filter((feature) => result.assessment.features[feature]).map((feature) => skillRow(result, feature, prev)),

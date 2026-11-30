@@ -35,6 +35,7 @@ export async function generateMetadata(props: PageProps<"/practice/speaking/[tas
  *   ?mock=1&retry=<fixture id>&run=1..3   a mock retry of a saved live run (its first retry focus is the goal)
  *   ?mock=1&retry=<demo key>              a mock retry of a demo result of this task (server/demo/demo-data.ts)
  *   In mock mode, Finish opens this task's demo result (a retry of a fixture: the saved runs' retry result).
+ *   ?lesson=8            opened from Part 2 lesson 8 (the retest): the result page compares with the entry test
  *   ?flags=off            every feature flag off
  *   ?mock=1&consent=waiting|withdrawn|guest   mock mode: preview the locked screen (pilot consent). Nothing is read.
  *
@@ -107,6 +108,7 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
       <PracticeExperience
         task={task}
         mock={mock ? { retry: mockRetry, demoRetry: demoRetry?.id ?? null } : null}
+        lesson={one(query.lesson) === "8" ? "8" : null}
         initialRetryOf={mockRetry ? mockRetryAttempt(mockRetry, task) : demoRetry}
         retryAttemptId={!mock && retry ? retry : null}
         lock={lock}

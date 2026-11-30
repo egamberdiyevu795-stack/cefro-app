@@ -1,0 +1,105 @@
+"use client";
+
+import { useEffect } from "react";
+import { Notice, PillAction, cx } from "@/components/ds";
+import type { SpeechError } from "@/features/part2/speech";
+import { useSpeak } from "@/features/part2/speech";
+import type { RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
+
+/*
+ * What the lesson says when the microphone, the speech check or the voice does not work. Every message says what
+ * happened and what to do, in Uzbek, and every one leaves a way through (tap to confirm, or speak anyway on the clock):
+ * a lesson is never a dead end.
+ */
+
+/** How to allow the microphone again on Android Chrome (most students), the one place it is set. */
+const ALLOW_MIC = "Manzil satridagi 🔒 belgisini bosing → “Ruxsatlar” → “Mikrofon” → “Ruxsat berish”, keyin sahifani yangilang.";
+
+/** The speech check of a memorising round (StartRound): why it does not hear, and the tap-to-confirm way through. */
+export function speechMessage(error: SpeechError | null, available: boolean, emptyTries: number): string | null {
+  if (!available) return "Bu brauzer ovozni tekshira olmaydi. Har bir gapni ovoz chiqarib ayting va pastda belgilang. (Android’da Chrome’da ochsangiz, tekshiruv ishlaydi.)";
+  switch (error) {
+    case "denied":
+      return `Mikrofonga ruxsat berilmagan. ${ALLOW_MIC} Hozircha har bir gapni ovoz chiqarib ayting va pastda belgilang.`;
+    case "no-mic":
+      return "Mikrofon topilmadi. Quloqchin yoki mikrofonni ulab, sahifani yangilang. Hozircha har bir gapni ovoz chiqarib ayting va pastda belgilang.";
+    case "unavailable":
+      return "Ovoz tekshiruvi hozir ishlamayapti: internet sekin yoki uzilgan bo’lishi mumkin. Har bir gapni ovoz chiqarib ayting va pastda belgilang.";
+    default:
+      // Heard nothing: probably the microphone or the browser's speech service, not the student.
+      return emptyTries >= 1 ? "Hech narsa eshitilmadi (mikrofon yoki brauzerning ovoz tekshiruvi ishlamadi). Har bir gapni ovoz chiqarib ayting va pastda belgilang." : null;
+  }
+}
+
+/** The recording of a whole answer (lessons 5 and 6): why the microphone did not open. The clock still counts. */
+export function micMessage(kind: RecorderErrorKind): string {
+  switch (kind) {
+    case "permission_denied":
+      return `Mikrofonga ruxsat berilmagan. ${ALLOW_MIC} Hozircha baribir gapiring: vaqt soat bo’yicha olinadi.`;
+    case "no_microphone":
+      return "Mikrofon topilmadi. Quloqchin yoki mikrofonni ulab, “To’xtatish” va “Qayta urinish” ni bosing. Hozircha baribir gapiring: vaqt soat bo’yicha olinadi.";
+    case "unsupported":
+      return "Bu brauzer ovoz yoza olmaydi (Chrome’da oching). Baribir gapiring: vaqt soat bo’yicha olinadi, so’zlarni esa o’zingiz belgilaysiz.";
+    default:
+      return "Mikrofon ishlamadi. Baribir gapiring: vaqt soat bo’yicha olinadi, so’zlarni esa o’zingiz belgilaysiz.";
+  }
+}
+
+export function HelpNotice({ children, className, testId }: { children: React.ReactNode; className?: string; testId?: string }) {
+  return (
+    <Notice tone="status" className={cx("max-w-[95%] border-l-2 border-mark text-label", className)} data-testid={testId}>
+      {children}
+    </Notice>
+  );
+}
+
+/**
+ * "Tinglash" with the voice's state: "Yuklanmoqda…" until it starts (slow internet), "To’xtatish" while it speaks,
+ * and a message when no voice came.
+ */
+export function SpeakButton({
+  text,
+  rate,
+  size = "md",
+  variant = "quiet",
+  testId,
+  stopRef,
+  children = "Tinglash",
+}: {
+  text: string;
+  rate?: number;
+  size?: "sm" | "md" | "lg";
+  variant?: "quiet" | "light";
+  testId?: string;
+  /** Filled with this button's stop, so the screen can stop the voice (e.g. before "O’qish" listens). */
+  stopRef?: React.RefObject<(() => void) | null>;
+  children?: string;
+}) {
+  const { state, progress, say, stop } = useSpeak();
+  useEffect(() => {
+    if (!stopRef) return;
+    stopRef.current = stop;
+    return () => {
+      stopRef.current = null;
+    };
+  }, [stopRef, stop]);
+  const playing = state === "speaking" || state === "loading";
+  return (
+    <span className="inline-flex flex-col items-stretch gap-1">
+      <PillAction size={size} variant={variant} icon={playing ? "stop" : "sound"} onClick={() => (playing ? stop() : say(text, rate))} testId={testId}>
+        {state === "loading" ? "Yuklanmoqda…" : state === "speaking" ? "To’xtatish" : children}
+      </PillAction>
+      {state === "speaking" && (
+        // The small progress line under the button while the voice reads.
+        <span className="mx-3 block h-0.5 overflow-hidden rounded-full bg-line" aria-hidden="true" data-testid="speak-progress">
+          <span className="block h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%` }} />
+        </span>
+      )}
+      {state === "failed" && (
+        <span role="status" className="text-caption text-fg-muted" data-testid="speak-failed">
+          Ovoz yuklanmadi. Internetni tekshirib, qayta bosing.
+        </span>
+      )}
+    </span>
+  );
+}

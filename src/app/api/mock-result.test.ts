@@ -134,7 +134,9 @@ describe("the mock result route", () => {
     expect(view.fix?.retryHref).toContain("retry=");
     expect(view.levels.map((l) => l.name)).toEqual(["CEFRO"]); // no teacher has rated: nothing about a teacher
     // Never a score, Passed / Failed or "certificate level" anywhere in what the route sends.
-    expect(JSON.stringify(result)).not.toMatch(/passed|failed|certificate|\/\s?75|\/\s?120/i);
+    // (Ids are blanked first: a random UUID in a path such as "/result/75b5e274-…" must not look like "/75".)
+    const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+    expect(JSON.stringify(result).replace(UUID, "<id>")).not.toMatch(/passed|failed|certificate|\/\s?75|\/\s?120/i);
   });
 
   it("a part still being scored is 'scoring' and there is no estimate yet, never a guess", async () => {

@@ -15,6 +15,8 @@ export interface Token {
   hidden: boolean;
   /** A cue word kept visible (join round / slot cues). */
   cue: boolean;
+  /** Slot-change drills: the number (1–5) of the changing slot this word starts, matching its row in "Yordam". */
+  badge?: number;
 }
 
 const wordsOf = (text: string): string[] => text.split(/\s+/).filter(Boolean);

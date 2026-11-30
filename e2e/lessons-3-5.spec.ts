@@ -84,6 +84,9 @@ test("lessons 3a → 3b → 4 → 5: warm-ups, details, rounds, join, flip drill
   await next(page);
   await expect(page.getByTestId("pinned-card")).toContainText("Trying and failing");
   await expect(page.getByTestId("flip-help")).toContainText("happiest day → worst day");
+  // Each changing slot carries the same number as its row in "Yordam".
+  await expect(page.getByTestId("round-text").getByTestId("slot-badge")).toHaveText(["1", "2", "3", "4", "5"]);
+  await expect(page.getByTestId("flip-help").getByTestId("slot-badge")).toHaveCount(5);
   await say(page); // the flip drill moves on by itself
   await next(page);
   await expect(timer(page)).toContainText("1:30 / 2:00");

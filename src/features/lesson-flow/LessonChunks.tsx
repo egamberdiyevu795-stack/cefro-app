@@ -16,6 +16,7 @@ import {
 import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
+import { SlotBadge } from "./LessonStart";
 
 /*
  * Lessons 3–5, in the app's own design language: white cards on the grey page, grey chips for the words that change,
@@ -141,9 +142,12 @@ export function FlipHelp() {
     <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4" data-testid="flip-help">
       <h2 className="mb-2 text-body font-semibold">Yordam</h2>
       <ul className="space-y-1" lang="en">
-        {pairs.map((p) => (
-          <li key={p.happy} className="text-body">
-            {p.happy} → {p.bad}
+        {pairs.map((p, i) => (
+          <li key={p.happy} className="flex items-start text-body">
+            <SlotBadge n={i + 1} />
+            <span>
+              {p.happy} → {p.bad}
+            </span>
           </li>
         ))}
       </ul>

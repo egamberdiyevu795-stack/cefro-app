@@ -40,6 +40,9 @@ async function practise(page: Page, key: string) {
 test("lesson 6 (1-day plan): warm-up, 3 levels, prep with and without help, bridge cards, summary", async ({ page }) => {
   await open(page, "/learn/part-2-lesson-6?mock=1&days=1");
   await expect(page.getByTestId("warmup")).toBeVisible();
+  // More than one card: counted in topics, one progress segment per card.
+  await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 1/3");
+  await expect(page.getByTestId("card-progress").locator("> span")).toHaveCount(3);
   await next(page);
   await expect(page.getByTestId("lesson-chat")).toContainText("Qiyin · Team, Tradition");
   await expect(page.getByText("Sizda 1 kun bor")).toBeVisible();

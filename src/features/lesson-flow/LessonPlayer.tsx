@@ -176,6 +176,30 @@ export function LessonPlayer({
   // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.
   const visible = useMemo(() => screens.map((sc, i) => (sc.skip?.(ctx) ? -1 : i)).filter((i) => i >= 0), [screens, ctx]);
   const position = Math.max(0, visible.indexOf(index));
+  // A lesson with more than one card (lesson 6): its progress is counted in cards ("Mavzu 2/4"), one bar segment each.
+  const cards = useMemo(() => {
+    const order: string[] = [];
+    const of: Record<string, number[]> = {};
+    for (const v of visible) {
+      const c = screens[v].card;
+      if (!c) continue;
+      if (!of[c]) {
+        order.push(c);
+        of[c] = [];
+      }
+      of[c].push(v);
+    }
+    return { order, of };
+  }, [visible, screens]);
+  const cardProgress =
+    cards.order.length > 1
+      ? {
+          number: Math.max(1, cards.order.filter((c) => cards.of[c][0] <= index).length),
+          total: cards.order.length,
+          // Each card's share done: its screens up to (and including) the current one.
+          segments: cards.order.map((c) => cards.of[c].filter((v) => v <= index).length / cards.of[c].length),
+        }
+      : undefined;
 
   // Once, after mount: what this browser kept. The newest typed details (they may still be on their way to the server),
   // and where this lesson was left (✕ or a closed tab) — or, from the next lesson's ‹, its last screen.
@@ -329,6 +353,7 @@ export function LessonPlayer({
           backLabel={position > 0 ? "Oldingi qadam" : prevHref ? "Oldingi dars" : "Darslar"}
           position={position}
           total={visible.length}
+          cardProgress={cardProgress}
         />
         {demo && <DemoLabel variant="lesson" className="mt-2 self-start bg-card" />}
         {restored ? (
@@ -381,6 +406,7 @@ function TopBar({
   backLabel,
   position,
   total,
+  cardProgress,
 }: {
   flow: LessonFlow;
   screen: Screen;
@@ -391,6 +417,7 @@ function TopBar({
   backLabel: string;
   position: number;
   total: number;
+  cardProgress?: { number: number; total: number; segments: number[] };
 }) {
   const answerBar = flow.number !== null && flow.number >= ANSWER_BAR_FROM && screen.timer !== undefined;
   return (
@@ -402,7 +429,7 @@ function TopBar({
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-body font-semibold">{flow.title ?? "CEFRO qanday o’rgatadi"}</p>
           <p className="text-caption text-fg-muted" data-testid="lesson-step">
-            Qadam {position + 1}/{total}
+            {cardProgress ? `Mavzu ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
           </p>
         </div>
         <button
@@ -419,7 +446,26 @@ function TopBar({
           <Icon name="cross" size={20} />
         </button>
       </div>
-      <ProgressBar value={(position + 1) / total} label="Dars qadamlari" />
+      {cardProgress ? (
+        // One segment per card: full when the card is done, partly filled while it is being done.
+        <div
+          role="progressbar"
+          aria-label="Mavzular"
+          aria-valuemin={0}
+          aria-valuemax={cardProgress.total}
+          aria-valuenow={cardProgress.segments.filter((x) => x >= 1).length}
+          className="flex gap-1"
+          data-testid="card-progress"
+        >
+          {cardProgress.segments.map((share, i) => (
+            <span key={i} className="block h-1 flex-1 overflow-hidden rounded-full bg-well">
+              {share > 0 && <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.round(share * 100)}%` }} />}
+            </span>
+          ))}
+        </div>
+      ) : (
+        <ProgressBar value={(position + 1) / total} label="Dars qadamlari" />
+      )}
       {answerBar && <AnswerBar screen={screen} seconds={screen.timer ?? 0} />}
     </header>
   );
@@ -459,6 +505,8 @@ function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
                 {state === "done" && <Icon name="check" size={10} className="shrink-0" />}
                 {state === "progress" && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
                 <span className="truncate">{part.name}</span>
+                {/* A part not reached yet shows only its time budget, in grey (3-SAVOL: 0:30). */}
+                {!state && part.name === "3-SAVOL" && <span className="shrink-0 tabular-nums text-fg-muted">0:30</span>}
                 {state === "done" && <span className="sr-only">tayyor</span>}
                 {state === "progress" && <span className="sr-only">hozir shu qism</span>}
               </span>

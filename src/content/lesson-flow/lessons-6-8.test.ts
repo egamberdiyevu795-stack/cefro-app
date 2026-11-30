@@ -117,11 +117,14 @@ describe("lessons 6, 7 and 8", () => {
     expect(l8.next.href).toMatch(/^\/practice\/speaking\//);
   });
 
-  it("lessons 6–8 keep the answer tracker full and the timer at 2:00", () => {
+  it("lessons 6–8 keep the answer tracker full and the timer at 2:00, except a card's own screens: grey and 0:00 for each new card", () => {
     for (const step of ["part-2-lesson-6", "part-2-lesson-7", "part-2-lesson-8"]) {
       for (const sc of getLessonFlow(step)!.screens) {
-        expect([sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer]).toEqual(["done", "done", "done", "done", 120]);
+        if (sc.card) expect([sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer], sc.id).toEqual([undefined, undefined, undefined, undefined, 0]);
+        else expect([sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer], sc.id).toEqual(["done", "done", "done", "done", 120]);
       }
     }
+    const cards = new Set(getLessonFlow("part-2-lesson-6")!.screens.flatMap((s) => (s.card ? [s.card] : [])));
+    expect(cards.size).toBe(7);
   });
 });

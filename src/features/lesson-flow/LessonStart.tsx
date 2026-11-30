@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, cx } from "@/components/ds";
 import type { ChunkId } from "@/domain/part2/answer";
-import { FLIP_CARD, chunkRoundTokens, chunkSentences, middleSentences, personalWords } from "@/domain/part2/chunk-rounds";
+import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs, middleSentences, personalWords } from "@/domain/part2/chunk-rounds";
 import type { RoundStats } from "@/domain/part2/round-log";
 import {
   EXAMS,
@@ -26,6 +26,8 @@ import type { Token } from "@/domain/part2/rounds";
 import { matchShare } from "@/domain/part2/speech-match";
 import { nowMs } from "@/features/part2/log";
 import { useSpeechCheck } from "@/features/part2/speech";
+import { AZIZ } from "@/content/lesson-flow/part2-lesson-2";
+import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import { HelpNotice, SpeakButton, speechMessage } from "./LessonHelp";
 
 /** The MIDDLE drill: round 1 is read this many times; "Davom etish" joins "Ko’rishsiz yana bir marta" after this many tries. */
@@ -38,14 +40,17 @@ const LESSON_OF: Record<ChunkId, string> = { start: "2", middle1: "3a", middle2:
 /** The sentences a round says and the words it shows. */
 function roundContent(a: { round: 1 | 2 | 3 | 4; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails }): { texts: string[]; tokens: Token[][] } {
   if (a.flip) {
-    // The flip drill: the END of "Trying and failing"; only the five changing words are hidden, as ( ? ).
+    // The flip drill: the END of "Trying and failing"; only the five changing words are hidden, as ( ? ), each with
+    // its number badge (①–⑤) matching its row in "Yordam". Slots that read the same on both cards stay as text.
     const sentences = chunkSentences("end", a.details, a.extras, FLIP_CARD, "bad");
+    const changed = flipPairs().map((p) => p.bad);
     const tokens = sentences.map((s) => {
       const out: Token[] = [];
       for (const seg of s.segments) {
         const words = seg.text.split(/\s+/).filter(Boolean);
+        const badge = seg.kind === "slot" ? changed.indexOf(seg.text) + 1 : 0;
         words.forEach((word, i) => {
-          if (seg.kind === "slot") out.push({ word, shown: i === 0 ? "( ? )" : "", hidden: true, cue: false });
+          if (badge > 0) out.push({ word, shown: i === 0 ? "( ? )" : "", hidden: true, cue: false, ...(i === 0 && { badge }) });
           else if (out.length > 0 && /^[^\p{L}\p{N}]+$/u.test(word)) out[out.length - 1].word += word;
           else out.push({ word, shown: word, hidden: false, cue: false });
         });
@@ -152,9 +157,11 @@ export function DetailsForm({ details, onChange }: { details: StartDetails; onCh
       </Field>
       <Field label="Yil">
         <TextInput value={details.year ?? ""} onChange={(year) => onChange({ year: year.replace(/\D/g, "").slice(0, 4) })} numeric label="Yil" testId="detail-year" />
+        <Fallback value={FALLBACKS.year} on={details.year === FALLBACKS.year} onPick={() => onChange({ year: FALLBACKS.year })} testId="fallback-year" />
       </Field>
       <Field label="Yoshingiz">
         <TextInput value={details.age ?? ""} onChange={(age) => onChange({ age: age.replace(/\D/g, "").slice(0, 2) })} numeric label="Yoshingiz" testId="detail-age" />
+        <Fallback value={FALLBACKS.age} on={details.age === FALLBACKS.age} onPick={() => onChange({ age: FALLBACKS.age })} testId="fallback-age" />
       </Field>
       <ChipsField label="Qayerda" chips={PLACE_CHIPS} value={details.place ?? ""} onChange={(place) => onChange({ place })} id="place" />
       <ChipsField label="Kim bilan" chips={PEOPLE_CHIPS} value={details.people ?? ""} onChange={(people) => onChange({ people })} id="people" />
@@ -169,10 +176,8 @@ export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "unive
       <Card className="lesson-pop max-w-[90%] space-y-3 !p-4 sm:!p-4" data-testid="extras-form">
         <Field label="Universitet">
           <TextInput value={extras.university ?? ""} onChange={(university) => onChange({ university })} label="Universitet" hint="ingliz tilida yozing" testId="detail-university" />
+          <Fallback value={UNIVERSITY_CHIP} on={extras.university === UNIVERSITY_CHIP} onPick={() => onChange({ university: UNIVERSITY_CHIP })} testId="university-chip" />
         </Field>
-        <Chip on={extras.university === UNIVERSITY_CHIP} onClick={() => onChange({ university: UNIVERSITY_CHIP })} testId="university-chip">
-          {UNIVERSITY_CHIP}
-        </Chip>
       </Card>
     );
   }
@@ -197,6 +202,35 @@ export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "unive
         </div>
       </Field>
     </Card>
+  );
+}
+
+/**
+ * A slot field's one fallback, for a student who does not know what to write: a small line above it ("if you don't
+ * know, tap this") and a tappable pill with "+" that fills the field with it. Typed text or the fallback both count.
+ * Year and age use the example student's (Aziz) answers, so the sentence stays true to the master answer.
+ */
+const FALLBACKS = { year: AZIZ.year, age: AZIZ.age } as const;
+
+function Fallback({ value, on, onPick, testId }: { value: string; on: boolean; onPick: () => void; testId: string }) {
+  return (
+    <div className="mt-2">
+      <p className="mb-1 text-caption text-fg-muted">{PLACEHOLDER_COPY.fallbackLabel}</p>
+      <button
+        type="button"
+        aria-pressed={on}
+        onClick={onPick}
+        data-testid={testId}
+        lang="en"
+        className={cx(
+          "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          on ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
+        )}
+      >
+        <Icon name={on ? "check" : "plus"} size={14} />
+        {value}
+      </button>
+    </div>
   );
 }
 
@@ -291,7 +325,23 @@ function ChipsField({ label, chips, value, onChange, id }: { label: string; chip
  * the line breaks never move, and "Ko’rish" (or a passed sentence) only makes the letters visible, in place. The flip
  * drill's "( ? )" marks are the one exception: they stand for a word that changes.
  */
+/** A changing slot's number (①–⑤): a small grey circle in the text's own font, also in front of its "Yordam" row. */
+export function SlotBadge({ n }: { n: number }) {
+  return (
+    <span className="mr-1 inline-flex size-5 shrink-0 -translate-y-px items-center justify-center rounded-full bg-well align-middle text-caption font-semibold text-fg-muted" data-testid="slot-badge">
+      {n}
+    </span>
+  );
+}
+
 function RoundWord({ token, open }: { token: Token; open: boolean }) {
+  // The badge stays while the student speaks (and after): it is part of the text.
+  if (token.badge) return (
+    <>
+      <SlotBadge n={token.badge} />
+      <RoundWord token={{ ...token, badge: undefined }} open={open} />
+    </>
+  );
   if (!token.hidden || open) return <span>{token.word}</span>;
   if (token.shown === "( ? )" || token.shown === "") return <span className="text-fg-muted">{token.shown}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
@@ -423,13 +473,15 @@ export function StartRound({
 
   function check(heard: string) {
     const empty = heard.trim() === "";
-    setEmptyTries((n) => (empty ? n + 1 : 0));
-    setTried(true);
-    // Nothing heard at all (no recognition result, e.g. Safari with Siri off): straight to the tap-to-confirm list.
+    const emptyNow = empty ? emptyTries + 1 : 0;
+    setEmptyTries(emptyNow);
+    // Nothing heard at all (no recognition result, e.g. Safari with Siri off): first the likely fix and "Mikrofonni
+    // qayta sinash"; heard nothing again, the tap-to-confirm list.
     if (empty) {
-      setTapList(true);
+      if (emptyNow >= 2) setTapList(true);
       return;
     }
+    setTried(true);
     const next = sentencesPassed(texts, passed, heard);
     const pct = Math.round(matchShare(texts.join(" "), heard) * 100);
     setBest((b) => Math.max(b ?? 0, pct));
@@ -463,6 +515,15 @@ export function StartRound({
     speech.start(check);
   }
 
+  /** "Qayta o’qish": every sentence check is cleared and the step starts again (both with the microphone and with ticks). */
+  function restartStep() {
+    if (speech.listening) speech.stop();
+    stopVoice();
+    setPassed(texts.map(() => false));
+    setTried(false);
+    setEmptyTries(0);
+  }
+
   /** Tap-to-confirm list: one sentence said (ticked); the round passes once every sentence is ticked. */
   function tick(i: number) {
     const next = passed.map((p, j) => (j === i ? !p : p));
@@ -473,7 +534,10 @@ export function StartRound({
   // The speech check cannot be used: no recognition in this browser, permission refused or the service unreachable.
   const noCheck = speech.ready && !speech.supported;
   const showList = !done && !repeatOffer && speech.ready && (noCheck || tapList);
-  const help = speech.ready && !done && !speech.listening ? speechMessage(speech.error, speech.available, emptyTries) : null;
+  // Heard nothing once: the likely fix (iPhone: Siri & Dictation) and one more try with the microphone.
+  const silentOffer = speech.ready && speech.supported && !done && !repeatOffer && !speech.listening && !showList && emptyTries === 1;
+  const help = speech.ready && !done && !speech.listening && !silentOffer ? speechMessage(speech.error, speech.available, emptyTries) : null;
+  const canRestart = !done && !repeatOffer && !speech.listening && (tried || passed.some(Boolean));
   const failedTry = tried && !done && !repeatOffer && !speech.listening && !showList;
   const sentenceLabel = (i: number) => `${i + 1}-gap`;
   const showAgain = done && !middle && round === 3 && manyPeeks(priorPeeks + peeks);
@@ -506,6 +570,19 @@ export function StartRound({
           <span className="size-2 animate-pulse rounded-full bg-mark" aria-hidden="true" />
           Yozilmoqda… Tugatgach “To’xtatish” ni bosing.
         </p>
+      )}
+      {silentOffer && (
+        <div className="space-y-2" data-testid="round-silent">
+          <HelpNotice>{PLACEHOLDER_COPY.heardNothing}</HelpNotice>
+          <div className="flex flex-wrap items-center gap-2">
+            <PillAction icon="mic" onClick={listen} testId="round-retry-mic">
+              {PLACEHOLDER_COPY.retryMic}
+            </PillAction>
+            <PillAction variant="light" icon="check" onClick={() => setTapList(true)} testId="round-tap-instead">
+              {PLACEHOLDER_COPY.tapInstead}
+            </PillAction>
+          </div>
+        </div>
       )}
       {failedTry && (
         <p role="status" className="px-1 text-label text-fg-muted" data-testid="round-note">
@@ -567,7 +644,7 @@ export function StartRound({
           </div>
         </div>
       )}
-      {!done && !repeatOffer && speech.ready && (
+      {!done && !repeatOffer && !silentOffer && speech.ready && (
         <div className="flex flex-wrap items-center gap-2">
           {round === 1 ? (
             <SpeakButton text={texts.join(" ")} stopRef={stopVoiceRef} />
@@ -591,7 +668,13 @@ export function StartRound({
             </PillAction>
           ) : (
             <PillAction icon="mic" onClick={listen} testId="round-say">
-              {tried ? "Qayta o’qish" : round === 1 ? "O’qish" : "Aytish"}
+              {round === 1 ? "O’qish" : "Aytish"}
+            </PillAction>
+          )}
+          {canRestart && (
+            // Every speaking step can start again: all sentence checks cleared (secondary, never black).
+            <PillAction variant="light" icon="retry" onClick={restartStep} testId="round-restart">
+              Qayta o’qish
             </PillAction>
           )}
           {failedTry && (

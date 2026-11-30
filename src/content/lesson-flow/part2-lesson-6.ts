@@ -1,4 +1,5 @@
 import { LADDER, TIER_LABEL, ladderCard, ladderIncludes } from "@/domain/part2/ladder";
+import { PLACEHOLDER_COPY } from "./placeholder-copy";
 import { msgs } from "./shared";
 import type { Item, LessonContext, LessonFlow, Screen } from "./types";
 
@@ -9,6 +10,13 @@ const T = { boshi: "done", ortasi: "done", oxiri: "done", savol3: "done", timer:
 export const oneDay = (ctx: LessonContext): boolean => ctx.intro.exam.kind === "tomorrow" || ctx.intro.exam.kind === "today";
 const skipCard = (key: string) => (ctx: LessonContext) => !ladderIncludes(key, oneDay(ctx));
 
+/** The cards this student practises, in lesson order (3 on the 1-day plan, else all 7). */
+const CARD_ORDER = ["happy", "failing", "advice", "goal", "decision", "team", "tradition"] as const;
+export const cardsFor = (ctx: LessonContext): string[] => CARD_ORDER.filter((key) => ladderIncludes(key, oneDay(ctx)));
+
+/** A card's own screens: the answer map starts again for each card (grey parts, 0:00). */
+const C = (key: string) => ({ card: key, timer: 0 }) as const satisfies Partial<Screen>;
+
 /** The preparation minute and the speaking screens of one card (plan 6.2, 6.3–6.4). */
 function practiceScreens(key: string): Screen[] {
   const { taskId } = ladderCard(key);
@@ -16,7 +24,7 @@ function practiceScreens(key: string): Screen[] {
   return [
     {
       id: `l6-${key}-prep`,
-      ...T,
+      ...C(key),
       pinned: { taskId },
       skip: skipCard(key),
       button: () => "Gapirishni boshlash",
@@ -27,14 +35,19 @@ function practiceScreens(key: string): Screen[] {
     },
     {
       id: `l6-${key}-speak`,
-      ...T,
+      ...C(key),
       pinned: { taskId },
       skip: skipCard(key),
       button: () => "Davom etish",
-      items: () => [
-        { kind: "msg", text: hard ? "Endi to’liq javobingizni ayting: 2 daqiqagacha. Qo’shilgan gaplar pastda." : "Endi to’liq javobingizni ayting: 2 daqiqagacha." },
-        { kind: "practice", id: `${key}-speak`, card: key },
-      ],
+      items: (ctx): Item[] => {
+        const cards = cardsFor(ctx);
+        return [
+          { kind: "msg", text: hard ? "Endi to’liq javobingizni ayting: 2 daqiqagacha. Qo’shilgan gaplar pastda." : "Endi to’liq javobingizni ayting: 2 daqiqagacha." },
+          { kind: "practice", id: `${key}-speak`, card: key },
+          // The card's end: a short "N/M tayyor" once its answer is done.
+          ...(ctx.practice?.[key] !== undefined ? [{ kind: "msg", tone: "good", text: PLACEHOLDER_COPY.cardDone(cards.indexOf(key) + 1, cards.length) } as const] : []),
+        ];
+      },
     },
   ];
 }
@@ -56,7 +69,7 @@ function adaptationScreens(key: "team" | "tradition"): Screen[] {
   return [
     {
       id: `l6-${key}-show`,
-      ...T,
+      ...C(key),
       pinned: { taskId, marks: ["cross", "cross", "check"] },
       skip,
       button: () => (team ? "Bu holatda nima qilinadi?" : "Qanday hal qilamiz?"),
@@ -76,7 +89,7 @@ function adaptationScreens(key: "team" | "tradition"): Screen[] {
     },
     {
       id: `l6-${key}-bridge`,
-      ...T,
+      ...C(key),
       pinned: { taskId },
       skip,
       button: () => "Misolni ko’rish",
@@ -93,7 +106,7 @@ function adaptationScreens(key: "team" | "tradition"): Screen[] {
     },
     {
       id: `l6-${key}-example`,
-      ...T,
+      ...C(key),
       pinned: { taskId },
       skip,
       button: () => "Endi siz",
@@ -128,6 +141,7 @@ export const PART2_LESSON_6: LessonFlow = {
       ...T,
       button: () => "Birinchi savol",
       items: (ctx): Item[] => [
+        ...msgs(PLACEHOLDER_COPY.topicsCount(cardsFor(ctx).length)),
         ...msgs("Endi to’liq javobingizni haqiqiy savollarda sinaymiz.", "Avval oson savollar: faqat bir nechta so’z almashadi. Keyin qiyinroqlari."),
         {
           kind: "card",

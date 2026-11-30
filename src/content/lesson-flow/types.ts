@@ -136,6 +136,11 @@ export interface Screen {
   fullAnswer?: boolean;
   /** The 2-minute timer bar, filled to this many seconds (from lesson 2). */
   timer?: number;
+  /**
+   * The speaking card this screen belongs to (lesson 6). A lesson with more than one card counts cards in the header
+   * ("Mavzu 2/4") and in a segmented progress bar, and the answer map starts again (grey, 0:00) for each card.
+   */
+  card?: string;
   pinned?: Pinned;
   /** The last screen of a lesson: its small "later" link and the milestone sound. */
   finish?: boolean;

@@ -112,8 +112,8 @@ export const lessonT8: Lesson = {
   },
   retry: {
     intro: "Same task, same timings: 1 minute preparation, 2 minutes speaking. Scored by the AI as a normal retry.",
-    objective: 'Answer question 1: "Who gave you the advice, and what situation were you in?"',
-    successCheck: "You say at least two sentences that answer question 1, with one reason or example.",
+    objective: '1-savolga javob bering: "Who gave you the advice, and what situation were you in?"',
+    successCheck: "1-savolga javob beradigan kamida ikkita gap aytasiz, bitta sabab yoki misol bilan.",
     reminder: "Don't describe the picture. Tell your own story (Questions 1–2), then give your opinion (Question 3).",
   },
 };

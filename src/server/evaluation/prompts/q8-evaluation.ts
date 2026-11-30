@@ -93,7 +93,7 @@ Every quote must be an exact substring of the transcript, mistakes included. The
 # 6. Retries
 If <previous_attempt> is provided, judge the new answer on its own, then fill retry_review for each focus the student was given: achieved / partly_achieved / not_achieved with evidence. Never invent improvement. Otherwise retry_review is null.
 
-${studentLanguageRule}`;
+${studentLanguageRule()}`;
 }
 
 function buildUser(input: ArgumentEvaluationInput): string {

@@ -131,7 +131,7 @@ ${transcriptFluencyRule}
 
 ${adviceRules(task.question)}
 
-${studentLanguageRule}
+${studentLanguageRule()}
 
 # 9. Style
 Write notes and instructions to the student as "you", in short, simple sentences a ${task.level === "B2" ? "B1–B2" : task.level} learner understands. If you use a grammar term, add a short example. No flattery.`;

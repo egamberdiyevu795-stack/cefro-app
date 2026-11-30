@@ -131,7 +131,7 @@ If <previous_attempt> is provided, judge the new answer on its own, then fill re
 
 ${adviceRules(`${task.topic} (${task.prompts.join(" / ")})`)}
 
-${studentLanguageRule}`;
+${studentLanguageRule("the CEFR level names exactly as written above")}`;
 }
 
 function buildUser(input: EvaluationInput): string {

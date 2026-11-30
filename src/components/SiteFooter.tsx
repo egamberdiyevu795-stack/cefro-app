@@ -12,9 +12,15 @@ const CLASSES = "inline-flex min-h-11 items-center px-3 underline underline-offs
 function CreditsLink() {
   const mock = useSearchParams().get("mock") === "1";
   return (
-    <Link href={mock ? "/credits?mock=1" : "/credits"} className={CLASSES}>
-      Mualliflik
-    </Link>
+    <>
+      <Link href={mock ? "/credits?mock=1" : "/credits"} className={CLASSES}>
+        Mualliflik
+      </Link>
+      {/* Help (domain/access.ts): /support opens the owner's support Telegram (mock mode: the default one). */}
+      <a href={mock ? "/support?mock=1" : "/support"} className={CLASSES} data-testid="footer-support">
+        Yordam (Telegram)
+      </a>
+    </>
   );
 }
 
@@ -30,17 +36,18 @@ export function SiteFooter() {
     <footer className="bg-page px-4 pb-6 pt-2 text-center font-ui text-caption text-fg-muted">
       <Suspense
         fallback={
-          <Link href="/credits" className={CLASSES}>
-            Mualliflik
-          </Link>
+          <>
+            <Link href="/credits" className={CLASSES}>
+              Mualliflik
+            </Link>
+            <a href="/support" className={CLASSES}>
+              Yordam (Telegram)
+            </a>
+          </>
         }
       >
         <CreditsLink />
       </Suspense>
-      {/* Help (domain/access.ts): /support opens the owner's support Telegram. */}
-      <a href="/support" className={CLASSES} data-testid="footer-support">
-        Yordam (Telegram)
-      </a>
     </footer>
   );
 }

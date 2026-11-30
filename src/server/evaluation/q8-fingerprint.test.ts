@@ -18,7 +18,7 @@ import { ARGUMENT_EVALUATOR_VERSION } from "./versions";
  * ARGUMENT_EVALUATOR_VERSION (versions.ts), then update PINNED_HASH and test/fixtures/q8-model-output-schema.json
  * (UPDATE_Q8_FIXTURES=1 npx vitest run src/server/evaluation/q8-fingerprint.test.ts).
  */
-const PINNED_HASH = "h2:84c85610a27824ed80861a041b909731674882c1be683f8196217c7a111924f3";
+const PINNED_HASH = "h2:6674a131253121279d62d32bcc26065adc010c68a6093bf19c3c6766c2d59043";
 const SCHEMA_FIXTURE = path.join(process.cwd(), "test", "fixtures", "q8-model-output-schema.json");
 
 const anchor = PART3_ANCHORS.find((a) => a.id === "cars-A4")!;

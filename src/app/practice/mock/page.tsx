@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { FEATURE_FLAGS, allFlags, fullMockLive, type FeatureFlags } from "@/config/features";
 import { parseLockPreview } from "@/domain/consent";
@@ -12,6 +12,7 @@ import { AppShell } from "@/features/shell/AppShell";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { practiceLockFor } from "@/server/access/practice-lock";
 import { findCurrentUserId } from "@/server/identity/current-user";
+import { getMockAccess } from "@/server/pricing/mock-access";
 import { findInProgressMock, mockTasksForPart, planMockTasks } from "@/server/sessions/mock-service";
 
 export const metadata: Metadata = { title: "To’liq mock imtihon" };
@@ -58,6 +59,8 @@ export default async function FullMockPage(props: PageProps<"/practice/mock">) {
   const inProgress = userId ? await findInProgressMock(userId) : null;
   // A mock in progress is resumed without using another one (access), but consent still applies.
   const lock = await practiceLockFor(userId, inProgress ? "resume_mock" : "mock");
+  // A student with 0 mocks left goes to the paywall (a mock already started is always finished). `mocksLeft` is null until a balance exists.
+  if (!inProgress && (await getMockAccess(userId)).mocksLeft === 0) redirect("/pricing");
   const finished = inProgress?.parts.filter((p) => p.attemptId).map((p) => p.part) ?? [];
   const todo = remainingParts(finished.map((part) => ({ part })));
   const plans = buildMockPlan(todo, await planMockTasks(userId, todo));

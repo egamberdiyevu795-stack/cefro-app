@@ -206,7 +206,8 @@ describe("scripts/delete-account.mjs (the owner's deletion)", () => {
     const schema = fs.readFileSync(path.join(ROOT, "src/server/db/schema.ts"), "utf8");
     const tables = [...schema.matchAll(/sqliteTable\(\s*"([a-z_]+)"/g)].map((m) => m[1]);
     const script = fs.readFileSync(SCRIPT, "utf8");
-    const handled = new Set([...script.matchAll(/DELETE FROM ([a-z_]+)/g)].map((m) => m[1]));
+    // Deleted, or (ai_calls) kept with the person's id replaced.
+    const handled = new Set([...script.matchAll(/(?:DELETE FROM|UPDATE) ([a-z_]+)(?= WHERE| SET user_id)/g)].map((m) => m[1]));
     const noPerson = ["speaking_tasks", "rating_pairs", "app_settings"];
     expect(tables.length).toBeGreaterThan(10);
     for (const t of tables) expect(handled.has(t) || noPerson.includes(t), `${t}: add it to scripts/delete-account.mjs (and deleteAccount)`).toBe(true);

@@ -10,7 +10,7 @@ import { runAudioAssessment, type AudioOutcome } from "./audio-assessment";
 import { buildMultilevelEvaluationPrompt, buildRevisionRequest } from "./prompts/multilevel-evaluation";
 import { computePromptHash } from "./prompt-fingerprint";
 import { applyQualityGate, type QualityReport, type QualityViolation } from "./quality-gate";
-import type { AudioAssessor, EvaluationInput, EvaluationModel } from "./types";
+import type { AudioAssessor, EvaluationCall, EvaluationInput, EvaluationModel } from "./types";
 import { EVALUATION_SCHEMA_VERSION, EVALUATOR_VERSION } from "./versions";
 
 export interface SpeakingEvaluation {
@@ -31,6 +31,8 @@ export interface SpeakingEvaluation {
   outputTokens: number | null;
   /** Quality gate outcome for the accepted draft, plus why earlier drafts were rejected. */
   quality: QualityReport & { rejectedDrafts: QualityViolation[][] };
+  /** The paid calls one by one (transcript evaluator, audio step), each priced at its own model's rate. */
+  calls: EvaluationCall[];
 }
 
 /** One draft, plus one controlled regeneration if it is invalid or fails the quality gate. */
@@ -127,6 +129,12 @@ export async function evaluateSpeaking(input: EvaluationInput, model: Evaluation
     inputTokens: sumNullable(text.inputTokens, audioTokens.input),
     outputTokens: sumNullable(text.outputTokens, audioTokens.output),
     quality: text.quality,
+    calls: [
+      { kind: "evaluation", provider: text.provider, model: text.model, inputTokens: text.inputTokens, outputTokens: text.outputTokens },
+      ...(audio.status === "assessed"
+        ? [{ kind: "audio" as const, provider: audio.provider, model: audio.model, inputTokens: audio.inputTokens, outputTokens: audio.outputTokens }]
+        : []),
+    ],
   };
 }
 

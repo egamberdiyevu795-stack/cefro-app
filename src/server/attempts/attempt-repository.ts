@@ -1,4 +1,5 @@
 import "server-only";
+import type { PaidWith } from "@/domain/credits";
 import { and, count, desc, eq, gte, inArray, lt, max, or, sql } from "drizzle-orm";
 import type { RetryFocusItem } from "@/domain/evaluation/stored";
 import type { AttemptStatus, FailureCode, ProcessingStage } from "@/domain/speaking/attempt";
@@ -47,6 +48,8 @@ export async function insertAttemptWithRecording(input: {
   questionOffsetsMs?: number[] | null;
   /** Part 3: the points the student ticked (kept in `metrics` the same way; feedback only). */
   chosenPoints?: PointId[] | null;
+  /** What paid for this scoring (domain/credits.ts). */
+  paidWith?: PaidWith | null;
   recording: {
     storageProvider: string;
     storageKey: string;
@@ -76,6 +79,7 @@ export async function insertAttemptWithRecording(input: {
         attemptNumber: (current?.value ?? 0) + 1,
         previousAttemptId: input.previousAttemptId,
         retryFocus: input.retryFocus,
+        paidWith: input.paidWith ?? null,
         // No migration: the offsets (and Part 3's ticked points) wait in the metrics column, and transcription adds
         // the speech metrics to them.
         ...(input.questionOffsetsMs || input.chosenPoints?.length

@@ -25,7 +25,16 @@ export interface AdminStudent {
     mocksStarted: number;
     practicePerDay: Left;
     practiceToday: number;
-    access: { mocksGranted: number; mocksUnlimited: boolean; practicePerDay: number | null; practiceUnlimited: boolean };
+    retriesLeft: Left;
+    retriesUsed: number;
+    access: {
+      mocksGranted: number;
+      mocksUnlimited: boolean;
+      practicePerDay: number | null;
+      practiceUnlimited: boolean;
+      retriesGranted: number;
+      retriesUnlimited: boolean;
+    };
   };
 }
 
@@ -172,6 +181,7 @@ function StudentItem({ row, isOwner, onChange }: { row: AdminStudent; isOwner: b
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [amount, setAmount] = useState("1");
+  const [retryAmount, setRetryAmount] = useState("1");
   const [perDay, setPerDay] = useState(row.summary.access.practicePerDay === null ? "" : String(row.summary.access.practicePerDay));
   const s = row.summary;
 
@@ -199,6 +209,7 @@ function StudentItem({ row, isOwner, onChange }: { row: AdminStudent; isOwner: b
 
   const disabled = !ready || busy;
   const add = Number(amount);
+  const addRetries = Number(retryAmount);
   return (
     <li className="py-3" data-testid="admin-student" data-email={row.email}>
       <div className="flex items-start justify-between gap-3">
@@ -214,7 +225,8 @@ function StudentItem({ row, isOwner, onChange }: { row: AdminStudent; isOwner: b
             Mock: <span className="font-medium text-fg">{leftLabel(s.mocksLeft)}</span> qoldi ({s.mocksStarted} ta ishlatilgan) · Bugun mashq:{" "}
             <span className="font-medium text-fg">
               {s.practiceToday}/{s.practicePerDay === "unlimited" ? "∞" : s.practicePerDay}
-            </span>
+            </span>{" "}
+            · Qayta urinish: <span className="font-medium text-fg">{leftLabel(s.retriesLeft)}</span> qoldi ({s.retriesUsed} ta ishlatilgan)
           </p>
         </div>
         <button type="button" onClick={() => setOpen((v) => !v)} disabled={!ready} aria-expanded={open} className={TEXT_BUTTON} data-testid="student-open">
@@ -252,6 +264,26 @@ function StudentItem({ row, isOwner, onChange }: { row: AdminStudent; isOwner: b
               </button>
             </div>
             <Toggle checked={s.access.practiceUnlimited} disabled={disabled} label="Cheksiz mashq" onChange={(v) => void send({ practiceUnlimited: v }, v ? "Endi mashq cheksiz." : "Mashq cheksiz emas.")} />
+          </div>
+          <div className="grid gap-2">
+            <p className={FIELD_LABEL}>Qayta urinish qo’shish (mock javobidagi “Shu maqsad bilan qayta urinish”)</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {[1, 4, 10].map((n) => (
+                <button key={n} type="button" disabled={disabled} onClick={() => void send({ addRetries: n }, `${n} ta qayta urinish qo’shildi.`)} className={QUIET_BUTTON} data-testid={`add-retries-${n}`}>
+                  +{n}
+                </button>
+              ))}
+              <input type="number" inputMode="numeric" aria-label="Qayta urinishlar soni (manfiy son olib tashlaydi)" value={retryAmount} onChange={(e) => setRetryAmount(e.target.value)} disabled={disabled} className={SMALL_FIELD} />
+              <button
+                type="button"
+                disabled={disabled || !Number.isInteger(addRetries) || addRetries === 0}
+                onClick={() => void send({ addRetries }, addRetries > 0 ? `${addRetries} ta qayta urinish qo’shildi.` : `${-addRetries} ta qayta urinish olib tashlandi.`)}
+                className={QUIET_BUTTON}
+              >
+                {addRetries < 0 ? "Olib tashlash" : "Qo’shish"}
+              </button>
+            </div>
+            <Toggle checked={s.access.retriesUnlimited} disabled={disabled} label="Cheksiz qayta urinish" onChange={(v) => void send({ retriesUnlimited: v }, v ? "Endi qayta urinish cheksiz." : "Qayta urinish cheksiz emas.")} />
           </div>
           {isOwner && !row.owner && (
             <Toggle

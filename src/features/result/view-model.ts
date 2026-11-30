@@ -9,6 +9,7 @@
  */
 import { detectFixCard, type FixCardView } from "./fix-cards";
 import { buildTranscriptFixes, type TranscriptFixesView } from "./transcript-fixes";
+import { mistakeTitle } from "@/domain/evaluation/mistake-titles";
 import { FEATURES, FEATURE_LABELS, LEVEL_LABELS, ladderOf, levelValue, type Feature, type FeatureLevel, type PronunciationLevel, type QuestionStatus } from "@/domain/evaluation/multilevel/levels";
 import { featureLevels, type MultilevelResult, type MultilevelRetryFocus } from "@/domain/evaluation/multilevel/result";
 import { examPartLabel, examPartOfResult, firstQuestionNumberOfResult } from "@/domain/speaking/exam-part";
@@ -224,10 +225,10 @@ const VERDICT: Record<QuestionStatus, { verdict: QuestionVerdict; label: string 
 };
 
 const AUDIO_REASON: Record<NonNullable<MultilevelResult["audio"]["reason"]>, string> = {
-  disabled: "Bu urinishda Pronunciation tekshirilmadi.",
-  no_audio: "Bu urinishda Pronunciation tekshirilmadi: tinglash uchun yozuv yo’q edi.",
-  failed: "Bu urinishda Pronunciation tekshirilmadi: audio tekshiruvi ishlamadi.",
-  unclear: "Bu urinishda Pronunciation tekshirilmadi: yozuv juda noaniq edi.",
+  disabled: "Bu urinishda talaffuz tekshirilmadi.",
+  no_audio: "Bu urinishda talaffuz tekshirilmadi: tinglash uchun yozuv yo’q edi.",
+  failed: "Bu urinishda talaffuz tekshirilmadi: audio tekshiruvi ishlamadi.",
+  unclear: "Bu urinishda talaffuz tekshirilmadi: yozuv juda noaniq edi.",
 };
 
 export function buildResultView(
@@ -342,7 +343,7 @@ function patternRows(result: MultilevelResult): PatternRow[] {
   return error_patterns
     .map((p) => {
       const own = errors.filter((e) => e.pattern === p.name);
-      return own.length ? { name: p.name, count: own.length, quote: own[0].quote } : null;
+      return own.length ? { name: mistakeTitle(p.name, p.type), count: own.length, quote: own[0].quote } : null;
     })
     .filter((row): row is PatternRow => row !== null)
     .slice(0, MAX_PATTERNS);
@@ -398,7 +399,7 @@ export function biggestFix(result: MultilevelResult, prompts: readonly string[],
     if (error) {
       const pattern = error.pattern && a.error_patterns.find((p) => p.name === error.pattern);
       return withGoal({
-        label: pattern ? `${label} · ${pattern.name}` : label,
+        label: pattern ? `${label} · ${mistakeTitle(pattern.name, pattern.type)}` : label,
         quoteKind: "student",
         quoteLabel: "Siz aytdingiz",
         quote: error.quote,

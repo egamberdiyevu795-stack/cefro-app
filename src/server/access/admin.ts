@@ -1,17 +1,20 @@
 import "server-only";
 import { and, count, countDistinct, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { applyAccessChange, uzDayStart, type AccessChange, type AccessSettings } from "@/domain/access";
+import { applyAccessChange, MAX_AMOUNT, uzDayStart, type AccessChange, type AccessSettings } from "@/domain/access";
 import { accessSummary, readAccessSettings, readUserAccess, type AccessSummary } from "@/server/access/access-store";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
-import { accessGrants, authAccounts, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
+import { accessGrants, aiCalls, authAccounts, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
+import { ADMIN_COPY } from "@/content/copy/uz";
+import { normaliseUserCode, userCodeOf } from "@/domain/credits";
+import { readStoredKillSwitch, spendSince, topUsersByCost, uzMonthStart, type SpendUser } from "@/server/cost/ai-cost";
 import { HttpError } from "@/server/errors";
 import { newId } from "@/server/ids";
 import { getCurrentUser } from "@/server/identity/current-user";
 
 /*
- * The admin panel (/admin): the OWNER (OWNER_EMAILS) changes the free amounts, appoints access managers and gives access;
+ * The admin panel (/admin): the OWNER (ADMIN_EMAILS or OWNER_EMAILS) changes the free amounts, appoints access managers and gives access;
  * an ACCESS MANAGER (users.access_manager, set by the owner) gives mocks and practice to students. Nobody else sees it:
  * every page and route answers 404 to anyone else, so its address reveals nothing.
  */
@@ -24,6 +27,12 @@ export interface Admin {
   role: AdminRole;
 }
 
+/** ADMIN_EMAILS and OWNER_EMAILS together: the accounts with the whole admin panel (spend, kill switch, credits, settings). */
+export function adminEmails(): string[] {
+  const env = getEnv();
+  return [...new Set([...env.ADMIN_EMAILS, ...env.OWNER_EMAILS])];
+}
+
 export async function adminRoleOf(userId: string): Promise<AdminRole | null> {
   const row = await (await getDb())
     .select({ kind: users.kind, email: users.email, manager: users.accessManager })
@@ -31,7 +40,7 @@ export async function adminRoleOf(userId: string): Promise<AdminRole | null> {
     .where(eq(users.id, userId))
     .get();
   if (!row || row.kind !== "registered" || !row.email) return null;
-  if (getEnv().OWNER_EMAILS.includes(row.email.toLowerCase())) return "owner";
+  if (adminEmails().includes(row.email.toLowerCase())) return "owner";
   return row.manager ? "manager" : null;
 }
 
@@ -89,7 +98,7 @@ export async function listManagers(now = new Date()): Promise<StudentRow[]> {
 async function studentRows(ids: readonly string[], now: Date): Promise<StudentRow[]> {
   if (!ids.length) return [];
   const settings = await readAccessSettings();
-  const owners = getEnv().OWNER_EMAILS;
+  const owners = adminEmails();
   const rows = await (await getDb())
     .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt, manager: users.accessManager })
     .from(users)
@@ -125,7 +134,8 @@ export async function changeAccess(admin: Admin, targetUserId: string, change: A
   const db = await getDb();
   const target = await db.select({ kind: users.kind }).from(users).where(eq(users.id, targetUserId)).get();
   if (!target || target.kind !== "registered") throw new HttpError(404, "user_not_found", "Bu hisob topilmadi.");
-  const { kind: _kind, ...current } = await readUserAccess(targetUserId);
+  const { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited } = await readUserAccess(targetUserId);
+  const current = { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited };
   const next = applyAccessChange(current, change);
   await db
     .update(users)
@@ -134,6 +144,8 @@ export async function changeAccess(admin: Admin, targetUserId: string, change: A
       mocksUnlimited: next.mocksUnlimited,
       practicePerDay: next.practicePerDay,
       practiceUnlimited: next.practiceUnlimited,
+      retriesGranted: next.retriesGranted,
+      retriesUnlimited: next.retriesUnlimited,
       ...(change.accessManager !== undefined ? { accessManager: change.accessManager } : {}),
     })
     .where(eq(users.id, targetUserId))
@@ -213,3 +225,56 @@ async function usageSince(since: Date): Promise<UsageWindow> {
 }
 
 export type { AccessSettings };
+
+/* ------------------------------------------------------------------------------------------------ cost and credits */
+
+export interface SpendStats {
+  todayUsd: number;
+  monthUsd: number;
+  limitUsd: number;
+  /** Scorings today: evaluation calls (each scored answer is one, a regenerated draft included). */
+  scoringsToday: number;
+  /** The kill switch: the stored one (/admin) and the environment's (AI_KILL_SWITCH). */
+  killSwitch: { stored: boolean; env: boolean };
+  /** The 10 dearest accounts this month. */
+  topUsers: (SpendUser & { userCode: string })[];
+}
+
+export async function spendStats(now = new Date()): Promise<SpendStats> {
+  const today = uzDayStart(now);
+  const month = uzMonthStart(now);
+  const scorings = await (await getDb())
+    .select({ n: count() })
+    .from(aiCalls)
+    .where(and(eq(aiCalls.kind, "evaluation"), gte(aiCalls.createdAt, today.toISOString())))
+    .get();
+  const [todayUsd, monthUsd, stored, top] = await Promise.all([spendSince(today), spendSince(month), readStoredKillSwitch(), topUsersByCost(month, 10)]);
+  return {
+    todayUsd,
+    monthUsd,
+    limitUsd: getEnv().DAILY_SPEND_LIMIT_USD,
+    scoringsToday: scorings?.n ?? 0,
+    killSwitch: { stored, env: getEnv().AI_KILL_SWITCH },
+    topUsers: top.map((u) => ({ ...u, userCode: userCodeOf(u.userId) })),
+  };
+}
+
+/**
+ * Add mock credits to the account with this user code (domain/credits.ts: the first 8 characters of the id, which the
+ * student sends on Telegram with the payment). ADMIN_EMAILS only. 404 when no account or more than one has the code.
+ */
+export async function addMocksByUserCode(admin: Admin, rawCode: unknown, rawMocks: unknown, now = new Date()): Promise<StudentRow> {
+  if (admin.role !== "owner") throw new HttpError(403, "owner_only", ADMIN_COPY.ownerOnly);
+  const code = normaliseUserCode(rawCode);
+  if (!code) throw new HttpError(400, "invalid_user_code", ADMIN_COPY.badCode);
+  const mocks = typeof rawMocks === "number" ? rawMocks : Number(rawMocks);
+  if (!Number.isInteger(mocks) || mocks === 0 || Math.abs(mocks) > MAX_AMOUNT) throw new HttpError(400, "invalid_amount", ADMIN_COPY.badAmount);
+  const matches = await (await getDb())
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.kind, "registered"), sql`lower(replace(${users.id}, '-', '')) like ${`${code}%`}`))
+    .limit(2)
+    .all();
+  if (matches.length !== 1) throw new HttpError(404, "user_not_found", matches.length ? ADMIN_COPY.codeAmbiguous : ADMIN_COPY.codeNotFound);
+  return changeAccess(admin, matches[0].id, { addMocks: mocks }, now);
+}

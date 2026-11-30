@@ -171,7 +171,7 @@ describe("not finished", () => {
 
 describe("the demo mock (mock mode) goes through the real evaluator types", () => {
   const BLACK = /class="[^"]*\bbg-primary text-on-primary\b/g;
-  const render = (s: MockResultSource, demo = true) => renderToStaticMarkup(createElement(MockResult, { initial: s, demo, practiceHref: "/practice?mock=1" }));
+  const render = (s: MockResultSource, demo = true) => renderToStaticMarkup(createElement(MockResult, { initial: s, demo, practiceHref: "/practice?mock=1", pricingHref: "/pricing?mock=1" }));
   const variants: [string, DemoMockOptions][] = [
     ["finished", {}],
     ["finished, with a teacher", { teacher: true }],
@@ -264,7 +264,7 @@ describe("the 0-75 speaking score (official UZBMB table), full mock only", () =>
   it("is on the CEFRO tile only when all four parts have a band, and carries its level from the official bands", () => {
     expect(buildMockResultView(source(four([5, 5, 5, 5]))).levels).toEqual([{ name: "CEFRO", value: "C1", score: 71 }]); // raw 20
     expect(buildMockResultView(source(four([3, 3, 3, 4]))).levels).toEqual([{ name: "CEFRO", value: "B1", score: 49 }]); // raw 13
-    const html = renderToStaticMarkup(createElement(MockResult, { initial: source(four([3, 3, 4, 4])), demo: true, practiceHref: "/practice?mock=1" }));
+    const html = renderToStaticMarkup(createElement(MockResult, { initial: source(four([3, 3, 4, 4])), demo: true, practiceHref: "/practice?mock=1", pricingHref: "/pricing?mock=1" }));
     expect(html).toContain("Speaking: 51 / 75");
     expect(html).toContain("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
   });
@@ -273,7 +273,7 @@ describe("the 0-75 speaking score (official UZBMB table), full mock only", () =>
     const parts = [scoring("1.1"), scored("1.2", 3), scored("2", 3), scored("3", 3)];
     const view = buildMockResultView(source(parts));
     expect(view.levels).toEqual([{ name: "CEFRO", value: "B2", score: null }]);
-    expect(renderToStaticMarkup(createElement(MockResult, { initial: source(parts), demo: true, practiceHref: "/practice?mock=1" }))).not.toMatch(/\/ 75/);
+    expect(renderToStaticMarkup(createElement(MockResult, { initial: source(parts), demo: true, practiceHref: "/practice?mock=1", pricingHref: "/pricing?mock=1" }))).not.toMatch(/\/ 75/);
   });
 
   it("a teacher's level for the whole mock has no score", () => {

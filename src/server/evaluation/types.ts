@@ -58,3 +58,12 @@ export interface AudioAssessor {
   /** `levels`: the rubric's level names, for the provider's response schema (Part 2's when left out). */
   assess(request: { prompt: string; audio: Buffer; mimeType: string; levels?: LevelLadder }): Promise<ModelEvaluationOutput>;
 }
+
+/** One paid model call of an evaluation, for the cost table (server/cost/ai-cost.ts). */
+export interface EvaluationCall {
+  kind: "evaluation" | "audio";
+  provider: string;
+  model: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+}

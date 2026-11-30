@@ -1,3 +1,4 @@
+import { COST_COPY, CREDITS_COPY } from "@/content/copy/uz";
 /**
  * Pilot consent (docs/consent-design.md, "Pilot route"). Pure and browser-safe: which screen a student sees and
  * whether a stored consent unlocks recording or teacher sharing. The owner records consent by hand with
@@ -24,7 +25,12 @@ export type ConsentLock = "guest" | "waiting" | "withdrawn";
  * Locked by access (domain/access.ts): no mock left, a mock needs an account (mocks are given to accounts), or today's
  * practice answers are used up. Shown on the same locked screen as consent.
  */
-export type AccessLock = "no_mocks" | "mock_needs_account" | "practice_limit";
+export type AccessLock = "no_mocks" | "no_retries" | "mock_needs_account" | "practice_limit" | CostLock;
+/**
+ * Locked by cost control (server/cost/ai-cost.ts): scoring needs an account, the owner's kill switch is on, or today's
+ * AI budget is used up. Shown on the same locked screen before the student records.
+ */
+export type CostLock = "scoring_needs_account" | "ai_paused" | "budget_reached";
 export type RecordingLock = ConsentLock | AccessLock;
 
 /** Null when the caller may record. `required` is the CONSENT_REQUIRED switch: off, nobody is locked. */
@@ -45,14 +51,18 @@ export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
   guest: "Yozib olish uchun hisob kerak. Hisob oching yoki kiring, keyin ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang va biz yozib olishni ochamiz.",
   waiting: "Ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang, keyin yozib olishni ochamiz.",
   withdrawn: "Yozib olishga rozilik bekor qilindi. Ota-onangiz yoki vasiyingizdan qayta tasdiqlashini so’rang, keyin yozib olishni ochamiz.",
-  no_mocks: "Mock imtihon uchun ruxsat kerak. Ruxsat olish uchun Telegram orqali yozing: hisobingiz emailini ham yuboring.",
+  no_mocks: CREDITS_COPY.noMocks,
+  no_retries: CREDITS_COPY.noRetries,
   mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
   practice_limit: "Bugungi bepul mashq javoblaringiz tugadi. Ertaga yana mashq qila olasiz. Ko’proq kerak bo’lsa, Telegram orqali yozing.",
+  scoring_needs_account: COST_COPY.accountRequired,
+  ai_paused: COST_COPY.paused,
+  budget_reached: COST_COPY.budgetReached,
 };
 
 /** The `?consent=` preview switch of the practice page's mock mode (shows a locked screen; nothing is read). */
 export function parseLockPreview(value: string | undefined): RecordingLock | null {
-  const locks: readonly RecordingLock[] = ["guest", "waiting", "withdrawn", "no_mocks", "mock_needs_account", "practice_limit"];
+  const locks: readonly RecordingLock[] = ["guest", "waiting", "withdrawn", "no_mocks", "no_retries", "mock_needs_account", "practice_limit", "scoring_needs_account", "ai_paused", "budget_reached"];
   return locks.find((lock) => lock === value) ?? null;
 }
 

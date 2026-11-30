@@ -58,6 +58,9 @@ describe("one change on the admin panel", () => {
   it("is parsed strictly", () => {
     expect(parseAccessChange({ addMocks: 5 })).toEqual({ change: { addMocks: 5 } });
     expect(parseAccessChange({ practicePerDay: null, practiceUnlimited: true })).toEqual({ change: { practicePerDay: null, practiceUnlimited: true } });
+    expect(parseAccessChange({ addRetries: 4, retriesUnlimited: false })).toEqual({ change: { addRetries: 4, retriesUnlimited: false } });
+    expect(parseAccessChange({ addRetries: 0 })).toHaveProperty("problem");
+    expect(parseAccessChange({ retriesUnlimited: 1 })).toHaveProperty("problem");
     expect(parseAccessChange({ addMocks: 0 })).toHaveProperty("problem");
     expect(parseAccessChange({ addMocks: 1.5 })).toHaveProperty("problem");
     expect(parseAccessChange({ mocksUnlimited: "yes" })).toHaveProperty("problem");
@@ -70,5 +73,7 @@ describe("one change on the admin panel", () => {
     expect(applyAccessChange(access, { addMocks: -5 })).toEqual({ ...access, mocksGranted: 0 });
     expect(applyAccessChange(access, { practicePerDay: null })).toEqual({ ...access, practicePerDay: null });
     expect(describeChange({ addMocks: 5, practiceUnlimited: true })).toBe("+5 mock, cheksiz mashq yoqildi");
+    expect(applyAccessChange({ ...access, retriesGranted: 1 }, { addRetries: -3 })).toEqual({ ...access, retriesGranted: 0 });
+    expect(describeChange({ addRetries: 4, retriesUnlimited: true })).toBe("+4 qayta urinish, cheksiz qayta urinish yoqildi");
   });
 });

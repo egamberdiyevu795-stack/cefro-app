@@ -34,16 +34,28 @@ export interface UserAccess {
   /** Null: the free amount. */
   practicePerDay: number | null;
   practiceUnlimited: boolean;
+  /** Retries ("Shu maqsad bilan qayta urinish" on a mock answer) given on /admin, on top of the free one per mock. */
+  retriesGranted: number;
+  /** No retry limit for this account. */
+  retriesUnlimited: boolean;
 }
 
-export const NO_EXTRA_ACCESS: UserAccess = { mocksGranted: 0, mocksUnlimited: false, practicePerDay: null, practiceUnlimited: false };
+export const NO_EXTRA_ACCESS: UserAccess = {
+  mocksGranted: 0,
+  mocksUnlimited: false,
+  practicePerDay: null,
+  practiceUnlimited: false,
+  retriesGranted: 0,
+  retriesUnlimited: false,
+};
 
 /** "unlimited", or how many are left (never below zero). */
 export type Left = number | "unlimited";
 
-export function mocksLeft(settings: AccessSettings, access: UserAccess, started: number): Left {
+/** `converted`: mock credits turned into retries (domain/credits.ts); `started`: own mocks, not teacher class mocks. */
+export function mocksLeft(settings: AccessSettings, access: UserAccess, started: number, converted = 0): Left {
   if (access.mocksUnlimited) return "unlimited";
-  return Math.max(0, settings.freeMocks + access.mocksGranted - started);
+  return Math.max(0, settings.freeMocks + access.mocksGranted - started - converted);
 }
 
 export function practicePerDay(settings: AccessSettings, access: UserAccess): Left {
@@ -99,6 +111,9 @@ export interface AccessChange {
   /** Null: back to the free amount. */
   practicePerDay?: number | null;
   practiceUnlimited?: boolean;
+  /** Retries to add (negative takes given ones back; the given total never goes below zero). */
+  addRetries?: number;
+  retriesUnlimited?: boolean;
   /** Owner only. */
   accessManager?: boolean;
 }
@@ -114,7 +129,13 @@ export function parseAccessChange(body: unknown): { change: AccessChange } | { p
     }
     change.addMocks = b.addMocks;
   }
-  for (const key of ["mocksUnlimited", "practiceUnlimited", "accessManager"] as const) {
+  if (b.addRetries !== undefined) {
+    if (typeof b.addRetries !== "number" || !Number.isInteger(b.addRetries) || b.addRetries === 0 || Math.abs(b.addRetries) > MAX_AMOUNT) {
+      return { problem: `Qayta urinishlar soni 1 dan ${MAX_AMOUNT} gacha bo’lsin.` };
+    }
+    change.addRetries = b.addRetries;
+  }
+  for (const key of ["mocksUnlimited", "practiceUnlimited", "retriesUnlimited", "accessManager"] as const) {
     if (b[key] === undefined) continue;
     if (typeof b[key] !== "boolean") return { problem: "Noto’g’ri qiymat." };
     change[key] = b[key];
@@ -137,6 +158,8 @@ export function applyAccessChange(access: UserAccess, change: AccessChange): Use
     mocksUnlimited: change.mocksUnlimited ?? access.mocksUnlimited,
     practicePerDay: change.practicePerDay === undefined ? access.practicePerDay : change.practicePerDay,
     practiceUnlimited: change.practiceUnlimited ?? access.practiceUnlimited,
+    retriesGranted: Math.max(0, access.retriesGranted + (change.addRetries ?? 0)),
+    retriesUnlimited: change.retriesUnlimited ?? access.retriesUnlimited,
   };
 }
 
@@ -155,6 +178,8 @@ export function describeChange(change: AccessChange): string {
   if (change.mocksUnlimited !== undefined) parts.push(change.mocksUnlimited ? "cheksiz mock yoqildi" : "cheksiz mock o’chirildi");
   if (change.practicePerDay !== undefined) parts.push(change.practicePerDay === null ? "kunlik mashq: bepul miqdor" : `kunlik mashq: ${change.practicePerDay}`);
   if (change.practiceUnlimited !== undefined) parts.push(change.practiceUnlimited ? "cheksiz mashq yoqildi" : "cheksiz mashq o’chirildi");
+  if (change.addRetries) parts.push(change.addRetries > 0 ? `+${change.addRetries} qayta urinish` : `${change.addRetries} qayta urinish`);
+  if (change.retriesUnlimited !== undefined) parts.push(change.retriesUnlimited ? "cheksiz qayta urinish yoqildi" : "cheksiz qayta urinish o’chirildi");
   if (change.accessManager !== undefined) parts.push(change.accessManager ? "ruxsat beruvchi qilindi" : "ruxsat beruvchilikdan olindi");
   return parts.join(", ") || "o’zgarish";
 }

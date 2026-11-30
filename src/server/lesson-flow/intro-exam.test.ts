@@ -27,7 +27,7 @@ describe("the intro reads the exam date saved on the dashboard", () => {
     await saveExamDate(A, addDays(today, 7), NOW);
     expect(await introExamFor(A, NOW)).toEqual({ kind: "days", days: 7, minutesPerDay: 10 });
     await saveExamDate(A, addDays(today, 2), NOW);
-    expect(await introExamFor(A, NOW)).toEqual({ kind: "days", days: 2, minutesPerDay: 20 });
+    expect(await introExamFor(A, NOW)).toEqual({ kind: "days", days: 2, minutesPerDay: 30 });
     await saveExamDate(A, addDays(today, 1), NOW);
     expect(await introExamFor(A, NOW)).toEqual({ kind: "tomorrow" });
     await saveExamDate(A, today, NOW);

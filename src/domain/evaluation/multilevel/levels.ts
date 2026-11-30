@@ -65,6 +65,7 @@ export function ladderOf(levels: readonly (PronunciationLevel | undefined)[]): L
 export const FEATURES = ["grammar", "vocabulary", "pronunciation", "fluency", "cohesion"] as const;
 export type Feature = (typeof FEATURES)[number];
 
+/** The skill names the student reads stay in English (Umid, 30 Nov). The evaluator's Uzbek prose may use SKILL_NAMES. */
 export const FEATURE_LABELS: Record<Feature, string> = {
   grammar: "Grammar",
   vocabulary: "Vocabulary",

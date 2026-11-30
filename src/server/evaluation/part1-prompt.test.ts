@@ -65,10 +65,10 @@ describe("Part 1 prompt: everything from the rubric (docs/part1-plan.md §3, Pro
     expect(p12).toContain("above_B1, B1, A2, below_A2");
   });
 
-  it("Part 2's prompt hash is pinned (changed on purpose by evaluator 3.8.0: the advice and fluency wording rules; 3.8.1 changes only the version in the hash, the Part 2 prompt text is the same)", () => {
+  it("Part 2's prompt hash is pinned (changed on purpose: 3.8.0 advice and fluency wording, 3.9.0 Uzbek feedback, 3.10.0 the fixed Uzbek mistake titles and skill names)", () => {
     const i = input(part2, "I think so.");
     const plain = { ...i, metrics: computeSpeechMetrics("I think so.", 60_000, 120) };
-    expect(computePromptHash(plain, buildMultilevelEvaluationPrompt(plain))).toBe("h2:1a6d737fd9b7f97b40a7c3fdf6b7cb58fcab655b8ca675ec14ab2a482317fb5a");
+    expect(computePromptHash(plain, buildMultilevelEvaluationPrompt(plain))).toBe("h2:b56ef1d03cefe90a8c98d5b6c57b8486877dc0da6d90ec15328cef9465375541");
     expect(computePromptHash(input(part11), buildMultilevelEvaluationPrompt(input(part11)))).not.toBe(
       computePromptHash(input(part12), buildMultilevelEvaluationPrompt(input(part12))),
     );

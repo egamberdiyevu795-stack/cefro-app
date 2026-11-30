@@ -10,6 +10,9 @@ import type { AttemptView } from "@/domain/speaking/attempt";
 import { toPublicTask } from "@/domain/speaking/task";
 import { Part3AttemptResult } from "@/features/part3/Part3AttemptResult";
 import { AttemptResult } from "@/features/result/AttemptResult";
+import { isMockRetry } from "@/domain/credits";
+import { retryNoteFor } from "@/server/access/access-store";
+import { findAttempt } from "@/server/attempts/attempt-repository";
 import { resultBack } from "@/features/result/back-link";
 import { AppShell } from "@/features/shell/AppShell";
 import { fullMockSessionIdOfAttempt, listAttemptsForUser } from "@/server/attempts/attempt-repository";
@@ -75,6 +78,9 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
   const retest = query.lesson === "8" && speakingTask.part === 2 ? { entry: await entryAttempt(userId, attempt.id, attempt.createdAt) } : null;
   const labels = bandLabelsOf(getSpeakingRubric(speakingTask).config.bands);
   const teacher = await teacherLevelOfOwnAttempt(attempt.id, labels);
+  // A mock answer (or a retry of one) is retried with the retry balance: its note goes next to the retry button.
+  const paidWith = (await findAttempt(attempt.id))?.paidWith ?? ((await fullMockSessionIdOfAttempt(userId, attempt.id)) ? "mock" : null);
+  const retryNote = isMockRetry(paidWith) ? await retryNoteFor(userId) : null;
 
   return (
     <AppShell flags={FEATURE_FLAGS} account="real" back={back}>
@@ -85,6 +91,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
         bandLabels={labels}
         yourTeacher={teacher?.level ?? null}
         retest={retest}
+        retryNote={retryNote}
       />
     </AppShell>
   );

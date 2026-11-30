@@ -362,6 +362,7 @@ export function PracticeExperience({
         durationMs: recording.durationMs,
         previousAttemptId: retryOfId,
         clientAttemptId: uploadKeyRef.current.id,
+        lesson,
       });
       dispatch({ type: "uploadSucceeded", attempt });
       recorder.discard();

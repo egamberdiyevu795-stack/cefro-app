@@ -2,10 +2,11 @@ import type { ExamDateState } from "@/domain/exam-date";
 import type { IntroExam } from "./types";
 
 /**
- * The lesson minutes still to do for a student who is starting: the Part 2 course is "~35 daqiqa" in total (lesson 0's
- * roadmap), and nothing is done before the intro.
+ * The lesson minutes still to do for a student who is starting: the Part 2 course is "~1 soat" in total (lesson 0's
+ * roadmap, 30 Nov: lessons 2–4 take 10–25 minutes each with the details form, three rounds, repeats and the notebook).
+ * An estimate: replace it with the median real time from the lesson logs after the first students.
  */
-export const REMAINING_LESSON_MINUTES = 35;
+export const REMAINING_LESSON_MINUTES = 60;
 
 /** Minutes per day = remaining lesson minutes ÷ days left, rounded up to the next 5, at least 10. */
 export function minutesPerDay(days: number, remaining: number = REMAINING_LESSON_MINUTES): number {

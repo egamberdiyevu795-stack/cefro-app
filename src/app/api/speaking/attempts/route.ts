@@ -23,6 +23,8 @@ const fieldsSchema = z.object({
   questionOffsetsMs: z.string().max(200).optional(),
   /** Part 3: JSON array of the points the student ticked ("F1".."A3"). Feedback only. */
   chosenPoints: z.string().max(100).optional(),
+  /** "8": the lesson 8 Part 2 retest (scored free once per account). */
+  lesson: z.coerce.number().int().min(1).max(99).optional(),
 });
 
 /** The audio limit plus room for the multipart framing and the small text fields. */
@@ -65,6 +67,7 @@ export const POST = withErrorHandling(async (request: Request) => {
     clientAttemptId: form.get("clientAttemptId") || undefined,
     questionOffsetsMs: form.get("questionOffsetsMs") || undefined,
     chosenPoints: form.get("chosenPoints") || undefined,
+    lesson: form.get("lesson") || undefined,
   });
   if (!fields.success) throw new HttpError(400, "invalid_fields", "Yuborilgan faylda ma’lumot yetishmadi.");
   // A pass records only into the mock it started, and never a retry of something else.
@@ -84,6 +87,7 @@ export const POST = withErrorHandling(async (request: Request) => {
     clientAttemptId: fields.data.clientAttemptId ?? null,
     questionOffsetsMs: parseJsonField(fields.data.questionOffsetsMs),
     chosenPoints: parseJsonField(fields.data.chosenPoints),
+    lesson: fields.data.lesson ?? null,
   });
 
   // A resent recording returns the existing attempt; claiming is a no-op unless it never started processing.

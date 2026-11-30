@@ -9,6 +9,7 @@ export const SPEAKING_CRITERIA = [
 
 export type SpeakingCriterion = (typeof SPEAKING_CRITERIA)[number];
 
+/** Skill names stay in English on screen (Umid, 30 Nov: clearer for students than the Uzbek terms). */
 export const CRITERION_LABELS: Record<SpeakingCriterion, string> = {
   fluency_coherence: "Fluency & coherence",
   grammar: "Grammar",

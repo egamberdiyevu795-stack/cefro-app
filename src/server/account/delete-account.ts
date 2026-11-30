@@ -4,6 +4,7 @@ import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import {
   accessGrants,
+  aiCalls,
   analyticsEvents,
   authAccounts,
   authSessions,
@@ -64,6 +65,9 @@ export interface DeletionSummary {
  * other order could leave audio behind with nothing pointing to it. Shared task snapshots (`speaking_tasks`) hold no
  * student data and stay. An unknown audio provider stops the deletion rather than leave audio behind.
  */
+/** What an AI cost line of a deleted account points at. */
+const DELETED_USER = "deleted";
+
 export async function deleteAccount(userId: string): Promise<DeletionSummary> {
   const db = await getDb();
 
@@ -134,6 +138,8 @@ export async function deleteAccount(userId: string): Promise<DeletionSummary> {
     await tx.delete(analyticsEvents).where(inArray(analyticsEvents.userId, userIds)).run();
     // The admin panel's log lines about this account (lines it wrote about others keep only its id).
     await tx.delete(accessGrants).where(inArray(accessGrants.userId, userIds)).run();
+    // AI costs stay counted (today's budget, the month's spend) but no longer point at the person.
+    await tx.update(aiCalls).set({ userId: DELETED_USER, attemptId: null }).where(inArray(aiCalls.userId, userIds)).run();
     await tx.delete(authSessions).where(inArray(authSessions.userId, userIds)).run();
     await tx.delete(authAccounts).where(inArray(authAccounts.userId, userIds)).run();
     if (account?.email) await tx.delete(authVerifications).where(eq(authVerifications.identifier, account.email)).run();

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { blob, customType, foreignKey, index, integer, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+import { blob, customType, foreignKey, index, integer, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 /**
  * Database schema (SQLite via Drizzle ORM).
@@ -109,8 +109,20 @@ export const users = sqliteTable("users", {
   practicePerDay: integer("practice_per_day"),
   /** No daily practice limit for this account. */
   practiceUnlimited: integer("practice_unlimited", { mode: "boolean" }).notNull().default(false),
+  /** Retries ("Shu maqsad bilan qayta urinish" on a mock answer) given on /admin (migration 0018). */
+  retriesGranted: integer("retries_granted").notNull().default(0),
+  /** No retry limit for this account. */
+  retriesUnlimited: integer("retries_unlimited", { mode: "boolean" }).notNull().default(false),
   /** May give mocks and practice to students on the admin panel (set by the owner). */
   accessManager: integer("access_manager", { mode: "boolean" }).notNull().default(false),
+  /*
+   * Credits (migration 0017, domain/credits.ts). The mock balance is worked out (free + given − started own mocks −
+   * converted); the retry balance too (1 per started mock + 4 per converted mock credit − retries used).
+   */
+  /** Mock credits this account turned into retries (each one gives 4). */
+  mocksConverted: integer("mocks_converted").notNull().default(0),
+  /** When this account used its one free lesson 8 Part 2 scoring; null = not yet. */
+  lesson8FreeUsedAt: text("lesson8_free_used_at"),
   createdAt: dateTimestamps.createdAt,
 }, (table) => [uniqueIndex("users_email_uq").on(table.email)]);
 
@@ -258,6 +270,11 @@ export const speakingAttempts = sqliteTable(
     feedbackHelpful: integer("feedback_helpful", { mode: "boolean" }),
     /** When they answered it. */
     feedbackHelpfulAt: text("feedback_helpful_at"),
+    /**
+     * What paid for this scoring (migration 0017, domain/credits.ts): "mock" (a part of a full mock), "retry" (a retry of
+     * a mock answer), "lesson8" (the one free lesson 8 retest), "practice" (a daily practice answer). Null before 0017.
+     */
+    paidWith: text("paid_with", { enum: ["mock", "retry", "lesson8", "practice"] }),
     ...timestamps,
     updatedAt: text("updated_at").notNull(),
   },
@@ -583,4 +600,27 @@ export const accessGrants = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (table) => [index("access_grants_user_idx").on(table.userId), index("access_grants_created_idx").on(table.createdAt)],
+);
+
+/**
+ * One paid AI call (migration 0017, server/cost/ai-cost.ts): transcription, evaluation or the audio step, with its USD cost
+ * worked out from the token counts (server/evaluation/pricing.ts). The daily budget (DAILY_SPEND_LIMIT_USD) and the admin
+ * panel's spend read this table. Ids only, no foreign keys: spend stays counted after an account is deleted.
+ */
+export const aiCalls = sqliteTable(
+  "ai_calls",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    attemptId: text("attempt_id"),
+    kind: text("kind", { enum: ["transcription", "evaluation", "audio"] }).notNull(),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    /** Null when the price or a token count is unknown (never guessed). */
+    costUsd: real("cost_usd"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("ai_calls_created_idx").on(table.createdAt), index("ai_calls_user_idx").on(table.userId, table.createdAt)],
 );

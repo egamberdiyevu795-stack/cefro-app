@@ -113,7 +113,25 @@ const envSchema = z.object({
   LIMIT_ATTEMPTS_PER_USER_DAY: z.coerce.number().int().positive().default(60),
   LIMIT_CONCURRENT_PROCESSING_PER_USER: z.coerce.number().int().positive().default(2),
   /** Backstop against many anonymous identities (clearing cookies): total new attempts per hour. */
-  LIMIT_ATTEMPTS_GLOBAL_HOUR: z.coerce.number().int().positive().default(600),
+  LIMIT_ATTEMPTS_GLOBAL_HOUR: z.coerce.number().int().positive().default(60),
+  /**
+   * Cost control (server/cost/ai-cost.ts): once the AI calls of today (Tashkent day) cost this many US dollars, new
+   * scoring is refused before any audio is stored, with a polite message. Costs come from the ai_calls table.
+   */
+  /**
+   * "on" (the default, every real deployment): any action that calls the AI needs a signed-in account (no anonymous
+   * scoring). "off" only for the test suites that record as visitors (vitest.config.mts, playwright configs).
+   */
+  SCORING_ACCOUNT_REQUIRED: z.enum(["on", "off"]).default("on"),
+  DAILY_SPEND_LIMIT_USD: z.coerce.number().min(0).default(10),
+  /**
+   * Emergency stop for every AI call: "on" refuses all new scoring (and new mocks) before anything is stored. The owner
+   * can also switch it on from /admin without a redeploy; either one stops scoring.
+   */
+  AI_KILL_SWITCH: z
+    .enum(["on", "off", "true", "false"])
+    .default("off")
+    .transform((value) => value === "on" || value === "true"),
   /** Processing runs per attempt: the first run plus manual restarts and stalled re-claims. */
   LIMIT_PROCESSING_RUNS_PER_ATTEMPT: z.coerce.number().int().positive().default(3),
 
@@ -152,6 +170,14 @@ const envSchema = z.object({
    * emergency switch: set "off" in Vercel and redeploy to let everyone in.
    */
   ACCESS_LIMITS: z.enum(["on", "off"]).optional(),
+  /**
+   * Accounts that may open /admin with spend, the kill switch and credits (comma-separated sign-in emails). Joined with
+   * OWNER_EMAILS (the older name for the same list).
+   */
+  ADMIN_EMAILS: z
+    .string()
+    .default("")
+    .transform((value) => value.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)),
   /** Accounts that own the admin panel (comma-separated sign-in emails). They change the settings and appoint access managers. */
   OWNER_EMAILS: z
     .string()

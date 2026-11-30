@@ -1,4 +1,6 @@
 import "server-only";
+import { SKILL_NAMES } from "@/content/copy/uz";
+import { MISTAKE_TITLE_LIST } from "@/domain/evaluation/mistake-titles";
 
 /**
  * Rules for the student-facing advice fields (docs/feedback-review.md issues 1–4), shared by the Part 1.1 / 1.2 and
@@ -18,10 +20,16 @@ export const transcriptFluencyRule = `- Fluency wording: you only have the writt
 
 /**
  * The student reads the app in Uzbek (owner's decision, 2026-11-30): every explanation written FOR the student is in
- * Uzbek, while everything the student copies or that quotes their answer stays English, and the names of the criteria
- * and the CEFR levels stay English (proper names on the result page). Changes only the language of what the model
- * writes, never how it judges a level (evaluator 3.9.0, argument evaluator 0.5.0). NOT live-tested on the anchors yet.
+ * Uzbek (Latin), while everything the student copies or that quotes their answer stays English. Skill names are the
+ * Uzbek ones the app shows, and every repeated-mistake name is one title of the fixed Uzbek list (content/copy/uz.ts;
+ * domain/evaluation/mistake-titles.ts maps anything else onto it). CEFR levels stay as written. Changes only the
+ * language of what the model writes, never how it judges a level (evaluator 3.10.0, argument evaluator 0.6.0).
+ * NOT live-tested on the anchors yet.
  */
+const SKILLS_IN_UZBEK = `Grammar = "${SKILL_NAMES.grammar}", Vocabulary = "${SKILL_NAMES.vocabulary}", Fluency = "${SKILL_NAMES.fluency}", Cohesion = "${SKILL_NAMES.cohesion}", Pronunciation = "${SKILL_NAMES.pronunciation}"`;
+
 export const studentLanguageRule = (levelNames = 'CEFR levels (A2, B1, B2, C1, "above B2", "below B1")') => `# Language of the feedback (Uzbek)
-The student reads this feedback in an app that is in Uzbek. Write every explanation meant for the student to READ in simple, natural Uzbek (Latin script, with ’ in "o’", "g’" and as the apostrophe, e.g. "so’z", "to’g’ri", "ma’no"), in short sentences, addressing the student as "siz". That is: every "note", "how_to_improve" and "how_to_check", each error pattern's "name", "rule" and "how_to_fix", each sentence fix's "why", and the retry review's "summary".
-Keep in English, exactly as the other rules say: every quote and "evidence" (exact substrings of the transcript), "correction", "model_answer", "better", each retry review "objective" (copied as given), and every English word, phrase or example sentence the student should say or copy — write it in English inside double quotes within the Uzbek sentence (e.g. Har bir sabab oldidan "because" ishlating, masalan: "I like football because it keeps me fit."). Keep the criteria names (Grammar, Vocabulary, Fluency, Cohesion, Coherence, Pronunciation, Development) and ${levelNames} in English. Grammar terms may stay in English when that is clearer for a learner (e.g. "past simple", "linking words"). Never mix the two languages inside a quoted English example.`;
+The student reads this feedback in an app that is in Uzbek. Write every explanation meant for the student to READ in simple, natural Uzbek (Latin script, with ’ in "o’", "g’" and as the apostrophe, e.g. "so’z", "to’g’ri", "ma’no"), in short sentences, addressing the student as "siz". That is: every "note", every "how_to_improve" (the student's "Keyingi qadam") and "how_to_check" (how they will know it worked), each error pattern's "rule" and "how_to_fix", each sentence fix's "why", and the retry review's "summary".
+Error pattern names: each error pattern's "name" is EXACTLY one title from this fixed list (copy it letter for letter, and use the same title in each of its errors' "pattern"): ${MISTAKE_TITLE_LIST.map((t) => `"${t}"`).join(", ")}. Choose the title that fits the rule the errors break; two patterns never share a title.
+Skill names: when you name a skill in Uzbek text, use these Uzbek names: ${SKILLS_IN_UZBEK}.
+Keep in English, exactly as the other rules say: every quote and "evidence" (exact substrings of the transcript), "correction", "model_answer", "better", each retry review "objective" (copied as given), and every English word, phrase or example sentence the student should say or copy — write it in English inside double quotes within the Uzbek sentence (e.g. Har bir sabab oldidan "because" ishlating, masalan: "I like football because it keeps me fit."). Keep ${levelNames} as written. Grammar terms may stay in English when that is clearer for a learner (e.g. "past simple", "linking words"). Never mix the two languages inside a quoted English example.`;

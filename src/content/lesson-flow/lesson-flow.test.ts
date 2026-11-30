@@ -68,7 +68,7 @@ describe("lesson flows", () => {
       const msgs = s4.items(ctx({}, {}, { exam })).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
       return msgs[1];
     };
-    expect(second(examFromDays(2))).toBe("Imtihoningizga 2 kun bor ekan. Kuniga 20 daqiqa yetarli. Gazini bosing!");
+    expect(second(examFromDays(2))).toBe("Imtihoningizga 2 kun bor ekan. Kuniga 30 daqiqa yetarli. Gazini bosing!");
     expect(second(examFromDays(1))).toBe("Imtihoningiz ertaga! Bugun eng muhim darslarni o’tamiz. Gazini bosing!");
     expect(second(examFromDays(0))).toBe("Imtihoningiz bugun! Eng kerakli qoidalarni hozir ko’rib chiqamiz.");
     expect(second({ kind: "none" })).toBe("Imtihon sanangiz hali aniq emas, shuning uchun sizga 14 kunlik reja tuzdik. Imtihon sanasini belgilasangiz, reja unga moslashadi.");
@@ -76,7 +76,7 @@ describe("lesson flows", () => {
   });
 
   it("minutes per day = remaining minutes ÷ days, rounded up to 5, at least 10; the dashboard's date states map to cases", () => {
-    expect([2, 3, 4, 5, 7, 14, 30].map((d) => minutesPerDay(d))).toEqual([20, 15, 10, 10, 10, 10, 10]);
+    expect([2, 3, 4, 5, 7, 14, 30].map((d) => minutesPerDay(d))).toEqual([30, 20, 15, 15, 10, 10, 10]);
     expect(minutesPerDay(2, 100)).toBe(50);
     expect(minutesPerDay(3, 100)).toBe(35); // 33.3 → 35
     expect(examPlan({ kind: "countdown", date: "2026-12-06", days: 7, label: "7 kun qoldi" })).toEqual({ kind: "days", days: 7, minutesPerDay: 10 });
@@ -122,15 +122,15 @@ describe("lesson flows", () => {
     expect(msgs[0]).toBe("Oldinda nima bor? Part 2 javobi 3 qismdan iborat: boshi, o’rtasi va oxiri. Sizga oson bo’lishi uchun qismlarga bo’lib o’rganamiz va yodlaymiz. Pastda esa darslar ro’yxatini ko’rishingiz mumkin.");
     expect(msgs.slice(1, 9)).toEqual([
       "1-dars (3 daqiqa) — **Uchta savol**. Ko’pchilik aynan shu yerda ball yo’qotadi.",
-      "2-dars (5 daqiqa) — **Javob boshi**. Har qanday mavzuning birinchi 15 soniyasida nimani gapirishni o’rganasiz.",
-      "3-dars (10 daqiqa, 2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi.",
-      "4-dars (5 daqiqa) — **Javob oxiri**. Bitta javobni har xil savolga moslashtirasiz.",
-      "5-dars (4 daqiqa) — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz.",
+      "2-dars (10–15 daqiqa) — **Javob boshi**. Har qanday mavzuning birinchi 15 soniyasida nimani gapirishni o’rganasiz.",
+      "3-dars (20–25 daqiqa, 2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi.",
+      "4-dars (10–15 daqiqa) — **Javob oxiri**. Bitta javobni har xil savolga moslashtirasiz.",
+      "5-dars (5 daqiqa) — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz.",
       "6-dars — **Mashq**. Osondan qiyinga.",
-      "7-dars (3 daqiqa) — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.",
+      "7-dars (5 daqiqa) — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.",
       "8-dars — **Qayta test**. Oldingi va yangi natijangizni yonma-yon ko’rasiz.",
     ]);
-    expect(msgs[9]).toBe("Hammasi ~35 daqiqa. Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi.");
+    expect(msgs[9]).toBe("Hammasi ~1 soat. Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi.");
     expect(msgs.join("\n")).not.toMatch(/^\d ·|\d · /m);
   });
 

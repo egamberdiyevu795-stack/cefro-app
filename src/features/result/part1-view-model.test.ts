@@ -10,7 +10,7 @@ describe("Part 1 result view", () => {
     const v = state.view;
     expect(v.headline).toBe("Part 1.1 · Ball 3 · Lower A2");
     expect(v.questions.map((q) => q.number)).toEqual([1, 2, 3]);
-    expect(v.skills.map((s) => s.name)).toEqual(["Grammatika", "So’z boyligi", "Talaffuz", "Ravonlik"]);
+    expect(v.skills.map((s) => s.name)).toEqual(["Grammar", "Vocabulary", "Pronunciation", "Fluency"]);
     expect(v.target.text).toBe("Maqsadga erishildi: Ball 3 · Lower A2");
     expect(v.fix.label).toBe("3-savol · Javob berilmadi");
   });
@@ -22,8 +22,8 @@ describe("Part 1 result view", () => {
     expect(v.partLabel).toBe("Part 1.2");
     expect(v.questions.map((q) => q.number)).toEqual([4, 5, 6]);
     expect(v.questions[0]).toMatchObject({ verdictLabel: "Qisman javob berildi", hint: "Keyingi safar: talk about both pictures." });
-    expect(v.skills.map((s) => s.name)).toContain("Bog’lanish");
-    expect(v.skills.find((s) => s.name === "Grammatika")!.levelLabel).toBe("B1");
+    expect(v.skills.map((s) => s.name)).toContain("Cohesion");
+    expect(v.skills.find((s) => s.name === "Grammar")!.levelLabel).toBe("B1");
     expect(v.fix.label).toBe("6-savol · Javob berilmadi");
     expect(v.fix.goal).toMatch(/^6-savolga javob bering: /);
   });

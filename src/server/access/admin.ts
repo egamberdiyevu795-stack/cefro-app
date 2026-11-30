@@ -134,8 +134,8 @@ export async function changeAccess(admin: Admin, targetUserId: string, change: A
   const db = await getDb();
   const target = await db.select({ kind: users.kind }).from(users).where(eq(users.id, targetUserId)).get();
   if (!target || target.kind !== "registered") throw new HttpError(404, "user_not_found", "Bu hisob topilmadi.");
-  const { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited } = await readUserAccess(targetUserId);
-  const current = { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited };
+  const { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited } = await readUserAccess(targetUserId);
+  const current = { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited };
   const next = applyAccessChange(current, change);
   await db
     .update(users)
@@ -144,6 +144,8 @@ export async function changeAccess(admin: Admin, targetUserId: string, change: A
       mocksUnlimited: next.mocksUnlimited,
       practicePerDay: next.practicePerDay,
       practiceUnlimited: next.practiceUnlimited,
+      retriesGranted: next.retriesGranted,
+      retriesUnlimited: next.retriesUnlimited,
       ...(change.accessManager !== undefined ? { accessManager: change.accessManager } : {}),
     })
     .where(eq(users.id, targetUserId))

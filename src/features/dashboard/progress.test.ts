@@ -133,10 +133,10 @@ describe("x of 4 skills at B2", () => {
 
   it("the radar leaves out a skill that was never assessed (no empty corner), and keeps it once it is", () => {
     const axes = radarAxes(skillLevels([allAt("B1")]));
-    expect(axes.find((a) => a.label === "Talaffuz")).toBeUndefined();
+    expect(axes.find((a) => a.label === "Pronunciation")).toBeUndefined();
     expect(axes).toHaveLength(4);
-    expect(axes.find((a) => a.label === "Grammatika")?.value).toBe(1);
-    expect(radarAxes(skillLevels([allAt("B1", "B1")])).find((a) => a.label === "Talaffuz")?.value).toBe(1);
+    expect(axes.find((a) => a.label === "Grammar")?.value).toBe(1);
+    expect(radarAxes(skillLevels([allAt("B1", "B1")])).find((a) => a.label === "Pronunciation")?.value).toBe(1);
   });
 
   it("the empty radar shows only the skills that are scored today", () => {

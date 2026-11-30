@@ -194,6 +194,18 @@ describe("credits", () => {
     expect(await db.select().from(speakingAttempts).all()).toHaveLength(before);
   });
 
+  it("retries given on /admin add to the balance and are used before a mock credit is converted; unlimited wins", async () => {
+    await db.insert(practiceSessions).values({ id: "aaaaaaaa-0000-4000-8000-000000000002", userId: STUDENT, kind: "full_mock", status: "in_progress" }).run();
+    expect((await accessSummary(STUDENT)).retriesLeft).toBe(1);
+    const row = await changeAccess(owner, STUDENT, { addRetries: 4 });
+    expect(row.summary.retriesLeft).toBe(5);
+    await changeAccess(owner, STUDENT, { addRetries: -10 });
+    expect((await accessSummary(STUDENT)).retriesLeft).toBe(1);
+    await changeAccess(owner, STUDENT, { retriesUnlimited: true });
+    expect((await accessSummary(STUDENT)).retriesLeft).toBe("unlimited");
+    expect((await accessSummary(STUDENT)).mocksLeft).toBe(0);
+  });
+
   it("scores the lesson 8 Part 2 retest free once per account, then it counts as daily practice", async () => {
     const first = await submit({ lesson: 8 });
     expect((await db.select().from(speakingAttempts).where(eq(speakingAttempts.id, first.id)).get())?.paidWith).toBe("lesson8");

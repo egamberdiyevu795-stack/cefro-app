@@ -109,6 +109,10 @@ export const users = sqliteTable("users", {
   practicePerDay: integer("practice_per_day"),
   /** No daily practice limit for this account. */
   practiceUnlimited: integer("practice_unlimited", { mode: "boolean" }).notNull().default(false),
+  /** Retries ("Shu maqsad bilan qayta urinish" on a mock answer) given on /admin (migration 0018). */
+  retriesGranted: integer("retries_granted").notNull().default(0),
+  /** No retry limit for this account. */
+  retriesUnlimited: integer("retries_unlimited", { mode: "boolean" }).notNull().default(false),
   /** May give mocks and practice to students on the admin panel (set by the owner). */
   accessManager: integer("access_manager", { mode: "boolean" }).notNull().default(false),
   /*

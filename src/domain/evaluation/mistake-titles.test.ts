@@ -26,15 +26,8 @@ describe("mistake titles: one fixed Uzbek list", () => {
     expect(MISTAKE_TITLE_LIST).toEqual(MISTAKE_TITLES.map((t) => t.title));
   });
 
-  it("names every skill in Uzbek", () => {
-    expect(FEATURE_LABELS).toEqual({
-      grammar: SKILL_NAMES.grammar,
-      vocabulary: SKILL_NAMES.vocabulary,
-      pronunciation: SKILL_NAMES.pronunciation,
-      fluency: SKILL_NAMES.fluency,
-      cohesion: SKILL_NAMES.cohesion,
-    });
-    expect(Object.values(FEATURE_LABELS)).not.toContain("Grammar");
+  it("shows every skill name in English on screen (Umid, 30 Nov)", () => {
+    expect(FEATURE_LABELS).toEqual({ grammar: "Grammar", vocabulary: "Vocabulary", pronunciation: "Pronunciation", fluency: "Fluency", cohesion: "Cohesion" });
   });
 });
 

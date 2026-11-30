@@ -27,11 +27,16 @@ export interface RetryCounts {
   mocksConverted: number;
   /** Scorings paid with a retry. */
   retriesUsed: number;
+  /** Retries given on /admin (users.retries_granted). */
+  retriesGranted?: number;
 }
 
 export function retriesLeft(counts: RetryCounts, unlimited = false): Left {
   if (unlimited) return "unlimited";
-  return Math.max(0, counts.mocksStarted * FREE_RETRIES_PER_MOCK + counts.mocksConverted * RETRIES_PER_MOCK_CREDIT - counts.retriesUsed);
+  return Math.max(
+    0,
+    counts.mocksStarted * FREE_RETRIES_PER_MOCK + counts.mocksConverted * RETRIES_PER_MOCK_CREDIT + (counts.retriesGranted ?? 0) - counts.retriesUsed,
+  );
 }
 
 /** How the next retry is paid: a retry left, or 1 mock credit turned into 4 (one of them used now), or nothing. */

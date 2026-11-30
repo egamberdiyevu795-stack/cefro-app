@@ -41,7 +41,7 @@ describe("result page view model (saved live fixtures, no provider)", () => {
         expect(view.headline).toBe(`Part 2 · Ball ${s.band} · ${s.label}`);
         expect(view.target.band).toBe(s.target_band);
         expect(view.questions).toHaveLength(3);
-        expect(view.skills.map((k) => k.name)).toEqual(["Grammatika", "So’z boyligi", "Talaffuz", "Ravonlik", "Bog’lanish"]);
+        expect(view.skills.map((k) => k.name)).toEqual(["Grammar", "Vocabulary", "Pronunciation", "Fluency", "Cohesion"]);
       });
     }
   });
@@ -51,7 +51,7 @@ describe("result page view model (saved live fixtures, no provider)", () => {
     expect(view.headline).toBe("Part 2 · Ball 2 · Higher B1");
     expect(view.target.text).toBe("maqsadingizgacha (Ball 3 · Lower B2) 1 ball");
     expect(view.questions.map((q) => q.verdict)).toEqual(["answered", "answered", "answered"]);
-    expect(view.fix).toMatchObject({ label: "So’z boyligi · B1", quoteKind: "student", quote: "my speaking became better", tryInstead: "my speaking improved" });
+    expect(view.fix).toMatchObject({ label: "Vocabulary · B1", quoteKind: "student", quote: "my speaking became better", tryInstead: "my speaking improved" });
     expect(view.fix.goal).toMatch(/collocations/);
   });
 

@@ -1,4 +1,3 @@
-import { SKILL_NAMES } from "@/content/copy/uz";
 /**
  * Vocabulary shared by every Multilevel (UZBMB CEFR) speaking part.
  *
@@ -66,13 +65,13 @@ export function ladderOf(levels: readonly (PronunciationLevel | undefined)[]): L
 export const FEATURES = ["grammar", "vocabulary", "pronunciation", "fluency", "cohesion"] as const;
 export type Feature = (typeof FEATURES)[number];
 
-/** The skill names the student reads, in Uzbek (content/copy/uz.ts, `SKILL_NAMES`). */
+/** The skill names the student reads stay in English (Umid, 30 Nov). The evaluator's Uzbek prose may use SKILL_NAMES. */
 export const FEATURE_LABELS: Record<Feature, string> = {
-  grammar: SKILL_NAMES.grammar,
-  vocabulary: SKILL_NAMES.vocabulary,
-  pronunciation: SKILL_NAMES.pronunciation,
-  fluency: SKILL_NAMES.fluency,
-  cohesion: SKILL_NAMES.cohesion,
+  grammar: "Grammar",
+  vocabulary: "Vocabulary",
+  pronunciation: "Pronunciation",
+  fluency: "Fluency",
+  cohesion: "Cohesion",
 };
 
 /**

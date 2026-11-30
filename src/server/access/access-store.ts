@@ -73,6 +73,8 @@ export async function readUserAccess(
       mocksUnlimited: users.mocksUnlimited,
       practicePerDay: users.practicePerDay,
       practiceUnlimited: users.practiceUnlimited,
+      retriesGranted: users.retriesGranted,
+      retriesUnlimited: users.retriesUnlimited,
       mocksConverted: users.mocksConverted,
       lesson8FreeUsedAt: users.lesson8FreeUsedAt,
     })
@@ -139,6 +141,8 @@ export interface AccessSummary {
   practiceLeft: Left;
   /** Retries left for "Shu maqsad bilan qayta urinish" on a mock answer (domain/credits.ts). */
   retriesLeft: Left;
+  /** Scorings paid with a retry, ever. */
+  retriesUsed: number;
   mocksConverted: number;
   /** The free lesson 8 Part 2 scoring is still unused. */
   lesson8Free: boolean;
@@ -162,7 +166,11 @@ export async function accessSummary(userId: string, now = new Date(), settings?:
     practicePerDay: practicePerDay(s, access),
     practiceToday,
     practiceLeft: practiceLeftToday(s, access, practiceToday),
-    retriesLeft: retriesLeft({ mocksStarted: allMocks, mocksConverted, retriesUsed }, access.mocksUnlimited),
+    retriesLeft: retriesLeft(
+      { mocksStarted: allMocks, mocksConverted, retriesUsed, retriesGranted: access.retriesGranted },
+      access.mocksUnlimited || access.retriesUnlimited,
+    ),
+    retriesUsed,
     mocksConverted,
     lesson8Free: lesson8FreeUsedAt === null,
     access,

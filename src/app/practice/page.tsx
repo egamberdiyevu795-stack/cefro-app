@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { accessLimitsOn, accessSummary } from "@/server/access/access-store";
+import { SUPPORT_HREF } from "@/domain/access";
 import { connection } from "next/server";
 import { DemoLabel } from "@/components/ds";
 import { FEATURE_FLAGS, PART_LIVE, allFlags, fullMockLive, type FeatureFlags } from "@/config/features";
@@ -156,17 +158,46 @@ export default async function PracticePage(props: PageProps<"/practice">) {
   });
   const live = fullMockLive();
   const inProgress = !mock && live && userId ? await findInProgressMock(userId) : null;
+  // Access (domain/access.ts): how many mocks are left, or the lock (only while the limits are on).
+  const summary = !mock && accessLimitsOn() && userId ? await accessSummary(userId) : null;
+  const access = !mock && live && !inProgress && accessLimitsOn() ? summary : undefined;
+  let mockLock: "no_mocks" | "mock_needs_account" | null = null;
+  if (access === null) mockLock = "mock_needs_account";
+  else if (access && access.mocksLeft !== "unlimited") mockLock = !access.registered ? "mock_needs_account" : access.mocksLeft === 0 ? "no_mocks" : null;
+  const practiceLeft = summary && summary.practiceLeft !== "unlimited" ? summary.practiceLeft : null;
   const mockState: MockCardState = mock
     ? { kind: "demo", href: mockLink("/practice/mock", true), soon: !live }
     : !live
       ? { kind: "soon" }
       : inProgress
         ? { kind: "continue", href: "/practice/mock", done: inProgress.parts.filter((p) => p.attemptId).map((p) => p.part) }
-        : { kind: "start", href: "/practice/mock" };
+        : mockLock
+          ? { kind: "locked", lock: mockLock }
+          : { kind: "start", href: "/practice/mock", left: access ? access.mocksLeft : undefined };
 
   return (
     <AppShell flags={flags} account={mock ? "mock" : "real"} back={false} activeHref="/practice">
-      <TaskList parts={parts} top={mock && <DemoLabel variant="mode" className="justify-self-start bg-card" />} mockCard={<MockExamCard state={mockState} />} />
+      <TaskList
+        parts={parts}
+        top={
+          mock ? (
+            <DemoLabel variant="mode" className="justify-self-start bg-card" />
+          ) : practiceLeft !== null ? (
+            <p className="text-label text-fg-muted" data-testid="practice-left">
+              Bugun qolgan bepul mashq javoblari: <span className="font-medium text-fg">{practiceLeft} ta</span>
+              {practiceLeft === 0 && (
+                <>
+                  {" · "}
+                  <a href={SUPPORT_HREF} className="font-medium text-fg underline underline-offset-2">
+                    ko’proq so’rash
+                  </a>
+                </>
+              )}
+            </p>
+          ) : undefined
+        }
+        mockCard={<MockExamCard state={mockState} />}
+      />
     </AppShell>
   );
 }

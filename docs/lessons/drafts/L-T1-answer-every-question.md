@@ -84,8 +84,8 @@ Q3 Do you think young people spend enough time outdoors? Why or why not?
 
 Same task, same timings: 1 minute preparation, 2 minutes speaking. Scored by the AI as a normal retry.
 
-- **Objective:** Answer question {n}: "{question text}"
-- **Success check:** You say at least two sentences that answer question {n}, with one reason or example.
+- **Objective:** {n}-savolga javob bering: "{question text}"
+- **Success check:** {n}-savolga javob beradigan kamida ikkita gap aytasiz, bitta sabab yoki misol bilan.
 - **Lesson reminder on the retry screen:** Plan one note per question. Answer them in order, and move on after about
   40 seconds.
 

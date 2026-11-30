@@ -1,4 +1,5 @@
 import "server-only";
+import { assertCanStartMock } from "@/server/access/access-store";
 import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { getAnySpeakingTask, listAllSpeakingTasks } from "@/content/speaking";
 import { listArgumentTasks, part3TopicWeight } from "@/content/speaking/part3";
@@ -156,6 +157,8 @@ export async function findInProgressMock(userId: string, now = Date.now()): Prom
 export async function startOrResumeMock(userId: string, now = Date.now()): Promise<{ mock: MockView; resumed: boolean }> {
   const existing = await findInProgressMock(userId, now);
   if (existing) return { mock: existing, resumed: true };
+  // Access (domain/access.ts): a new mock needs one left; the one in progress above is resumed without it.
+  await assertCanStartMock(userId, new Date(now));
   const id = newId();
   const db = await getDb();
   await db

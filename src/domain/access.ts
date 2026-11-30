@@ -1,0 +1,160 @@
+/**
+ * Access: how many mocks and scored practice answers an account may use (the owner's request of 2026-11-30: every scored
+ * answer costs AI money). Every account gets the FREE amounts from the settings (owner-editable on /admin, so they can
+ * change with demand); the owner or an access manager can give one account more, or no limit at all.
+ *
+ *  - Mocks: free + given, minus the mocks this account has started (home or exam laptop). A started mock counts once,
+ *    however many times it is resumed.
+ *  - Practice: scored answers a day outside a mock, counted per calendar day in Uzbekistan (resets at midnight in
+ *    Tashkent). The account's own number replaces the free one when set.
+ *
+ * Pure: the numbers come from the database in server/access/access-store.ts.
+ */
+
+export interface AccessSettings {
+  /** Mocks every account may start without being given any. */
+  freeMocks: number;
+  /** Scored practice answers a day every account (and every visitor) gets. */
+  freePracticePerDay: number;
+  /** The support Telegram username, without "@". */
+  supportTelegram: string;
+}
+
+export const DEFAULT_ACCESS_SETTINGS: AccessSettings = { freeMocks: 0, freePracticePerDay: 3, supportTelegram: "eu_o5" };
+
+/** The keys of `app_settings` rows. */
+export const SETTING_KEYS = { freeMocks: "free_mocks", freePracticePerDay: "free_practice_per_day", supportTelegram: "support_telegram" } as const;
+
+/** The highest number the admin panel accepts for an amount. */
+export const MAX_AMOUNT = 1000;
+
+export interface UserAccess {
+  mocksGranted: number;
+  mocksUnlimited: boolean;
+  /** Null: the free amount. */
+  practicePerDay: number | null;
+  practiceUnlimited: boolean;
+}
+
+export const NO_EXTRA_ACCESS: UserAccess = { mocksGranted: 0, mocksUnlimited: false, practicePerDay: null, practiceUnlimited: false };
+
+/** "unlimited", or how many are left (never below zero). */
+export type Left = number | "unlimited";
+
+export function mocksLeft(settings: AccessSettings, access: UserAccess, started: number): Left {
+  if (access.mocksUnlimited) return "unlimited";
+  return Math.max(0, settings.freeMocks + access.mocksGranted - started);
+}
+
+export function practicePerDay(settings: AccessSettings, access: UserAccess): Left {
+  if (access.practiceUnlimited) return "unlimited";
+  return access.practicePerDay ?? settings.freePracticePerDay;
+}
+
+export function practiceLeftToday(settings: AccessSettings, access: UserAccess, usedToday: number): Left {
+  const perDay = practicePerDay(settings, access);
+  return perDay === "unlimited" ? perDay : Math.max(0, perDay - usedToday);
+}
+
+const UZ_OFFSET_MS = 5 * 60 * 60 * 1000; // Uzbekistan is UTC+5 all year (no daylight saving time).
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Midnight in Tashkent at the start of `now`'s day, as a UTC instant. */
+export function uzDayStart(now: Date): Date {
+  return new Date(Math.floor((now.getTime() + UZ_OFFSET_MS) / DAY_MS) * DAY_MS - UZ_OFFSET_MS);
+}
+
+/** A whole number from 0 to MAX_AMOUNT, or null. */
+export function parseAmount(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+  return Number.isInteger(n) && n >= 0 && n <= MAX_AMOUNT ? n : null;
+}
+
+/** "@eu_o5", "eu_o5", "t.me/eu_o5" or "https://t.me/eu_o5" → "eu_o5"; null when it is not a Telegram username. */
+export function normaliseTelegram(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const handle = value.trim().replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i, "").replace(/^@/, "").replace(/\/$/, "");
+  return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(handle) ? handle : null;
+}
+
+export function telegramUrl(handle: string): string {
+  return `https://t.me/${handle}`;
+}
+
+/** The settings from `app_settings` rows: a missing or broken row falls back to the default. */
+export function settingsFromRows(rows: readonly { key: string; value: string }[]): AccessSettings {
+  const get = (key: string) => rows.find((r) => r.key === key)?.value;
+  return {
+    freeMocks: parseAmount(get(SETTING_KEYS.freeMocks)) ?? DEFAULT_ACCESS_SETTINGS.freeMocks,
+    freePracticePerDay: parseAmount(get(SETTING_KEYS.freePracticePerDay)) ?? DEFAULT_ACCESS_SETTINGS.freePracticePerDay,
+    supportTelegram: normaliseTelegram(get(SETTING_KEYS.supportTelegram)) ?? DEFAULT_ACCESS_SETTINGS.supportTelegram,
+  };
+}
+
+/** What one change on the admin panel may do to one account. Every field is optional; at least one must be set. */
+export interface AccessChange {
+  /** Mocks to add (negative takes given ones back; the given total never goes below zero). */
+  addMocks?: number;
+  mocksUnlimited?: boolean;
+  /** Null: back to the free amount. */
+  practicePerDay?: number | null;
+  practiceUnlimited?: boolean;
+  /** Owner only. */
+  accessManager?: boolean;
+}
+
+/** The change from a request body, or a message saying what is wrong with it. */
+export function parseAccessChange(body: unknown): { change: AccessChange } | { problem: string } {
+  if (!body || typeof body !== "object") return { problem: "O’zgarish topilmadi." };
+  const b = body as Record<string, unknown>;
+  const change: AccessChange = {};
+  if (b.addMocks !== undefined) {
+    if (typeof b.addMocks !== "number" || !Number.isInteger(b.addMocks) || b.addMocks === 0 || Math.abs(b.addMocks) > MAX_AMOUNT) {
+      return { problem: `Mocklar soni 1 dan ${MAX_AMOUNT} gacha bo’lsin.` };
+    }
+    change.addMocks = b.addMocks;
+  }
+  for (const key of ["mocksUnlimited", "practiceUnlimited", "accessManager"] as const) {
+    if (b[key] === undefined) continue;
+    if (typeof b[key] !== "boolean") return { problem: "Noto’g’ri qiymat." };
+    change[key] = b[key];
+  }
+  if (b.practicePerDay !== undefined) {
+    if (b.practicePerDay === null) change.practicePerDay = null;
+    else {
+      const n = parseAmount(b.practicePerDay);
+      if (n === null) return { problem: `Kunlik mashq 0 dan ${MAX_AMOUNT} gacha bo’lsin.` };
+      change.practicePerDay = n;
+    }
+  }
+  return Object.keys(change).length ? { change } : { problem: "O’zgarish topilmadi." };
+}
+
+/** The account's access after the change. */
+export function applyAccessChange(access: UserAccess, change: AccessChange): UserAccess {
+  return {
+    mocksGranted: Math.max(0, access.mocksGranted + (change.addMocks ?? 0)),
+    mocksUnlimited: change.mocksUnlimited ?? access.mocksUnlimited,
+    practicePerDay: change.practicePerDay === undefined ? access.practicePerDay : change.practicePerDay,
+    practiceUnlimited: change.practiceUnlimited ?? access.practiceUnlimited,
+  };
+}
+
+/** "5 ta", "Cheksiz". */
+export function leftLabel(left: Left): string {
+  return left === "unlimited" ? "Cheksiz" : `${left} ta`;
+}
+
+/** "Telegram orqali yozish": /support redirects to the owner's support Telegram (app/support/route.ts). */
+export const SUPPORT_HREF = "/support";
+
+/** "+5 mock", "Cheksiz mashq yoqildi", … */
+export function describeChange(change: AccessChange): string {
+  const parts: string[] = [];
+  if (change.addMocks) parts.push(change.addMocks > 0 ? `+${change.addMocks} mock` : `${change.addMocks} mock`);
+  if (change.mocksUnlimited !== undefined) parts.push(change.mocksUnlimited ? "cheksiz mock yoqildi" : "cheksiz mock o’chirildi");
+  if (change.practicePerDay !== undefined) parts.push(change.practicePerDay === null ? "kunlik mashq: bepul miqdor" : `kunlik mashq: ${change.practicePerDay}`);
+  if (change.practiceUnlimited !== undefined) parts.push(change.practiceUnlimited ? "cheksiz mashq yoqildi" : "cheksiz mashq o’chirildi");
+  if (change.accessManager !== undefined) parts.push(change.accessManager ? "ruxsat beruvchi qilindi" : "ruxsat beruvchilikdan olindi");
+  return parts.join(", ") || "o’zgarish";
+}

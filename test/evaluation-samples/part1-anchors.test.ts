@@ -172,11 +172,11 @@ describe("Part 1 edge cases (docs/part1-plan.md §4)", () => {
     expect(evaluation.result.scoring.on_topic_count).toBe(1);
     expect(evaluation.result.scoring.biggest_fix).toEqual({ kind: "question_coverage", question_id: 2 });
     const focus = evaluation.result.retry_focus.map((f) => f.objective).join(" ");
-    expect(focus).toMatch(/^Answer question 5: /);
+    expect(focus).toMatch(/^5-savolga javob bering: /);
     // A partial Question 4 gets its hint in the goal word for word (here as the second focus, after vocabulary).
     const all = await evaluateSpeaking(inputFor(part12, anchor.answers.join(" ")), returning(modelOutput({ ...anchor, statuses: ["partial", "on_topic", "on_topic"] })));
     const q4 = all.result.retry_focus.find((f) => f.target.kind === "question")!;
-    expect(q4.objective).toMatch(/^Answer question 4 fully: /);
+    expect(q4.objective).toMatch(/^4-savolga to’liq javob bering: /);
     expect(q4.objective).toContain("talk about both pictures");
     expect(q4.success_check).toContain("talk about both pictures");
   });

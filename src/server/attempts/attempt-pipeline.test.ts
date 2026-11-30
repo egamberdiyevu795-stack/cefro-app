@@ -92,7 +92,7 @@ describe("speaking attempt pipeline", () => {
     // FIXTURE output: B1 language (3 of 4 features B1, fluency B2 → mean 1.25 → B1), 2 questions on topic → band 2.
     expect(result?.kind === "multilevel" && result.scoring).toMatchObject({ band: 2, label: "Higher B1", meets_target: false, provisional: true });
     expect(view.evaluation?.meta).toMatchObject({
-      evaluatorVersion: "speaking-evaluator/3.8.1",
+      evaluatorVersion: "speaking-evaluator/3.9.0",
       rubricVersion: "multilevel-q7/2.1.0",
       schemaVersion: 3,
       provider: "fake-llm",
@@ -133,7 +133,7 @@ describe("speaking attempt pipeline", () => {
     // (vocabulary), the second the unanswered question 3, numbered as the student sees it.
     expect(second.retryFocus?.map((f) => f.objective)).toEqual([
       makeModelOutput().features.vocabulary.how_to_improve,
-      'Answer question 3: "Do you think young people should always follow advice from older people? Why or why not?"',
+      '3-savolga javob bering: "Do you think young people should always follow advice from older people? Why or why not?"',
     ]);
 
     await processAttempt(second.id);

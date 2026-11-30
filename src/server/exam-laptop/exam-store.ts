@@ -1,4 +1,5 @@
 import "server-only";
+import { assertCanStartMock } from "@/server/access/access-store";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { getAnySpeakingTask } from "@/content/speaking";
 import { examPartOf, type ExamPartId } from "@/domain/speaking/exam-part";
@@ -399,6 +400,8 @@ export async function startPassMock(resolved: ResolvedPass, now = Date.now()): P
   const existing = (pass.sessionId ? await db.select().from(practiceSessions).where(eq(practiceSessions.id, pass.sessionId)).get() : undefined) ?? (await findClassSession(classMock.id, studentUserId));
   let sessionId = existing?.id;
   if (!sessionId) {
+    // Access (domain/access.ts): the student's own mock allowance, as at home.
+    await assertCanStartMock(studentUserId, new Date(now));
     sessionId = newId();
     await db.insert(practiceSessions).values({ id: sessionId, userId: studentUserId, kind: "full_mock", status: "in_progress", classMockId: classMock.id, createdAt: new Date(now).toISOString() }).run();
   }

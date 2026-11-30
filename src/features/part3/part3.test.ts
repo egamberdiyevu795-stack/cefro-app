@@ -134,7 +134,7 @@ describe("result view model", () => {
     expect(view.headline).toBe("Part 3 · Ball 4 · Higher B2");
     expect(view.targetText).toBe("Maqsad: Ball 5 (C1). Siz undan 1 ball pastdasiz.");
     expect(view.sides[1].points.find((p) => p.id === "A1")).toMatchObject({ verdictLabel: "Aytilgan, keyin rad etilgan", chosen: true });
-    expect(view.fix.tryInstead).toBe("Before you argue against a point, give one real reason that supports it.");
+    expect(view.fix.tryInstead).toBe("Bandga qarshi chiqishdan oldin uni qo’llab-quvvatlaydigan bitta haqiqiy sabab ayting.");
     expect(view.chooseTwo).toBe(false);
     expect(view.dependence.label).toBe("O’z so’zlaringiz bilan");
   });

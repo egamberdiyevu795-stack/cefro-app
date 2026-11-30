@@ -1,0 +1,107 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Card, CardHeader, StatRow } from "@/components/ds";
+import { FEATURE_FLAGS } from "@/config/features";
+import { describeChange } from "@/domain/access";
+import { AdminSettings, AdminStudents } from "@/features/admin/AdminPanel";
+import { AppShell } from "@/features/shell/AppShell";
+import { accessLimitsOn, readAccessSettings } from "@/server/access/access-store";
+import { findAdmin, listManagers, recentGrants, searchStudents, usageStats, type UsageWindow } from "@/server/access/admin";
+import { assertServerConfigured } from "@/server/config/boot-check";
+
+export const metadata: Metadata = { title: "Admin panel", robots: { index: false, follow: false } };
+
+/*
+ * The admin panel (server/access/admin.ts): the owner (OWNER_EMAILS) and the access managers the owner appointed. Top to
+ * bottom: whether the limits are on, usage today and this week, the free amounts (owner), the student list with search and
+ * "Ruxsat berish", the access managers (owner), the latest changes. Anyone else gets the standard not-found page.
+ */
+export default async function AdminPage() {
+  await connection();
+  assertServerConfigured();
+  const admin = await findAdmin();
+  if (!admin) notFound();
+  const isOwner = admin.role === "owner";
+  const [settings, usage, students, managers, grants] = await Promise.all([
+    readAccessSettings(),
+    usageStats(),
+    searchStudents(""),
+    isOwner ? listManagers() : Promise.resolve([]),
+    recentGrants(),
+  ]);
+  const on = accessLimitsOn();
+
+  return (
+    <AppShell flags={FEATURE_FLAGS} account="real" back={false} activeHref="/profile">
+      <h1 className="mb-1 text-title font-medium tracking-[-0.01em] text-fg">Admin panel</h1>
+      <p className="mb-4 text-label text-fg-muted">
+        {admin.email} · {isOwner ? "Egasi" : "Ruxsat beruvchi"}
+      </p>
+      <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:mx-0">
+        <Card data-testid="admin-status">
+          <p className="text-body text-fg">
+            {on ? (
+              <>
+                Cheklovlar <span className="font-semibold">yoqilgan</span>: har kim bepul miqdorni va siz bergan ruxsatni oladi.
+              </>
+            ) : (
+              <>
+                Cheklovlar <span className="font-semibold">o’chiq</span>: hozir hech kim cheklanmaydi (bu Preview yoki ACCESS_LIMITS=off).
+              </>
+            )}
+          </p>
+        </Card>
+        <Card aria-labelledby="usage-title" data-testid="admin-usage">
+          <CardHeader id="usage-title" title="Foydalanish" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Usage title="Bugun" window={usage.today} />
+            <Usage title="Oxirgi 7 kun" window={usage.week} />
+          </div>
+          <p className="mt-3 text-caption text-fg-muted">Har bir baholangan javob AI’ga bitta pullik so’rov. Aniq xarajat AI provayderlari kabinetida.</p>
+        </Card>
+        {isOwner && <AdminSettings initial={settings} />}
+        <AdminStudents initial={students} isOwner={isOwner} />
+        {isOwner && <AdminStudents initial={managers} isOwner title="Ruxsat beruvchilar" searchable={false} testId="admin-managers" />}
+        <Card aria-labelledby="grants-title" data-testid="admin-grants">
+          <CardHeader id="grants-title" title="Oxirgi o’zgarishlar" />
+          {grants.length === 0 ? (
+            <p className="text-label text-fg-muted">Hali o’zgarish yo’q.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {grants.map((g) => (
+                <li key={g.id} className="py-2 text-label">
+                  <span className="text-fg">{describeChange(g.change)}</span>
+                  <span className="block break-all text-fg-muted">
+                    {g.to} · {g.by} · {formatTime(g.at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </AppShell>
+  );
+}
+
+function Usage({ title, window }: { title: string; window: UsageWindow }) {
+  return (
+    <div>
+      <p className="mb-1 text-label font-semibold text-fg">{title}</p>
+      <dl>
+        <StatRow label="Baholangan javoblar" value={String(window.answers)} />
+        <StatRow label="Shundan mashq" value={String(window.practiceAnswers)} />
+        <StatRow label="Boshlangan mocklar" value={String(window.mocksStarted)} />
+        <StatRow label="Faol foydalanuvchilar" value={String(window.activeUsers)} />
+        <StatRow label="Yangi hisoblar" value={String(window.newAccounts)} />
+      </dl>
+    </div>
+  );
+}
+
+function formatTime(iso: string): string {
+  const d = new Date(new Date(iso).getTime() + 5 * 60 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getUTCDate())}.${pad(d.getUTCMonth() + 1)}.${String(d.getUTCFullYear()).slice(2)} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}

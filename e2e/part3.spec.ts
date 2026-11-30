@@ -115,12 +115,12 @@ test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with
   await audit(page, 0);
   await expect(page.getByRole("heading", { name: "Part 3 · Ball 4 · Higher B2" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("point-A1")).toContainText("Aytilgan, keyin rad etilgan");
-  await expect(page.getByText("Before you argue against a point, give one real reason that supports it.").first()).toBeVisible();
+  await expect(page.getByText("Bandga qarshi chiqishdan oldin uni qo’llab-quvvatlaydigan bitta haqiqiy sabab ayting.").first()).toBeVisible();
   await audit(page, 1);
 
   // Shu maqsad bilan qayta urinish: the goal on every screen.
   await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
-  await expect(page.getByTestId("goal-card")).toContainText("Support A1");
+  await expect(page.getByTestId("goal-card")).toContainText("Avval A1");
   await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   await expect(page.getByTestId("part3-intro")).toBeVisible();
   await expect(page.getByTestId("goal-card")).toBeVisible();

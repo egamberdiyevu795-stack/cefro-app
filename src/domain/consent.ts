@@ -18,10 +18,17 @@ export interface ConsentSubject {
  * Why recording is locked: `guest` (no account: a guest never records), `waiting` (an account with no consent yet),
  * `withdrawn` (consent was taken back).
  */
-export type RecordingLock = "guest" | "waiting" | "withdrawn";
+/** Locked by pilot consent. */
+export type ConsentLock = "guest" | "waiting" | "withdrawn";
+/**
+ * Locked by access (domain/access.ts): no mock left, a mock needs an account (mocks are given to accounts), or today's
+ * practice answers are used up. Shown on the same locked screen as consent.
+ */
+export type AccessLock = "no_mocks" | "mock_needs_account" | "practice_limit";
+export type RecordingLock = ConsentLock | AccessLock;
 
 /** Null when the caller may record. `required` is the CONSENT_REQUIRED switch: off, nobody is locked. */
-export function recordingLock(required: boolean, subject: ConsentSubject | null): RecordingLock | null {
+export function recordingLock(required: boolean, subject: ConsentSubject | null): ConsentLock | null {
   if (!required) return null;
   if (!subject || subject.kind !== "registered") return "guest";
   if (subject.consentStatus === "granted") return null;
@@ -38,11 +45,15 @@ export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
   guest: "Yozib olish uchun hisob kerak. Hisob oching yoki kiring, keyin ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang va biz yozib olishni ochamiz.",
   waiting: "Ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang, keyin yozib olishni ochamiz.",
   withdrawn: "Yozib olishga rozilik bekor qilindi. Ota-onangiz yoki vasiyingizdan qayta tasdiqlashini so’rang, keyin yozib olishni ochamiz.",
+  no_mocks: "Mock imtihon uchun ruxsat kerak. Ruxsat olish uchun Telegram orqali yozing: hisobingiz emailini ham yuboring.",
+  mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
+  practice_limit: "Bugungi bepul mashq javoblaringiz tugadi. Ertaga yana mashq qila olasiz. Ko’proq kerak bo’lsa, Telegram orqali yozing.",
 };
 
 /** The `?consent=` preview switch of the practice page's mock mode (shows a locked screen; nothing is read). */
 export function parseLockPreview(value: string | undefined): RecordingLock | null {
-  return value === "guest" || value === "waiting" || value === "withdrawn" ? value : null;
+  const locks: readonly RecordingLock[] = ["guest", "waiting", "withdrawn", "no_mocks", "mock_needs_account", "practice_limit"];
+  return locks.find((lock) => lock === value) ?? null;
 }
 
 /** What the Account page shows about an account's own consent (pilot: set by the owner's script). */

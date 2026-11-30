@@ -25,7 +25,7 @@ describe("Part 1 result view", () => {
     expect(v.skills.map((s) => s.name)).toContain("Cohesion");
     expect(v.skills.find((s) => s.name === "Grammar")!.levelLabel).toBe("B1");
     expect(v.fix.label).toBe("6-savol · Javob berilmadi");
-    expect(v.fix.goal).toMatch(/^Answer question 6: /);
+    expect(v.fix.goal).toMatch(/^6-savolga javob bering: /);
   });
 
   it("a retry of a Part 1 demo result says whether its goal was met", async () => {

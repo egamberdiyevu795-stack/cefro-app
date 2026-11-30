@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { DemoLabel } from "@/components/ds";
+import { Card, DemoLabel, PillButton } from "@/components/ds";
+import { adminRoleOf, type AdminRole } from "@/server/access/admin";
 import { deletedItems } from "@/domain/account";
 import { FEATURE_FLAGS } from "@/config/features";
 import { addDays, examDateState, MAX_DAYS_AHEAD, todayIn, type ExamDateState } from "@/domain/exam-date";
@@ -63,6 +64,8 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   // Teacher view: null = not shown (the owner turned the Teacher view off with TEACHER_LIVE=false).
   let classes: { role: "teacher" } | { role: "student"; memberships: MembershipView[] } | null = null;
   let consent: ConsentRecord | null = null;
+  // The admin panel's link, for the owner and the access managers (server/access/admin.ts).
+  let adminRole: AdminRole | null = null;
   const demoTeacher = mock && isDemoTeacherQuery(query);
   if (mock) {
     account = demoTeacher ? { ...demoAccount(now), name: DEMO_TEACHER.name, email: "teacher@example.com" } : demoAccount(now);
@@ -87,6 +90,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
     attempts = userId ? await listAttemptHistory(userId) : [];
     stored = userId ? await readExamDate(userId) : { examDate: null, examDateSkippedAt: null };
     consent = account.kind === "registered" ? await readOwnConsent(userId) : null;
+    adminRole = userId && account.kind === "registered" ? await adminRoleOf(userId) : null;
     if (userId && account.kind === "registered" && teacherLive()) {
       classes =
         (await userRole(userId)) === "teacher"
@@ -109,6 +113,17 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           mock={mock}
           showLevel={classes?.role !== "teacher"}
         />
+        {adminRole && (
+          <Card className="flex items-center justify-between gap-4" data-testid="admin-link">
+            <div className="min-w-0">
+              <p className="text-body font-semibold text-fg">Admin panel</p>
+              <p className="text-label text-fg-muted">O’quvchilarga mock va mashq berish{adminRole === "owner" ? ", bepul miqdorni o’zgartirish" : ""}.</p>
+            </div>
+            <PillButton href="/admin" variant="quiet" className="shrink-0">
+              Ochish
+            </PillButton>
+          </Card>
+        )}
         {consent && <ConsentCard record={consent} />}
         <ExamDate state={accountExamState(examDateState(stored, now))} today={today} max={addDays(today, MAX_DAYS_AHEAD)} variant="card" demo={mock} />
         {classes?.role === "teacher" && <TeacherLinkCard href={demoTeacher ? asDemoTeacher("/dashboard") : "/dashboard"} mock={mock} />}

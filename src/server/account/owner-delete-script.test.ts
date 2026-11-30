@@ -207,7 +207,7 @@ describe("scripts/delete-account.mjs (the owner's deletion)", () => {
     const tables = [...schema.matchAll(/sqliteTable\(\s*"([a-z_]+)"/g)].map((m) => m[1]);
     const script = fs.readFileSync(SCRIPT, "utf8");
     const handled = new Set([...script.matchAll(/DELETE FROM ([a-z_]+)/g)].map((m) => m[1]));
-    const noPerson = ["speaking_tasks", "rating_pairs"];
+    const noPerson = ["speaking_tasks", "rating_pairs", "app_settings"];
     expect(tables.length).toBeGreaterThan(10);
     for (const t of tables) expect(handled.has(t) || noPerson.includes(t), `${t}: add it to scripts/delete-account.mjs (and deleteAccount)`).toBe(true);
   });

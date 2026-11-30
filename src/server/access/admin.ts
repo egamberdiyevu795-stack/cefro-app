@@ -1,0 +1,215 @@
+import "server-only";
+import { and, count, countDistinct, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
+import { applyAccessChange, uzDayStart, type AccessChange, type AccessSettings } from "@/domain/access";
+import { accessSummary, readAccessSettings, readUserAccess, type AccessSummary } from "@/server/access/access-store";
+import { getEnv } from "@/server/config/env";
+import { getDb } from "@/server/db/client";
+import { accessGrants, authAccounts, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
+import { HttpError } from "@/server/errors";
+import { newId } from "@/server/ids";
+import { getCurrentUser } from "@/server/identity/current-user";
+
+/*
+ * The admin panel (/admin): the OWNER (OWNER_EMAILS) changes the free amounts, appoints access managers and gives access;
+ * an ACCESS MANAGER (users.access_manager, set by the owner) gives mocks and practice to students. Nobody else sees it:
+ * every page and route answers 404 to anyone else, so its address reveals nothing.
+ */
+
+export type AdminRole = "owner" | "manager";
+
+export interface Admin {
+  userId: string;
+  email: string;
+  role: AdminRole;
+}
+
+export async function adminRoleOf(userId: string): Promise<AdminRole | null> {
+  const row = await (await getDb())
+    .select({ kind: users.kind, email: users.email, manager: users.accessManager })
+    .from(users)
+    .where(eq(users.id, userId))
+    .get();
+  if (!row || row.kind !== "registered" || !row.email) return null;
+  if (getEnv().OWNER_EMAILS.includes(row.email.toLowerCase())) return "owner";
+  return row.manager ? "manager" : null;
+}
+
+/** The signed-in admin, or null for everyone else (a visitor, a student, a teacher who is not a manager). */
+export async function findAdmin(): Promise<Admin | null> {
+  const current = await getCurrentUser();
+  if (current.kind !== "authenticated") return null;
+  const role = await adminRoleOf(current.userId);
+  return role ? { userId: current.userId, email: current.email, role } : null;
+}
+
+/** For the admin routes: the admin, or 404. */
+export async function requireAdmin(role?: AdminRole): Promise<Admin> {
+  const admin = await findAdmin();
+  if (!admin || (role === "owner" && admin.role !== "owner")) throw new HttpError(404, "not_found", "Topilmadi.");
+  return admin;
+}
+
+export interface StudentRow {
+  id: string;
+  name: string | null;
+  email: string;
+  role: "student" | "teacher";
+  joinedAt: string;
+  accessManager: boolean;
+  owner: boolean;
+  summary: AccessSummary;
+}
+
+const SEARCH_LIMIT = 20;
+
+/** Accounts whose email or name contains `query` (case ignored), newest first; an empty query lists the newest accounts. */
+export async function searchStudents(query: string, now = new Date()): Promise<StudentRow[]> {
+  const q = query.trim().toLowerCase().slice(0, 100);
+  const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const match = q
+    ? or(sql`lower(${users.email}) like ${pattern} escape '\\'`, sql`lower(coalesce(${users.name}, '')) like ${pattern} escape '\\'`)
+    : undefined;
+  const rows = await (await getDb())
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.kind, "registered"), match))
+    .orderBy(desc(users.createdAt))
+    .limit(SEARCH_LIMIT)
+    .all();
+  return studentRows(rows.map((r) => r.id), now);
+}
+
+/** The access managers (the owner's list). */
+export async function listManagers(now = new Date()): Promise<StudentRow[]> {
+  const rows = await (await getDb()).select({ id: users.id }).from(users).where(and(eq(users.kind, "registered"), eq(users.accessManager, true))).all();
+  return studentRows(rows.map((r) => r.id), now);
+}
+
+async function studentRows(ids: readonly string[], now: Date): Promise<StudentRow[]> {
+  if (!ids.length) return [];
+  const settings = await readAccessSettings();
+  const owners = getEnv().OWNER_EMAILS;
+  const rows = await (await getDb())
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt, manager: users.accessManager })
+    .from(users)
+    .where(inArray(users.id, [...ids]))
+    .all();
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const out: StudentRow[] = [];
+  for (const id of ids) {
+    const r = byId.get(id);
+    if (!r?.email) continue;
+    out.push({
+      id,
+      name: r.name,
+      email: r.email,
+      role: r.role,
+      joinedAt: r.createdAt.toISOString(),
+      accessManager: r.manager,
+      owner: owners.includes(r.email.toLowerCase()),
+      summary: await accessSummary(id, now, settings),
+    });
+  }
+  return out;
+}
+
+/**
+ * One change to one account's access, logged. A manager may give mocks and practice, but not appoint managers. The
+ * target must be a registered account (access is given to accounts, never to a browser).
+ */
+export async function changeAccess(admin: Admin, targetUserId: string, change: AccessChange, now = new Date()): Promise<StudentRow> {
+  if (change.accessManager !== undefined && admin.role !== "owner") {
+    throw new HttpError(403, "owner_only", "Ruxsat beruvchini faqat egasi tayinlaydi.");
+  }
+  const db = await getDb();
+  const target = await db.select({ kind: users.kind }).from(users).where(eq(users.id, targetUserId)).get();
+  if (!target || target.kind !== "registered") throw new HttpError(404, "user_not_found", "Bu hisob topilmadi.");
+  const { kind: _kind, ...current } = await readUserAccess(targetUserId);
+  const next = applyAccessChange(current, change);
+  await db
+    .update(users)
+    .set({
+      mocksGranted: next.mocksGranted,
+      mocksUnlimited: next.mocksUnlimited,
+      practicePerDay: next.practicePerDay,
+      practiceUnlimited: next.practiceUnlimited,
+      ...(change.accessManager !== undefined ? { accessManager: change.accessManager } : {}),
+    })
+    .where(eq(users.id, targetUserId))
+    .run();
+  await db.insert(accessGrants).values({ id: newId(), userId: targetUserId, grantedBy: admin.userId, change: JSON.stringify(change), createdAt: now.toISOString() }).run();
+  const [row] = await studentRows([targetUserId], now);
+  return row!;
+}
+
+export interface GrantLine {
+  id: string;
+  at: string;
+  to: string;
+  by: string;
+  change: AccessChange;
+}
+
+/** The latest changes, newest first, with the emails of both sides ("o’chirilgan" for an account that is gone). */
+export async function recentGrants(limit = 30): Promise<GrantLine[]> {
+  const target = alias(users, "target");
+  const granter = alias(users, "granter");
+  const rows = await (await getDb())
+    .select({ id: accessGrants.id, at: accessGrants.createdAt, change: accessGrants.change, to: target.email, by: granter.email })
+    .from(accessGrants)
+    .leftJoin(target, eq(target.id, accessGrants.userId))
+    .leftJoin(granter, eq(granter.id, accessGrants.grantedBy))
+    .orderBy(desc(accessGrants.createdAt))
+    .limit(limit)
+    .all();
+  return rows.map((r) => ({ id: r.id, at: r.at, to: r.to ?? "o’chirilgan hisob", by: r.by ?? "o’chirilgan hisob", change: safeChange(r.change) }));
+}
+
+function safeChange(raw: string): AccessChange {
+  try {
+    const value = JSON.parse(raw) as unknown;
+    return value && typeof value === "object" ? (value as AccessChange) : {};
+  } catch {
+    return {};
+  }
+}
+
+export interface UsageWindow {
+  /** Scored answers sent (practice and mock parts): each one is a paid AI call. */
+  answers: number;
+  /** Of them, practice (not part of a mock). */
+  practiceAnswers: number;
+  mocksStarted: number;
+  /** Different people (accounts and visitors) who sent an answer. */
+  activeUsers: number;
+  newAccounts: number;
+}
+
+/** Today (since midnight in Tashkent) and the last 7 days. */
+export async function usageStats(now = new Date()): Promise<{ today: UsageWindow; week: UsageWindow }> {
+  const today = uzDayStart(now);
+  return { today: await usageSince(today), week: await usageSince(new Date(today.getTime() - 6 * 24 * 60 * 60 * 1000)) };
+}
+
+async function usageSince(since: Date): Promise<UsageWindow> {
+  const db = await getDb();
+  const at = since.toISOString();
+  const answers = await db
+    .select({ n: count(), users: countDistinct(speakingAttempts.userId), practice: sql<number>`sum(case when ${practiceSessions.kind} = 'full_mock' then 0 else 1 end)` })
+    .from(speakingAttempts)
+    .leftJoin(practiceSessions, eq(practiceSessions.id, speakingAttempts.sessionId))
+    .where(gte(speakingAttempts.createdAt, at))
+    .get();
+  const mocks = await db.select({ n: count() }).from(practiceSessions).where(and(eq(practiceSessions.kind, "full_mock"), gte(practiceSessions.createdAt, at))).get();
+  const accounts = await db.select({ n: count() }).from(authAccounts).where(gte(authAccounts.createdAt, since)).get();
+  return {
+    answers: answers?.n ?? 0,
+    practiceAnswers: Number(answers?.practice ?? 0),
+    mocksStarted: mocks?.n ?? 0,
+    activeUsers: answers?.users ?? 0,
+    newAccounts: accounts?.n ?? 0,
+  };
+}
+
+export type { AccessSettings };

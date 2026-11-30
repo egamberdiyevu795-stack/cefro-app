@@ -3,6 +3,7 @@ import { eq, inArray, or } from "drizzle-orm";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import {
+  accessGrants,
   analyticsEvents,
   authAccounts,
   authSessions,
@@ -131,6 +132,8 @@ export async function deleteAccount(userId: string): Promise<DeletionSummary> {
     }
     await tx.delete(practiceSessions).where(inArray(practiceSessions.userId, userIds)).run();
     await tx.delete(analyticsEvents).where(inArray(analyticsEvents.userId, userIds)).run();
+    // The admin panel's log lines about this account (lines it wrote about others keep only its id).
+    await tx.delete(accessGrants).where(inArray(accessGrants.userId, userIds)).run();
     await tx.delete(authSessions).where(inArray(authSessions.userId, userIds)).run();
     await tx.delete(authAccounts).where(inArray(authAccounts.userId, userIds)).run();
     if (account?.email) await tx.delete(authVerifications).where(eq(authVerifications.identifier, account.email)).run();

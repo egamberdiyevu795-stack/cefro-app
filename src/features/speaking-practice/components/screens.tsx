@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card, CardHeader, Icon, PillAction, PillButton, ProgressBar, ScoringLabel, cx, styles } from "@/components/ds";
 import { introBody } from "@/content/speaking/part-intro-audio";
 import { RECORDING_LOCKED_MESSAGE, type RecordingLock } from "@/domain/consent";
+import { SUPPORT_HREF } from "@/domain/access";
 import type { AttemptSummary } from "@/domain/speaking/attempt";
 import type { PublicSpeakingTask } from "@/domain/speaking/task";
 import type { RecorderErrorKind } from "../hooks/useAudioRecorder";
@@ -197,10 +198,18 @@ const LOCK_TITLE: Record<RecordingLock, string> = {
   guest: "Javob yozib olish uchun kiring",
   waiting: "Yozib olish hozircha yopiq",
   withdrawn: "Yozib olish yopiq",
+  no_mocks: "Mock uchun ruxsat kerak",
+  mock_needs_account: "Mock uchun hisob kerak",
+  practice_limit: "Bugungi mashq tugadi",
 };
+
+/** The access locks (domain/access.ts) ask for access on Telegram; the others are pilot consent. */
+const ACCESS_LOCKS: readonly RecordingLock[] = ["no_mocks", "practice_limit"];
 
 /** The demo result of mock mode (always mock data; the mock home page's "Namuna natijani ko’rish"). */
 export const LOCKED_DEMO_HREF = "/result?demo=demo-5&mock=1";
+/** Mock mode reads no settings: /support?mock=1 opens the default support Telegram. */
+const SUPPORT_DEMO_HREF = `${SUPPORT_HREF}?mock=1`;
 
 /**
  * Pilot consent (docs/consent-design.md, "Pilot route"): shown in the brief instead of Check microphone and Start
@@ -222,14 +231,25 @@ export function RecordingLockedState({ lock, signInNext, mock = false }: { lock:
       </p>
       <p className="mt-3 text-body text-fg">{RECORDING_LOCKED_MESSAGE[lock]}</p>
       <p className="mt-2 text-label text-fg-muted">
-        {lock === "guest"
+        {ACCESS_LOCKS.includes(lock) || lock === "mock_needs_account"
+          ? "Darslar bepul va cheklovsiz: kutayotganingizda ularni o’qishingiz mumkin."
+          : lock === "guest"
           ? "Topshiriqni hozir o’qishingiz mumkin. Yozib olish ochilgach, javoblaringiz hisobingizda saqlanadi."
           : mock
             ? "Kutayotganingizda topshiriqni o’qib, fikr qanday ko’rinishini ko’rishingiz mumkin. Kattalar sifatida sinayapsizmi? Sizni taklif qilgan odamdan so’rang."
             : "Kutayotganingizda topshiriqni va qisqa darsni o’qishingiz mumkin. Kattalar sifatida sinayapsizmi? Sizni taklif qilgan odamdan so’rang."}
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        {lock === "guest" ? (
+        {ACCESS_LOCKS.includes(lock) ? (
+          <>
+            <PillButton href={mock ? SUPPORT_DEMO_HREF : SUPPORT_HREF} size="lg" className="w-full sm:w-auto">
+              Telegram orqali yozish
+            </PillButton>
+            <PillButton href={keep("/lessons")} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+              Dars o’qish
+            </PillButton>
+          </>
+        ) : lock === "guest" || lock === "mock_needs_account" ? (
           <>
             <PillButton href={keep(mock ? "/register" : `/register?next=${next}`)} size="lg" className="w-full sm:w-auto">
               Hisob ochish

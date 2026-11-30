@@ -120,6 +120,6 @@ describe("Part 1 attempts", () => {
     expect(result.assessment.questions[0].status).toBe("partial");
     expect(result.assessment.questions[0].note).toContain("talk about both pictures");
     expect(result.assessment.questions[2].status).toBe("missing");
-    expect(result.retry_focus.some((f) => /^Answer question 6: /.test(f.objective))).toBe(true);
+    expect(result.retry_focus.some((f) => /^6-savolga javob bering: /.test(f.objective))).toBe(true);
   });
 });

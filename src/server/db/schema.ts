@@ -96,6 +96,21 @@ export const users = sqliteTable("users", {
   consentNoticeVersion: text("consent_notice_version"),
   /** Teacher sharing was agreed too (`--teacher-sharing`). Only counts while `consent_status` is "granted". */
   consentTeacherSharing: integer("consent_teacher_sharing", { mode: "boolean" }).notNull().default(false),
+  /*
+   * Access (migration 0016, domain/access.ts). What this account may use beyond the free amounts every account gets
+   * (`app_settings`). Changed only on the admin panel (/admin) by the owner or an access manager, each change logged
+   * in `access_grants`. Enforced on the server only while access limits are on (server/access/access-store.ts).
+   */
+  /** Mocks given on top of the free ones. A mock counts as used when it is started (home or exam laptop). */
+  mocksGranted: integer("mocks_granted").notNull().default(0),
+  /** No mock limit for this account. */
+  mocksUnlimited: integer("mocks_unlimited", { mode: "boolean" }).notNull().default(false),
+  /** Scored practice answers a day for this account; null = the free amount from the settings. */
+  practicePerDay: integer("practice_per_day"),
+  /** No daily practice limit for this account. */
+  practiceUnlimited: integer("practice_unlimited", { mode: "boolean" }).notNull().default(false),
+  /** May give mocks and practice to students on the admin panel (set by the owner). */
+  accessManager: integer("access_manager", { mode: "boolean" }).notNull().default(false),
   createdAt: dateTimestamps.createdAt,
 }, (table) => [uniqueIndex("users_email_uq").on(table.email)]);
 
@@ -540,4 +555,32 @@ export const examPasses = sqliteTable(
     usedUpAt: text("used_up_at"),
   },
   (table) => [index("exam_passes_class_mock_idx").on(table.classMockId), index("exam_passes_student_idx").on(table.studentUserId)],
+);
+
+/**
+ * Owner-editable settings (migration 0016), one row per key: `free_mocks`, `free_practice_per_day`, `support_telegram`
+ * (domain/access.ts). A missing row means the default in code.
+ */
+export const appSettings = sqliteTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  /** Who saved it last (a user id; no foreign key, so the row outlives that account). */
+  updatedBy: text("updated_by"),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/**
+ * Every change made on the admin panel to one account's access (migration 0016): who, to whom, what (JSON, e.g.
+ * {"addMocks":5}). Ids only, no foreign keys: a log line outlives the accounts. Deleted with the account it is about.
+ */
+export const accessGrants = sqliteTable(
+  "access_grants",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    grantedBy: text("granted_by").notNull(),
+    change: text("change").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [index("access_grants_user_idx").on(table.userId), index("access_grants_created_idx").on(table.createdAt)],
 );

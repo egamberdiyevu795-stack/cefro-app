@@ -94,7 +94,9 @@ describe("fresh database", () => {
     const db = await openDatabase(":memory:");
     const client = db.$client;
     expect(names(await query(client, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE '\\_\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite_%'"))).toEqual([
+      "access_grants",
       "analytics_events",
+      "app_settings",
       "auth_accounts",
       "auth_sessions",
       "auth_verifications",
@@ -373,6 +375,28 @@ describe("lesson migrations (0013–0015)", () => {
     expect(await query(old.client, "SELECT id, lesson_intro_seen_at, part2_start, lesson_progress FROM users")).toEqual([
       { id: "u1", lesson_intro_seen_at: null, part2_start: null, lesson_progress: null },
     ]);
+    old.client.close();
+  });
+});
+
+describe("access migration (0016)", () => {
+  it("is additive: two new tables, new users columns with defaults, nothing dropped or rewritten", () => {
+    const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, "0016_access.sql"), "utf8");
+    expect(sql).not.toMatch(/\b(DROP|RENAME|DELETE|UPDATE)\b/i);
+    for (const column of ["mocks_granted", "mocks_unlimited", "practice_per_day", "practice_unlimited", "access_manager"]) {
+      expect(sql).toContain(`ALTER TABLE \`users\` ADD \`${column}\``);
+    }
+  });
+
+  it("a database at the lesson progress release (0015) upgrades with its users intact and no extra access", async () => {
+    const old = await openRaw(path.join(tempDir(), "old.db"));
+    await migrateDatabase(old.db, migrationsUpTo(16));
+    await old.client.execute("INSERT INTO users (id, kind, email) VALUES ('u1', 'registered', 'a@example.com')");
+    await migrateDatabase(old.db, MIGRATIONS_DIR);
+    expect(await query(old.client, "SELECT id, mocks_granted, mocks_unlimited, practice_per_day, practice_unlimited, access_manager FROM users")).toEqual([
+      { id: "u1", mocks_granted: 0, mocks_unlimited: 0, practice_per_day: null, practice_unlimited: 0, access_manager: 0 },
+    ]);
+    expect(await query(old.client, "SELECT * FROM app_settings")).toEqual([]);
     old.client.close();
   });
 });

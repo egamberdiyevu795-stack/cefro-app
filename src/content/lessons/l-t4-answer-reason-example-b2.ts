@@ -123,8 +123,8 @@ export const lessonT4B2: Lesson = {
   },
   retry: {
     intro: "Same task, same timings: 1 minute preparation, 2 minutes speaking. Scored by the AI as a normal retry.",
-    objective: 'Answer question {n} fully: "{question text}"',
-    successCheck: "You answer question {n} directly in your first sentence, then add a reason or an example.",
+    objective: '{n}-savolga to’liq javob bering: "{question text}"',
+    successCheck: "{n}-savolga birinchi gapingizdayoq to’g’ridan-to’g’ri javob berasiz, keyin sabab yoki misol qo’shasiz.",
     reminder: "For every question: answer → reason → example.",
   },
 };

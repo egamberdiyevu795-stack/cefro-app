@@ -68,7 +68,7 @@ describe("Part 1 prompt: everything from the rubric (docs/part1-plan.md §3, Pro
   it("Part 2's prompt hash is pinned (changed on purpose by evaluator 3.8.0: the advice and fluency wording rules; 3.8.1 changes only the version in the hash, the Part 2 prompt text is the same)", () => {
     const i = input(part2, "I think so.");
     const plain = { ...i, metrics: computeSpeechMetrics("I think so.", 60_000, 120) };
-    expect(computePromptHash(plain, buildMultilevelEvaluationPrompt(plain))).toBe("h2:d288aedac4eee0d2e773bac9dca36dc640f3105674cc63dab9cdc5e714e168d9");
+    expect(computePromptHash(plain, buildMultilevelEvaluationPrompt(plain))).toBe("h2:1a6d737fd9b7f97b40a7c3fdf6b7cb58fcab655b8ca675ec14ab2a482317fb5a");
     expect(computePromptHash(input(part11), buildMultilevelEvaluationPrompt(input(part11)))).not.toBe(
       computePromptHash(input(part12), buildMultilevelEvaluationPrompt(input(part12))),
     );

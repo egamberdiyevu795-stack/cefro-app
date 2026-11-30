@@ -10,7 +10,7 @@ import { buildMockPlan } from "@/features/full-mock/plan";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { AppShell } from "@/features/shell/AppShell";
 import { assertServerConfigured } from "@/server/config/boot-check";
-import { consentRequired, recordingLockFor } from "@/server/consent/consent";
+import { practiceLockFor } from "@/server/access/practice-lock";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { findInProgressMock, mockTasksForPart, planMockTasks } from "@/server/sessions/mock-service";
 
@@ -55,8 +55,9 @@ export default async function FullMockPage(props: PageProps<"/practice/mock">) {
   await connection();
   assertServerConfigured();
   const userId = await findCurrentUserId();
-  const lock = consentRequired() ? await recordingLockFor(userId) : null;
   const inProgress = userId ? await findInProgressMock(userId) : null;
+  // A mock in progress is resumed without using another one (access), but consent still applies.
+  const lock = await practiceLockFor(userId, inProgress ? "resume_mock" : "mock");
   const finished = inProgress?.parts.filter((p) => p.attemptId).map((p) => p.part) ?? [];
   const todo = remainingParts(finished.map((part) => ({ part })));
   const plans = buildMockPlan(todo, await planMockTasks(userId, todo));

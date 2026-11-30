@@ -14,6 +14,7 @@ import { HttpError } from "@/server/errors";
 import { assertOwnedOrNotFound, ownsResource } from "@/server/identity/authorization";
 import { newId } from "@/server/ids";
 import { assertCanSubmitAttempt } from "@/server/limits/usage-limits";
+import { assertPracticeAllowance } from "@/server/access/access-store";
 import { logger } from "@/server/logging/logger";
 import { assertMockAcceptsPart, findOwnedMockSession } from "@/server/sessions/mock-service";
 import { createPracticeSession, resolveOwnedSessionId } from "@/server/sessions/session-service";
@@ -104,6 +105,8 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
 
   // Cost protection comes before anything is stored or any provider is called.
   await assertCanSubmitAttempt(input.userId, Date.now(), { fullMock: mockSession !== null });
+  // Access (domain/access.ts): a practice answer needs one left today; a mock's parts were paid for when it started.
+  if (!mockSession) await assertPracticeAllowance(input.userId);
 
   // Retry: the previous attempt must be the user's own, for the same task, and evaluated.
   let retryFocus: RetryFocusItem[] | null = null;

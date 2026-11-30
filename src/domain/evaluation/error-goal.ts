@@ -28,14 +28,14 @@ export function errorExampleGoal(
   const pattern = error.pattern ? assessment.error_patterns?.find((p) => p.name === error.pattern) : undefined;
   if (pattern) {
     return {
-      objective: `Stop this kind of mistake: ${pattern.name}. ${pattern.rule}`.trim(),
-      success_check: `Your answer has no more mistakes of this kind: ${pattern.name}.`,
+      objective: `Shu turdagi xatoni takrorlamang: ${pattern.name}. ${pattern.rule}`.trim(),
+      success_check: `Javobingizda bu turdagi xato boshqa yo’q: ${pattern.name}.`,
     };
   }
   // No named pattern: say what to do with the mistake shown above, without repeating it (the card already shows it).
-  const kind = feature === "grammar" ? "grammar mistake" : "word-choice mistake";
+  const kind = feature === "grammar" ? "grammatik xatoni" : "so’z tanlash xatosini";
   return {
-    objective: `Look for the same kind of ${kind} in your other sentences, and correct it as shown above.`,
-    success_check: `You do not repeat the mistake in "${error.quote}".`,
+    objective: `Boshqa gaplaringizda ham xuddi shunday ${kind} toping va yuqoridagidek tuzating.`,
+    success_check: `"${error.quote}" dagi xatoni takrorlamaysiz.`,
   };
 }

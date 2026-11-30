@@ -157,7 +157,7 @@ function questionKeywords(task: EvaluationInput["task"], index: number): string[
 }
 
 function reviewObjective(objective: string, input: EvaluationInput) {
-  const question = /^Answer question (\d+)/.exec(objective);
+  const question = /^(?:Answer question |)(\d+)(?:-savolga|\b)/.exec(objective);
   if (question) {
     const words = new Set(evidenceTokens(input.transcript));
     const shared = new Set(questionKeywords(input.task, Number(question[1]) - 1).filter((w) => words.has(w))).size;

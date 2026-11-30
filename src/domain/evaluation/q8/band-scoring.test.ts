@@ -146,7 +146,7 @@ describe("retry goals", () => {
       error_patterns: [{ name: "Missing article", rule: "Use 'a' before a singular noun." }],
     } as never;
     const [first] = deriveQ8RetryFocus(withError, { biggest_fix: { kind: "feature", feature: "grammar" } }, task);
-    expect(first.objective).toBe("Stop this kind of mistake: Missing article. Use 'a' before a singular noun.");
+    expect(first.objective).toBe("Shu turdagi xatoni takrorlamang: Missing article. Use 'a' before a singular noun.");
     expect(first.objective).not.toContain("word order");
     expect(first.target).toEqual({ kind: "feature", feature: "grammar" });
   });

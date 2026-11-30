@@ -111,8 +111,8 @@ export const lessonT1: Lesson = {
   },
   retry: {
     intro: "Same task, same timings: 1 minute preparation, 2 minutes speaking. Scored by the AI as a normal retry.",
-    objective: 'Answer question {n}: "{question text}"',
-    successCheck: "You say at least two sentences that answer question {n}, with one reason or example.",
+    objective: '{n}-savolga javob bering: "{question text}"',
+    successCheck: "{n}-savolga javob beradigan kamida ikkita gap aytasiz, bitta sabab yoki misol bilan.",
     reminder: "Plan one note per question. Answer them in order, and move on after about 40 seconds.",
   },
 };

@@ -141,7 +141,11 @@ describe("lesson flows", () => {
     const msgs = (i: number) => flow.screens[i].items(ctx()).flatMap((it) => (it.kind === "msg" ? [it.text] : []));
     expect(msgs(0)).toHaveLength(4);
     expect(msgs(0)[3]).toBe("Javob boshi atigi ~15 soniya, lekin u 1-savolga javob beradi. Esingizda bo’lsin: bu shablon emas, asos.");
-    expect(msgs(1)[1]).toBe("Faqat (▢) savolga qarab o’zgaradi: happy days, failures, goals… [▢] — sizning ma’lumotlaringiz, ular hech qachon o’zgarmaydi.");
+    expect(msgs(1)[1]).toBe(
+      "Faqat [[topic:happy days]] savolga qarab o’zgaradi: happy days, failures, goals… [[gap:imtihon]] [[gap:yil]] [[gap:yosh]] [[gap:joy]] [[gap:kim bilan]] — sizning ma’lumotlaringiz, ular hech qachon o’zgarmaydi.",
+    );
+    // No ☐/▢ symbol anywhere in the lesson text: gaps are shown by their labels.
+    expect(flow.screens.flatMap((s) => s.items(ctx())).some((i) => i.kind === "msg" && /[☐▢]/.test(i.text))).toBe(false);
     expect(msgs(5)).toEqual(["Zo’r, 1-bosqich tayyor!", "Endi so’zlarning yarmi yashirin. Butun strukturani xotiradan aytib ko’ring."]);
     expect(msgs(6)).toEqual(["✓ 2-bosqich tayyor!", "Oxirgi bosqich: faqat bosh harflar qoldi. Shundan keyin struktura sizniki."]);
     expect(msgs(7)).toHaveLength(4); // + the notebook message

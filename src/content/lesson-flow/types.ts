@@ -61,6 +61,7 @@ export interface ChoiceOption {
 }
 
 export type Item =
+  /** `**bold**` parts are bold; `[[gap:yil]]` is a detail gap (dashed box with its label) and `[[topic:happy days]]` the topic chip, as in the START card. */
   | { kind: "msg"; text: string; tone?: "good" | "mistake" }
   | { kind: "card"; title?: string; lines: CardLine[] }
   /** `**bold**` parts of `text` are the formula words. `listen` adds a "Tinglash" button (the browser's voice). */

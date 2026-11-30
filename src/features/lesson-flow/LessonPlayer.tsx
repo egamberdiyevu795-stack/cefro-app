@@ -7,7 +7,6 @@ import { Card, DemoLabel, Icon, PillAction, PillButton, ProgressBar, cx } from "
 import { useHydrated } from "@/components/ds/useHydrated";
 import {
   AZIZ,
-  LESSONS_OF_PART,
   getLessonFlow,
   type ChoiceOption,
   type IntroContext,
@@ -23,7 +22,8 @@ import type { RoundStats } from "@/domain/part2/round-log";
 import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula, WarmUp } from "./LessonChunks";
 import { CheatSheet, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
-import { DetailsForm, ExtrasForm, StartCard, StartRound } from "./LessonStart";
+import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
+import { markDone, readStore, saveReliably, saveResume, saveTyped, watchPending } from "./progress";
 import { MUTE_KEY, playSound } from "./sounds";
 
 /** The questions of a pinned card, passed from the server (the speaking tasks are not loaded in the browser). */
@@ -46,31 +46,59 @@ function readMuted(): boolean {
   }
 }
 
-/** Saves what lessons 2–4 collect (details, grade/hours/university, review marks). Never throws: a failed save must not stop the student. */
-async function saveToServer(body: { details: StartDetails } | { extras: ExtraDetails } | { review: boolean; chunk: ReviewChunk }): Promise<void> {
+/**
+ * Saves what lessons 2–4 collect (details, grade/hours/university, review marks). Never stops the student and never
+ * loses a save: on a slow or broken connection it waits in this browser and is sent again later (progress.ts).
+ */
+function saveToServer(body: { details: StartDetails } | { extras: ExtraDetails } | { review: boolean; chunk: ReviewChunk }): void {
+  void saveReliably("/api/account/part2-start", body);
+}
+
+/** The key of the lesson's own entries in the browser history (one per screen: the phone's back button steps back). */
+const HISTORY_KEY = "cefroLesson";
+type HistoryMark = { step: string; index: number };
+function historyMark(): HistoryMark | undefined {
+  const state = window.history.state as Record<string, unknown> | null;
+  const mark = state?.[HISTORY_KEY] as HistoryMark | undefined;
+  return mark && typeof mark.index === "number" ? mark : undefined;
+}
+function markHistory(mark: HistoryMark, mode: "push" | "replace", url?: string): void {
   try {
-    await fetch("/api/account/part2-start", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const state = { ...((window.history.state as Record<string, unknown> | null) ?? {}), [HISTORY_KEY]: mark };
+    if (mode === "push") window.history.pushState(state, "");
+    else window.history.replaceState(state, "", url);
   } catch {
-    // Not saved this time; the student goes on.
+    // History not available: the ‹ button still works from the lesson's own state.
   }
 }
 
-/** Demo mode only: what the student typed, kept for this tab so the next lesson page has it. */
-const DEMO_KEY = "cefro-lesson-demo";
-
-const TRACKER = ["BOSHI", "O’RTASI", "OXIRI", "3-SAVOL"] as const;
+/** The answer bar's parts, sized by their share of the 2 minutes (BOSHI 0:15 · O’RTASI 1:10 · OXIRI 1:30 · 3-SAVOL 2:00). */
+const TRACKER = [
+  { name: "BOSHI", from: 0, to: 15 },
+  { name: "O’RTASI", from: 15, to: 70 },
+  { name: "OXIRI", from: 70, to: 90 },
+  { name: "3-SAVOL", from: 90, to: 120 },
+] as const;
+/** The answer bar is shown from lesson 2 (where the answer starts being built). */
+const ANSWER_BAR_FROM = 2;
 
 /*
  * The lesson player. Lessons arrive as a chat: each line is a message bubble that appears one by one while the screen
- * scrolls to it. Top bar, progress, answer tracker, pinned card, task cards and buttons are the app's own design language;
- * only the lesson sentences are bubbles. All state is in the browser; nothing is sent anywhere.
+ * scrolls to it. Top bar, progress, answer bar, pinned card, task cards and buttons are the app's own design language;
+ * only the lesson sentences are bubbles.
+ *
+ * Moving around: ‹ (and the phone's back button) goes to the previous screen, on the first screen to the previous
+ * lesson; nothing done is lost, and a screen already done is shown whole, never asked again. ✕ mid-lesson asks first;
+ * where the student was is kept in this browser (progress.ts), so reopening the lesson continues from the same screen.
  */
 export function LessonPlayer({
   step,
+  owner,
   intro,
   tasks,
   nextHref,
   exitHref,
+  prevHref,
   smallHref,
   recordIntro = false,
   recordDetails = false,
@@ -81,10 +109,15 @@ export function LessonPlayer({
 }: {
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
   step: string;
+  /** Whose progress this is (the account id; "demo" in mock mode): progress is kept per student in this browser. */
+  owner: string;
   intro: IntroContext;
   tasks: PinnedTasks;
   nextHref: string;
+  /** ✕: the "Darslar" map. */
   exitHref: string;
+  /** ‹ on the first screen: the previous lesson (opened at its last screen); none for the first lesson and the intro. */
+  prevHref?: string;
   smallHref?: string;
   /** Real mode, intro only: finishing it is stored for the student, so the intro is not shown again. */
   recordIntro?: boolean;
@@ -96,49 +129,35 @@ export function LessonPlayer({
   initialExtras?: ExtraDetails;
   /** The parts marked for extra review earlier (the warm-up asks for them first). */
   initialReview?: ReviewMarks;
-  /** Mock mode: the demo label is shown on every screen (nothing here is saved or logged). */
+  /** Mock mode: the demo label is shown on every screen (nothing here is sent or logged). */
   demo?: boolean;
 }) {
   const flow = getLessonFlow(step) as LessonFlow;
+  const router = useRouter();
   const hydrated = useHydrated();
   const [index, setIndex] = useState(0);
+  // Screens the student has moved on from: going back to one shows it whole and asks for nothing again.
+  const [completed, setCompleted] = useState<Record<string, true>>({});
+  // False until this browser's saved progress has been read (the page renders the same on the server and here first).
+  const [restored, setRestored] = useState(false);
+  const [confirmExit, setConfirmExit] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [mistakes, setMistakes] = useState<Record<string, number>>({});
   const [details, setDetails] = useState<StartDetails>(initialDetails ?? {});
   const [extras, setExtras] = useState<ExtraDetails>(initialExtras ?? {});
   const [roundPeeks, setRoundPeeks] = useState<LessonContext["roundPeeks"]>({});
-  // Lesson 6: how long each practice answer was (from the recording), and the Team card's role. Nothing here is saved.
+  // Lesson 6: how long each practice answer was (from the recording), and the Team card's role.
   const [practice, setPractice] = useState<Record<string, number>>({});
   const [role, setRole] = useState<string | undefined>(undefined);
   // Totals of the lesson for the "lesson done" log; the clock starts when the lesson appears.
   const totals = useRef({ peeks: 0, retries: 0, rounds: 0, openedAt: 0 });
+  const finished = useRef(false);
   useEffect(() => {
     totals.current.openedAt = performance.now();
   }, []);
-  // Demo mode saves nothing for the student, but the preview moves from lesson to lesson (a new page each time): what was
-  // typed stays in this tab's session storage so lessons 3–5 have the details lessons 2–4 asked for.
-  useEffect(() => {
-    if (!demo) return;
-    try {
-      const raw = window.sessionStorage.getItem(DEMO_KEY);
-      if (!raw) return;
-      const v = JSON.parse(raw) as { details?: StartDetails; extras?: ExtraDetails };
-      // Runs once after mount: the page itself rendered without it so the server and browser agree.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (v.details) setDetails((d) => ({ ...v.details, ...d }));
-      if (v.extras) setExtras((e) => ({ ...v.extras, ...e }));
-    } catch {
-      // Nothing remembered.
-    }
-  }, [demo]);
-  useEffect(() => {
-    if (!demo) return;
-    try {
-      window.sessionStorage.setItem(DEMO_KEY, JSON.stringify({ details, extras }));
-    } catch {
-      // Not remembered.
-    }
-  }, [demo, details, extras]);
+  // Saves that waited for the network (slow 3G) are sent again here and whenever the phone is back online.
+  useEffect(() => watchPending(), []);
+
   const muted = useSyncExternalStore(subscribeMute, readMuted, () => false);
   const toggleMute = () => {
     try {
@@ -158,6 +177,120 @@ export function LessonPlayer({
   const visible = useMemo(() => screens.map((sc, i) => (sc.skip?.(ctx) ? -1 : i)).filter((i) => i >= 0), [screens, ctx]);
   const position = Math.max(0, visible.indexOf(index));
 
+  // Once, after mount: what this browser kept. The newest typed details (they may still be on their way to the server),
+  // and where this lesson was left (✕ or a closed tab) — or, from the next lesson's ‹, its last screen.
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- runs once after mount: the server render cannot know this browser's progress */
+    const store = readStore(owner);
+    const typedDetails = store.details;
+    const typedExtras = store.extras;
+    if (typedDetails) setDetails((d) => ({ ...d, ...typedDetails }));
+    if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
+    const atEnd = new URLSearchParams(window.location.search).get("at") === "end";
+    const resume = store.resume[step];
+    // Back into this lesson with the phone's back button (from the next lesson): its own history entry says where.
+    const mark = historyMark();
+    let at = visible[0] ?? 0;
+    if (!atEnd && mark && mark.step === step && mark.index < screens.length) {
+      setIndex(mark.index);
+      // A finished lesson comes back whole; an unfinished one up to the screen it was on.
+      setCompleted(Object.fromEntries(screens.filter((_, i) => store.done[step] || i < mark.index).map((s) => [s.id, true] as const)));
+      if (resume) {
+        setAnswers(resume.answers ?? {});
+        setMistakes(resume.mistakes ?? {});
+        setRoundPeeks(resume.roundPeeks ?? {});
+        setPractice(resume.practice ?? {});
+        setRole(resume.role);
+      }
+      setRestored(true);
+      return;
+    }
+    if (atEnd) {
+      at = visible[visible.length - 1] ?? 0;
+      setCompleted(Object.fromEntries(screens.map((s) => [s.id, true] as const)));
+    } else if (resume && resume.index > 0 && resume.index < screens.length) {
+      at = resume.index;
+      setCompleted(Object.fromEntries(resume.completed.map((id) => [id, true] as const)));
+      setAnswers(resume.answers ?? {});
+      setMistakes(resume.mistakes ?? {});
+      setRoundPeeks(resume.roundPeeks ?? {});
+      setPractice(resume.practice ?? {});
+      setRole(resume.role);
+    }
+    setIndex(at);
+    // One history entry per screen up to here, so the phone's back button steps back through them.
+    const first = visible[0] ?? 0;
+    // `?at=end` is dropped from the address, so a reload does not jump to the end again.
+    let url: string | undefined;
+    if (atEnd) {
+      const u = new URL(window.location.href);
+      u.searchParams.delete("at");
+      url = `${u.pathname}${u.search}${u.hash}`;
+    }
+    markHistory({ step, index: first }, "replace", url);
+    for (const v of visible) if (v > first && v <= at) markHistory({ step, index: v }, "push");
+    setRestored(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // Only once: what was kept is read when the lesson opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Where the student is, kept after every step and answer (✕ "Natijangiz saqlanadi"). Reaching the last screen
+  // finishes the lesson (the map shows it done); a finished lesson keeps no place: it opens from the beginning next time.
+  const atLast = index === visible[visible.length - 1];
+  useEffect(() => {
+    if (!restored || finished.current) return;
+    if (atLast) {
+      finished.current = true;
+      markDone(owner, step);
+      return;
+    }
+    saveResume(owner, step, { index, completed: Object.keys(completed), answers, mistakes, roundPeeks, practice, role, at: Date.now() });
+  }, [restored, atLast, owner, step, index, completed, answers, mistakes, roundPeeks, practice, role]);
+
+  // The details and extras typed so far, kept in this browser too: the next lesson has them even before the server does.
+  useEffect(() => {
+    if (restored) saveTyped(owner, { details, extras });
+  }, [restored, owner, details, extras]);
+
+  // The phone's back button: back to the previous screen (the lesson's own history entries).
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const mark = (e.state as Record<string, unknown> | null)?.[HISTORY_KEY] as HistoryMark | undefined;
+      if (mark && mark.step === step && typeof mark.index === "number") setIndex(mark.index);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [step]);
+
+  const goTo = (to: number) => {
+    const from = screens[index];
+    if (from) setCompleted((c) => (c[from.id] ? c : { ...c, [from.id]: true }));
+    setIndex(to);
+    markHistory({ step, index: to }, "push");
+  };
+  const onNext = () => {
+    const to = visible.find((v) => v > index);
+    if (to !== undefined) goTo(to);
+  };
+  const onBack = () => {
+    if (position > 0) {
+      const mark = historyMark();
+      // The history entry is this screen's own: step back through it, so the phone's back button stays in step.
+      if (mark && mark.step === step && mark.index === index) window.history.back();
+      else {
+        const to = visible[position - 1];
+        setIndex(to);
+        markHistory({ step, index: to }, "replace");
+      }
+    } else router.push(prevHref ?? exitHref);
+  };
+  // ✕: straight out on the first screen and on a finished lesson; otherwise asked first (where they are is kept anyway).
+  const onExit = () => {
+    if (position === 0 || atLast) router.push(exitHref);
+    else setConfirmExit(true);
+  };
+
   /** A round passed: counted into the lesson totals and sent to the log (never in demo mode). */
   const onRoundDone = (stats: RoundStats) => {
     totals.current.peeks += stats.peeks;
@@ -172,7 +305,7 @@ export function LessonPlayer({
     if (stats.round === 3) {
       const many = manyPeeks((peeks[2] ?? 0) + stats.peeks);
       const chunk = reviewChunkOf(stats.chunk as Parameters<typeof reviewChunkOf>[0]);
-      if (many || stats.chunk !== "middle2") void saveToServer({ review: many, chunk });
+      if (many || stats.chunk !== "middle2") saveToServer({ review: many, chunk });
     }
   };
   const onLessonDone = () => {
@@ -181,62 +314,96 @@ export function LessonPlayer({
     logLesson({ lesson: String(flow.number), ms: performance.now() - t.openedAt, peeks: t.peeks, retries: t.retries, rounds: t.rounds }, "b2-part2-happy-day");
   };
   const screen = screens[index];
-  const last = index === visible[visible.length - 1];
+  const last = atLast;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-page font-ui text-fg" data-testid="lesson-player" data-step={flow.step}>
+    <div className="fixed inset-0 z-50 flex flex-col bg-page font-ui text-fg" data-testid="lesson-player" data-step={flow.step} data-screen={screen.id}>
       <div className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-4">
-        <TopBar flow={flow} screen={screen} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(position + 1) / visible.length} />
-        {demo && <DemoLabel variant="changes" className="mt-2 self-start bg-card" />}
-        <ScreenView
-          // A new screen starts fresh: its own delivery and its own scroll, from its first message.
-          key={screen.id}
+        <TopBar
+          flow={flow}
           screen={screen}
-          ctx={ctx}
-          tasks={tasks}
           muted={muted}
-          hydrated={hydrated}
-          last={last}
-          nextHref={nextHref}
-          smallHref={smallHref}
-          recordIntro={recordIntro}
-          recordDetails={recordDetails}
-          demo={demo}
-          onDetails={(patch) => setDetails((d) => ({ ...d, ...patch }))}
-          onExtras={(patch) => setExtras((e) => ({ ...e, ...patch }))}
-          onRoundDone={onRoundDone}
-          onLessonDone={onLessonDone}
-          onAnswer={(id, option, wrong) => {
-            setAnswers((a) => ({ ...a, [id]: option }));
-            if (wrong) setMistakes((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
-          }}
-          onPractice={(card, seconds) => setPractice((p) => ({ ...p, [card]: seconds }))}
-          onRole={setRole}
-          onNext={() => setIndex((i) => visible.find((v) => v > i) ?? i)}
+          onMute={toggleMute}
+          onBack={onBack}
+          onExit={onExit}
+          backLabel={position > 0 ? "Oldingi qadam" : prevHref ? "Oldingi dars" : "Darslar"}
+          position={position}
+          total={visible.length}
         />
+        {demo && <DemoLabel variant="lesson" className="mt-2 self-start bg-card" />}
+        {restored ? (
+          <ScreenView
+            // A new screen starts fresh: its own delivery and its own scroll, from its first message.
+            key={screen.id}
+            screen={screen}
+            revisit={!!completed[screen.id]}
+            ctx={ctx}
+            tasks={tasks}
+            muted={muted}
+            hydrated={hydrated}
+            last={last}
+            nextHref={nextHref}
+            smallHref={smallHref}
+            recordIntro={recordIntro}
+            recordDetails={recordDetails}
+            demo={demo}
+            onDetails={(patch) => setDetails((d) => ({ ...d, ...patch }))}
+            onExtras={(patch) => setExtras((e) => ({ ...e, ...patch }))}
+            onRoundDone={onRoundDone}
+            onLessonDone={onLessonDone}
+            onAnswer={(id, option, wrong) => {
+              setAnswers((a) => ({ ...a, [id]: option }));
+              if (wrong) setMistakes((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
+            }}
+            onPractice={(card, seconds) => setPractice((p) => ({ ...p, [card]: seconds }))}
+            onRole={setRole}
+            onNext={onNext}
+          />
+        ) : (
+          <div className="min-h-0 flex-1" aria-busy="true" />
+        )}
       </div>
+      {confirmExit && <ExitDialog onStay={() => setConfirmExit(false)} onLeave={() => router.push(exitHref)} />}
     </div>
   );
 }
 
-function TopBar({ flow, screen, muted, onMute, exitHref, progress }: { flow: LessonFlow; screen: Screen; muted: boolean; onMute: () => void; exitHref: string; progress: number }) {
+const ROUND_BUTTON =
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+function TopBar({
+  flow,
+  screen,
+  muted,
+  onMute,
+  onBack,
+  onExit,
+  backLabel,
+  position,
+  total,
+}: {
+  flow: LessonFlow;
+  screen: Screen;
+  muted: boolean;
+  onMute: () => void;
+  onBack: () => void;
+  onExit: () => void;
+  backLabel: string;
+  position: number;
+  total: number;
+}) {
+  const answerBar = flow.number !== null && flow.number >= ANSWER_BAR_FROM && screen.timer !== undefined;
   return (
     <header className="shrink-0 pt-2">
-      <div className="flex h-12 items-center justify-between gap-2">
-        <Link
-          href={exitHref}
-          aria-label="Yopish"
-          className="inline-flex size-11 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Icon name="cross" size={20} />
-        </Link>
-        <div className="min-w-0 text-center">
-          <p className="truncate text-body font-semibold">{flow.title ?? "CEFRO"}</p>
-          {flow.number !== null && (
-            <p className="text-caption text-fg-muted" aria-label={`${LESSONS_OF_PART} ta darsdan ${flow.number}-si`}>
-              {flow.number} / {LESSONS_OF_PART}
-            </p>
-          )}
+      <div className="flex h-12 items-center gap-1">
+        <button type="button" onClick={onBack} aria-label={backLabel} className={ROUND_BUTTON} data-testid="lesson-back">
+          <Icon name="chevronLeft" size={22} />
+        </button>
+        <div className="min-w-0 flex-1 text-center">
+          <p className="truncate text-body font-semibold">{flow.title ?? "CEFRO qanday o’rgatadi"}</p>
+          <p className="text-caption text-fg-muted" data-testid="lesson-step">
+            Qadam {position + 1}/{total}
+          </p>
         </div>
         <button
           type="button"
@@ -244,48 +411,115 @@ function TopBar({ flow, screen, muted, onMute, exitHref, progress }: { flow: Les
           aria-pressed={muted}
           aria-label={muted ? "Ovozni yoqish" : "Ovozni o’chirish"}
           data-testid="lesson-mute"
-          className="inline-flex size-11 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={ROUND_BUTTON}
         >
           <Icon name={muted ? "soundOff" : "sound"} size={20} />
         </button>
+        <button type="button" onClick={onExit} aria-label="Darsdan chiqish" className={ROUND_BUTTON} data-testid="lesson-exit">
+          <Icon name="cross" size={20} />
+        </button>
       </div>
-      <ProgressBar value={progress} label="Dars bosqichi" />
-      {flow.number !== null && (
-        // The answer tracker: each part is "in progress" while its lesson builds it, ✓ at its milestone.
-        <ol aria-label="Javob qismlari" className="mt-2 grid grid-cols-4 gap-1.5" data-testid="answer-tracker">
-          {TRACKER.map((name, i) => {
-            const state = [screen.boshi, screen.ortasi, screen.oxiri, screen.savol3][i];
-            return (
-              <li key={name} className="text-center" data-state={state ?? "empty"}>
-                <span className="block h-1 overflow-hidden rounded-full bg-well">
-                  {state && <span className={cx("block h-full rounded-full bg-accent", state === "progress" ? "w-1/2" : "w-full")} />}
-                </span>
-                <span className="mt-1 flex items-center justify-center gap-0.5 text-caption font-medium tracking-wide text-fg-muted">
-                  {state === "done" && <Icon name="check" size={12} className="text-fg" />}
-                  {name}
-                  {state === "done" && <span className="sr-only">tayyor</span>}
-                  {state === "progress" && <span className="sr-only">jarayonda</span>}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {screen.timer !== undefined && (
-        // The 2-minute timer bar (from lesson 2): the START is ~15 s of the 2:00.
-        <div className="mt-2 flex items-center gap-2" data-testid="timer-bar">
-          <ProgressBar value={screen.timer / 120} label="2 daqiqalik vaqt" className="flex-1" />
-          <span className="text-caption tabular-nums text-fg-muted">
-            {formatClock(screen.timer)} / 2:00
-          </span>
-        </div>
-      )}
+      <ProgressBar value={(position + 1) / total} label="Dars qadamlari" />
+      {answerBar && <AnswerBar screen={screen} seconds={screen.timer ?? 0} />}
     </header>
+  );
+}
+
+/**
+ * One labelled bar for the answer being built (from lesson 2): "Javobingiz 0:15 / 2:00", marked BOSHI · O’RTASI ·
+ * OXIRI · 3-SAVOL, each part filled as far as the answer reaches and ✓ once that part is ready.
+ */
+function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
+  const states = [screen.boshi, screen.ortasi, screen.oxiri, screen.savol3];
+  return (
+    <div className="mt-2" data-testid="timer-bar">
+      <p className="flex items-baseline justify-between text-caption text-fg-muted">
+        <span className="font-medium text-fg">Javobingiz</span>
+        <span className="tabular-nums">
+          {formatClock(seconds)} / 2:00
+        </span>
+      </p>
+      <ol aria-label="Javob qismlari" className="mt-1 flex gap-0.5" data-testid="answer-tracker">
+        {TRACKER.map((part, i) => {
+          const state = states[i];
+          const share = Math.min(1, Math.max(0, (seconds - part.from) / (part.to - part.from)));
+          return (
+            <li key={part.name} className="min-w-0" style={{ flexGrow: part.to - part.from, flexBasis: 0 }} data-state={state ?? "empty"}>
+              <span className="block h-1.5 overflow-hidden rounded-full bg-well">
+                <span className={cx("block h-full rounded-full bg-accent", state === "progress" && share === 0 && "w-1/4")} style={share > 0 ? { width: `${share * 100}%` } : undefined} />
+              </span>
+              <span className={cx("mt-0.5 flex items-center gap-0.5 truncate text-[0.6875rem] font-medium tracking-wide", state ? "text-fg" : "text-fg-muted")}>
+                {state === "done" && <Icon name="check" size={10} className="shrink-0" />}
+                <span className="truncate">{part.name}</span>
+                {state === "done" && <span className="sr-only">tayyor</span>}
+                {state === "progress" && <span className="sr-only">jarayonda</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** ✕ mid-lesson: “Darsdan chiqasizmi? Natijangiz saqlanadi.” Leaving keeps the place; reopening continues from it. */
+function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  const stayRef = useRef<HTMLButtonElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    stayRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onStay();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onStay]);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-fg/30 p-0 sm:items-center sm:p-4" data-testid="exit-dialog" onClick={onStay}>
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="exit-title"
+        aria-describedby="exit-text"
+        className="w-full max-w-xl rounded-t-2xl bg-card px-4 pb-5 pt-5 shadow-card sm:max-w-sm sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id="exit-title" className="text-title font-semibold">
+          Darsdan chiqasizmi?
+        </h2>
+        <p id="exit-text" className="mt-1 text-body text-fg-muted">
+          Natijangiz saqlanadi. Keyin shu joydan davom etasiz.
+        </p>
+        <div className="mt-4 space-y-2">
+          <button
+            ref={stayRef}
+            type="button"
+            onClick={onStay}
+            className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-6 text-body font-medium text-on-primary transition-colors hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            data-testid="exit-stay"
+          >
+            Darsni davom ettirish
+          </button>
+          <PillAction
+            size="lg"
+            variant="quiet"
+            className="w-full"
+            disabled={leaving}
+            testId="exit-leave"
+            onClick={() => {
+              setLeaving(true);
+              onLeave();
+            }}
+          >
+            {leaving ? "Yuklanmoqda…" : "Chiqish"}
+          </PillAction>
+        </div>
+      </div>
+    </div>
   );
 }
 
 function ScreenView({
   screen,
+  revisit,
   ctx,
   tasks,
   muted,
@@ -306,6 +540,8 @@ function ScreenView({
   onNext,
 }: {
   screen: Screen;
+  /** The student already moved on from this screen (‹ back, or a resumed lesson): shown whole, nothing asked again. */
+  revisit: boolean;
   ctx: LessonContext;
   tasks: PinnedTasks;
   muted: boolean;
@@ -325,43 +561,45 @@ function ScreenView({
   onRole: (role: string) => void;
   onNext: () => void;
 }) {
+  // A screen already done comes back as it was left: every message, the right answer picked (and its green replies).
+  const revisited = useMemo(() => (revisit ? revisitState(screen, ctx) : null), [revisit, screen, ctx]);
   const [shown, setShown] = useState(0);
   const [fullOpen, setFullOpen] = useState(false);
   const [cheatOpen, setCheatOpen] = useState(false);
-  const [extras, setExtras] = useState<Item[]>([]);
-  const [solved, setSolved] = useState<Record<string, boolean>>({});
+  const [extras, setExtras] = useState<Item[]>(() => revisited?.extras ?? []);
+  const [solved, setSolved] = useState<Record<string, boolean>>(() => revisited?.solved ?? {});
   const [wrongOptions, setWrongOptions] = useState<Record<string, string[]>>({});
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(() => revisited?.picked ?? null);
   const scroller = useRef<HTMLDivElement>(null);
-  const manual = useRef(false);
+  const manual = useRef(revisit);
   const reduce = useReducedMotion();
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const finishIntro = async () => {
     setLeaving(true);
-    try {
-      await fetch("/api/account/lesson-intro", { method: "PUT" });
-    } catch {
-      // Not stored: the intro may show once more, but the student still goes on.
-    }
+    // Tried for up to 8 s and kept for later if the network is bad: the student always goes on.
+    await saveReliably("/api/account/lesson-intro", {});
     router.push(nextHref);
   };
+  // The last screen: the next lesson is fetched ahead, so its button opens it at once even on a slow connection.
+  useEffect(() => {
+    if (last && !recordIntro) router.prefetch(nextHref);
+  }, [last, recordIntro, nextHref, router]);
 
-  // Lesson 2.4: leaving the screen saves the student's details for every later lesson (never in demo mode).
-  const goNext = async () => {
-    if (recordDetails && !demo && (screen.saveDetails || screen.saveExtras)) {
-      setLeaving(true);
-      await saveToServer(screen.saveDetails ? { details: ctx.details } : { extras: ctx.extras });
-    }
+  // Lesson 2.4: leaving the screen saves the student's details for every later lesson (never in demo mode). The save
+  // never holds the student back: it waits for the network on its own, and the details are kept in this browser too.
+  const goNext = () => {
+    if (recordDetails && !demo && (screen.saveDetails || screen.saveExtras)) saveToServer(screen.saveDetails ? { details: ctx.details } : { extras: ctx.extras });
     onNext();
   };
 
   const items = useMemo(() => [...screen.items(ctx), ...extras], [screen, ctx, extras]);
 
-  // Lines arrive one by one; with "reduce motion" they are all there at once.
-  const count = reduce ? items.length : shown;
+  // Lines arrive one by one; with "reduce motion", and on a screen already done, they are all there at once.
+  const instant = reduce || revisit;
+  const count = instant ? items.length : shown;
   useEffect(() => {
-    if (reduce || shown >= items.length) return;
+    if (instant || shown >= items.length) return;
     const prev = items[shown - 1];
     const delay = shown === 0 ? 350 : prev?.kind === "msg" ? 450 + Math.min(prev.text.length * 5, 800) : 500;
     const id = window.setTimeout(() => {
@@ -369,9 +607,10 @@ function ScreenView({
       playSound("tick", muted);
     }, delay);
     return () => window.clearTimeout(id);
-  }, [shown, items, reduce, muted]);
+  }, [shown, items, instant, muted]);
 
-  // Scroll to the newest line, unless the student scrolled by hand on this screen or prefers reduced motion.
+  // Scroll to the newest line, unless the student scrolled by hand on this screen or prefers reduced motion. A screen
+  // already done opens at its top, like a page read before.
   useEffect(() => {
     const el = scroller.current;
     if (!el || manual.current || reduce) return;
@@ -397,7 +636,7 @@ function ScreenView({
   }, []);
 
   useEffect(() => {
-    if (screen.finish) {
+    if (screen.finish && !revisit) {
       playSound("milestone", muted);
       onLessonDone();
     }
@@ -456,18 +695,28 @@ function ScreenView({
     (i): i is Extract<Item, { kind: "round" | "flip" | "speak" | "prep" | "practice" }> =>
       i.kind === "round" || i.kind === "flip" || i.kind === "speak" || i.kind === "prep" || i.kind === "practice",
   );
-  const blocked = (!!choice && !!choice.retry && !solved[choice.id]) || (!!round && !solved[round.id]);
-  const buttonLabel = screen.button?.(ctx);
+  // A reading or round screen (the student reads their own text aloud): the pinned card folds to one line.
+  const reading = items.some((i) => i.kind === "round" || i.kind === "flip" || (i.kind === "start" && i.mode === "personal"));
+  const blocked = !revisit && ((!!choice && !!choice.retry && !solved[choice.id]) || (!!round && !solved[round.id]));
+  // A screen that moves on by itself (a pick, a passed round) has no button; back on it, "Davom etish" moves on.
+  const buttonLabel = screen.button?.(ctx) ?? (revisit && !last ? "Davom etish" : undefined);
   const showButton = !!buttonLabel && delivered && !blocked;
   const notReady = screen.ready ? !screen.ready(ctx) : false;
 
   return (
     <>
-      {pinned && screen.pinned && <PinnedCard task={pinned} pinned={screen.pinned} />}
+      {pinned && screen.pinned && <PinnedCard task={pinned} pinned={screen.pinned} compact={reading} />}
       <div
         ref={scroller}
         onWheel={() => (manual.current = true)}
         onTouchMove={() => (manual.current = true)}
+        onFocusCapture={(e) => {
+          // A field gets the focus: the phone keyboard is opening. Keep the field (with its label) in sight above it.
+          const field = e.target instanceof HTMLElement && e.target.matches("input, textarea") ? e.target.closest<HTMLElement>("[data-field]") ?? e.target : null;
+          if (!field) return;
+          manual.current = true;
+          keepInSight(field);
+        }}
         className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-3"
         data-testid="lesson-chat"
       >
@@ -489,6 +738,7 @@ function ScreenView({
             solved={item.kind === "choice" ? !!solved[item.id] : false}
             hydrated={hydrated}
             onPick={pickChoice}
+            revisit={revisit}
           />
         ))}
         {!delivered && <Typing />}
@@ -496,16 +746,20 @@ function ScreenView({
       </div>
       {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
       {fullOpen && <FullAnswerSheet includeQ3={screen.savol3 === "done"} details={ctx.details} extras={ctx.extras} onClose={() => setFullOpen(false)} />}
-      {(showButton || (screen.finish && delivered && smallHref)) && (
+      {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
+      {(buttonLabel || (screen.finish && smallHref)) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
+          {buttonLabel && !showButton && (
+            <span aria-hidden="true" className="invisible block h-11" />
+          )}
           {showButton &&
             (last && recordIntro ? (
               <PillAction size="lg" className="w-full" onClick={finishIntro} disabled={!hydrated || leaving} testId="lesson-next">
-                {buttonLabel}
+                {leaving ? "Yuklanmoqda…" : buttonLabel}
               </PillAction>
             ) : last ? (
-              <PillButton href={nextHref} size="lg" className="w-full">
-                {buttonLabel}
+              <PillButton href={nextHref} size="lg" className={cx("w-full", leaving && "pointer-events-none opacity-60")} onClick={() => setLeaving(true)}>
+                {leaving ? "Yuklanmoqda…" : buttonLabel}
               </PillButton>
             ) : (
               <PillAction size="lg" className="w-full" onClick={goNext} disabled={!hydrated || notReady || leaving} testId="lesson-next">
@@ -522,7 +776,7 @@ function ScreenView({
               Shpargalka
             </PillAction>
           )}
-          {screen.finish && smallHref && (
+          {screen.finish && delivered && smallHref && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               Keyinroq davom etaman
             </Link>
@@ -531,6 +785,49 @@ function ScreenView({
       )}
     </>
   );
+}
+
+/**
+ * Scrolls a focused field into the visible part of the screen once the phone keyboard has opened (Android resizes only
+ * the visual viewport, so the field would otherwise sit behind the keyboard). Again whenever the keyboard changes size.
+ */
+function keepInSight(field: HTMLElement): void {
+  const scroll = () => field.scrollIntoView({ block: "start", behavior: "smooth" });
+  window.setTimeout(scroll, 300);
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const onResize = () => {
+    if (document.activeElement && field.contains(document.activeElement)) scroll();
+  };
+  vv.addEventListener("resize", onResize);
+  field.addEventListener("focusout", () => vv.removeEventListener("resize", onResize), { once: true });
+}
+
+/**
+ * A screen already done, as it was left: the choice's picked answer and, for a task that had to be got right, its green
+ * replies again; every round, drill and speaking check counts as passed (nothing is asked twice).
+ */
+function revisitState(screen: Screen, ctx: LessonContext): { picked: string | null; solved: Record<string, boolean>; extras: Item[] } {
+  const items = screen.items(ctx);
+  const solved: Record<string, boolean> = {};
+  let picked: string | null = null;
+  const extras: Item[] = [];
+  for (const item of items) {
+    if (item.kind === "round" || item.kind === "flip" || item.kind === "speak" || item.kind === "prep" || item.kind === "practice") solved[item.id] = true;
+    if (item.kind === "choice") {
+      const answer = ctx.answers[item.id];
+      const option = item.options.find((o) => o.id === answer);
+      // A pick that moved on by itself can be made again (it is the way forward); a retry task stays answered.
+      if (option && !item.advance) {
+        picked = option.id;
+        if (item.retry && option.correct) {
+          solved[item.id] = true;
+          extras.push(...(option.right ?? []).map((text): Item => ({ kind: "msg", text, tone: "good" })));
+        }
+      }
+    }
+  }
+  return { picked, solved, extras };
 }
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
@@ -556,10 +853,42 @@ function Typing() {
   );
 }
 
-function PinnedCard({ task, pinned }: { task: { title: string; prompts: string[] }; pinned: NonNullable<Screen["pinned"]> }) {
+function PinnedCard({ task, pinned, compact }: { task: { title: string; prompts: string[] }; pinned: NonNullable<Screen["pinned"]>; compact: boolean }) {
+  // Reading and round screens: one line (the highlighted question) so the text to read keeps the screen; tap to open.
+  const [open, setOpen] = useState(!compact);
+  const line = pinned.highlight ? task.prompts[pinned.highlight - 1] : undefined;
+  if (!open) {
+    return (
+      <section aria-label={`Karta: ${task.title}`} data-testid="pinned-card" data-collapsed="true" className="mt-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          className="flex h-11 w-full items-center gap-2 rounded-tile bg-card px-3 text-left shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span className="shrink-0 text-caption font-medium text-fg-muted">{task.title}</span>
+          {line && (
+            <span className="min-w-0 flex-1 truncate text-label font-semibold" lang="en">
+              {pinned.highlight}. {line}
+            </span>
+          )}
+          {!line && <span className="flex-1" />}
+          <Icon name="chevronDown" size={16} className="shrink-0 text-fg-muted" />
+          <span className="sr-only">Kartani ochish</span>
+        </button>
+      </section>
+    );
+  }
   return (
     <section aria-label={`Karta: ${task.title}`} data-testid="pinned-card" className="mt-2 shrink-0 rounded-tile bg-card px-3 py-2 shadow-card">
-      <p className="text-caption font-medium text-fg-muted">{task.title}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-caption font-medium text-fg-muted">{task.title}</p>
+        {compact && (
+          <button type="button" onClick={() => setOpen(false)} aria-expanded={true} className="-my-1 inline-flex h-8 items-center gap-1 rounded-full px-2 text-caption text-fg-muted hover:bg-well">
+            Yig’ish <Icon name="chevronDown" size={14} className="rotate-180" />
+          </button>
+        )}
+      </div>
       <ol className="mt-1 space-y-0.5">
         {task.prompts.map((prompt, i) => {
           const mark = pinned.marks?.[i];
@@ -583,6 +912,17 @@ function withBold(text: string): React.ReactNode {
   return text.split("**").map((part, i) => (i % 2 === 1 ? <strong key={i} className="font-semibold">{part}</strong> : part));
 }
 
+/** A message with `**bold**` and the START's gaps: `[[gap:yil]]` (dashed box with its label), `[[topic:happy days]]` (grey chip). */
+function richText(text: string): React.ReactNode {
+  const parts = text.split(/(\[\[(?:gap|topic):[^\]]+\]\])/);
+  if (parts.length === 1) return withBold(text);
+  return parts.map((part, i) => {
+    const m = /^\[\[(gap|topic):([^\]]+)\]\]$/.exec(part);
+    if (!m) return <span key={i}>{withBold(part)}</span>;
+    return m[1] === "gap" ? <GapBox key={i} label={m[2]} /> : <TopicChip key={i} text={m[2]} />;
+  });
+}
+
 function ItemView({
   item,
   ctx,
@@ -597,6 +937,7 @@ function ItemView({
   solved,
   hydrated,
   onPick,
+  revisit,
 }: {
   item: Item;
   ctx: LessonContext;
@@ -611,6 +952,8 @@ function ItemView({
   solved: boolean;
   hydrated: boolean;
   onPick: (item: Extract<Item, { kind: "choice" }>, option: ChoiceOption) => void;
+  /** The screen is already done: rounds show as passed. */
+  revisit: boolean;
 }) {
   switch (item.kind) {
     case "msg":
@@ -626,7 +969,7 @@ function ItemView({
         >
           {item.tone && <Icon name={item.tone === "good" ? "check" : "alert"} size={16} className={cx("mt-0.5 shrink-0", item.tone === "mistake" ? "text-mark" : "text-fg")} />}
           {item.tone && <span className="sr-only">{item.tone === "good" ? "To’g’ri:" : "Xato:"}</span>}
-          <p className="min-w-0 whitespace-pre-line text-lead">{withBold(item.text)}</p>
+          <p className="min-w-0 whitespace-pre-line text-lead">{richText(item.text)}</p>
         </div>
       );
     case "card":
@@ -685,6 +1028,7 @@ function ItemView({
             extras={ctx.extras}
             card="b2-part2-trying-and-failing"
             priorPeeks={0}
+            initiallyPassed={revisit}
             onPassed={(stats) => onRoundPassed(item, stats)}
           />
         </div>
@@ -722,6 +1066,7 @@ function ItemView({
           extras={ctx.extras}
           card="b2-part2-happy-day"
           priorPeeks={(ctx.roundPeeks[1] ?? 0) + (ctx.roundPeeks[2] ?? 0)}
+          initiallyPassed={revisit}
           onPassed={(stats) => onRoundPassed(item, stats)}
         />
       );

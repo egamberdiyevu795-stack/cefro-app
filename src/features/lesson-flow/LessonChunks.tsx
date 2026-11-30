@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Card, Icon, Notice, PillAction, ProgressBar, cx } from "@/components/ds";
+import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import type { Sentence } from "@/domain/part2/answer";
 import { Q3_FRAME } from "@/domain/part2/answer";
 import { FLIP_CARD, Q3_AIM_SECONDS, Q3_MIN_SECONDS, WARMUP_CUES, WARMUP_SECONDS, checkQ3, chunkSentences, flipPairs, middleSentences } from "@/domain/part2/chunk-rounds";
@@ -13,8 +13,9 @@ import {
   type ReviewMarks,
   type StartDetails,
 } from "@/domain/part2/start-details";
-import { useAudioRecorder } from "@/features/speaking-practice/hooks/useAudioRecorder";
-import { speak, useSpeechCheck } from "@/features/part2/speech";
+import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
+import { useSpeechCheck } from "@/features/part2/speech";
+import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
 
 /*
  * Lessons 3–5, in the app's own design language: white cards on the grey page, grey chips for the words that change,
@@ -221,11 +222,16 @@ export function SpeakFormula({ onDone }: { onDone: () => void }) {
   const [seconds, setSeconds] = useState(0);
   const [found, setFound] = useState<Record<StepId, boolean>>({ people: false, because: false, example: false });
   const [ticked, setTicked] = useState<Record<StepId, boolean>>({ people: false, because: false, example: false });
-  const [micProblem, setMicProblem] = useState(false);
+  const [micProblem, setMicProblem] = useState<RecorderErrorKind | null>(null);
   const startedAt = useRef(0);
   const stopRequested = useRef(false);
   const heard = useRef<string | null>(null);
   const recorded = useRef<{ seconds: number } | null>(null);
+  // Why the microphone did not open (the recorder clears its own error when the take is thrown away).
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (recorder.error) setMicProblem(recorder.error);
+  }, [recorder.error]);
   const finalised = useRef(false);
 
   useEffect(() => {
@@ -274,8 +280,8 @@ export function SpeakFormula({ onDone }: { onDone: () => void }) {
     heard.current = null;
     recorded.current = null;
     setElapsed(0);
+    setMicProblem(null);
     const ok = await recorder.requestMicrophone();
-    setMicProblem(!ok);
     if (ok) recorder.start();
     if (speech.supported) {
       speech.start((text) => {
@@ -319,7 +325,9 @@ export function SpeakFormula({ onDone }: { onDone: () => void }) {
             )}
           </div>
           {micProblem && phase === "recording" && (
-            <Notice className="mt-3 text-label">Mikrofon ochilmadi. Baribir gapiring: vaqt soat bo’yicha olinadi, so’zlarni esa o’zingiz belgilaysiz.</Notice>
+            <HelpNotice className="mt-3 max-w-none" testId="mic-help">
+              {micMessage(micProblem)}
+            </HelpNotice>
           )}
         </Card>
       )}
@@ -481,9 +489,5 @@ export function FullAnswerSheet({ includeQ3, details, extras, onClose }: { inclu
 
 /** The "Tinglash" button of an audio card: the browser's voice (no sound file). */
 export function ListenButton({ text }: { text: string }) {
-  return (
-    <PillAction size="sm" variant="quiet" icon="sound" onClick={() => speak(text.replace(/\*\*/g, ""), 0.9)} testId="audio-listen">
-      Tinglash
-    </PillAction>
-  );
+  return <SpeakButton size="sm" text={text.replace(/\*\*/g, "")} rate={0.9} testId="audio-listen" />;
 }

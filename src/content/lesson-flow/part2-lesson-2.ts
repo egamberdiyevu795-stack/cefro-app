@@ -49,7 +49,7 @@ export const PART2_LESSON_2: LessonFlow = {
         { kind: "start", mode: "empty" },
         {
           kind: "msg",
-          text: "Faqat (▢) savolga qarab o’zgaradi: happy days, failures, goals… [▢] — sizning ma’lumotlaringiz, ular hech qachon o’zgarmaydi.",
+          text: "Faqat [[topic:happy days]] savolga qarab o’zgaradi: happy days, failures, goals… [[gap:imtihon]] [[gap:yil]] [[gap:yosh]] [[gap:joy]] [[gap:kim bilan]] — sizning ma’lumotlaringiz, ular hech qachon o’zgarmaydi.",
         },
       ],
     },

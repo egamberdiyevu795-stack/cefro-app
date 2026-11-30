@@ -33,6 +33,8 @@ export const DEMO_CHANGES_TEXT = "Demo mode. Changes are not saved.";
 /** On the demo teacher's pages: a made-up class and students. */
 export const DEMO_CLASS_TEXT = "Demo mode. Made-up class and students; changes are not saved.";
 /** On the sign-in and Create account pages in mock mode: the form is shown, but nothing is sent. */
+/** In the lessons (mock mode): the same, in Uzbek like every lesson screen. */
+export const DEMO_LESSON_TEXT = "Namuna rejimi. Hech narsa saqlanmaydi.";
 export const DEMO_ENTRY_TEXT = "Demo mode. Nothing you enter here is sent.";
 
 /**
@@ -43,7 +45,7 @@ export const DEMO_ENTRY_TEXT = "Demo mode. Nothing you enter here is sent.";
  * A grey `well` pill with an info glyph and dark words: not a button, no colour. Off a card (on the page background)
  * pass `className="bg-card"` so the pill still shows. Never shown on a real result.
  */
-export function DemoLabel({ variant = "result", className }: { variant?: "result" | "mode" | "data" | "changes" | "class" | "entry"; className?: string }) {
+export function DemoLabel({ variant = "result", className }: { variant?: "result" | "mode" | "data" | "changes" | "class" | "entry" | "lesson"; className?: string }) {
   return (
     <p
       role="note"
@@ -59,9 +61,11 @@ export function DemoLabel({ variant = "result", className }: { variant?: "result
             ? DEMO_CHANGES_TEXT
             : variant === "class"
               ? DEMO_CLASS_TEXT
-              : variant === "entry"
-                ? DEMO_ENTRY_TEXT
-                : DEMO_RESULT_TEXT}
+              : variant === "lesson"
+                ? DEMO_LESSON_TEXT
+                : variant === "entry"
+                  ? DEMO_ENTRY_TEXT
+                  : DEMO_RESULT_TEXT}
     </p>
   );
 }

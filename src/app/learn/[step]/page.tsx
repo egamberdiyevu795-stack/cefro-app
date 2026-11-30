@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { LESSON_FLOWS, examFromDays, getLessonFlow, type IntroContext, type IntroExam } from "@/content/lesson-flow";
+import { LESSON_FLOWS, examFromDays, getLessonFlow, previousLesson, type IntroContext, type IntroExam } from "@/content/lesson-flow";
 import { introExamFor } from "@/server/lesson-flow/intro-exam";
 import { readPart2Start } from "@/server/lesson-flow/part2-start";
 import { getSpeakingTask } from "@/content/speaking";
@@ -20,7 +20,7 @@ export function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/learn/[step]">): Promise<Metadata> {
   const { step } = await props.params;
   const flow = getLessonFlow(step);
-  return { title: flow?.title ?? "How CEFRO works" };
+  return { title: flow?.title ?? "CEFRO qanday o’rgatadi" };
 }
 
 type Query = Record<string, string | string[] | undefined>;
@@ -100,16 +100,18 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   const flow = getLessonFlow(step);
   if (!flow) notFound();
   const mock = isMockQuery(query);
+  let userId: string | null = null;
   if (!mock) {
     await connection();
     assertServerConfigured();
+    userId = await findCurrentUserId();
     // The one-time intro runs before the student's first lesson; once finished it never comes first again (the intro
     // page itself stays open: "How CEFRO works"). Mock mode shows every page directly.
     if (flow.step !== "intro") {
-      const userId = await findCurrentUserId();
       if (!userId || !(await hasSeenIntro(userId))) redirect("/learn/intro");
     }
   }
+  const prev = previousLesson(flow.step);
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {
@@ -124,10 +126,12 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   return (
     <LessonPlayer
       step={flow.step}
+      owner={mock ? "demo" : (userId ?? "anon")}
       intro={await introContext(query, mock)}
       tasks={tasks}
       nextHref={flow.step === "part-2-lesson-8" ? await retestHref(mock) : mockLink(flow.next.href, mock)}
-      exitHref={mockLink("/dashboard", mock)}
+      exitHref={mockLink("/learn", mock)}
+      prevHref={prev ? mockLink(`/learn/${prev}?at=end`, mock) : undefined}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}
       initialReview={saved?.review}

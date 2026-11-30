@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Card, Icon, Notice, PillAction, ProgressBar, cx } from "@/components/ds";
+import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import { RULES, type LessonContext, type Rule } from "@/content/lesson-flow";
 import { formatClock, type Sentence } from "@/domain/part2/answer";
 import { checkQ3 } from "@/domain/part2/chunk-rounds";
 import { ADDED_IDS, Q3_SAMPLE, ROLES, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard } from "@/domain/part2/ladder";
 import { matchShare, PASS_SHARE } from "@/domain/part2/speech-match";
-import { speak, useSpeechCheck } from "@/features/part2/speech";
-import { useAudioRecorder } from "@/features/speaking-practice/hooks/useAudioRecorder";
+import { useSpeechCheck } from "@/features/part2/speech";
+import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
+import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
 import { ListenButton, SentencesText } from "./LessonChunks";
 
 /*
@@ -146,7 +147,12 @@ export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: L
   const [seconds, setSeconds] = useState(0);
   const [found, setFound] = useState<Record<StepId, boolean> | null>(null);
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
-  const [micProblem, setMicProblem] = useState(false);
+  const [micProblem, setMicProblem] = useState<RecorderErrorKind | null>(null);
+  useEffect(() => {
+    // Why the microphone did not open (the recorder clears its own error when the take is thrown away).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (recorder.error) setMicProblem(recorder.error);
+  }, [recorder.error]);
   const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
   const startedAt = useRef(0);
   const stopRequested = useRef(false);
@@ -211,8 +217,8 @@ export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: L
     setTicked({});
     setElapsed(0);
     setPlaybackUrl(null);
+    setMicProblem(null);
     const ok = await recorder.requestMicrophone();
-    setMicProblem(!ok);
     if (ok) recorder.start();
     if (speech.supported) {
       speech.start((text) => {
@@ -267,7 +273,9 @@ export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: L
             )}
           </div>
           {micProblem && phase === "recording" && (
-            <Notice className="mt-3 text-label">Mikrofon ochilmadi. Baribir gapiring: vaqt soat bo’yicha olinadi, so’zlarni esa o’zingiz belgilaysiz.</Notice>
+            <HelpNotice className="mt-3 max-w-none" testId="mic-help">
+              {micMessage(micProblem)}
+            </HelpNotice>
           )}
         </Card>
       )}
@@ -537,9 +545,9 @@ function RuleSheet({ rule, onClose }: { rule: Rule; onClose: () => void }) {
               </p>
               {sayable && (
                 <div className="mt-3">
-                  <PillAction size="sm" variant="light" icon="sound" onClick={() => speak(rule.words!.replace(/…/g, ""), 0.9)} testId="rule-listen">
+                  <SpeakButton size="sm" variant="light" text={rule.words!.replace(/…/g, "")} rate={0.9} testId="rule-listen">
                     Misolni tinglash
-                  </PillAction>
+                  </SpeakButton>
                 </div>
               )}
             </Card>

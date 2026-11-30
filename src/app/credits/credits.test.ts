@@ -19,7 +19,7 @@ describe("Credits page", () => {
     expect(text).toContain("CC BY 4.0");
     expect(text).toContain("en-us-libritts-high");
     expect(text).toContain("Piper");
-    expect(text).toContain("slowed down");
+    expect(text).toContain("sekinlashtirilgan");
     expect(html).toContain('href="https://creativecommons.org/licenses/by/4.0/"');
     expect(html).toContain('href="http://www.openslr.org/60/"');
     expect(html).toContain('href="https://github.com/rhasspy/piper"');

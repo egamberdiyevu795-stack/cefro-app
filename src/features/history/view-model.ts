@@ -158,7 +158,7 @@ export function buildHistoryView(
     matching = ofPart.length;
     const shown = ofPart.slice(0, options.show);
     // A part that was played inside a mock says so, so the same part never looks like two kinds of practice.
-    rows = attemptRows(shown).map((row, i) => (isMockPart(shown[i]) ? { ...row, partLabel: `${row.partLabel} · Mock exam` } : row));
+    rows = attemptRows(shown).map((row, i) => (isMockPart(shown[i]) ? { ...row, partLabel: `${row.partLabel} · Mock imtihon` } : row));
   }
   const moreHref = matching > options.show ? historyHref(filter, options.show + PAGE_SIZE) : null;
 
@@ -219,14 +219,14 @@ export function mockRow(mock: HistoryMock, parts: readonly HistoryAttempt[]): Hi
     mock.status === "finished"
       ? "Faqat speaking · 4 qism"
       : done.length > 0
-        ? `Finished: ${done.map(examPartLabel).join(", ")}`
+        ? `Tugatilgan: ${done.map(examPartLabel).join(", ")}`
         : "Hech bir qism tugallanmagan";
   // "Sinfda" (taken on a teacher's exam laptop) or "Uyda". A mock whose source does not say (`classMockId` absent) says neither.
   const caption = mock.classMockId === undefined ? base : `${base} · ${placeLabel(placeOfMock(mock.classMockId))}`;
   return {
     id: mock.id,
     href: `/practice/mock/${encodeURIComponent(mock.id)}`,
-    title: `Mock exam · ${state} · ${date}`,
+    title: `Mock imtihon · ${state} · ${date}`,
     partLabel: null,
     date,
     createdAt: mock.createdAt,

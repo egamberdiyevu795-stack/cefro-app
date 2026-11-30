@@ -101,7 +101,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
       return {
         href: entry.href,
         title: "Tasodifiy savollar",
-        detail: last ? `New questions every time · Practised ${formatDate(last)}` : "Har safar yangi savollar, imtihondagidek",
+        detail: last ? `Har safar yangi savollar · Mashq qilingan: ${formatDate(last)}` : "Har safar yangi savollar, imtihondagidek",
         tag: entry.tag,
       };
     }
@@ -123,7 +123,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
                 id: t.id,
                 title: t.title,
                 href: live && !mock ? part3RealPracticeHref(t.id) : part3PracticeHref(t.id),
-                detail: last ? `Practised ${formatDate(last)}` : undefined,
+                detail: last ? `Mashq qilingan: ${formatDate(last)}` : undefined,
               };
             })
           : speaking
@@ -135,7 +135,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
                   title: t.title,
                   href: practiceHref(t.id, { mock }),
                   tag: live && t.id === nextId ? tag : undefined,
-                  detail: last ? `Practised ${formatDate(last)}` : undefined,
+                  detail: last ? `Mashq qilingan: ${formatDate(last)}` : undefined,
                 };
               });
     const shown = sample ? byFrequency(rows).map((r) => ({ ...r, frequency: sampleFrequency(r.id) })) : rows;

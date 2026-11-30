@@ -39,7 +39,7 @@ describe("practice screens", () => {
     expect(blacks(markup)).toBe(expected);
     expect(markup).not.toMatch(/text-\[(\d|10)(\.\d+)?px\]|text-xs\b/);
     for (const prompt of task.prompts) expect(markup).toContain(prompt.replace(/'/g, "&#x27;"));
-    expect(markup).toContain("You don&#x27;t need to describe the picture");
+    expect(markup).toContain("Rasmni tasvirlashingiz shart emas");
   });
 
   it("brief shows the title, timings and one 'Tayyorlanishni boshlash'", () => {
@@ -108,7 +108,7 @@ describe("retry goal loading", () => {
     const { BriefCard, RetryGoalLoading } = await import("./screens");
     const task = toPublicTask(getSpeakingTask("b2-part2-advice-from-someone")!);
     const html = renderToStaticMarkup(createElement(BriefCard, { task, goal: null, onStart: () => {}, microphone: createElement(RetryGoalLoading) }));
-    expect(html).toContain("Loading your goal");
+    expect(html).toContain("Maqsadingiz yuklanmoqda");
     expect(html).toContain('role="status"');
     expect(html).not.toContain("Tayyorlanishni boshlash");
     expect(html.match(/class="[^"]*\bbg-primary text-on-primary\b/g) ?? []).toHaveLength(0);

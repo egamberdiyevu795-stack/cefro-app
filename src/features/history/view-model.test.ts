@@ -252,10 +252,10 @@ describe("mock exams in History", () => {
   const withMocks = (list: HistoryAttempt[], mocks: HistoryMock[], query: Record<string, string> = {}) => buildHistoryView(newestFirst(list), parseHistoryQuery(query), mocks);
   const finished = (id: string) => [part(id, "1.1", 3), part(id, "1.2", 3), part(id, "2", 4), part(id, "3", 4)]; // raw 14 -> 51 / 75 -> B2
 
-  it("is one row, 'Mock exam · B2 · 11.11.26', that opens the mock result; its parts are not listed again under All", () => {
+  it("is one row, 'Mock imtihon · B2 · 11.11.26', that opens the mock result; its parts are not listed again under All", () => {
     const loose = attempt({ day: 3 });
     const v = withMocks([...finished("m1"), loose], [mock("m1")]);
-    expect(v.rows.map((r) => r.title)).toEqual(["Mock exam · B2 · 11.11.26", loose.title]);
+    expect(v.rows.map((r) => r.title)).toEqual(["Mock imtihon · B2 · 11.11.26", loose.title]);
     expect(v.rows[0]).toMatchObject({ href: "/practice/mock/m1", mock: { status: "finished", caption: "Faqat speaking · 4 qism" } });
     expect(v.rows[1].href).toBe(`/result/${loose.id}`);
     expect(v.matching).toBe(2);
@@ -281,7 +281,7 @@ describe("mock exams in History", () => {
     const list = [...finished("m1"), loose];
     const mocksOnly = withMocks(list, [mock("m1")], { part: "mock" });
     expect(mocksOnly.filter).toBe("mocks");
-    expect(mocksOnly.rows.map((r) => r.title)).toEqual(["Mock exam · B2 · 11.11.26"]);
+    expect(mocksOnly.rows.map((r) => r.title)).toEqual(["Mock imtihon · B2 · 11.11.26"]);
     const two = withMocks(list, [mock("m1")], { part: "2" });
     expect(two.rows.map((r) => [r.href.startsWith("/result/"), r.partLabel])).toEqual([[true, "Part 2 · Mock exam"], [true, "Part 2"]]);
     expect(two.chart).toBeNull(); // two scored attempts of the part: below the chart's threshold
@@ -300,17 +300,17 @@ describe("mock exams in History", () => {
 
   it("a mock that was not finished says 'Tugallanmagan' and lists the parts it has", () => {
     const v = withMocks([part("m1", "1.1", 3), part("m1", "2", 3)], [mock("m1", { status: "not_finished" })]);
-    expect(v.rows[0].title).toBe("Mock exam · Tugallanmagan · 11.11.26");
-    expect(v.rows[0].mock?.caption).toBe("Finished: Part 1.1, Part 2");
+    expect(v.rows[0].title).toBe("Mock imtihon · Tugallanmagan · 11.11.26");
+    expect(v.rows[0].mock?.caption).toBe("Tugatilgan: Part 1.1, Part 2");
     expect(withMocks([], [mock("m2", { status: "not_finished" })]).rows[0].mock?.caption).toBe("Hech bir qism tugallanmagan");
-    expect(withMocks([], [mock("m3", { status: "in_progress" })]).rows[0].title).toBe("Mock exam · In progress · 11.11.26");
+    expect(withMocks([], [mock("m3", { status: "in_progress" })]).rows[0].title).toBe("Mock imtihon · Davom etmoqda · 11.11.26");
   });
 
   it("says 'Baholanmoqda…' while a part is still scored and 'Taxminiy baho hali tayyor emas' when a needed part has no band, never a guess", () => {
     const scoringPart = part("m1", "3", 4, { status: "evaluating", result: null });
-    expect(withMocks([part("m1", "1.2", 3), part("m1", "2", 3), scoringPart], [mock("m1")]).rows[0].title).toBe("Mock exam · Scoring… · 11.11.26");
+    expect(withMocks([part("m1", "1.2", 3), part("m1", "2", 3), scoringPart], [mock("m1")]).rows[0].title).toBe("Mock imtihon · Baholanmoqda… · 11.11.26");
     const noBand = part("m1", "3", null);
-    expect(withMocks([part("m1", "1.2", 3), part("m1", "2", 3), noBand], [mock("m1")]).rows[0].title).toBe("Mock exam · Taxminiy baho hali tayyor emas · 11.11.26");
+    expect(withMocks([part("m1", "1.2", 3), part("m1", "2", 3), noBand], [mock("m1")]).rows[0].title).toBe("Mock imtihon · Taxminiy baho hali tayyor emas · 11.11.26");
     // Baholash uchun juda qisqa is band 0 but not a rating.
     const base = result("A2-b1-all-three");
     const tooShort = part("m1", "3", 0, { result: { ...base, scoring: { ...base.scoring, band: 0, zero_reason: "too_short" } } });
@@ -320,13 +320,13 @@ describe("mock exams in History", () => {
   it("uses the same rule as the mock result page, newest first among other rows", () => {
     const older = attempt({ day: 1 });
     const v = withMocks([...finished("m1"), ...[part("m2", "1.2", 1), part("m2", "2", 1), part("m2", "3", 1)], older], [mock("m2", { createdAt: new Date(Date.UTC(2026, 10, 12, 9)).toISOString() }), mock("m1")]);
-    expect(v.rows.map((r) => r.title)).toEqual(["Mock exam · B1 · 12.11.26", "Mock exam · B2 · 11.11.26", older.title]);
+    expect(v.rows.map((r) => r.title)).toEqual(["Mock imtihon · B1 · 12.11.26", "Mock imtihon · B2 · 11.11.26", older.title]);
   });
 
   it("renders a mock row with one black button at most (none), no text under 11 px, and no score or Passed / Failed", () => {
     const html = render(withMocks([...finished("m1"), attempt({ day: 1 })], [mock("m1"), mock("m2", { status: "not_finished", createdAt: new Date(Date.UTC(2026, 10, 2)).toISOString() })]));
     // The same columns as an attempt: "Mock imtihon", the result ("B2" / "Tugallanmagan") and the date each have their own place.
-    expect(html).toContain(">Mock exam</span>");
+    expect(html).toContain(">Mock imtihon</span>");
     expect(html).toContain(">B2</span>");
     expect(html).toContain(">Tugallanmagan</span>");
     expect(html).toContain("11.11.26");
@@ -349,7 +349,7 @@ describe("the dashboard's recent rows with mocks", () => {
     const newer = attempt({ day: 14 });
     const parts = [partOf("1.1", 3), partOf("1.2", 3), partOf("2", 4), partOf("3", 4)];
     const rows = recentRows(newestFirst([older, newer, ...parts]), [{ id: "m1", status: "finished", createdAt: at(12) }], 4);
-    expect(rows.map((r) => r.title)).toEqual([newer.title, "Mock exam · B2 · 12.11.26", older.title]);
+    expect(rows.map((r) => r.title)).toEqual([newer.title, "Mock imtihon · B2 · 12.11.26", older.title]);
     expect(rows[1].href).toBe("/practice/mock/m1");
     expect(rows.some((r) => parts.some((p) => r.id === p.id))).toBe(false);
   });

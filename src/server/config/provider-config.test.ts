@@ -159,7 +159,7 @@ describe("assertServerConfigured (enforced per route: API wrapper, app pages, he
     expect(serverConfigProblems({ scoring: false })).toEqual([]);
     // A missing transcription key still refuses: without it there is no transcript to keep.
     state.env = env({ NODE_ENV: "production", AUTH_SECRET: "x".repeat(40), APP_URL: "https://app.example.com", GEMINI_API_KEY: "k" });
-    expect(() => assertServerConfigured()).toThrow(/not available/);
+    expect(() => assertServerConfigured()).toThrow(/ishlamayapti/);
   });
 
   it("refuses in production when the environment cannot be parsed", () => {

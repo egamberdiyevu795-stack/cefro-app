@@ -36,7 +36,7 @@ describe("the estimate on the page", () => {
     // Bands 3 + 3 + 4 + 4 = raw 14 -> 51 / 75 (official table) -> B2 (official bands).
     expect(view.levels).toEqual([{ name: "CEFRO", value: "B2", score: 51 }]);
     expect(view.line).toBe("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
-    expect(view.title).toBe("Mock exam · 11.11.26");
+    expect(view.title).toBe("Mock imtihon · 11.11.26");
   });
 
   it("reads each part's band from scored parts only", () => {
@@ -51,10 +51,10 @@ describe("the estimate on the page", () => {
   it("says 'Taxminiy baho hali tayyor emas' and names the parts, with no level, while a needed part is scoring, missing or has no AI band", () => {
     const parts = [scored("1.1", 4), scored("1.2", 3), scoring("2"), { ...scored("3", 0), state: "not_scored" as const, reason: "ai_pending" as const, band: null, fix: null }];
     const view = buildMockResultView(source(parts));
-    expect(view.headline).toEqual({ kind: "not_ready", title: "Taxminiy baho hali tayyor emas", reason: "Part 2 is still being scored · Part 3 has no AI score yet." });
+    expect(view.headline).toEqual({ kind: "not_ready", title: "Taxminiy baho hali tayyor emas", reason: "Part 2: hali baholanmoqda · Part 3: hali AI bahosi yo’q." });
     expect(view.levels).toEqual([{ name: "CEFRO", value: null, score: null }]);
     const unfinished = buildMockResultView(source([scored("1.1", 4), NOT_DONE_PART("1.2"), NOT_DONE_PART("2"), NOT_DONE_PART("3")], "not_finished"));
-    expect(unfinished.headline).toMatchObject({ kind: "not_ready", reason: "Part 1.2 was not done · Part 2 was not done · Part 3 was not done." });
+    expect(unfinished.headline).toMatchObject({ kind: "not_ready", reason: "Part 1.2: bajarilmagan · Part 2: bajarilmagan · Part 3: bajarilmagan." });
     // A part that only Part 1.1 lacks does not stop the estimate: the rule does not read it.
     expect(buildMockResultView(source([scoring("1.1"), scored("1.2", 3), scored("2", 3), scored("3", 3)])).headline.kind).toBe("level");
   });
@@ -228,7 +228,7 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
     expect(html).not.toContain("Taxminiy baho hali tayyor emas");
     expect(html).toContain("Part 2 baholanmoqda…");
     expect(html).toContain("Part 3 baholanmoqda…");
-    expect(html).toContain("appears when every part is scored");
+    expect(html).toContain("Barcha qismlar baholangach, asosiy tuzatishingiz chiqadi.");
     expect(html).not.toContain("Shu maqsad bilan qayta urinish");
     expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });

@@ -29,7 +29,7 @@ export function ChangePassword({ demo = false }: { demo?: boolean }) {
     const newPassword = String(data.get("newPassword") ?? "");
     if (!currentPassword) return setError("Hozirgi parolingizni kiriting.");
     const problem = newPasswordProblem(newPassword);
-    if (problem) return setError(`New password: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`);
+    if (problem) return setError(`Yangi parol: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`);
     if (demo) {
       form.reset();
       return setDone(DEMO_PASSWORD_NOT_CHANGED);

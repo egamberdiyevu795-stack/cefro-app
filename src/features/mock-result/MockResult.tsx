@@ -250,7 +250,7 @@ function PartRow({ row }: { row: MockRowView }) {
       {open ? (
         <Link
           href={row.detailHref!}
-          aria-label={`See details: ${row.partLabel}`}
+          aria-label={`Batafsil ko’rish: ${row.partLabel}`}
           className={cx("-mx-2 flex min-h-14 items-center gap-3 rounded-tile px-2 py-2.5 transition-colors hover:bg-well", styles.FOCUS_RING)}
           data-testid="part-details"
         >
@@ -315,7 +315,7 @@ function Fix({ fix }: { fix: FixView }) {
           </PillButton>
         )}
         {fix.lesson && (
-          <PillButton href={fix.lesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Learn how: ${fix.lesson.title}`}>
+          <PillButton href={fix.lesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Qanday qilishni o’rganing: ${fix.lesson.title}`}>
             Qanday qilishni o’rganing
           </PillButton>
         )}

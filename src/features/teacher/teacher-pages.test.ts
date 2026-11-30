@@ -129,7 +129,8 @@ describe("the demo teacher", () => {
     expect(markup).toContain("DEMO42");
     expect(markup).toContain("Eng ko’p uchraydigan muammolar");
     expect(markup).toMatch(/3-savol · Javob berilmadi<\/span><span[^>]*>6 o’quvchidan \d tasi/);
-    expect(markup).toContain('href="/teacher/lessons/l-t1?class=demo-class&amp;mock=1&amp;as=teacher"');
+    // The old single lessons are retired: no lesson link on a common problem.
+    expect(markup).not.toContain('href="/teacher/lessons/');
     for (const name of ["Aziza", "Bekzod", "Dilnoza", "Jasur", "Madina", "Sardor"]) expect(markup).toContain(name);
     expect(markup).toContain("Maqsadga erishildi");
     expect(markup).toContain("Sinfni yopish");
@@ -176,7 +177,7 @@ describe("the demo teacher", () => {
       const markup = await html(AttemptPage(props(T, { classId: "demo-class", attemptId })));
       expect(markup.match(BLACK)).toBeNull();
       expect(markup).not.toMatch(SMALL);
-      expect(markup).toMatch(/CEFRO: Part 2 · Band \d · (Below B1|(Lower|Higher) B1|(Lower|Higher) B2|Above B2)/);
+      expect(markup).toMatch(/CEFRO: Part 2 · Ball \d · (Below B1|(Lower|Higher) B1|(Lower|Higher) B2|Above B2)/);
       const actions = /data-testid="your-view-actions"[^>]*>(.*?)<\/div>/.exec(markup)![1];
       const buttons = [...actions.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)];
       expect(buttons.map((b) => b[2])).toEqual(["Roziman", "Darajani tanlang"]);
@@ -205,7 +206,7 @@ describe("the demo teacher", () => {
     expect(markup.match(BLACK)).toBeNull();
     expect(markup).not.toMatch(SMALL);
     expect(markup).toContain("Part 3");
-    expect(markup).toMatch(/CEFRO: Part 3 · Band \d · /);
+    expect(markup).toMatch(/CEFRO: Part 3 · Ball \d · /);
     expect(markup).toContain('data-testid="points-card"');
     expect(markup).toContain('data-testid="teacher-player"');
     const buttons = [...(/data-testid="your-view-actions"[^>]*>(.*?)<\/div>/.exec(markup)![1]).matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)</g)];
@@ -223,7 +224,7 @@ describe("the demo teacher", () => {
     const markup = await html(MockPage(props(T, { classId: "demo-class", mockId: "aziza-mock" })));
     expect(markup.match(BLACK)).toBeNull();
     expect(markup).not.toMatch(SMALL);
-    expect(markup).toMatch(/Mock exam · \d\d\.\d\d\.\d\d/);
+    expect(markup).toMatch(/Mock imtihon · \d\d\.\d\d\.\d\d/);
     expect(markup).toContain('data-testid="mock-status"');
     expect(markup).toContain("Tugallangan");
     expect(markup).toMatch(/data-testid="mock-estimate"[^>]*>(B1|B2|C1|Below B1)</);
@@ -234,7 +235,7 @@ describe("the demo teacher", () => {
     for (const part of ["Part 1.1", "Part 1.2", "Part 2", "Part 3"]) expect(markup).toContain(part);
     expect(markup).toContain('data-testid="mock-level-view"');
     // Agree and Darajani tanlang are the same grey pill everywhere on the page (4 parts + the whole mock).
-    const pills = [...markup.matchAll(/<button[^>]*class="([^"]*)"[^>]*>(Agree|Darajani tanlang)</g)];
+    const pills = [...markup.matchAll(/<button[^>]*class="([^"]*)"[^>]*>(Roziman|Darajani tanlang)</g)];
     expect(pills).toHaveLength(10);
     expect(new Set(pills.map((p) => p[1].replace(/disabled:\S+/g, ""))).size).toBe(1);
     expect(pills[0][1]).toContain("bg-well");
@@ -299,7 +300,7 @@ describe("the demo student: Join, Share, My classes", () => {
       "Matnlar va fikrlar",
       "Yozuvlaringiz (30 kundan keyin o’chiriladi)",
       "Ustozingiz hamma narsaga kirish huquqini yo’qotadi.",
-      "anonymous number pair",
+      "anonim raqamlar juftligi",
       "Hozir emas",
     ]) {
       expect(markup).toContain(text);
@@ -316,9 +317,9 @@ describe("the demo student: Join, Share, My classes", () => {
     const markup = await html(ProfilePage(props({ mock: "1", joined: "DEMO42", legacy: "1" })));
     expect(markup).toContain('data-testid="share-more"');
     expect(markup).toContain("Yozuvlarni ham ulashasizmi?");
-    expect(markup).toContain("Nothing from before that is shared.");
+    expect(markup).toContain("Undan oldingisi ulashilmaydi.");
     expect(markup).toMatch(/<button[^>]*bg-well[^>]*>Yozuvlarni ham ulashish</);
-    expect(markup).toMatch(/<button[^>]*bg-well[^>]*>Not now</);
+    expect(markup).toMatch(/<button[^>]*bg-well[^>]*>Hozir emas</);
     expectScreen(markup, 0); // Account is settings: no black button
     // Not for a membership on the current wording.
     expect(await html(ProfilePage(props({ mock: "1", joined: "DEMO42" })))).not.toContain('data-testid="share-more"');

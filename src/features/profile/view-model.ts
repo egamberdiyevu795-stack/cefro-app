@@ -40,5 +40,5 @@ export function attemptCountText(count: number): string {
 
 /** "Member since 08.10.26" (the day in Uzbekistan, as everywhere in the app). */
 export function memberSinceText(iso: string): string {
-  return `Member since ${formatDate(iso)}`;
+  return `A’zo bo’lgan sana: ${formatDate(iso)}`;
 }

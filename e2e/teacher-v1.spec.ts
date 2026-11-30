@@ -35,7 +35,7 @@ test("T6: estimated level, date and status; four part cards; grey Agree / Daraja
   await expect(page).toHaveURL(/\/mocks\/aziza-mock\?mock=1&as=teacher$/);
 
   const header = page.getByTestId("teacher-mock-header");
-  await expect(header).toContainText(/Mock exam · \d\d\.\d\d\.\d\d/);
+  await expect(header).toContainText(/Mock imtihon · \d\d\.\d\d\.\d\d/);
   await expect(page.getByTestId("mock-status")).toHaveText("Tugallangan");
   await expect(page.getByTestId("mock-estimate")).toHaveText(/^(Below B1|B1|B2|C1)$/);
   await expect(page.getByTestId("mock-part")).toHaveCount(4);
@@ -59,7 +59,7 @@ test("T6: estimated level, date and status; four part cards; grey Agree / Daraja
   const part2 = page.locator('[data-testid=mock-part][data-part="2"]');
 
   // Agree / Darajani tanlang: the same grey pill, side by side, in every part card and for the whole mock.
-  const pills = page.getByRole("button", { name: /^(Agree|Darajani tanlang)$/ });
+  const pills = page.getByRole("button", { name: /^(Roziman|Darajani tanlang)$/ });
   await expect(pills).toHaveCount(10);
   const boxes = await pills.evaluateAll((els) => els.map((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, bg: getComputedStyle(el).backgroundColor, y: el.getBoundingClientRect().y })));
   for (let i = 0; i < boxes.length; i += 2) {

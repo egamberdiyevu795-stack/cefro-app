@@ -104,8 +104,8 @@ describe("demo label wording", () => {
     expect(renderToStaticMarkup(createElement(DemoLabel))).toContain("Namuna natija. Javobingiz baholanmagan.");
     const mode = renderToStaticMarkup(createElement(DemoLabel, { variant: "mode" }));
     expect(DEMO_MODE_TEXT).toBe("Namuna rejimi. Javobingiz baholanmaydi.");
-    expect(mode).toContain("Demo mode. Your answer won&#x27;t be scored.");
-    expect(mode).not.toContain("Demo result");
+    expect(mode).toContain("Namuna rejimi. Javobingiz baholanmaydi.");
+    expect(mode).not.toContain("Namuna natija");
     for (const html of [mode, renderToStaticMarkup(createElement(DemoLabel))]) {
       expect(html).toMatch(/role="note"/);
       expect(html).not.toMatch(SMALL);

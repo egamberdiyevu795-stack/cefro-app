@@ -123,7 +123,7 @@ export function teacherMockHeader(mock: Pick<TeacherMockView, "createdAt" | "sta
   const mine = teacherScoredEstimate(mock.parts);
   const date = formatDate(mock.createdAt);
   return {
-    title: `Mock exam · ${date}`,
+    title: `Mock imtihon · ${date}`,
     date,
     statusText: MOCK_STATUS_TEXT[mock.status],
     note: mock.status === "not_finished" ? "Bu mock 24 soatdan uzoq davom etgani uchun yopildi. Tugatilgan qismlar natijasi saqlanadi." : null,
@@ -148,7 +148,7 @@ export function parseMockRating(body: unknown): TeacherMockRating | null {
 /** "B2 · 10.11.26", "Not finished · 10.11.26", for T3's "Oxirgi mock" and T4's mock rows. */
 export function lastMockText(mock: { status: MockStatus; createdAt: string; level: EstimatedLevel | null }): string {
   const date = formatDate(mock.createdAt);
-  if (mock.status === "not_finished") return `Not finished · ${date}`;
-  if (mock.status === "in_progress") return `In progress · ${date}`;
+  if (mock.status === "not_finished") return `Tugallanmagan · ${date}`;
+  if (mock.status === "in_progress") return `Davom etmoqda · ${date}`;
   return `${mock.level ?? "Tayyor emas"} · ${date}`;
 }

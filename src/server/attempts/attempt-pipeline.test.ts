@@ -212,12 +212,12 @@ describe("speaking attempt pipeline", () => {
   });
 
   it("rejects malformed attempt ids as not found", async () => {
-    await expect(getAttemptViewForUser(USER, "../../etc/passwd")).rejects.toThrow(/could not be found/);
+    await expect(getAttemptViewForUser(USER, "../../etc/passwd")).rejects.toThrow(/topilmadi/);
   });
 
   it("hides other users' attempts and rejects retries of them", async () => {
     const attempt = await submit();
-    await expect(getAttemptViewForUser(OTHER_USER, attempt.id)).rejects.toThrow(/could not be found/);
+    await expect(getAttemptViewForUser(OTHER_USER, attempt.id)).rejects.toThrow(/topilmadi/);
     await expect(submit(attempt.id, OTHER_USER)).rejects.toMatchObject({ code: "invalid_previous_attempt" });
   });
 

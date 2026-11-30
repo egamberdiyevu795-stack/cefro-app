@@ -68,7 +68,7 @@ export function ExamDate({
     body = (
       <ExamDateForm
         question={state.kind === "ask_again" ? "Keyingi imtihoningiz qachon?" : state.kind === "countdown" ? "Imtihon sanangizni o’zgartiring" : "Imtihoningiz qachon?"}
-        note={state.kind === "ask_again" ? `Your exam date, ${formatDay(state.passed)}, has passed.` : null}
+        note={state.kind === "ask_again" ? `Imtihon sanangiz (${formatDay(state.passed)}) o’tib ketdi.` : null}
         initial={state.kind === "countdown" ? state.date : ""}
         today={today}
         max={max}

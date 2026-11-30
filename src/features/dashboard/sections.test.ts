@@ -109,7 +109,7 @@ describe("exam part tiles", () => {
       expect(tiles[i]).not.toContain("Boshlash");
     }
     expect(tiles[1]).toContain('href="/practice#part-2"');
-    expect(tiles[1]).toContain(">Start<");
+    expect(tiles[1]).toContain(">Boshlash<");
     expect(markup).not.toMatch(TOO_SMALL);
     expect(blacks(markup)).toBe(0);
   });
@@ -147,7 +147,7 @@ describe("empty Asosiy tuzatish (no scored answer yet)", () => {
   const markup = html(createElement(BiggestFixPreviewCard, {}));
   it("says what will appear, with no quote from an answer, no black button and no text under 11 px", () => {
     expect(markup).toContain("Asosiy tuzatish");
-    expect(markup).toContain("After your first answer");
+    expect(markup).toContain("Birinchi javobingizdan keyin");
     expect(markup).not.toContain("Qayta urinishni boshlash");
     expect(blacks(markup)).toBe(0);
     expect(markup).not.toMatch(TOO_SMALL);

@@ -63,6 +63,6 @@ describe("Profile text", () => {
   });
 
   it("member since: the day in Uzbekistan", () => {
-    expect(memberSinceText("2026-10-07T20:30:00.000Z")).toBe("A’zo bo’lgan sana 08.10.26"); // 01:30 on 8 October in Tashkent
+    expect(memberSinceText("2026-10-07T20:30:00.000Z")).toBe("A’zo bo’lgan sana: 08.10.26"); // 01:30 on 8 October in Tashkent
   });
 });

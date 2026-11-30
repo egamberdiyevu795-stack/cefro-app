@@ -32,7 +32,7 @@ const four = (over: Partial<Record<TeacherMockPartView["part"], Partial<TeacherM
 describe("T6 header", () => {
   it("estimated level, date and Finished", () => {
     const header = teacherMockHeader(mock(four()));
-    expect(header).toMatchObject({ title: "Mock exam · 10.11.26", statusText: "Tugallangan", estimate: "B1", estimateText: "B1", note: null, ratingText: null });
+    expect(header).toMatchObject({ title: "Mock imtihon · 10.11.26", statusText: "Tugallangan", estimate: "B1", estimateText: "B1", note: null, ratingText: null });
     // Four Band 3 marks: raw 12 -> 46 / 75 -> B1 (official table and bands).
     expect(header.scoreText).toBe("Speaking: 46 / 75");
     expect(header.teacherText).toBeNull();
@@ -43,7 +43,7 @@ describe("T6 header", () => {
     const notDone = { state: "not_done" as const, band: null, attemptId: null, taskTitle: null };
     const header = teacherMockHeader(mock(four({ "2": notDone, "3": notDone }), { status: "not_finished" }));
     expect(header.statusText).toBe("Tugallanmagan");
-    expect(header.note).toMatch(/24 hours/);
+    expect(header.note).toMatch(/24 soat/);
     expect(header.estimate).toBeNull();
     expect(header.estimateText).toBe("Taxminiy baho hali tayyor emas");
     expect(teacherMockHeader(mock(four(), { status: "in_progress" })).statusText).toBe("Davom etmoqda");

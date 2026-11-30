@@ -51,7 +51,7 @@ export function FixCardCard({
           Darsni ko’rish
         </PillButton>
         {moreLesson && (
-          <PillButton href={moreLesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Learn how: ${moreLesson.title}`}>
+          <PillButton href={moreLesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Qanday qilishni o’rganing: ${moreLesson.title}`}>
             Qanday qilishni o’rganing
           </PillButton>
         )}

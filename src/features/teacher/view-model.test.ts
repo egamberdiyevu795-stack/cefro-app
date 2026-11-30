@@ -122,9 +122,9 @@ describe("most common problems", () => {
     expect(countText({ count: 1, of: 1 })).toBe("1 o’quvchidan 1 tasi");
   });
 
-  it("links only an approved lesson: a missing question has L-T1; a skill fix has none", () => {
+  it("links no lesson since the old lessons were retired", () => {
     const [missing, grammar] = commonProblems([student("A", [attempt(result(Q3, { q3: "missing" }))]), student("B", [attempt(result(GRAMMAR))])]);
-    expect(missing.lesson?.slug).toBe("l-t1");
+    expect(missing.lesson).toBeNull();
     expect(grammar.lesson).toBeNull();
   });
 });

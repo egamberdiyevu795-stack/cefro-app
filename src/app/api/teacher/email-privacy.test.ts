@@ -183,7 +183,7 @@ describe("a student's email never reaches a teacher or the Share screen", () => 
     for (const shownName of [EMAIL, "qx7handle.wq9", "QX7HANDLE.WQ9", "qx7handle.wq9 A", "mailhost-example.com"]) {
       const response = await postShare(req("/x", "POST", { code: cls.joinCode, shownName }), ctx({}));
       expect(response.status, shownName).toBe(400);
-      expect(((await response.json()) as { error: { message: string } }).error.message, shownName).toMatch(/email address/);
+      expect(((await response.json()) as { error: { message: string } }).error.message, shownName).toMatch(/Email emas/);
     }
     expect((await db.select().from(classMembers).all())).toEqual([]);
     expect((await postLookup(req("/x", "POST", { code: cls.joinCode }), ctx({}))).status).toBe(200);

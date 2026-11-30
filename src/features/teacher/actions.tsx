@@ -71,7 +71,7 @@ export function JoinCodeCard({ code: initial, classId, demo, primary = true }: {
       await navigator.clipboard.writeText(link);
       setStatus("Havola nusxalandi. Uni ochish faqat kodni to’ldiradi: o’quvchilar ulashishni o’zlari tanlaydi.");
     } catch {
-      setStatus(`Copy it by hand: ${link}`);
+      setStatus(`Qo’lda nusxalang: ${link}`);
     }
   };
   const reset = async () => {
@@ -92,7 +92,7 @@ export function JoinCodeCard({ code: initial, classId, demo, primary = true }: {
   return (
     <div>
       <p className="text-caption text-fg-muted">Qo’shilish kodi</p>
-      <p className="mt-1 text-stat font-light tracking-[0.12em] text-fg" data-testid="join-code" aria-label={`Join code ${code.split("").join(" ")}`}>
+      <p className="mt-1 text-stat font-light tracking-[0.12em] text-fg" data-testid="join-code" aria-label={`Qo’shilish kodi ${code.split("").join(" ")}`}>
         {code}
       </p>
       <p className="mt-2 text-body text-fg-muted">O’quvchilar buni Hisob sahifasida kiritadi yoki qo’shilish havolasini ochadi.</p>

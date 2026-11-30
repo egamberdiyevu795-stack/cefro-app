@@ -167,7 +167,7 @@ describe("consent lock on recording and scoring (CONSENT_REQUIRED on)", () => {
     await setConsent("alice@example.com", "withdrawn");
     const withdrawn = await upload();
     expect(withdrawn.status).toBe(403);
-    expect(((await withdrawn.json()) as { error: { message: string } }).error.message).toMatch(/withdrawn/);
+    expect(((await withdrawn.json()) as { error: { message: string } }).error.message).toMatch(/bekor qilindi/);
     expect(await attemptCount()).toBe(1);
   });
 
@@ -187,7 +187,7 @@ describe("consent lock on recording and scoring (CONSENT_REQUIRED on)", () => {
     jar.clear();
     const response = await upload();
     expect(response.status).toBe(403);
-    expect(((await response.json()) as { error: { message: string } }).error.message).toMatch(/needs an account/);
+    expect(((await response.json()) as { error: { message: string } }).error.message).toMatch(/hisob kerak/);
     expect(await attemptCount()).toBe(0);
   });
 
@@ -392,7 +392,7 @@ describe("the Account page's consent section", () => {
       retention: rule,
     });
     expect(consentLines({ status: "granted", at, teacherSharing: false })).toMatchObject({ title: "Rozilik 08.11.26 da qayd etildi", body: "Yozib olish ochiq. Ustoz bilan ulashish: rozilik berilmagan." });
-    expect(consentLines({ status: "withdrawn", at, teacherSharing: false }).title).toBe("Rozilik bekor qilindi on 08.11.26");
+    expect(consentLines({ status: "withdrawn", at, teacherSharing: false }).title).toBe("Rozilik 08.11.26 da bekor qilindi");
     expect(parseConsentPreview("granted", new Date(at))).toEqual({ status: "granted", at, teacherSharing: false });
     expect(parseConsentPreview("anything", new Date(at))).toBeNull();
   });

@@ -166,7 +166,7 @@ export function buildMockResultView(source: MockResultSource): MockResultView {
   return {
     id: source.id,
     status: source.status,
-    title: `Mock exam · ${date}`,
+    title: `Mock imtihon · ${date}`,
     date,
     placeText: source.place ? placeLabel(source.place) : null,
     notFinishedNote: source.status === "not_finished" ? "Tugallanmagan. Bu mock 24 soatdan uzoq davom etgani uchun yopildi. Tugatgan qismlaringiz natijasi saqlanadi." : null,

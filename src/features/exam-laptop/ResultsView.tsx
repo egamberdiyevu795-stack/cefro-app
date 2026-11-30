@@ -53,7 +53,7 @@ export function ResultsView({
           </p>
         </div>
         {first?.mockId ? (
-          <PillButton href={mockHref(first.mockId)} size="lg" icon="play" label={`Open first unrated: ${first.name}`} className="w-full sm:w-auto">
+          <PillButton href={mockHref(first.mockId)} size="lg" icon="play" label={`Birinchi baholanmaganini ochish: ${first.name}`} className="w-full sm:w-auto">
             Birinchi baholanmaganini ochish
           </PillButton>
         ) : (

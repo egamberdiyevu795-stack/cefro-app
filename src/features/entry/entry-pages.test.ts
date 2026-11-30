@@ -79,7 +79,7 @@ describe("signed-out home", () => {
     expect(markup).not.toContain("demo=");
     // The small grey Sign in in the top row (muted, underlined, never black).
     const signIn = /<header\b[\s\S]*?<\/header>/.exec(markup)?.[0] ?? "";
-    const link = /<a\b[^>]*>Sign in<\/a>/.exec(signIn)?.[0] ?? "";
+    const link = /<a\b[^>]*>Kirish<\/a>/.exec(signIn)?.[0] ?? "";
     expect(link).toContain('href="/login"');
     expect(link).toMatch(/class="[^"]*\btext-fg-muted\b[^"]*\bunderline\b/);
     expect(link).toContain("min-h-11");
@@ -121,7 +121,7 @@ describe("which exam parts are open (from PART_LIVE, the dashboard's switches)",
     });
     Object.assign(state.live, ONLY_PART_2);
     const page = text(await render(HomePage(props())));
-    expect(page).toMatch(/Part 1 · A1–B1 Tez kunda Part 2 · B2 Open Part 3 · C1 Tez kunda/);
+    expect(page).toMatch(/Part 1 · A1–B1 Tez kunda Part 2 · B2 Ochiq Part 3 · C1 Tez kunda/);
     expect(page.match(/Tez kunda/g)).toHaveLength(2);
     expect(page).not.toContain(ALL_PARTS_OPEN);
   });
@@ -211,11 +211,11 @@ describe("sign in and Hisob ochish", () => {
     expect(markup).not.toContain('name="name"');
     const black = markup.match(BLACK) ?? [];
     expect(black).toHaveLength(1);
-    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Sign in<\/button>/);
+    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Kirish<\/button>/);
     expect(markup).toContain('href="/register?next=%2Fhistory"');
   });
 
-  it("Hisob ochish: Natijalaringizni saqlang, email and password only (no name) with its hint, the black Hisob ochish, Hisobingiz bormi? Sign in", async () => {
+  it("Hisob ochish: Natijalaringizni saqlang, email and password only (no name) with its hint, the black Hisob ochish, Hisobingiz bormi? Kirish", async () => {
     const markup = await render(RegisterPage(props()));
     const page = text(markup);
     expect(REGISTER.heading).toBe("Natijalaringizni saqlang");
@@ -223,7 +223,7 @@ describe("sign in and Hisob ochish", () => {
     expect(markup).toMatch(/<h1\b[^>]*>Natijalaringizni saqlang<\/h1>/);
     expect(page).toContain(REGISTER.line);
     expect(page).toContain("Kamida 8 ta belgi.");
-    expect(page).toContain("Hisobingiz bormi? Sign in");
+    expect(page).toContain("Hisobingiz bormi? Kirish");
     for (const field of ["email", "password"]) expect(markup).toContain(`name="${field}"`);
     expect(markup).not.toContain('name="name"');
     // Email and password, plus the two role choices ("O’quvchi" is picked; the teacher terms appear only for "Ustoz").

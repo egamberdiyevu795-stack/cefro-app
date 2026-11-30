@@ -309,7 +309,7 @@ function fixView(result: Q8Result, task: Pick<PublicArgumentTask, "points">, cop
       const sideName = fix.missing_side === "both" ? "Ikkala tomon" : `${SIDE_LABELS[fix.missing_side]} side`;
       const tryInstead = point?.model_answer || CHOOSE_TWO;
       return {
-        label: `${sideName} · Not used`,
+        label: `${sideName} · Ishlatilmagan`,
         quoteKind: "task",
         quoteLabel: "Ishlatsa bo’ladigan fikr",
         quote: pointText(fix.point_id),
@@ -344,7 +344,7 @@ function fixView(result: Q8Result, task: Pick<PublicArgumentTask, "points">, cop
           ...goalFor(REBUTTAL_HEADLINE),
         };
       }
-      const tryInstead = point.model_answer || `Give a reason or an example for ${fix.point_id}.`;
+      const tryInstead = point.model_answer || `${fix.point_id} uchun sabab yoki misol keltiring.`;
       return {
         label: `${fix.point_id} · Stated, no reason`,
         quoteKind: "student",

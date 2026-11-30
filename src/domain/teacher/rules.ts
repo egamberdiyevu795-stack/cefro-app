@@ -35,7 +35,7 @@ export const CLASS_NAME_MAX_LENGTH = 40;
 /** Why a class name can't be used, or null. */
 export function classNameProblem(value: unknown): string | null {
   if (typeof value !== "string" || normaliseName(value).length === 0) return "Sinf nomini kiriting.";
-  if (normaliseName(value).length > CLASS_NAME_MAX_LENGTH) return `Use at most ${CLASS_NAME_MAX_LENGTH} characters.`;
+  if (normaliseName(value).length > CLASS_NAME_MAX_LENGTH) return `Ko’pi bilan ${CLASS_NAME_MAX_LENGTH} ta belgi ishlating.`;
   return nameProblem(value) ? "Harf, raqam va bo’sh joydan foydalaning." : null;
 }
 
@@ -47,7 +47,7 @@ export function shownNameProblem(value: unknown): string | null {
   const problem = nameProblem(value);
   if (problem) return problem === "Ismingizni kiriting." ? "Ustozingiz ko’radigan ismni kiriting." : problem;
   const name = normaliseName(value as string);
-  if (name.length > SHOWN_NAME_MAX_LENGTH) return `Use at most ${SHOWN_NAME_MAX_LENGTH} characters.`;
+  if (name.length > SHOWN_NAME_MAX_LENGTH) return `Ko’pi bilan ${SHOWN_NAME_MAX_LENGTH} ta belgi ishlating.`;
   if (name.includes("@")) return EMAIL_AS_NAME;
   return null;
 }

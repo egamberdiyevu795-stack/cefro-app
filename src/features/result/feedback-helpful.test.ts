@@ -31,8 +31,8 @@ describe("Bu fikr foydali bo’ldimi?", () => {
   it("asks with two quiet Yes / No pills, disabled until the page is ready", () => {
     const html = renderToStaticMarkup(createElement(FeedbackHelpful, { target: { attemptId: "a", initial: null } }));
     expect(html).toContain(HELPFUL_QUESTION);
-    expect(html).toMatch(/data-testid="feedback-helpful-yes"[^>]*>Yes</);
-    expect(html).toMatch(/data-testid="feedback-helpful-no"[^>]*>No</);
+    expect(html).toMatch(/data-testid="feedback-helpful-yes"[^>]*>Ha</);
+    expect(html).toMatch(/data-testid="feedback-helpful-no"[^>]*>Yo’q</);
     expect(html.match(/<button[^>]*disabled=""/g) ?? []).toHaveLength(2);
     expect(html.match(/class="[^"]*\bbg-well text-fg\b/g) ?? []).toHaveLength(2);
     expect(html).not.toMatch(BLACK);
@@ -45,7 +45,7 @@ describe("Bu fikr foydali bo’ldimi?", () => {
     expect(yes).toContain("Bu fikrni foydali deb topdingiz.");
     expect(yes).not.toContain("<button");
     const no = renderToStaticMarkup(createElement(FeedbackHelpful, { target: { attemptId: "a", initial: false } }));
-    expect(no).toContain("You told us this feedback wasn&#x27;t helpful.");
+    expect(no).toContain("Bu fikr foydali bo’lmaganini aytdingiz.");
     expect(no).not.toContain(HELPFUL_QUESTION);
   });
 

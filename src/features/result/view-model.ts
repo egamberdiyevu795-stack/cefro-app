@@ -430,7 +430,7 @@ export function biggestFix(result: MultilevelResult, prompts: readonly string[],
       quoteLabel: said ? "Siz aytdingiz" : "Javob bermadingiz",
       quote: said || prompt,
       adviceLabel: "Buning o’rniga sinang",
-      tryInstead: q?.model_answer || `Answer it directly, then give a reason or an example.`,
+      tryInstead: q?.model_answer || `Unga to’g’ridan-to’g’ri javob bering, keyin sabab yoki misol keltiring.`,
     });
   }
 

@@ -106,7 +106,7 @@ test("new student: the first visit, with the exam date question; saving a date s
   await expect(page.getByTestId("current-level")).toHaveCount(0);
   // The returning layout's other cards, in their places, saying what will appear in them.
   await expect(page.getByRole("region", { name: "Oxirgi urinishlar" })).toContainText("Hali urinishlar yo’q");
-  await expect(page.getByTestId("fix-preview")).toContainText("After your first answer");
+  await expect(page.getByTestId("fix-preview")).toContainText("Birinchi javobingizdan keyin");
   await auditPhone(page);
 
   // The Part 2 tile opens the Part 2 task list with all its tasks.

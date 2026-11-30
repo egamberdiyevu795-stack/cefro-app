@@ -170,7 +170,7 @@ describe("screens", () => {
   });
 
   it("a retry of an older attempt that ticked points still marks them 'Tanlangan'", () => {
-    expect(screen(createElement(Part3IntroCard, { text: PART3_INTRO.text, goal: null }), ["F1", "A1"]).match(/>Chosen</g)).toHaveLength(2);
+    expect(screen(createElement(Part3IntroCard, { text: PART3_INTRO.text, goal: null }), ["F1", "A1"]).match(/>Tanlangan</g)).toHaveLength(2);
   });
 
   it("the goal is on every retry screen", () => {
@@ -214,7 +214,7 @@ describe("pages", () => {
   it.each(pages)("%s in mock mode: demo label, only ?mock=1 links, black buttons, no small text, nothing real touched", async (_name, page, expected) => {
     const markup = await html(page());
     const main = markup.slice(markup.indexOf('<main id="main"'), markup.indexOf("</main>"));
-    expect(markup).toMatch(/Demo (mode|result)\./);
+    expect(markup).toMatch(/Namuna (rejimi|natija)\./);
     for (const href of internalLinks(markup)) expect(new URL(href, "http://x").searchParams.get("mock"), href).toBe("1");
     expect(blacks(main)).toBe(expected);
     expect(markup).not.toMatch(SMALL_TEXT);
@@ -224,7 +224,7 @@ describe("pages", () => {
   it("a retry opens with its goal and the points of the attempt it retries", async () => {
     const markup = await html(Part3PracticePage(props({ mock: "1", retry: `p3.${CARS}.F1F2A1A2` }, { taskId: CARS })));
     expect(markup).toContain("Maqsadingiz:");
-    expect(markup).toContain("Speaking · Part 3 · Retry");
+    expect(markup).toContain("Speaking · Part 3 · Qayta urinish");
     expect(markup).toContain(listArgumentTasks().find((t) => t.id === CARS)!.statement); // a retry shows the statement it is fixing
   });
 

@@ -152,7 +152,7 @@ export function rosterState(facts: RosterFacts): RosterState {
 
 export function rosterStateLabel(state: RosterState, room: string | null): string {
   if (state === "done") return "Tayyor";
-  if (state === "in_progress") return room ? `In progress (${room})` : "Davom etmoqda";
+  if (state === "in_progress") return room ? `Davom etmoqda (${room})` : "Davom etmoqda";
   return "Boshlanmagan";
 }
 

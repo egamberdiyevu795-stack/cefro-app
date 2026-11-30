@@ -322,7 +322,7 @@ export function practiseNext(attempts: readonly HistoryAttempt[], tasks: readonl
   if (!pick) return null;
   return {
     ...describe(pick.task),
-    reason: pick.last ? `Last practised ${formatDate(pick.last)}` : "Hali mashq qilinmagan",
+    reason: pick.last ? `Oxirgi mashq: ${formatDate(pick.last)}` : "Hali mashq qilinmagan",
     goal: null,
     href: `/practice/speaking/${pick.task.id}`,
   };

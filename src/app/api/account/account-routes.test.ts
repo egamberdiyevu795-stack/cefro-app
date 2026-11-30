@@ -335,7 +335,7 @@ describe("Account page (real data, the caller's own only)", () => {
     const markup = await page(ProfilePage(props));
     expect(markup).toMatch(/data-testid="profile-name"[^>]*>Alice Test</);
     expect(markup).toMatch(/data-testid="profile-email"[^>]*>alice@example.com</);
-    expect(markup).toMatch(/data-testid="profile-member-since"[^>]*>A’zo bo’lgan sana \d\d\.\d\d\.\d\d</);
+    expect(markup).toMatch(/data-testid="profile-member-since"[^>]*>A’zo bo’lgan sana: \d\d\.\d\d\.\d\d</);
     expect(markup).toMatch(/data-testid="profile-attempts"[^>]*>1 ta mashq urinishi</);
     expect(markup).toMatch(/data-testid="profile-level"[^>]*>(Below B1|B1|B2|Above B2)</);
     expect(markup).not.toContain("Demo mode");

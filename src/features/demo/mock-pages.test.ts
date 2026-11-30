@@ -259,10 +259,10 @@ describe("Account page (/profile) in mock mode", () => {
   it("the demo student, sections in order: account (name, email, level, member since, attempts), exam date, password then sign out, delete last", async () => {
     const markup = await html(ProfilePage(props({ mock: "1" })));
     expect(markup).toContain(DEMO_CHANGES_TEXT);
-    expect(markup).toMatch(/data-testid="profile-name"[^>]*>Student</);
+    expect(markup).toMatch(/data-testid="profile-name"[^>]*>O’quvchi</);
     expect(markup).toMatch(/data-testid="profile-email"[^>]*>student@example.com</);
     expect(markup).toContain('data-testid="exam-countdown"');
-    expect(markup).toMatch(/data-testid="profile-member-since"[^>]*>A’zo bo’lgan sana \d\d\.\d\d\.\d\d</);
+    expect(markup).toMatch(/data-testid="profile-member-since"[^>]*>A’zo bo’lgan sana: \d\d\.\d\d\.\d\d</);
     expect(markup).toMatch(/data-testid="profile-attempts"[^>]*>6 ta mashq urinishi</);
     // The demo student's latest scored Part 2 answer is the "A tradition" retry: a real level, not "Hali daraja yo’q".
     expect(markup).toMatch(/data-testid="profile-level"[^>]*>(Below B1|B1|B2|Above B2)</);
@@ -278,7 +278,7 @@ describe("Account page (/profile) in mock mode", () => {
 
   it("pilot consent preview (&consent=): the read-only Yozib olishga rozilik section after the account; none without it", async () => {
     expect(await html(ProfilePage(props({ mock: "1" })))).not.toContain('data-testid="consent-status"');
-    for (const [preview, title] of [["waiting", "Rozilik kutilmoqda"], ["granted", "Rozilik qayd etildi on "], ["withdrawn", "Rozilik bekor qilindi on "]] as const) {
+    for (const [preview, title] of [["waiting", "Rozilik kutilmoqda"], ["granted", "da qayd etildi"], ["withdrawn", "da bekor qilindi"]] as const) {
       const markup = mainOf(await html(ProfilePage(props({ mock: "1", consent: preview }))));
       expect(markup).toContain(`data-status="${preview}"`);
       expect(markup).toContain(title);
@@ -337,7 +337,7 @@ describe("Mikrofonni tekshirish on the practice brief", () => {
     const markup = await html(PracticePage(props({ mock: "1" }, { taskId: "b2-part2-a-tradition" })));
     const main = mainOf(markup);
     expect(main).toContain("Mikrofonni tekshirish");
-    expect(main).toContain("Nothing is saved or uploaded.");
+    expect(main).toContain("Hech narsa saqlanmaydi va yuborilmaydi.");
     expect(main.indexOf("Mikrofonni tekshirish")).toBeLessThan(main.indexOf("Tayyorlanishni boshlash"));
     const check = main.match(/<button\b[^>]*>(?:(?!<\/button>).)*Mikrofonni tekshirish/s)![0];
     expect(check).toContain("bg-well");

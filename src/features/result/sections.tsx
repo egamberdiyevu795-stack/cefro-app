@@ -342,7 +342,7 @@ function BiggestFixCard({ view, retryHref, lesson, className }: { view: ResultVi
             Shu maqsad bilan qayta urinish
           </Action>
           {lesson && (
-            <PillButton href={lesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Learn how: ${lesson.title}`}>
+            <PillButton href={lesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Qanday qilishni o’rganing: ${lesson.title}`}>
               Qanday qilishni o’rganing
             </PillButton>
           )}

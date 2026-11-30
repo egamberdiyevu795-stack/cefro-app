@@ -115,8 +115,8 @@ describe("most common problems", () => {
     const problems = commonProblems(students);
     expect(problems.map((p) => [p.label, p.count, p.of])).toEqual([
       ["3-savol · Javob berilmadi", 2, 5],
-      ["Grammar", 1, 5],
-      ["Cohesion", 1, 5],
+      ["Grammatika", 1, 5],
+      ["Bog’lanish", 1, 5],
     ]);
     expect(countText(problems[0])).toBe("5 o’quvchidan 2 tasi");
     expect(countText({ count: 1, of: 1 })).toBe("1 o’quvchidan 1 tasi");
@@ -135,7 +135,7 @@ describe("student rows", () => {
     const first = attempt(result(Q3, { q3: "missing" }), { createdAt: "2026-11-03T10:00:00.000Z" });
     const retry = attempt(result(GRAMMAR, { band: 3 }), { previousAttemptId: first.id, createdAt: "2026-11-04T10:00:00.000Z" });
     const row = studentRow(student("A", [retry, first]));
-    expect(row).toMatchObject({ level: "B1", attempts: 2, lastPractice: "04.11.26", biggestFix: "Grammar", retryGoal: "Maqsadga erishildi" });
+    expect(row).toMatchObject({ level: "B1", attempts: 2, lastPractice: "04.11.26", biggestFix: "Grammatika", retryGoal: "Maqsadga erishildi" });
   });
 
   it("a retry whose original was before sharing (no previous) shows —", () => {

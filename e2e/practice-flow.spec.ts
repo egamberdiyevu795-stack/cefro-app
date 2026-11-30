@@ -63,7 +63,7 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByText("The biggest thing to fix")).toHaveCount(0);
   await expect(page.getByText(/estimated level|\/10\b|Scores by criterion/)).toHaveCount(0);
   await expect(page.getByText(/^[123]-savol$/)).toHaveCount(3);
-  await expect(page.getByText("Bu urinishda Pronunciation tekshirilmadi.").first()).toBeVisible();
+  await expect(page.getByText("Bu urinishda talaffuz tekshirilmadi.").first()).toBeVisible();
   await expectPlayableAudio(page, 2500); // the stored recording, from the API
   await expect(page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveClass(/bg-primary/);
 

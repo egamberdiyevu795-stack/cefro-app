@@ -15,6 +15,7 @@ import { EXAM_PART_IDS, examPartLabel, examPartListHref, examPartOf, type ExamPa
 import type { BandedResult, HistoryAttempt } from "@/domain/speaking/history";
 import type { RadarAxis } from "@/components/ds/RadarChart";
 import { PART_LIVE } from "@/config/features";
+import { SKILL_SHORT_NAMES } from "@/content/copy/uz";
 import { formatDate } from "@/features/history/view-model";
 import { part3BiggestFix } from "@/features/part3/view-model";
 import { biggestFix, goalOutcomeOf, type BiggestFixView } from "@/features/result/view-model";
@@ -138,7 +139,7 @@ export function formatMinutes(minutes: number): string {
 
 /** Radar order as the dashboard shows it (clockwise from the top), and the short names for narrow charts. */
 const RADAR_ORDER: readonly Feature[] = ["grammar", "vocabulary", "fluency", "cohesion", "pronunciation"];
-const SHORT_LABELS: Record<Feature, string> = { grammar: "Gram", vocabulary: "Vocab", fluency: "Flu", cohesion: "Coh", pronunciation: "Pron" };
+const SHORT_LABELS: Record<Feature, string> = SKILL_SHORT_NAMES;
 export const RADAR_RINGS = FEATURE_LEVELS.map((level) => LEVEL_LABELS[level]);
 
 /** Skills the app does not score yet (the audio step is off), so a new student's radar doesn't promise them. */

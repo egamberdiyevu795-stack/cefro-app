@@ -99,7 +99,7 @@ function ResultCard({ view, demo, teacher = null, yourTeacher = null, className 
       <BandMeter band={view.band} bandMax={view.bandMax} target={view.targetBand} className="mt-5" />
       <p className="mt-3 text-body text-fg">{view.targetText}</p>
       {view.zeroText && <p className="mt-1 text-label text-fg-muted">{view.zeroText}</p>}
-      {view.provisional && <p className="mt-1 text-label text-fg-muted">Bu urinishda Pronunciation tekshirilmadi.</p>}
+      {view.provisional && <p className="mt-1 text-label text-fg-muted">Bu urinishda talaffuz tekshirilmadi.</p>}
       {retry?.goalText && (
         <p className="mt-4 border-t border-line pt-3 text-label text-fg-muted">
           Maqsadingiz: <span className="text-fg">{retry.goalText}</span>
@@ -259,7 +259,7 @@ function SkillsCard({ view, className }: { view: Part3ResultView; className?: st
               </summary>
               <div className="pb-4 pr-7">
                 {s.level === null ? (
-                  <p className="text-body text-fg-muted">Bu urinishda Pronunciation tekshirilmadi.</p>
+                  <p className="text-body text-fg-muted">Bu urinishda talaffuz tekshirilmadi.</p>
                 ) : (
                   <>
                     {s.quote && <blockquote className="border-l-2 border-accent pl-3 text-body text-fg">&ldquo;{s.quote}&rdquo;</blockquote>}

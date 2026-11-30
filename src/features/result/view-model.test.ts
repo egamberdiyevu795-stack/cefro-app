@@ -1,5 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MISTAKE_FALLBACK, MISTAKE_TITLES } from "@/content/copy/uz";
+import { mistakeTitle } from "@/domain/evaluation/mistake-titles";
 import { describe, expect, it } from "vitest";
 import { getSpeakingTask } from "@/content/speaking";
 import { toPublicTask } from "@/domain/speaking/task";
@@ -39,7 +41,7 @@ describe("result page view model (saved live fixtures, no provider)", () => {
         expect(view.headline).toBe(`Part 2 · Ball ${s.band} · ${s.label}`);
         expect(view.target.band).toBe(s.target_band);
         expect(view.questions).toHaveLength(3);
-        expect(view.skills.map((k) => k.name)).toEqual(["Grammar", "Vocabulary", "Pronunciation", "Fluency", "Cohesion"]);
+        expect(view.skills.map((k) => k.name)).toEqual(["Grammatika", "So’z boyligi", "Talaffuz", "Ravonlik", "Bog’lanish"]);
       });
     }
   });
@@ -49,7 +51,7 @@ describe("result page view model (saved live fixtures, no provider)", () => {
     expect(view.headline).toBe("Part 2 · Ball 2 · Higher B1");
     expect(view.target.text).toBe("maqsadingizgacha (Ball 3 · Lower B2) 1 ball");
     expect(view.questions.map((q) => q.verdict)).toEqual(["answered", "answered", "answered"]);
-    expect(view.fix).toMatchObject({ label: "Vocabulary · B1", quoteKind: "student", quote: "my speaking became better", tryInstead: "my speaking improved" });
+    expect(view.fix).toMatchObject({ label: "So’z boyligi · B1", quoteKind: "student", quote: "my speaking became better", tryInstead: "my speaking improved" });
     expect(view.fix.goal).toMatch(/collocations/);
   });
 
@@ -82,9 +84,9 @@ describe("result page view model (saved live fixtures, no provider)", () => {
     expect(view.skills.find((s) => s.feature === "pronunciation")).toMatchObject({ level: null, levelLabel: "Baholanmadi" });
     expect(view.provisional).toBe(true);
     expect(view.target.above).toEqual({ next: "Ball 5 · Above B2" });
-    expect(view.pronunciationNote).toBe("Bu urinishda Pronunciation tekshirilmadi.");
+    expect(view.pronunciationNote).toBe("Bu urinishda talaffuz tekshirilmadi.");
     const html = render(stateFor({ anchor: "A4-b2-all-three" }));
-    expect(html).toContain("Bu urinishda Pronunciation tekshirilmadi.");
+    expect(html).toContain("Bu urinishda talaffuz tekshirilmadi.");
     expect(html).not.toMatch(/provisional/i);
   });
 
@@ -193,15 +195,19 @@ describe("result page markup", () => {
 });
 
 describe("patterns in this answer", () => {
-  it("A0-below-b1: at most 3, in the evaluator's order, each with its count and the first error's quote", () => {
+  it("A0-below-b1: at most 3, in the evaluator's order, each titled from the fixed Uzbek list, with its count and the first error's quote", () => {
     const view = scored({ anchor: "A0-below-b1", run: "1" });
     const a = LIVE_36_FLASH_FIXTURES["A0-below-b1"].runs[0].evaluation.result.assessment;
     expect(view.patterns).toHaveLength(3);
     view.patterns.forEach((p, i) => {
-      expect(p.name).toBe(a.error_patterns[i].name);
-      expect(p.count).toBe(a.errors.filter((e) => e.pattern === p.name).length);
-      expect(p.quote).toBe(a.errors.find((e) => e.pattern === p.name)!.quote);
+      const source = a.error_patterns[i];
+      expect(p.name).toBe(mistakeTitle(source.name, source.type));
+      expect(MISTAKE_TITLES.map((t) => t.title as string).concat(Object.values(MISTAKE_FALLBACK))).toContain(p.name);
+      expect(p.count).toBe(a.errors.filter((e) => e.pattern === source.name).length);
+      expect(p.quote).toBe(a.errors.find((e) => e.pattern === source.name)!.quote);
     });
+    // The stored English name "Past tense for past events" reads as the fixed title.
+    expect(view.patterns[0].name).toBe("Fe’l zamoni");
     const html = render(stateFor({ anchor: "A0-below-b1" }));
     expect(html).toContain("Bu javobdagi takrorlanuvchi xatolar");
     expect(html).toContain("2 marta");

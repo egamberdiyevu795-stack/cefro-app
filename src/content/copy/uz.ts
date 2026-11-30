@@ -139,3 +139,49 @@ export const ADMIN_COPY = {
   ownerOnly: "Bu amal faqat ADMIN_EMAILS’dagi hisoblar uchun.",
   network: "Bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.",
 } as const;
+
+/**
+ * Feedback labels (domain/evaluation/mistake-titles.ts): the skill names and the FIXED list of mistake titles. The
+ * evaluator is told to name every repeated mistake with one of these titles exactly; anything else it writes (and every
+ * result stored before) is mapped onto this list by keywords, so the student only ever sees these titles.
+ */
+export const SKILL_NAMES = {
+  grammar: "Grammatika",
+  vocabulary: "So’z boyligi",
+  pronunciation: "Talaffuz",
+  fluency: "Ravonlik",
+  cohesion: "Bog’lanish",
+  /** Older results (schema 1–2). */
+  fluency_coherence: "Ravonlik va izchillik",
+  task_achievement: "Topshiriqni bajarish",
+} as const;
+
+/** The same, short, for the narrow skill chart on phones. */
+export const SKILL_SHORT_NAMES = {
+  grammar: "Gramm.",
+  vocabulary: "So’z",
+  pronunciation: "Talaff.",
+  fluency: "Ravon.",
+  cohesion: "Bog’l.",
+} as const;
+
+export const MISTAKE_TITLES = [
+  { id: "verb_tense", type: "grammar", title: "Fe’l zamoni", keys: ["tense", "past", "present", "future", "perfect", "zamon"] },
+  { id: "verb_form", type: "grammar", title: "Fe’l shakli", keys: ["verb form", "-ing", "infinitive", " to ", "gerund", "base form", "shakl"] },
+  { id: "subject_verb", type: "grammar", title: "Ega va kesim moslashuvi", keys: ["-s", "he/she/it", "agreement", "third person", "subject", "moslash"] },
+  { id: "articles", type: "grammar", title: "Artikllar (a, an, the)", keys: ["article", "a/an", " the", "artikl"] },
+  { id: "prepositions", type: "grammar", title: "Predloglar", keys: ["preposition", "in/on/at", "predlog"] },
+  { id: "plurals", type: "grammar", title: "Ko’plik shakli", keys: ["plural", "countable", "uncountable", "ko’plik"] },
+  { id: "word_order", type: "grammar", title: "So’z tartibi", keys: ["word order", "order", "question form", "tartib"] },
+  { id: "pronouns", type: "grammar", title: "Olmoshlar", keys: ["pronoun", "olmosh"] },
+  { id: "comparatives", type: "grammar", title: "Qiyoslash shakllari", keys: ["comparative", "superlative", "more ", "-er", "qiyos"] },
+  { id: "conditionals", type: "grammar", title: "Shart gaplar", keys: ["conditional", "if ", "shart"] },
+  { id: "sentence_structure", type: "grammar", title: "Gap tuzilishi", keys: ["sentence", "clause", "missing verb", "fragment", "gap tuzil"] },
+  { id: "word_choice", type: "vocabulary", title: "So’z tanlash", keys: ["word choice", "wrong word", "meaning", "so’z tanla", "collocation"] },
+  { id: "word_form", type: "vocabulary", title: "So’z shakli", keys: ["word form", "adjective", "adverb", "noun form", "so’z shakl"] },
+  { id: "repetition", type: "vocabulary", title: "Bir xil so’zni takrorlash", keys: ["repeat", "repetition", "same word", "takror"] },
+  { id: "linking_words", type: "vocabulary", title: "Bog’lovchi so’zlar", keys: ["linking", "linker", "connector", "because", "however", "bog’lovchi"] },
+] as const;
+
+/** When no title matches: one per type. */
+export const MISTAKE_FALLBACK = { grammar: "Grammatik xato", vocabulary: "So’z ishlatish xatosi" } as const;

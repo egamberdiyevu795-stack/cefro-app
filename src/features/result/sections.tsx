@@ -231,7 +231,7 @@ function ResultCard({
         <p className="mt-3 text-body text-fg">{view.target.text}</p>
       )}
       {view.zeroReason && ZERO_TEXT[view.zeroReason] && <p className="mt-1 text-label text-fg-muted">{ZERO_TEXT[view.zeroReason]}</p>}
-      {view.provisional && <p className="mt-1 text-label text-fg-muted">Bu urinishda Pronunciation tekshirilmadi.</p>}
+      {view.provisional && <p className="mt-1 text-label text-fg-muted">Bu urinishda talaffuz tekshirilmadi.</p>}
       {retry?.goalText && (
         <p className="mt-4 border-t border-line pt-3 text-label text-fg-muted">
           {teacher ? "Maqsad" : "Maqsadingiz"}: <span className="text-fg">{retry.goalText}</span>
@@ -420,7 +420,7 @@ function SkillsCard({ view, className }: { view: ResultView; className?: string 
               </summary>
               <div className="pb-4 pr-7">
                 {s.level === null ? (
-                  <p className="text-body text-fg-muted">{view.pronunciationNote ?? "Bu urinishda Pronunciation tekshirilmadi."}</p>
+                  <p className="text-body text-fg-muted">{view.pronunciationNote ?? "Bu urinishda talaffuz tekshirilmadi."}</p>
                 ) : (
                   <>
                     {s.quote && (

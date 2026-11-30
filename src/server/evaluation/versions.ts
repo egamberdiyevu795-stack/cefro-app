@@ -110,8 +110,12 @@ import { EVALUATION_SCHEMA_VERSION } from "@/domain/evaluation/schema";
  *   English. The audio step's notes too. Only the language of what the model writes changes, not how it judges a level;
  *   scoring, schema and gate unchanged (the gate's English "generic advice" checks no longer see Uzbek advice). NOT
  *   live-tested: rerun the anchors (scripts/eval-live.mjs) to confirm no band moved.
+ * - speaking-evaluator/3.10.0 — Uzbek labels (the CEFRO v2 plan, "Result page: Uzbek feedback (30 Nov)"): every error-pattern
+ *   name is one title of the fixed Uzbek list (content/copy/uz.ts, MISTAKE_TITLES; anything else is mapped onto it by
+ *   domain/evaluation/mistake-titles.ts), and skills are named in Uzbek in the text. Scoring, schema and gate unchanged.
+ *   NOT live-tested.
  */
-export const EVALUATOR_VERSION = "speaking-evaluator/3.9.0";
+export const EVALUATOR_VERSION = "speaking-evaluator/3.10.0";
 
 /**
  * Version of the Part 3 evaluation (prompt, gate and post-processing; argument-evaluator.ts). Stored with every
@@ -136,7 +140,8 @@ export const EVALUATOR_VERSION = "speaking-evaluator/3.9.0";
  *   has for B1 / B2), "error-free C1 is still C1", fluency never above_C1 without audio; and the gate's rule stated in
  *   the prompt: not coherent and sustained is never own_development. Scoring, schema and gate unchanged.
  * - argument-evaluator/0.5.0 — Feedback in Uzbek, the same rule as speaking-evaluator/3.9.0. NOT live-tested.
+ * - argument-evaluator/0.6.0 — Uzbek labels, the same rule as speaking-evaluator/3.10.0. NOT live-tested.
  */
-export const ARGUMENT_EVALUATOR_VERSION = "argument-evaluator/0.5.0";
+export const ARGUMENT_EVALUATOR_VERSION = "argument-evaluator/0.6.0";
 
 export { EVALUATION_SCHEMA_VERSION };

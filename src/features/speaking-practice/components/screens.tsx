@@ -370,7 +370,7 @@ export function RecordingCard({
       <p role="status" className="sr-only">
         Yozib olish boshlandi. Gapiring.
       </p>
-      <Countdown remainingMs={remainingMs} label="left" />
+      <Countdown remainingMs={remainingMs} label="qoldi" />
       <ProgressBar value={elapsedMs / totalMs} label="Gapirish vaqti" className="mt-3" />
       <p className="mt-3 text-label text-fg-muted">
         Siz gapirdingiz: <span className="font-semibold text-fg tabular-nums">{formatClock(elapsedMs)}</span>. Barcha{" "} {task.prompts.length} ta savolga javob bering va vaqtning ko’p qismidan foydalaning.

@@ -654,7 +654,7 @@ describe("PIN entry and the lock", () => {
       expect(response.status).toBe(403);
       const error = (await read(response)).error;
       expect(error.code).toBe("wrong_pin");
-      expect(error.message).toContain(`${5 - i} ${5 - i === 1 ? "try" : "tries"} left`);
+      expect(error.message).toContain(`${5 - i} ta urinish qoldi`);
     }
     const locked = await enter(w, w.aliceMember, "0000");
     expect(locked.status).toBe(403);

@@ -190,7 +190,7 @@ function ResultCard({
           <span className="text-label font-semibold text-fg">
             Ball {retry.previousBand} → {retry.band}
           </span>
-          {change > 0 && <DeltaLabel label={`Oxirgi urinishingizdan ${change} ball yuqori`}>+{change} {change === 1 ? "band" : "bands"}</DeltaLabel>}
+          {change > 0 && <DeltaLabel label={`Oxirgi urinishingizdan ${change} ball yuqori`}>+{change} ball</DeltaLabel>}
           {retry.goal && (
             <span className="inline-flex items-center gap-1 text-label text-fg">
               <span aria-hidden="true" className="text-fg-muted">·</span>
@@ -362,7 +362,7 @@ function PatternsCard({ patterns, className }: { patterns: ResultView["patterns"
           <li key={p.name} className="py-3">
             <p className="flex items-baseline justify-between gap-3">
               <span className="text-body font-semibold text-fg">{p.name}</span>
-              <span className="shrink-0 text-label text-fg-muted">{p.count === 1 ? "once" : `${p.count} times`}</span>
+              <span className="shrink-0 text-label text-fg-muted">{p.count === 1 ? "bir marta" : `${p.count} marta`}</span>
             </p>
             <blockquote className="mt-1.5 border-l-2 border-accent pl-3 text-body text-fg">&ldquo;{p.quote}&rdquo;</blockquote>
           </li>

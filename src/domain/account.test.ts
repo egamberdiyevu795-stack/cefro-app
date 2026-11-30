@@ -6,7 +6,7 @@ describe("account rules", () => {
     expect(normaliseName("  Aziza   Karimova ")).toBe("Aziza Karimova");
     expect(nameProblem("Aziza")).toBeNull();
     expect(nameProblem("x".repeat(50))).toBeNull();
-    expect(nameProblem("x".repeat(51))).toBe("Use at most 50 characters.");
+    expect(nameProblem("x".repeat(51))).toBe("Ko’pi bilan 50 ta belgi ishlating.");
     expect(nameProblem("   ")).toBe("Ismingizni kiriting.");
     expect(nameProblem(undefined)).toBe("Ismingizni kiriting.");
     expect(nameProblem("Eve‮txt")).toBe("Harf, raqam va bo’sh joydan foydalaning.");
@@ -14,9 +14,9 @@ describe("account rules", () => {
   });
 
   it("new password: 8–128 characters, as at sign-up", () => {
-    expect(newPasswordProblem("1234567")).toBe("Use at least 8 characters.");
+    expect(newPasswordProblem("1234567")).toBe("Kamida 8 ta belgi ishlating.");
     expect(newPasswordProblem("12345678")).toBeNull();
-    expect(newPasswordProblem("x".repeat(129))).toBe("Use at most 128 characters.");
+    expect(newPasswordProblem("x".repeat(129))).toBe("Ko’pi bilan 128 ta belgi ishlating.");
   });
 
   it("delete confirmation: exactly DELETE (spaces around it forgiven, case not)", () => {
@@ -34,7 +34,7 @@ describe("names are never built from the email", () => {
     expect(looksLikeEmail("J.R. Smith")).toBe(false);
     expect(nameProblem("ali@mail.uz")).toBe(EMAIL_AS_NAME);
     expect(nameProblem("  Ali  ")).toBeNull();
-    expect(nameProblem("x".repeat(51))).toBe("Use at most 50 characters.");
+    expect(nameProblem("x".repeat(51))).toBe("Ko’pi bilan 50 ta belgi ishlating.");
   });
 
   it("sign-up: the name is optional (empty = none); otherwise the same rules", () => {

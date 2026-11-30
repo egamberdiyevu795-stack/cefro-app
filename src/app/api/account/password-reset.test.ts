@@ -76,7 +76,7 @@ describe("Parolni unutdingizmi: asking for the link", () => {
     expect(more).toHaveLength(0);
     expect(email.to).toBe("student@example.com");
     expect(email.subject).toBe("CEFRO parolingizni tiklang");
-    expect(email.text).toContain("60 minutes");
+    expect(email.text).toContain("60 daqiqa");
     const token = tokenFrom(email);
     expect(token.length).toBeGreaterThanOrEqual(20);
     expect(email.html).toContain(`/reset-password?token=${token}`);

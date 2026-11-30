@@ -170,7 +170,7 @@ export function Part1QuestionCard({
       </div>
       {speaking ? (
         <>
-          <Countdown remainingMs={remainingMs} label="left" />
+          <Countdown remainingMs={remainingMs} label="qoldi" />
           <ProgressBar value={elapsedMs / totalMs} label="Gapirish vaqti" className="mt-3" />
         </>
       ) : preparing ? (

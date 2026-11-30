@@ -22,8 +22,8 @@ export function passwordResetEmail(to: string, link: string) {
   const text = [
     "Salom,",
     "",
-    `Someone asked to reset the password of your CEFRO account (${to}).`,
-    `To choose a new password, open this link. It works once, for ${RESET_LINK_MINUTES} minutes:`,
+    `Kimdir CEFRO hisobingiz (${to}) parolini tiklashni so’radi.`,
+    `Yangi parol tanlash uchun shu havolani oching. U bir marta, ${RESET_LINK_MINUTES} daqiqa ishlaydi:`,
     "",
     link,
     "",
@@ -33,12 +33,12 @@ export function passwordResetEmail(to: string, link: string) {
   ].join("\n");
   const safeLink = escapeHtml(link);
   const html = `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#111;margin:0;padding:24px;">
-<p>Hi,</p>
-<p>Someone asked to reset the password of your CEFRO account (${escapeHtml(to)}).</p>
-<p>To choose a new password, open this link. It works once, for ${RESET_LINK_MINUTES} minutes.</p>
-<p><a href="${safeLink}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;">Choose a new password</a></p>
-<p style="font-size:14px;color:#444;">If the button does not work, copy this link into your browser:<br><a href="${safeLink}" style="color:#111;word-break:break-all;">${safeLink}</a></p>
-<p>If you did not ask for this, you can ignore this email. Your password stays the same.</p>
+<p>Salom,</p>
+<p>Kimdir CEFRO hisobingiz (${escapeHtml(to)}) parolini tiklashni so’radi.</p>
+<p>Yangi parol tanlash uchun shu havolani oching. U bir marta, ${RESET_LINK_MINUTES} daqiqa ishlaydi.</p>
+<p><a href="${safeLink}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;">Yangi parol tanlash</a></p>
+<p style="font-size:14px;color:#444;">Tugma ishlamasa, shu havolani brauzeringizga nusxalang:<br><a href="${safeLink}" style="color:#111;word-break:break-all;">${safeLink}</a></p>
+<p>Agar buni siz so’ramagan bo’lsangiz, bu xatga e’tibor bermang. Parolingiz o’zgarmaydi.</p>
 <p>CEFRO</p>
 </body></html>`;
   return { to, subject, text, html };

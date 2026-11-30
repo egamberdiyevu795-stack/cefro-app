@@ -189,7 +189,7 @@ export function Part3RecordingCard({
       <p role="status" className="sr-only">
         Yozib olish boshlandi. Gapiring.
       </p>
-      <Countdown remainingMs={remainingMs} label="left" />
+      <Countdown remainingMs={remainingMs} label="qoldi" />
       <ProgressBar value={elapsedMs / totalMs} label="Gapirish vaqti" className="mt-3" />
       <p className="mt-3 text-label text-fg-muted">
         Siz gapirdingiz: <span className="font-semibold tabular-nums text-fg">{formatClock(elapsedMs)}</span>. Ikkala tomonni asoslang: ikkita Pros va ikkita Cons.

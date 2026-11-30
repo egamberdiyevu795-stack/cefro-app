@@ -228,7 +228,7 @@ describe("server-side name rules: sign-up, Account page, Share", () => {
     expect((await signUp("two@example.com", PASSWORD, { ip: "10.31.0.2", name: "  Nodira   Rahimova " })).status).toBe(200);
     expect((await db.select({ name: users.name }).from(users).where(eq(users.email, "two@example.com")).get())!.name).toBe("Nodira Rahimova");
     for (const [name, message] of [
-      ["x".repeat(51), "Use at most 50 characters."],
+      ["x".repeat(51), "Ko’pi bilan 50 ta belgi ishlating."],
       ["three@example.com", "Email emas, ismingizni yozing."],
       ["gmail.com", "Email emas, ismingizni yozing."],
     ] as const) {

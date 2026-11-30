@@ -73,7 +73,7 @@ function ResultCard({ view, demo, teacher = null, yourTeacher = null, className 
           <span className="text-label font-semibold text-fg">
             Ball {retry.previousBand} → {retry.band}
           </span>
-          {change > 0 && <DeltaLabel label={`Oxirgi urinishingizdan ${change} ball yuqori`}>+{change} {change === 1 ? "band" : "bands"}</DeltaLabel>}
+          {change > 0 && <DeltaLabel label={`Oxirgi urinishingizdan ${change} ball yuqori`}>+{change} ball</DeltaLabel>}
           {retry.goal && (
             <span data-testid="goal-outcome" className="inline-flex items-center gap-1 text-label text-fg">
               <span aria-hidden="true" className="text-fg-muted">·</span>

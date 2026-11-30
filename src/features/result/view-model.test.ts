@@ -204,7 +204,7 @@ describe("patterns in this answer", () => {
     });
     const html = render(stateFor({ anchor: "A0-below-b1" }));
     expect(html).toContain("Bu javobdagi takrorlanuvchi xatolar");
-    expect(html).toContain("2 times");
+    expect(html).toContain("2 marta");
   });
 
   it("no patterns: the section is hidden", () => {

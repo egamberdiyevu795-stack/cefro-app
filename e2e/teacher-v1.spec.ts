@@ -190,7 +190,7 @@ test("the join link opens the normal Join + Share screens and shares nothing", a
   await expect(willSee).toContainText("Bundan keyin mashq qiladigan har bir qism: 1.1, 1.2, 2 va 3");
   await expect(willSee).toContainText("Bundan keyingi har bir mockingiz");
   await expect(willSee).toContainText("Yozuvlaringiz (30 kundan keyin o’chiriladi)");
-  await expect(page.getByText(/Won.t see/)).toBeVisible();
+  await expect(page.getByText("Ko’rmaydi", { exact: true })).toBeVisible();
   await expect(page.getByText("Oldingi urinishlar, email, imtihon sanasi.")).toBeVisible();
   await expect(page.getByTestId("shared")).toHaveCount(0); // opening the link shared nothing: the Share tap is still ahead
   await audit(page, 1);

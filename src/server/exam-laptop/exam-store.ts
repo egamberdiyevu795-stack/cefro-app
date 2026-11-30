@@ -308,7 +308,7 @@ export async function enterPin(
     const { count, locked } = await bumpFailures(member.id, input.laptopId);
     if (locked) throw new HttpError(403, "pin_locked", EXAM_MESSAGES.locked);
     const left = MAX_PIN_FAILURES - count;
-    throw new HttpError(403, "wrong_pin", `${EXAM_MESSAGES.wrongPin} ${left} ${left === 1 ? "try" : "tries"} left.`);
+    throw new HttpError(403, "wrong_pin", `${EXAM_MESSAGES.wrongPin} ${left} ta urinish qoldi.`);
   }
 
   // Correct. This laptop's count is cleared; an older pass of this student on this laptop (a reload) is replaced.

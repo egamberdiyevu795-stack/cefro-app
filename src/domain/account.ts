@@ -35,7 +35,7 @@ export function nameProblem(value: unknown): string | null {
   if (typeof value !== "string") return "Ismingizni kiriting.";
   const name = normaliseName(value);
   if (name.length === 0) return "Ismingizni kiriting.";
-  if (name.length > NAME_MAX_LENGTH) return `Use at most ${NAME_MAX_LENGTH} characters.`;
+  if (name.length > NAME_MAX_LENGTH) return `Ko’pi bilan ${NAME_MAX_LENGTH} ta belgi ishlating.`;
   // Control characters (and the invisible direction marks that can disguise a name) are refused.
   if (/[\u0000-\u001f\u007f‎‏‪-‮⁦-⁩]/.test(name)) return "Harf, raqam va bo’sh joydan foydalaning.";
   if (looksLikeEmail(name)) return EMAIL_AS_NAME;
@@ -81,8 +81,8 @@ export function accountDisplayName(name: string | null | undefined, email: strin
 
 /** Why a new password can't be used, or null. The same limits as sign-up. */
 export function newPasswordProblem(value: unknown): string | null {
-  if (typeof value !== "string" || value.length < PASSWORD_MIN_LENGTH) return `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
-  if (value.length > PASSWORD_MAX_LENGTH) return `Use at most ${PASSWORD_MAX_LENGTH} characters.`;
+  if (typeof value !== "string" || value.length < PASSWORD_MIN_LENGTH) return `Kamida ${PASSWORD_MIN_LENGTH} ta belgi ishlating.`;
+  if (value.length > PASSWORD_MAX_LENGTH) return `Ko’pi bilan ${PASSWORD_MAX_LENGTH} ta belgi ishlating.`;
   return null;
 }
 

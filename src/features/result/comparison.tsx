@@ -85,7 +85,7 @@ export function ComparisonResult({
           {change > 0 && (
             <p className="mt-3">
               <DeltaLabel>
-                +{change} {change === 1 ? "band" : "bands"}
+                +{change} ball
               </DeltaLabel>
             </p>
           )}

@@ -332,7 +332,7 @@ describe("the demo student: Join, Share, My classes", () => {
     expect(before).toMatch(/<a[^>]*bg-well[^>]*>.*Sinfga qo’shilish/);
     const after = await html(ProfilePage(props({ mock: "1", joined: "DEMO42" })));
     expect(after).toContain("Namuna ustoz · Namuna sinf");
-    expect(after).toMatch(/Sharing since \d\d\.\d\d\.\d\d/);
+    expect(after).toMatch(/Ulashilgan sana: \d\d\.\d\d\.\d\d/);
     expect(after).toContain("Sinfdan chiqish");
     for (const markup of [before, after]) {
       expectScreen(markup, 0); // Account is settings: no black button

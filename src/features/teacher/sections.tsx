@@ -35,7 +35,7 @@ export function YourClassesCard({ classes, newClassHref, classHref, className }:
                 <span className="min-w-0 flex-1">
                   <span className="block text-body font-semibold text-fg sm:truncate">{c.name}</span>
                   <span className="block text-caption text-fg-muted">
-                    {studentCountText(c.students)} · Last activity {c.lastActivity}
+                    {studentCountText(c.students)} · Oxirgi faollik: {c.lastActivity}
                   </span>
                 </span>
                 <Icon name="chevronDown" size={16} className="-rotate-90 text-fg-subtle" />
@@ -175,7 +175,7 @@ function StudentsCard({ students, studentHref }: { students: readonly StudentRow
                           <span className="shrink-0 text-body font-medium text-fg md:hidden">{s.level}</span>
                         </span>
                         <span className="block text-label text-fg-muted">
-                          {s.attempts} {s.attempts === 1 ? "attempt" : "attempts"} · Last practice {s.lastPractice}
+                          {s.attempts} ta urinish · Oxirgi mashq: {s.lastPractice}
                         </span>
                         {s.scopeNote && (
                           <span className="block text-label text-fg-muted" data-testid="scope-note">
@@ -350,7 +350,7 @@ export function MyClassesCard({ memberships, joinHref, accountHref, demo }: { me
               ) : (
                 <>
                   <p className="mt-0.5 text-label text-fg-muted">
-                    Ko’rsatiladigan ism: <span className="text-fg">{m.shownName}</span> · Sharing since {formatDate(m.sharedAt)}
+                    Ko’rsatiladigan ism: <span className="text-fg">{m.shownName}</span> · Ulashilgan sana: {formatDate(m.sharedAt)}
                   </p>
                   <ClassPinControl memberId={m.id} hasPin={Boolean(m.hasPin)} demo={demo} />
                   {m.needsUpgrade && <ShareMoreCard memberId={m.id} teacherName={m.teacherName} className="min-h-9" demo={demo} />}

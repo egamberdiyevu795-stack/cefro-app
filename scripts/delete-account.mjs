@@ -105,6 +105,7 @@ try {
   }
   add(`DELETE FROM practice_sessions WHERE user_id IN (${u})`, userIds);
   add(`DELETE FROM analytics_events WHERE user_id IN (${u})`, userIds);
+  add(`DELETE FROM access_grants WHERE user_id IN (${u})`, userIds);
   add(`DELETE FROM auth_sessions WHERE user_id IN (${u})`, userIds);
   add(`DELETE FROM auth_accounts WHERE user_id IN (${u})`, userIds);
   add("DELETE FROM auth_verifications WHERE identifier = ?", [String(account.email)]);

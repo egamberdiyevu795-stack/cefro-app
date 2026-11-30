@@ -13,7 +13,7 @@ import { toQuestionSequenceTask } from "@/content/speaking/part1";
 import { isTaskLive } from "@/config/part-live";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { parseLockPreview } from "@/domain/consent";
-import { consentRequired, recordingLockFor } from "@/server/consent/consent";
+import { practiceLockFor } from "@/server/access/practice-lock";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { PART11_BANK_ENTRY_ID } from "@/content/speaking/part1/part1-1-sets";
 import { pickPart11SetForUser } from "@/server/sessions/mock-service";
@@ -83,7 +83,8 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
 
   // Pilot consent. The page only reads (findCurrentUserId creates no identity); a browser with none is a guest.
   // With the switch off nothing is read at all.
-  const lock = mock ? parseLockPreview(one(query.consent)) : consentRequired() ? await recordingLockFor(await findCurrentUserId()) : null;
+  // Then access (domain/access.ts): today's practice answers.
+  const lock = mock ? parseLockPreview(one(query.consent)) : await practiceLockFor(await findCurrentUserId(), "practice");
 
   if (speakingTask.delivery) {
     const scale = Number(one(query.timeScale));

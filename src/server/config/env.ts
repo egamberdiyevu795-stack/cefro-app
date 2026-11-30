@@ -146,6 +146,19 @@ const envSchema = z.object({
   LIMIT_REGISTRATIONS_GLOBAL_HOUR: z.coerce.number().int().positive().default(300),
 
   /**
+   * Access limits (domain/access.ts; set the amounts on /admin). "on": free mocks and free daily practice answers are
+   * enforced, beyond them only what the owner or an access manager gave. "off": nobody is limited by them (the rate limits
+   * above still apply). Unset: on in Vercel Production, off everywhere else (development, tests, Preview). It is also the
+   * emergency switch: set "off" in Vercel and redeploy to let everyone in.
+   */
+  ACCESS_LIMITS: z.enum(["on", "off"]).optional(),
+  /** Accounts that own the admin panel (comma-separated sign-in emails). They change the settings and appoint access managers. */
+  OWNER_EMAILS: z
+    .string()
+    .default("egamberdiyevu796@gmail.com")
+    .transform((value) => value.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)),
+
+  /**
    * Pilot consent (docs/consent-design.md, "Pilot route"; docs/launch-checklist.md). "true": only accounts whose consent
    * the owner recorded (scripts/set-consent.mjs) may record or be scored, and teacher sharing also needs the
    * teacher-sharing flag; guests never record. "false" (the default, also in tests and always in mock mode): no lock.

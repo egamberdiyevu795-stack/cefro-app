@@ -12,7 +12,7 @@ import { Part3Practice } from "@/features/part3/Part3Practice";
 import { parsePart3Key } from "@/features/part3/links";
 import { AppShell } from "@/features/shell/AppShell";
 import { assertServerConfigured } from "@/server/config/boot-check";
-import { consentRequired, recordingLockFor } from "@/server/consent/consent";
+import { practiceLockFor } from "@/server/access/practice-lock";
 import { part3DemoEvaluation } from "@/server/demo/part3-demo";
 import { HttpError } from "@/server/errors";
 import { findCurrentUserId } from "@/server/identity/current-user";
@@ -49,7 +49,7 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
     await connection();
     assertServerConfigured();
     const userId = await findCurrentUserId();
-    const lock = consentRequired() ? await recordingLockFor(userId) : null;
+    const lock = await practiceLockFor(userId, "practice");
 
     // A retry of the caller's own Part 3 attempt of this topic; anything else opens a first practice.
     const retryId = one(query.retry);

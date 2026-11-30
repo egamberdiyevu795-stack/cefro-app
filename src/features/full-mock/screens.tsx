@@ -1,4 +1,5 @@
 import { Card, CardHeader, Icon, PillAction, PillButton, cx } from "@/components/ds";
+import { leftLabel, SUPPORT_HREF, type Left } from "@/domain/access";
 import { MOCK_PARTS, mockProgressLabel } from "@/domain/speaking/full-mock";
 import { examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
 import { PART_NAMES } from "@/features/dashboard/progress";
@@ -183,7 +184,10 @@ export function MockSendingCard({
 }
 
 export type MockCardState =
-  | { kind: "start"; href: string }
+  /** `left`: how many mocks this account has left (shown when access limits are on). */
+  | { kind: "start"; href: string; left?: Left }
+  /** Access (domain/access.ts): no mock left, or a visitor without an account. Asks for access instead of a Start button. */
+  | { kind: "locked"; lock: "no_mocks" | "mock_needs_account" }
   | { kind: "continue"; href: string; done: readonly ExamPartId[] }
   /** Mock mode: the demo, always playable. `soon` adds the "Tez kunda" note when the real mock is not open yet. */
   | { kind: "demo"; href: string; soon: boolean }
@@ -211,10 +215,35 @@ export function MockExamCard({ state }: { state: MockCardState }) {
       )}
       {state.kind === "demo" && state.soon && (
         <p className="mt-2 text-label text-fg-muted" data-testid="mock-status">
-          <span className="font-medium text-fg">Tez kunda.</span> You can try the demo; it is not scored.
+          <span className="font-medium text-fg">Tez kunda.</span> Namunani sinab ko’rishingiz mumkin, u baholanmaydi.
         </p>
       )}
-      {state.kind !== "soon" && (
+      {state.kind === "start" && state.left !== undefined && (
+        <p className="mt-2 text-label text-fg-muted" data-testid="mocks-left">
+          Qolgan mocklar: <span className="font-medium text-fg">{leftLabel(state.left)}</span>
+        </p>
+      )}
+      {state.kind === "locked" && (
+        <div data-testid="mock-locked">
+          <p className="mt-2 text-label text-fg-muted">
+            {state.lock === "no_mocks"
+              ? "Mock imtihon uchun ruxsat kerak. Telegram orqali yozing va hisobingiz emailini yuboring."
+              : "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang."}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {state.lock === "no_mocks" ? (
+              <PillButton href={SUPPORT_HREF} size="lg" className="w-full sm:w-auto">
+                Telegram orqali ruxsat so’rash
+              </PillButton>
+            ) : (
+              <PillButton href="/register?next=%2Fpractice" size="lg" className="w-full sm:w-auto">
+                Hisob ochish
+              </PillButton>
+            )}
+          </div>
+        </div>
+      )}
+      {state.kind !== "soon" && state.kind !== "locked" && (
         <div className="mt-4">
           <PillButton href={state.href} size="lg" icon="mic" className="w-full sm:w-auto">
             {state.kind === "continue" ? "Mockingizni davom ettiring" : state.kind === "demo" ? "Namuna mockni sinab ko’ring" : "Mock imtihonni boshlash"}

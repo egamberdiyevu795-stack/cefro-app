@@ -42,7 +42,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
     const flags: FeatureFlags = query.flags === "off" ? allFlags(false) : FEATURE_FLAGS;
     return (
       <AppShell flags={flags} account="mock">
-        <MockResult initial={await demoMockResult(demoMockOptions(query))} demo practiceHref="/practice?mock=1" />
+        <MockResult initial={await demoMockResult(demoMockOptions(query))} demo practiceHref="/practice?mock=1" pricingHref="/pricing?mock=1" />
       </AppShell>
     );
   }
@@ -55,7 +55,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
   if (result.status === "in_progress") redirect("/practice/mock");
   return (
     <AppShell flags={FEATURE_FLAGS} account="real">
-      <MockResult initial={result} practiceHref="/practice" />
+      <MockResult initial={result} practiceHref="/practice" pricingHref="/pricing" />
     </AppShell>
   );
 }

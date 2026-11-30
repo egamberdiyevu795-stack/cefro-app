@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, CardHeader, DemoLabel, Icon, PillButton, cx, styles } from "@/components/ds";
+import { PRICING_COPY } from "@/content/pricing/placeholder-copy";
 import { fetchMockResult } from "@/features/speaking-practice/lib/api-client";
 import type { MockResultSource } from "./part-source";
 import { buildMockResultView, type FixView, type LevelTile, type MockResultView, type MockRowView } from "./view-model";
@@ -16,7 +17,7 @@ const POLL_MS = 3000;
  * across the mock. While a part is still being scored the page asks the server again every few seconds (real mocks only: the
  * demo has nothing to wait for). One black button: "Retry with this goal", else "Back to Practice".
  */
-export function MockResult({ initial, demo = false, practiceHref }: { initial: MockResultSource; demo?: boolean; practiceHref: string }) {
+export function MockResult({ initial, demo = false, practiceHref, pricingHref }: { initial: MockResultSource; demo?: boolean; practiceHref: string; /** The paywall ("Yana mock"). */ pricingHref: string }) {
   const [source, setSource] = useState(initial);
   const view = buildMockResultView(source);
   const waiting = view.scoring && !demo;
@@ -53,9 +54,12 @@ export function MockResult({ initial, demo = false, practiceHref }: { initial: M
       </div>
       <div className="grid gap-4">
         <FixCard view={view} />
-        <div className="flex">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <PillButton href={practiceHref} variant={hasRetry ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
             Back to Practice
+          </PillButton>
+          <PillButton href={pricingHref} variant="quiet" size="lg" className="w-full sm:w-auto">
+            {PRICING_COPY.anotherMock}
           </PillButton>
         </div>
       </div>

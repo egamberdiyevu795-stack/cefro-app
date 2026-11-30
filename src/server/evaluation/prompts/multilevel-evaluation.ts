@@ -3,7 +3,7 @@ import { FEATURE_LABELS } from "@/domain/evaluation/multilevel/levels";
 import type { QualityViolation } from "../quality-gate";
 import type { EvaluationInput, EvaluationPrompt } from "../types";
 import { buildPart1EvaluationPrompt } from "./multilevel-part1-evaluation";
-import { adviceRules, transcriptFluencyRule } from "./feedback-rules";
+import { adviceRules, studentLanguageRule, transcriptFluencyRule } from "./feedback-rules";
 import { sentenceFixesRules } from "./sentence-fixes";
 
 /**
@@ -130,6 +130,8 @@ ${transcriptFluencyRule}
 - Fluency feedback never mentions intonation, accent or sounds. Its how_to_improve names one concrete technique (e.g. "Plan the first sentence of each answer during preparation", "Pause silently at a full stop instead of saying 'um'"), never "speak more fluently", "practise more" or "add more details".
 
 ${adviceRules(task.question)}
+
+${studentLanguageRule}
 
 # 9. Style
 Write notes and instructions to the student as "you", in short, simple sentences a ${task.level === "B2" ? "B1–B2" : task.level} learner understands. If you use a grammar term, add a short example. No flattery.`;

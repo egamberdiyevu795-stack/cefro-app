@@ -134,16 +134,16 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await expect(page.getByText("Part 1.1 ·", { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("3-savol", { exact: true })).toBeVisible();
   await expect(page.getByText("Cohesion")).toHaveCount(0);
-  await expect(page.getByText(/Answer question 3: /).first()).toBeVisible();
+  await expect(page.getByText(/3-savolga javob bering: /).first()).toBeVisible();
   await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
 
   await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   await expect(page.getByText("Speaking · Part 1.1 · Qayta urinish")).toBeVisible();
-  await expect(page.getByTestId("goal-card")).toContainText("Answer question 3");
+  await expect(page.getByTestId("goal-card")).toContainText("3-savolga javob bering");
   await auditPhone(page, ["Boshlash"]);
   await page.goto(`${page.url()}&timeScale=${SCALE}`);
   await page.getByRole("button", { name: "Boshlash", exact: true }).click();
-  await expect(page.getByTestId("goal-card")).toContainText("Answer question 3");
+  await expect(page.getByTestId("goal-card")).toContainText("3-savolga javob bering");
   await page.goto(page.url());
   await runPart(page, 1);
   await expect(page.getByText(/Maqsadga erishildi|Hali yo’q/).first()).toBeVisible({ timeout: 20_000 });

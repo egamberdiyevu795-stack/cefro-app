@@ -7,15 +7,15 @@ const rule = "Use 'a' before a singular noun: 'a hot topic'.";
 describe("errorExampleGoal: the goal tells the same story as the mistake shown above it", () => {
   it("uses the named pattern and its rule when the shown mistake belongs to one", () => {
     const goal = errorExampleGoal({ errors: [articleError], error_patterns: [{ name: "Missing article", rule }] }, "grammar");
-    expect(goal?.objective).toBe(`Stop this kind of mistake: Missing article. ${rule}`);
-    expect(goal?.success_check).toBe("Your answer has no more mistakes of this kind: Missing article.");
+    expect(goal?.objective).toBe(`Shu turdagi xatoni takrorlamang: Missing article. ${rule}`);
+    expect(goal?.success_check).toBe("Javobingizda bu turdagi xato boshqa yo’q: Missing article.");
   });
 
   it("without a pattern, points at the mistake shown and asks for the same check on other sentences", () => {
     const goal = errorExampleGoal({ errors: [{ ...articleError, pattern: "" }], error_patterns: [] }, "grammar");
-    expect(goal?.objective).toBe("Look for the same kind of grammar mistake in your other sentences, and correct it as shown above.");
+    expect(goal?.objective).toBe("Boshqa gaplaringizda ham xuddi shunday grammatik xatoni toping va yuqoridagidek tuzating.");
     expect(goal?.success_check).toContain("is very hot topic");
-    expect(errorExampleGoal({ errors: [{ quote: "make a photo", correction: "take a photo", type: "vocabulary", pattern: "" }] }, "vocabulary")?.objective).toContain("word-choice mistake");
+    expect(errorExampleGoal({ errors: [{ quote: "make a photo", correction: "take a photo", type: "vocabulary", pattern: "" }] }, "vocabulary")?.objective).toContain("so’z tanlash xatosini");
   });
 
   it("takes the first error of that skill, exactly as the result page does", () => {

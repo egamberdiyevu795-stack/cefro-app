@@ -28,7 +28,7 @@ describe("mock evaluator: question key words per task (mock mode only)", () => {
     expect(full.scoring.on_topic_count).toBe(3);
     const first = (await demoEvaluation(demoPracticeKey(taskId, null)))!.result;
     expect(first.assessment.questions.map((q) => q.status)).toEqual(["on_topic", "on_topic", "missing"]);
-    expect(first.retry_focus[0].objective).toMatch(/^Answer question 3: /);
+    expect(first.retry_focus[0].objective).toMatch(/^3-savolga javob bering: /);
   });
 
   it("is never read by real scoring: only the mock evaluator imports the key words", () => {

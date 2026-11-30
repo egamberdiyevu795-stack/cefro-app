@@ -362,7 +362,7 @@ test("mock mode: the whole loop without API calls, the practised task's own demo
   // "Shu maqsad bilan qayta urinish" carries the goal through brief, preparation, recording and Scoring… to the result.
   await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   const goal = page.getByTestId("goal-card");
-  await expect(goal).toContainText('Maqsadingiz: Answer question 3: "Should young people keep old traditions');
+  await expect(goal).toContainText('Maqsadingiz: 3-savolga javob bering: "Should young people keep old traditions');
   await expect(demo).toHaveText(DEMO_MODE_TEXT); // the mock retry brief
   await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
   await expect(goal).toBeVisible();

@@ -164,7 +164,7 @@ describe("mock pages on a Preview with no configuration", () => {
       if (query.retry === "demo-5") {
         // The demo result's goal, for this task's own question 3.
         expect(markup).toContain('data-testid="goal-card"');
-        expect(markup).toContain(escaped('Answer question 3: "Should young people keep old traditions in the modern world? Why?"'));
+        expect(markup).toContain(escaped('3-savolga javob bering: "Should young people keep old traditions in the modern world? Why?"'));
       }
       expect(markup).toContain(escaped(DEMO_MODE_TEXT));
       expect(mainOf(markup).match(BLACK)).toHaveLength(1);

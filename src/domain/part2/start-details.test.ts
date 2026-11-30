@@ -25,7 +25,10 @@ describe("rounds", () => {
   const sentences = startSentences(START_TOPIC, D).map(pieceText);
   it("round 1 shows everything, round 3 only first letters, round 2 hides the details and about half the words", () => {
     expect(startRoundTokens(sentences, 1, START_TOPIC, D).flat().every((t) => !t.hidden)).toBe(true);
-    expect(startRoundTokens(sentences, 3, START_TOPIC, D).flat().every((t) => t.hidden)).toBe(true);
+    const r3 = startRoundTokens(sentences, 3, START_TOPIC, D).flat();
+    // Round 3: first letters, but the student's own details (and short words) in full.
+    for (const word of ["CEFR", "2024", "18", "home", "family"]) expect(r3.find((t) => t.word.replace(/[.,]/g, "") === word)?.hidden, word).toBe(false);
+    expect(r3.find((t) => t.word === "special")?.shown).toBe("s");
     const r2 = startRoundTokens(sentences, 2, START_TOPIC, D).flat();
     for (const word of ["CEFR", "2024", "18", "home", "family"]) expect(r2.find((t) => t.word.replace(/[.,]/g, "") === word)?.hidden, word).toBe(true);
     const share = r2.filter((t) => t.hidden).length / r2.length;

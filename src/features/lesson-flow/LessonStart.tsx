@@ -28,6 +28,10 @@ import { nowMs } from "@/features/part2/log";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { HelpNotice, SpeakButton, speechMessage } from "./LessonHelp";
 
+/** The MIDDLE drill: round 1 is read this many times; "Davom etish" joins "Ko’rishsiz yana bir marta" after this many tries. */
+const MIDDLE_READS = 3;
+const MIDDLE_TRIES = 3;
+
 /** The lesson a part is learned in (for the round log). */
 const LESSON_OF: Record<ChunkId, string> = { start: "2", middle1: "3a", middle2: "3b", end: "4" };
 
@@ -292,8 +296,8 @@ function RoundWord({ token, open }: { token: Token; open: boolean }) {
   if (token.shown === "( ? )" || token.shown === "") return <span className="text-fg-muted">{token.shown}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
   const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
-  // Round 3 (and the join round) keep the first letter; round 2 shows underscores in the domain text: no letter.
-  const keep = token.shown.replace(/^[^\p{L}\p{N}_]*/u, "").startsWith("_") ? 0 : 1;
+  // The letters the round shows: round 3 the first one or two ("th▁▁"); round 2's underscores mean none.
+  const keep = token.shown.replace(/^[^\p{L}\p{N}_]*/u, "").match(/^[\p{L}\p{N}]*/u)?.[0].length ?? 0;
   const shownPart = body.slice(0, keep);
   const hiddenPart = body.slice(keep);
   return (
@@ -360,6 +364,12 @@ export function StartRound({
   const [tried, setTried] = useState(false);
   const [tapList, setTapList] = useState(false);
   const [done, setDone] = useState(initiallyPassed);
+  // The MIDDLE drill (lessons 3a and 3b): reads of round 1 so far, and tries of rounds 2–3 that used "Ko’rish".
+  const middle = !flip && (chunk === "middle1" || chunk === "middle2");
+  const [reads, setReads] = useState(0);
+  const [tries, setTries] = useState(0);
+  const [repeatOffer, setRepeatOffer] = useState<{ method: "speech" | "tap"; matchPct: number | null; allPeeks: number } | null>(null);
+  const earlierPeeks = useRef(0);
   const startedAt = useRef(0);
   // The round's "Tinglash" buttons register how to stop their voice: reading aloud stops it first.
   const stopVoiceRef = useRef<(() => void) | null>(null);
@@ -373,11 +383,42 @@ export function StartRound({
     startedAt.current = nowMs();
   }, []);
 
-  function finish(method: "speech" | "tap", matchPct: number | null, extraPeeks = 0) {
-    if (done) return;
+  function pass(method: "speech" | "tap", matchPct: number | null, allPeeks: number) {
     setDone(true);
     setPassed(texts.map(() => true));
-    onPassed({ lesson: LESSON_OF[chunk], chunk: flip ? "flip" : chunk, round: flip ? 5 : round, peeks: peeks + extraPeeks, retries, ms: nowMs() - startedAt.current, matchPct, method, card });
+    onPassed({ lesson: LESSON_OF[chunk], chunk: flip ? "flip" : chunk, round: flip ? 5 : round, peeks: allPeeks, retries, ms: nowMs() - startedAt.current, matchPct, method, card });
+  }
+
+  function finish(method: "speech" | "tap", matchPct: number | null, extraPeeks = 0) {
+    if (done || repeatOffer) return;
+    const allPeeks = earlierPeeks.current + peeks + extraPeeks;
+    // MIDDLE round 1: the full text is read three times (1/3 · 2/3 · 3/3) before round 2 opens.
+    if (middle && round === 1 && reads + 1 < MIDDLE_READS) {
+      setReads((r) => r + 1);
+      setPassed(texts.map(() => false));
+      setTried(false);
+      setTapList(false);
+      return;
+    }
+    // MIDDLE rounds 2 and 3: a round where "Ko’rish" was used ends with "Ko’rishsiz yana bir marta" (after 3 tries,
+    // "Davom etish" too). Only a round done with no peek moves on by itself.
+    if (middle && (round === 2 || round === 3) && peeks + extraPeeks > 0) {
+      setPassed(texts.map(() => true));
+      setTries((t) => t + 1);
+      setRepeatOffer({ method, matchPct, allPeeks });
+      return;
+    }
+    pass(method, matchPct, allPeeks);
+  }
+
+  /** "Ko’rishsiz yana bir marta": the same round again, from the start; the peeks so far still count in the log. */
+  function repeat() {
+    earlierPeeks.current += peeks;
+    setPeeks(0);
+    setPassed(texts.map(() => false));
+    setTried(false);
+    setTapList(false);
+    setRepeatOffer(null);
   }
 
   function check(heard: string) {
@@ -431,11 +472,11 @@ export function StartRound({
 
   // The speech check cannot be used: no recognition in this browser, permission refused or the service unreachable.
   const noCheck = speech.ready && !speech.supported;
-  const showList = !done && speech.ready && (noCheck || tapList);
+  const showList = !done && !repeatOffer && speech.ready && (noCheck || tapList);
   const help = speech.ready && !done && !speech.listening ? speechMessage(speech.error, speech.available, emptyTries) : null;
-  const failedTry = tried && !done && !speech.listening && !showList;
+  const failedTry = tried && !done && !repeatOffer && !speech.listening && !showList;
   const sentenceLabel = (i: number) => `${i + 1}-gap`;
-  const showAgain = done && round === 3 && manyPeeks(priorPeeks + peeks);
+  const showAgain = done && !middle && round === 3 && manyPeeks(priorPeeks + peeks);
 
   return (
     <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>
@@ -500,7 +541,33 @@ export function StartRound({
         </div>
       )}
 
-      {!done && speech.ready && (
+      {middle && round === 1 && !done && (
+        <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-reads">
+          <span className="font-medium text-fg">O’qish {reads + 1}/{MIDDLE_READS}</span>
+          {Array.from({ length: MIDDLE_READS }, (_, i) => (
+            <span key={i} aria-hidden="true" className={cx("h-1.5 w-6 rounded-full", i < reads ? "bg-accent" : i === reads ? "bg-fg-subtle" : "bg-well")} />
+          ))}
+          {reads > 0 && <span>Zo’r! Yana bir marta o’qing.</span>}
+        </p>
+      )}
+      {repeatOffer && (
+        <div className="space-y-2" data-testid="round-repeat">
+          <p role="status" className="px-1 text-label text-fg-muted">
+            “Ko’rish” ishlatildi. Endi ko’rmasdan yana bir marta ayting.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <PillAction icon="retry" onClick={repeat} testId="round-repeat-again">
+              Ko’rishsiz yana bir marta
+            </PillAction>
+            {tries >= MIDDLE_TRIES && (
+              <PillAction variant="light" icon="chevronRight" onClick={() => pass(repeatOffer.method, repeatOffer.matchPct, repeatOffer.allPeeks)} testId="round-repeat-continue">
+                Davom etish
+              </PillAction>
+            )}
+          </div>
+        </div>
+      )}
+      {!done && !repeatOffer && speech.ready && (
         <div className="flex flex-wrap items-center gap-2">
           {round === 1 ? (
             <SpeakButton text={texts.join(" ")} stopRef={stopVoiceRef} />

@@ -67,7 +67,10 @@ describe("rounds of a chunk", () => {
     const share = r2.filter((t) => t.hidden).length / r2.length;
     expect(share).toBeGreaterThanOrEqual(0.45);
     expect(r2.filter((t) => t.word.startsWith("9th") || t.word === "2").every((t) => t.hidden)).toBe(true);
-    expect(chunkRoundTokens(texts, 3).flat().every((t) => t.hidden && t.shown.length <= t.word.length)).toBe(true);
+    const r3 = chunkRoundTokens(texts, 3, personal).flat();
+    expect(r3.every((t) => t.shown.length <= t.word.length && (t.hidden || t.shown === t.word))).toBe(true);
+    // The student's own words show in full in round 3.
+    expect(r3.filter((t) => personal.has(t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase())).every((t) => !t.hidden)).toBe(true);
   });
 
   it("the join round keeps one cue word per sentence: teacher, realise, if, although, effort, instead, progress", () => {

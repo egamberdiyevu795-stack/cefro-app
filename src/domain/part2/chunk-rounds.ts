@@ -55,7 +55,9 @@ export function personalWords(sentences: readonly Sentence[]): Set<string> {
 export function chunkRoundTokens(texts: readonly string[], round: 1 | 2 | 3 | 4, personal: ReadonlySet<string> = new Set()): Token[][] {
   if (round === 4) return joinTokens(texts, MIDDLE_CUES);
   const tokens = roundTokens(texts, round);
-  if (round !== 2) return tokens;
+  if (round === 1) return tokens;
+  // Round 3: the student's own words (details and the changing slot words) always show in full.
+  if (round === 3) return tokens.map((sentence) => sentence.map((t) => (personal.has(trimCore(t.word)) ? { ...t, shown: t.word, hidden: false } : t)));
   return tokens.map((sentence) =>
     sentence.map((t) => {
       if (t.hidden || !personal.has(trimCore(t.word))) return t;

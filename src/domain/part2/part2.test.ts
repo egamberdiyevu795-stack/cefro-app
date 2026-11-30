@@ -97,7 +97,11 @@ describe("rounds", () => {
     expect(half).toBeGreaterThan(0.35);
     expect(half).toBeLessThan(0.55);
     const r3 = roundTokens(sentences, 3)[0].map((t) => t.shown).join(" ");
-    expect(r3).toBe("B i 9 g, m t a m t l a f l.");
+    expect(r3).toBe("B in 9th g, my t a me to l a f l.");
+    // th/sh/ch/wh/ph keep both letters; numbers and ordinals stay whole; short words are not hidden.
+    const r3b = roundTokens(["The children thought 2020 was shorter."], 3)[0];
+    expect(r3b.map((t) => t.shown).join(" ")).toBe("The ch th 2020 was sh.");
+    expect(r3b.filter((t) => t.hidden).map((t) => t.word)).toEqual(["children", "thought", "shorter."]);
   });
   it("keeps cue words visible and fades cues with practice", () => {
     const t = roundTokens(sentences, 3, new Set(["teacher"]))[0];

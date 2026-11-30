@@ -27,9 +27,29 @@ function firstLetters(word: string): string {
   return `${m[1]}${m[2]}${trailing}`;
 }
 
+/** Words that start with these two letters keep both in the first-letter round ("th▁▁", not "t▁▁▁"). */
+const DIGRAPHS = ["th", "sh", "ch", "wh", "ph"];
+/** Numbers and ordinals (17, 2020, 9th, 2): always shown in full in the first-letter round. */
+const isNumberWord = (core: string): boolean => /^\d+(st|nd|rd|th)?$/i.test(core);
+
+/**
+ * Round 3 (first letters, plan: "First-letter round rules"): words of 1–3 letters (I, a, it, was, my, the) and numbers
+ * or ordinals show in full; words starting with th/sh/ch/wh/ph keep both letters; every other word keeps its first
+ * letter. Punctuation stays. A word shown in full is not hidden.
+ */
+export function firstLetterToken(word: string, cue = false): Token {
+  const c = core(word);
+  if (c.length <= 3 || isNumberWord(c)) return { word, shown: word, hidden: false, cue };
+  const m = word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
+  const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", word, ""];
+  const keep = DIGRAPHS.includes(body.slice(0, 2).toLowerCase()) ? 2 : 1;
+  return { word, shown: `${lead}${body.slice(0, keep)}${trail}`, hidden: true, cue };
+}
+
 /**
  * The words shown in a round. `keep` = lowercase words that stay fully visible (cues). Round 2 hides every second
- * word (index 1, 3, 5 …) of each sentence, never a kept cue; round 3 shows only first letters, cues still kept.
+ * word (index 1, 3, 5 …) of each sentence, never a kept cue; round 3 shows only first letters (`firstLetterToken`),
+ * cues still kept.
  */
 export function roundTokens(sentences: readonly string[], round: RoundNo, keep: ReadonlySet<string> = new Set()): Token[][] {
   return sentences.map((sentence) =>
@@ -37,7 +57,7 @@ export function roundTokens(sentences: readonly string[], round: RoundNo, keep: 
       const cue = keep.has(core(word).toLowerCase());
       if (round === 1 || cue) return { word, shown: word, hidden: false, cue };
       if (round === 2) return i % 2 === 1 ? { word, shown: "_".repeat(Math.max(2, core(word).length)) + (word.match(/[^\p{L}\p{N}]+$/u)?.[0] ?? ""), hidden: true, cue } : { word, shown: word, hidden: false, cue };
-      return { word, shown: firstLetters(word), hidden: true, cue };
+      return firstLetterToken(word, cue);
     }),
   );
 }

@@ -36,9 +36,18 @@ test("lessons 3a → 3b → 4 → 5: warm-ups, details, rounds, join, flip drill
   await expect(page.getByTestId("chunk-card-middle1")).toContainText("Back in 9th grade, my teacher advised me to learn a foreign language.");
   await page.getByTestId("score-line").first().click();
   await expect(page.getByTestId("score-reason")).toBeVisible();
-  await say(page); // round 1
+  // Round 1 of the MIDDLE is read three times (1/3 · 2/3 · 3/3).
+  await expect(page.getByTestId("round-reads")).toContainText("O’qish 1/3");
+  await say(page);
+  await expect(page.getByTestId("round-reads")).toContainText("O’qish 2/3");
+  await say(page);
+  await say(page); // round 1 done: round 2 opens
   await page.getByTestId("round-peek").click();
-  await say(page); // round 2
+  await say(page); // round 2 with a peek: "Ko’rishsiz yana bir marta"
+  await expect(page.getByTestId("round-repeat")).toBeVisible();
+  await expect(page.getByTestId("round-repeat-continue")).toHaveCount(0); // only after 3 tries
+  await page.getByTestId("round-repeat-again").click();
+  await say(page); // round 2 again, no peek: passed
   await next(page);
   await say(page); // round 3
   await next(page);
@@ -48,7 +57,7 @@ test("lessons 3a → 3b → 4 → 5: warm-ups, details, rounds, join, flip drill
   // 3b: its own text, three rounds, then the join round.
   await open(page, "part-2-lesson-3b");
   await next(page);
-  await say(page);
+  for (let i = 0; i < 3; i++) await say(page); // round 1, three reads
   await say(page);
   await next(page);
   await say(page);

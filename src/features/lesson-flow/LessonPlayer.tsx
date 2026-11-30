@@ -72,7 +72,7 @@ function markHistory(mark: HistoryMark, mode: "push" | "replace", url?: string):
   }
 }
 
-/** The answer bar's parts, sized by their share of the 2 minutes (BOSHI 0:15 · O’RTASI 1:10 · OXIRI 1:30 · 3-SAVOL 2:00). */
+/** The answer bar's parts and their times in the 2 minutes (BOSHI 0:15 · O’RTASI 1:10 · OXIRI 1:30 · 3-SAVOL 2:00). */
 const TRACKER = [
   { name: "BOSHI", from: 0, to: 15 },
   { name: "O’RTASI", from: 15, to: 70 },
@@ -426,8 +426,9 @@ function TopBar({
 }
 
 /**
- * One labelled bar for the answer being built (from lesson 2): "Javobingiz 0:15 / 2:00", marked BOSHI · O’RTASI ·
- * OXIRI · 3-SAVOL, each part filled as far as the answer reaches and ✓ once that part is ready.
+ * One labelled bar for the answer being built (from lesson 2): "Javobingiz 0:15 / 2:00", then the four parts side by
+ * side, each with its own label under it. Grey = not reached; blue = done (full) or in progress (partly filled, and the
+ * part marked as the current one). A part not yet reached is never blue.
  */
 function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
   const states = [screen.boshi, screen.ortasi, screen.oxiri, screen.savol3];
@@ -439,20 +440,27 @@ function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
           {formatClock(seconds)} / 2:00
         </span>
       </p>
-      <ol aria-label="Javob qismlari" className="mt-1 flex gap-0.5" data-testid="answer-tracker">
+      <ol aria-label="Javob qismlari" className="mt-1 grid grid-cols-4 gap-1" data-testid="answer-tracker">
         {TRACKER.map((part, i) => {
           const state = states[i];
-          const share = Math.min(1, Math.max(0, (seconds - part.from) / (part.to - part.from)));
+          // In progress: as far as the answer reaches into this part, never less than a visible start.
+          const share = state === "done" ? 1 : state === "progress" ? Math.min(0.9, Math.max(0.2, (seconds - part.from) / (part.to - part.from))) : 0;
           return (
-            <li key={part.name} className="min-w-0" style={{ flexGrow: part.to - part.from, flexBasis: 0 }} data-state={state ?? "empty"}>
-              <span className="block h-1.5 overflow-hidden rounded-full bg-well">
-                <span className={cx("block h-full rounded-full bg-accent", state === "progress" && share === 0 && "w-1/4")} style={share > 0 ? { width: `${share * 100}%` } : undefined} />
+            <li key={part.name} className="min-w-0" data-state={state ?? "empty"} aria-current={state === "progress" ? "step" : undefined}>
+              <span className={cx("block h-1.5 overflow-hidden rounded-full bg-well", state === "progress" && "ring-1 ring-accent ring-offset-1 ring-offset-page")}>
+                {share > 0 && <span className="block h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />}
               </span>
-              <span className={cx("mt-0.5 flex items-center gap-0.5 truncate text-[0.6875rem] font-medium tracking-wide", state ? "text-fg" : "text-fg-muted")}>
+              <span
+                className={cx(
+                  "mt-1 flex items-center justify-center gap-0.5 text-[0.6875rem] tracking-wide",
+                  state === "progress" ? "font-semibold text-fg" : state === "done" ? "font-medium text-fg" : "font-medium text-fg-muted",
+                )}
+              >
                 {state === "done" && <Icon name="check" size={10} className="shrink-0" />}
+                {state === "progress" && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
                 <span className="truncate">{part.name}</span>
                 {state === "done" && <span className="sr-only">tayyor</span>}
-                {state === "progress" && <span className="sr-only">jarayonda</span>}
+                {state === "progress" && <span className="sr-only">hozir shu qism</span>}
               </span>
             </li>
           );

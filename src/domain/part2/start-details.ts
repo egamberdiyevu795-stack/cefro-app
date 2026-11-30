@@ -64,12 +64,17 @@ function personalWords(topic: string, details: StartDetails): Set<string> {
 
 /**
  * The words shown in each round (rounds.ts): 1 all words; 2 about half hidden (every second word, and always the
- * student's own details); 3 first letters only.
+ * student's own details); 3 first letters (short words, numbers and the student's own words in full).
  */
 export function startRoundTokens(sentences: readonly string[], round: 1 | 2 | 3, topic: string, details: StartDetails): Token[][] {
   const tokens = roundTokens(sentences, round);
-  if (round !== 2) return tokens;
+  if (round === 1) return tokens;
   const personal = personalWords(topic, details);
+  // Round 3: the student's own words (the topic and the five details) always show in full.
+  if (round === 3)
+    return tokens.map((sentence) =>
+      sentence.map((t) => (personal.has(t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase()) ? { ...t, shown: t.word, hidden: false } : t)),
+    );
   return tokens.map((sentence) =>
     sentence.map((t) => {
       const core = t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase();

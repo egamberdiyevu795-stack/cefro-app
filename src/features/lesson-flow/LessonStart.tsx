@@ -282,6 +282,38 @@ function ChipsField({ label, chips, value, onChange, id }: { label: string; chip
 }
 
 /**
+ * A word of a memorising round. A hidden word keeps its real width: its hidden letters are drawn in the same font and
+ * size but invisible, over an underline (round 2: the whole word; round 3: all but the first letter), so the words and
+ * the line breaks never move, and "Ko’rish" (or a passed sentence) only makes the letters visible, in place. The flip
+ * drill's "( ? )" marks are the one exception: they stand for a word that changes.
+ */
+function RoundWord({ token, open }: { token: Token; open: boolean }) {
+  if (!token.hidden || open) return <span>{token.word}</span>;
+  if (token.shown === "( ? )" || token.shown === "") return <span className="text-fg-muted">{token.shown}</span>;
+  const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
+  const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
+  // Round 3 (and the join round) keep the first letter; round 2 shows underscores in the domain text: no letter.
+  const keep = token.shown.replace(/^[^\p{L}\p{N}_]*/u, "").startsWith("_") ? 0 : 1;
+  const shownPart = body.slice(0, keep);
+  const hiddenPart = body.slice(keep);
+  return (
+    <span>
+      {lead}
+      {shownPart}
+      {hiddenPart && (
+        <>
+          <span aria-hidden="true" className="text-transparent underline decoration-fg-subtle decoration-1 underline-offset-[5px] [text-decoration-skip-ink:none]">
+            {hiddenPart}
+          </span>
+          <span className="sr-only">…</span>
+        </>
+      )}
+      {trail}
+    </span>
+  );
+}
+
+/**
  * One memorising round of the student's START: 1 read aloud, 2 half the words hidden, 3 first letters. The student says it;
  * each sentence passes at ~80% of its words heard (the browser's speech check; tap-to-confirm where it is not available)
  * and its hidden words appear. Peeks (a 3-second look) never block; retries and time are counted. All three are logged.
@@ -420,7 +452,7 @@ export function StartRound({
               {(tried || done) && <span className="sr-only">{passed[i] ? "Aytildi: " : "Hali aytilmadi: "}</span>}
               {sentence.map((t, j) => (
                 <span key={j}>
-                  <span className={cx(t.hidden && !peeking && !passed[i] && "font-mono tracking-wide text-fg-muted")}>{t.hidden && !peeking && !passed[i] ? t.shown : t.word}</span>{" "}
+                  <RoundWord token={t} open={peeking || passed[i]} />{" "}
                 </span>
               ))}
             </span>

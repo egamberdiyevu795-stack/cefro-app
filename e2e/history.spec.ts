@@ -41,7 +41,7 @@ test("History: empty state, then the student's attempts newest first, retries, t
   // Two attempts: a first one and its retry. Not enough scored attempts for the chart.
   await page.goto(TASK_URL);
   const first = await recordAnswer(page);
-  await page.getByRole("button", { name: "Retry with this goal" }).click();
+  await page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ }).click();
   // The retry brief is ready once its goal is shown (before that it offers no Start preparation).
   await expect(page.getByTestId("goal-card")).toContainText("Your goal:");
   const retry = await recordAnswer(page);

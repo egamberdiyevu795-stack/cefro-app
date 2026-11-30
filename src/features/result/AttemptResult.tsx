@@ -31,7 +31,13 @@ export function AttemptResult({
   task,
   bandLabels,
   yourTeacher = null,
+  retest = null,
 }: {
+  /**
+   * Coming from lesson 8 (?lesson=8): the student's first (entry) Part 2 test, to compare with; null when there is none
+   * (then the page shows no comparison link). Absent when the page was not opened from lesson 8.
+   */
+  retest?: { entry: AttemptView | null } | null;
   /** The level the student's teacher gave this answer ("B2"), shown beside CEFRO's band; null when not rated. */
   yourTeacher?: string | null;
   initial: AttemptView;
@@ -42,7 +48,7 @@ export function AttemptResult({
 }) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(initial);
-  const [comparing, setComparing] = useState(false);
+  const [comparing, setComparing] = useState<"previous" | "entry" | null>(null);
   const [isRestarting, setIsRestarting] = useState(false);
   const [restartError, setRestartError] = useState<string | null>(null);
   const [pollKey, setPollKey] = useState(0);
@@ -115,11 +121,21 @@ export function AttemptResult({
     );
   }
 
-  if (comparing && previous && isEvaluated(previous) && isEvaluated(attempt)) {
-    const before = compared(previous);
+  const comparedWith = comparing === "entry" ? retest?.entry : previous;
+  if (comparing && comparedWith && isEvaluated(comparedWith) && isEvaluated(attempt)) {
+    const before = compared(comparedWith);
     const after = compared(attempt);
     if (before && after) {
-      return <ComparisonResult before={before} after={after} taskTitle={task.title} onRetry={retryWithGoal} onBack={() => setComparing(false)} />;
+      return (
+        <ComparisonResult
+          before={before}
+          after={after}
+          taskTitle={task.title}
+          onRetry={retryWithGoal}
+          onBack={() => setComparing(null)}
+          labels={comparing === "entry" ? { before: "Birinchi test", after: "Qayta test", heading: "Darslardan oldin va keyin" } : undefined}
+        />
+      );
     }
   }
 
@@ -167,8 +183,22 @@ export function AttemptResult({
           retryHref={retryWithGoal}
           helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }}
           lesson={lesson ? { href: lessonHref(lesson, { attempt: attempt.id }), title: lesson.title } : null}
+          retest={
+            retest
+              ? {
+                  homeHref: "/dashboard",
+                  onCompareEntry:
+                    retest.entry && isEvaluated(retest.entry) && retest.entry.id !== attempt.id
+                      ? () => {
+                          setComparing("entry");
+                          track("comparison_viewed", { taskId: task.id, attemptId: attempt.id, properties: { previousAttemptId: retest.entry!.id, entry: true } });
+                        }
+                      : null,
+                }
+              : null
+          }
           onCompare={view.view.retry && previous && isEvaluated(previous) ? () => {
-            setComparing(true);
+            setComparing("previous");
             track("comparison_viewed", { taskId: task.id, attemptId: attempt.id, properties: { previousAttemptId: previous.id } });
           } : null}
         />

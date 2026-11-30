@@ -15,7 +15,7 @@ const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, numb
 });
 
 describe("lesson flows", () => {
-  it("has the intro and Part 2 lessons 0 to 5 (3 in two halves), and not lesson 6 yet", () => {
+  it("has the intro and Part 2 lessons 0 to 8 (3 in two halves)", () => {
     expect(LESSON_FLOWS.map((f) => f.step)).toEqual([
       "intro",
       "part-2-lesson-0",
@@ -25,8 +25,10 @@ describe("lesson flows", () => {
       "part-2-lesson-3b",
       "part-2-lesson-4",
       "part-2-lesson-5",
+      "part-2-lesson-6",
+      "part-2-lesson-7",
+      "part-2-lesson-8",
     ]);
-    expect(getLessonFlow("part-2-lesson-6")).toBeUndefined();
     const next = (step: string) => getLessonFlow(step)!.next.href;
     expect(["part-2-lesson-1", "part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4"].map(next)).toEqual([
       "/learn/part-2-lesson-2",

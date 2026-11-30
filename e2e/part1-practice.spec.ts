@@ -137,7 +137,7 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await expect(page.getByText(/Answer question 3: /).first()).toBeVisible();
   await auditPhone(page, ["Retry with this goal"]);
 
-  await page.getByRole("link", { name: "Retry with this goal" }).click();
+  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
   await expect(page.getByText("Speaking · Part 1.1 · Retry")).toBeVisible();
   await expect(page.getByTestId("goal-card")).toContainText("Answer question 3");
   await auditPhone(page, ["Start"]);

@@ -37,6 +37,10 @@ export interface LessonContext {
   answers: Record<string, string>;
   /** Wrong picks made on each retry task screen, by screen id. */
   mistakes: Record<string, number>;
+  /** Lesson 6: how long each practice answer was, in seconds, by card key (from the recording). */
+  practice?: Record<string, number>;
+  /** Lesson 6, Team card: the role the student picked (English). */
+  role?: string;
 }
 
 export interface CardLine {
@@ -79,6 +83,16 @@ export type Item =
   | { kind: "speak"; id: string }
   /** The 20-second warm-up at the start of lessons 3–5. */
   | { kind: "warmup"; parts: Array<"start" | "middle" | "end"> }
+  /** Lesson 6: the one-minute preparation of a card (“Tayyorman” ends the wait); easy and normal cards show the help card. */
+  | { kind: "prep"; id: string; card: string }
+  /** Lesson 6: the whole answer in up to 2 minutes, marked by part, with the 1:30 emergency exit; self-check after. */
+  | { kind: "practice"; id: string; card: string }
+  /** Lesson 6, hard cards: `own` = the student's answer as it stands, `bridge` = the two lines to add, `example` = the full answer with them. */
+  | { kind: "ladder-text"; card: string; part: "own" | "bridge" | "example" }
+  /** Lesson 6, Team card: the role to pick. */
+  | { kind: "role-form" }
+  /** Lesson 7: the eight tappable rule cards. */
+  | { kind: "rules" }
   | {
       kind: "choice";
       id: string;
@@ -124,6 +138,10 @@ export interface Screen {
   pinned?: Pinned;
   /** The last screen of a lesson: its small "later" link and the milestone sound. */
   finish?: boolean;
+  /** Left out for this student (lesson 6: the 1-day plan practises fewer cards). */
+  skip?: (ctx: LessonContext) => boolean;
+  /** A grey “Shpargalka” button next to the black one: the exam-day rules on one sheet (lesson 7). */
+  cheatSheet?: boolean;
 }
 
 export interface LessonFlow {

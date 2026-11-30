@@ -22,6 +22,7 @@ import { manyPeeks, START_TOPIC, type ExtraDetails, type ReviewChunk, type Revie
 import type { RoundStats } from "@/domain/part2/round-log";
 import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula, WarmUp } from "./LessonChunks";
+import { CheatSheet, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { DetailsForm, ExtrasForm, StartCard, StartRound } from "./LessonStart";
 import { MUTE_KEY, playSound } from "./sounds";
 
@@ -106,6 +107,9 @@ export function LessonPlayer({
   const [details, setDetails] = useState<StartDetails>(initialDetails ?? {});
   const [extras, setExtras] = useState<ExtraDetails>(initialExtras ?? {});
   const [roundPeeks, setRoundPeeks] = useState<LessonContext["roundPeeks"]>({});
+  // Lesson 6: how long each practice answer was (from the recording), and the Team card's role. Nothing here is saved.
+  const [practice, setPractice] = useState<Record<string, number>>({});
+  const [role, setRole] = useState<string | undefined>(undefined);
   // Totals of the lesson for the "lesson done" log; the clock starts when the lesson appears.
   const totals = useRef({ peeks: 0, retries: 0, rounds: 0, openedAt: 0 });
   useEffect(() => {
@@ -146,10 +150,13 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(
-    () => ({ intro, details, extras, review: initialReview ?? {}, roundPeeks, answers, mistakes }),
-    [intro, details, extras, initialReview, roundPeeks, answers, mistakes],
+    () => ({ intro, details, extras, review: initialReview ?? {}, roundPeeks, answers, mistakes, practice, role }),
+    [intro, details, extras, initialReview, roundPeeks, answers, mistakes, practice, role],
   );
   const screens = flow.screens;
+  // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.
+  const visible = useMemo(() => screens.map((sc, i) => (sc.skip?.(ctx) ? -1 : i)).filter((i) => i >= 0), [screens, ctx]);
+  const position = Math.max(0, visible.indexOf(index));
 
   /** A round passed: counted into the lesson totals and sent to the log (never in demo mode). */
   const onRoundDone = (stats: RoundStats) => {
@@ -174,12 +181,12 @@ export function LessonPlayer({
     logLesson({ lesson: String(flow.number), ms: performance.now() - t.openedAt, peeks: t.peeks, retries: t.retries, rounds: t.rounds }, "b2-part2-happy-day");
   };
   const screen = screens[index];
-  const last = index === screens.length - 1;
+  const last = index === visible[visible.length - 1];
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-page font-ui text-fg" data-testid="lesson-player" data-step={flow.step}>
       <div className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-4">
-        <TopBar flow={flow} screen={screen} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(index + 1) / screens.length} />
+        <TopBar flow={flow} screen={screen} muted={muted} onMute={toggleMute} exitHref={exitHref} progress={(position + 1) / visible.length} />
         {demo && <DemoLabel variant="changes" className="mt-2 self-start bg-card" />}
         <ScreenView
           // A new screen starts fresh: its own delivery and its own scroll, from its first message.
@@ -203,7 +210,9 @@ export function LessonPlayer({
             setAnswers((a) => ({ ...a, [id]: option }));
             if (wrong) setMistakes((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
           }}
-          onNext={() => setIndex((i) => Math.min(i + 1, screens.length - 1))}
+          onPractice={(card, seconds) => setPractice((p) => ({ ...p, [card]: seconds }))}
+          onRole={setRole}
+          onNext={() => setIndex((i) => visible.find((v) => v > i) ?? i)}
         />
       </div>
     </div>
@@ -292,6 +301,8 @@ function ScreenView({
   onRoundDone,
   onLessonDone,
   onAnswer,
+  onPractice,
+  onRole,
   onNext,
 }: {
   screen: Screen;
@@ -310,10 +321,13 @@ function ScreenView({
   onRoundDone: (stats: RoundStats) => void;
   onLessonDone: () => void;
   onAnswer: (id: string, option: string, wrong: boolean) => void;
+  onPractice: (card: string, seconds: number) => void;
+  onRole: (role: string) => void;
   onNext: () => void;
 }) {
   const [shown, setShown] = useState(0);
   const [fullOpen, setFullOpen] = useState(false);
+  const [cheatOpen, setCheatOpen] = useState(false);
   const [extras, setExtras] = useState<Item[]>([]);
   const [solved, setSolved] = useState<Record<string, boolean>>({});
   const [wrongOptions, setWrongOptions] = useState<Record<string, string[]>>({});
@@ -438,7 +452,10 @@ function ScreenView({
   const pinned = screen.pinned ? tasks[screen.pinned.taskId] : undefined;
   const choice = items.find((i): i is Extract<Item, { kind: "choice" }> => i.kind === "choice");
   // A round, the flip drill or the speaking check holds the black button back until it is passed (they all have a tap-to-confirm way through).
-  const round = items.find((i): i is Extract<Item, { kind: "round" | "flip" | "speak" }> => i.kind === "round" || i.kind === "flip" || i.kind === "speak");
+  const round = items.find(
+    (i): i is Extract<Item, { kind: "round" | "flip" | "speak" | "prep" | "practice" }> =>
+      i.kind === "round" || i.kind === "flip" || i.kind === "speak" || i.kind === "prep" || i.kind === "practice",
+  );
   const blocked = (!!choice && !!choice.retry && !solved[choice.id]) || (!!round && !solved[round.id]);
   const buttonLabel = screen.button?.(ctx);
   const showButton = !!buttonLabel && delivered && !blocked;
@@ -465,6 +482,8 @@ function ScreenView({
             onExtras={onExtras}
             onRoundPassed={roundPassed}
             onTaskDone={taskDone}
+            onPractice={onPractice}
+            onRole={onRole}
             picked={picked}
             wrong={item.kind === "choice" ? (wrongOptions[item.id] ?? []) : []}
             solved={item.kind === "choice" ? !!solved[item.id] : false}
@@ -475,6 +494,7 @@ function ScreenView({
         {!delivered && <Typing />}
         </div>
       </div>
+      {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
       {fullOpen && <FullAnswerSheet includeQ3={screen.savol3 === "done"} details={ctx.details} extras={ctx.extras} onClose={() => setFullOpen(false)} />}
       {(showButton || (screen.finish && delivered && smallHref)) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
@@ -495,6 +515,11 @@ function ScreenView({
           {showButton && screen.fullAnswer && (
             <PillAction size="lg" variant="light" className="w-full" onClick={() => setFullOpen(true)} testId="lesson-full-answer">
               To’liq javobimni ko’rish
+            </PillAction>
+          )}
+          {showButton && screen.cheatSheet && (
+            <PillAction size="lg" variant="light" className="w-full" onClick={() => setCheatOpen(true)} testId="lesson-cheat-sheet">
+              Shpargalka
             </PillAction>
           )}
           {screen.finish && smallHref && (
@@ -565,6 +590,8 @@ function ItemView({
   onExtras,
   onRoundPassed,
   onTaskDone,
+  onPractice,
+  onRole,
   picked,
   wrong,
   solved,
@@ -577,6 +604,8 @@ function ItemView({
   onExtras: (patch: ExtraDetails) => void;
   onRoundPassed: (item: Extract<Item, { kind: "round" | "flip" }>, stats: RoundStats) => void;
   onTaskDone: (id: string) => void;
+  onPractice: (card: string, seconds: number) => void;
+  onRole: (role: string) => void;
   picked: string | null;
   wrong: string[];
   solved: boolean;
@@ -664,6 +693,25 @@ function ItemView({
       return <SpeakFormula onDone={() => onTaskDone(item.id)} />;
     case "warmup":
       return <WarmUp parts={item.parts} review={ctx.review} />;
+    case "prep":
+      return <PrepView cardKey={item.card} ctx={ctx} onDone={() => onTaskDone(item.id)} />;
+    case "practice":
+      return (
+        <PracticeView
+          cardKey={item.card}
+          ctx={ctx}
+          onDone={(seconds) => {
+            onPractice(item.card, seconds);
+            onTaskDone(item.id);
+          }}
+        />
+      );
+    case "ladder-text":
+      return <LadderText cardKey={item.card} part={item.part} ctx={ctx} />;
+    case "role-form":
+      return <RoleForm role={ctx.role} onRole={onRole} />;
+    case "rules":
+      return <RulesView />;
     case "round":
       return (
         <StartRound

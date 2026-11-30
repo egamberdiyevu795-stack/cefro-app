@@ -204,7 +204,7 @@ test.describe("no control that does nothing", () => {
     await expect(page).toHaveURL(/\/lessons\/l-t1\?mock=1$/);
     await expect(page.getByRole("heading", { name: "Answer every question" })).toBeVisible();
     await expect(page.getByText("Why this lesson")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Retry with this goal" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ })).toHaveCount(0);
     await expect(page.locator(":is(a, button).bg-primary.text-on-primary")).toHaveCount(1);
     await expect(page.getByRole("link", { name: "Go to Part 2" })).toHaveAttribute("href", "/practice?mock=1#part-2");
     await page.getByRole("link", { name: "Lessons", exact: true }).first().click();

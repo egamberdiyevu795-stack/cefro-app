@@ -69,7 +69,10 @@ export function PracticeExperience({
   retryAttemptId = null,
   lock = null,
   embedded = null,
+  lesson = null,
 }: {
+  /** Opened from Part 2 lesson 8 (the retest): the result page compares with the entry test. */
+  lesson?: "8" | null;
   /**
    * Inside the full mock: the part starts by itself (no brief), hands its recording to the mock's runner instead of
    * uploading it, and opens no session, history or result of its own. Everything else is this page's flow, unchanged.
@@ -299,13 +302,13 @@ export function PracticeExperience({
         // own demo result (a retry of a demo result is judged against its goal).
         const retryOf = state.retryOf;
         router.push(
-          retryOf && mock.retry ? mockScoringHref(mock.retry) : demoScoringHref(taskId, retryOf && mock.demoRetry ? mock.demoRetry : null),
+          retryOf && mock.retry ? mockScoringHref(mock.retry) : demoScoringHref(taskId, retryOf && mock.demoRetry ? mock.demoRetry : null, lesson),
         );
         return;
       }
       void submitRef.current(recording);
     },
-    [recorder, taskId, track, mock, router, state.retryOf, embedded],
+    [recorder, taskId, track, mock, router, state.retryOf, embedded, lesson],
   );
 
   // "Finish" very early asks first; the recording keeps running while the warning is open.
@@ -364,7 +367,7 @@ export function PracticeExperience({
       recorder.discard();
       recorder.releaseStream(); // turn the microphone off while reading feedback
       // Scoring…, then the result, at the attempt's own address: a reload or a link reopens it.
-      router.push(`/result/${encodeURIComponent(attempt.id)}`);
+      router.push(`/result/${encodeURIComponent(attempt.id)}${lesson ? `?lesson=${lesson}` : ""}`);
     } catch (error) {
       const message = error instanceof ApiError ? error.userMessage : "Something went wrong while sending your answer.";
       track("upload_failed", { taskId, properties: { code: error instanceof ApiError ? error.code : "unknown" } });
@@ -372,7 +375,7 @@ export function PracticeExperience({
     } finally {
       submittingRef.current = false;
     }
-  }, [recorder, taskId, retryOfId, track, router]);
+  }, [recorder, taskId, retryOfId, track, router, lesson]);
   useEffect(() => {
     submitRef.current = submit;
   }, [submit]);

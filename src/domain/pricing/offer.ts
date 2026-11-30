@@ -1,4 +1,5 @@
 import { PRICING, type PricingConfig } from "@/config/pricing";
+import { userCodeOf } from "@/domain/credits";
 
 /**
  * The paywall's pure rules (browser- and server-safe): what each package costs right now, which packages are shown, and the
@@ -65,8 +66,7 @@ export function formatSom(amount: number): string {
  * browser is its login cookie. The owner finds the student with `id LIKE '<code>%'`.
  */
 export function userCode(userId: string | null | undefined): string {
-  const code = (userId ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toLowerCase();
-  return code || "guest";
+  return userCodeOf(userId ?? "") || "guest";
 }
 
 /** A Telegram username: 5 to 32 letters, digits or underscores, optionally typed with a leading "@". Null when it is not one. */

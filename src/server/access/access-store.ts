@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, gte, isNull, ne, or } from "drizzle-orm";
+import { and, count, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
 import {
   mocksLeft,
   NO_EXTRA_ACCESS,
@@ -13,6 +13,9 @@ import {
   type UserAccess,
 } from "@/domain/access";
 import type { AccessLock } from "@/domain/consent";
+import { CREDITS_COPY } from "@/content/copy/uz";
+import { isMockRetry, planRetry, retriesLeft, retryNote, type PaidWith, type RetryPlan } from "@/domain/credits";
+import { assertAiAvailable, assertSignedInForScoring, killSwitchOn, scoringNeedsAccount, spendToday } from "@/server/cost/ai-cost";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { appSettings, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
@@ -60,7 +63,9 @@ export async function saveAccessSettings(byUserId: string, settings: AccessSetti
   }
 }
 
-export async function readUserAccess(userId: string): Promise<UserAccess & { kind: "anonymous" | "registered" }> {
+export async function readUserAccess(
+  userId: string,
+): Promise<UserAccess & { kind: "anonymous" | "registered"; mocksConverted: number; lesson8FreeUsedAt: string | null }> {
   const row = await (await getDb())
     .select({
       kind: users.kind,
@@ -68,24 +73,44 @@ export async function readUserAccess(userId: string): Promise<UserAccess & { kin
       mocksUnlimited: users.mocksUnlimited,
       practicePerDay: users.practicePerDay,
       practiceUnlimited: users.practiceUnlimited,
+      mocksConverted: users.mocksConverted,
+      lesson8FreeUsedAt: users.lesson8FreeUsedAt,
     })
     .from(users)
     .where(eq(users.id, userId))
     .get();
-  return row ?? { kind: "anonymous", ...NO_EXTRA_ACCESS };
+  return row ?? { kind: "anonymous", ...NO_EXTRA_ACCESS, mocksConverted: 0, lesson8FreeUsedAt: null };
 }
 
-/** Mocks this account started (home and exam laptop). */
-export async function countStartedMocks(userId: string): Promise<number> {
+/**
+ * Full mocks this account started. `own` (the default): home mocks only, which use the mock balance; a teacher's class
+ * mock does not (it spends the daily AI budget only). `all`: class mocks too (each started mock gives one free retry).
+ */
+export async function countStartedMocks(userId: string, which: "own" | "all" = "own"): Promise<number> {
   const row = await (await getDb())
     .select({ n: count() })
     .from(practiceSessions)
-    .where(and(eq(practiceSessions.userId, userId), eq(practiceSessions.kind, "full_mock")))
+    .where(
+      and(eq(practiceSessions.userId, userId), eq(practiceSessions.kind, "full_mock"), which === "own" ? isNull(practiceSessions.classMockId) : undefined),
+    )
     .get();
   return row?.n ?? 0;
 }
 
-/** Practice answers (not part of a mock) this user sent since midnight in Tashkent. */
+/** Scorings this account paid with a retry (domain/credits.ts). */
+export async function countRetriesUsed(userId: string): Promise<number> {
+  const row = await (await getDb())
+    .select({ n: count() })
+    .from(speakingAttempts)
+    .where(and(eq(speakingAttempts.userId, userId), eq(speakingAttempts.paidWith, "retry")))
+    .get();
+  return row?.n ?? 0;
+}
+
+/**
+ * Practice answers (not part of a mock) this user sent since midnight in Tashkent. A mock retry and the free lesson 8
+ * retest are paid otherwise and do not count.
+ */
 export async function countPracticeToday(userId: string, now = new Date()): Promise<number> {
   const row = await (await getDb())
     .select({ n: count() })
@@ -96,6 +121,7 @@ export async function countPracticeToday(userId: string, now = new Date()): Prom
         eq(speakingAttempts.userId, userId),
         gte(speakingAttempts.createdAt, uzDayStart(now).toISOString()),
         or(isNull(practiceSessions.kind), ne(practiceSessions.kind, "full_mock")),
+        or(isNull(speakingAttempts.paidWith), eq(speakingAttempts.paidWith, "practice")),
       ),
     )
     .get();
@@ -111,27 +137,53 @@ export interface AccessSummary {
   practicePerDay: Left;
   practiceToday: number;
   practiceLeft: Left;
+  /** Retries left for "Shu maqsad bilan qayta urinish" on a mock answer (domain/credits.ts). */
+  retriesLeft: Left;
+  mocksConverted: number;
+  /** The free lesson 8 Part 2 scoring is still unused. */
+  lesson8Free: boolean;
   access: UserAccess;
 }
 
 export async function accessSummary(userId: string, now = new Date(), settings?: AccessSettings): Promise<AccessSummary> {
   const s = settings ?? (await readAccessSettings());
-  const { kind, ...access } = await readUserAccess(userId);
-  const [mocksStarted, practiceToday] = await Promise.all([countStartedMocks(userId), countPracticeToday(userId, now)]);
+  const { kind, mocksConverted, lesson8FreeUsedAt, ...access } = await readUserAccess(userId);
+  const [mocksStarted, allMocks, retriesUsed, practiceToday] = await Promise.all([
+    countStartedMocks(userId, "own"),
+    countStartedMocks(userId, "all"),
+    countRetriesUsed(userId),
+    countPracticeToday(userId, now),
+  ]);
   return {
     limited: accessLimitsOn(),
     registered: kind === "registered",
-    mocksLeft: mocksLeft(s, access, mocksStarted),
+    mocksLeft: mocksLeft(s, access, mocksStarted, mocksConverted),
     mocksStarted,
     practicePerDay: practicePerDay(s, access),
     practiceToday,
     practiceLeft: practiceLeftToday(s, access, practiceToday),
+    retriesLeft: retriesLeft({ mocksStarted: allMocks, mocksConverted, retriesUsed }, access.mocksUnlimited),
+    mocksConverted,
+    lesson8Free: lesson8FreeUsedAt === null,
     access,
   };
 }
 
-/** The lock for a new mock or a new practice answer, or null when the user may go on. Off: never locked. */
+/**
+ * Cost control first (always on): no account, the kill switch, today's budget. Shown before the student records; the
+ * upload route refuses again on the server (server/cost/ai-cost.ts).
+ */
+export async function costLockFor(userId: string | null, now = new Date()): Promise<AccessLock | null> {
+  if (await scoringNeedsAccount(userId)) return "scoring_needs_account";
+  if (await killSwitchOn()) return "ai_paused";
+  if ((await spendToday(now)) >= getEnv().DAILY_SPEND_LIMIT_USD) return "budget_reached";
+  return null;
+}
+
+/** The lock for a new mock or a new practice answer, or null when the user may go on. Credits off: only cost control. */
 export async function accessLockFor(userId: string | null, what: "mock" | "practice", now = new Date()): Promise<AccessLock | null> {
+  const cost = await costLockFor(userId, now);
+  if (cost) return cost;
   if (!accessLimitsOn()) return null;
   if (!userId) return what === "mock" ? "mock_needs_account" : null;
   const summary = await accessSummary(userId, now);
@@ -144,12 +196,19 @@ export async function accessLockFor(userId: string | null, what: "mock" | "pract
 }
 
 const MOCK_MESSAGES: Record<"no_mocks" | "mock_needs_account", string> = {
-  no_mocks: "Mock imtihon uchun ruxsat kerak. Ruxsat olish uchun Telegram orqali yozing.",
+  no_mocks: CREDITS_COPY.noMocks,
   mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
 };
 
-/** Before a NEW mock is created (a mock in progress is resumed without this). 403 `mock_access_needed` / `account_required`. */
-export async function assertCanStartMock(userId: string, now = new Date()): Promise<void> {
+/**
+ * Before a NEW mock is created (a mock in progress is resumed without this): an account, the AI not paused and under
+ * today's budget, and (credits on) 1 mock credit. A teacher's class mock needs no credit of the student's: it spends the
+ * daily budget only. 403 `mock_access_needed` / `account_required`, 503 `ai_paused` / `daily_budget_reached`.
+ */
+export async function assertCanStartMock(userId: string, now = new Date(), options: { classMock?: boolean } = {}): Promise<void> {
+  await assertSignedInForScoring(userId);
+  await assertAiAvailable(now);
+  if (options.classMock) return;
   const lock = await accessLockFor(userId, "mock", now);
   if (lock === "no_mocks") throw new HttpError(403, "mock_access_needed", MOCK_MESSAGES.no_mocks);
   if (lock === "mock_needs_account") throw new HttpError(403, "account_required", MOCK_MESSAGES.mock_needs_account);
@@ -171,3 +230,66 @@ function secondsToTomorrow(now: Date): number {
   return Math.max(60, Math.ceil((uzDayStart(now).getTime() + 24 * 60 * 60 * 1000 - now.getTime()) / 1000));
 }
 
+
+/**
+ * How one scoring is paid (domain/credits.ts), decided before anything is stored, and refused when it cannot be:
+ *
+ *   - a part of a full mock: "mock" (the mock credit was used when the mock started);
+ *   - a retry of a mock answer: "retry" (1 retry; none left → 1 mock credit becomes 4 retries; neither → 402 `no_retries`);
+ *   - the lesson 8 Part 2 retest, the first time: "lesson8" (free once per account);
+ *   - anything else: "practice" (the daily allowance, 429 `practice_allowance_reached`).
+ *
+ * Credits off (ACCESS_LIMITS): the same answer, nothing refused, and no mock credit converted.
+ */
+export interface ScoringCharge {
+  paidWith: PaidWith;
+  retryPlan: RetryPlan | null;
+}
+
+export async function chargeForScoring(
+  input: { userId: string; mockSession: boolean; previousPaidWith: PaidWith | null | undefined; lesson8: boolean },
+  now = new Date(),
+): Promise<ScoringCharge> {
+  if (input.mockSession) return { paidWith: "mock", retryPlan: null };
+  if (input.previousPaidWith !== undefined && isMockRetry(input.previousPaidWith)) {
+    if (!accessLimitsOn()) return { paidWith: "retry", retryPlan: "use_retry" };
+    const summary = await accessSummary(input.userId, now);
+    const plan = planRetry(summary.retriesLeft, summary.mocksLeft);
+    if (plan === "none") throw new HttpError(402, "no_retries", CREDITS_COPY.noRetries);
+    return { paidWith: "retry", retryPlan: plan };
+  }
+  if (input.lesson8) {
+    const { lesson8FreeUsedAt } = await readUserAccess(input.userId);
+    if (lesson8FreeUsedAt === null) return { paidWith: "lesson8", retryPlan: null };
+  }
+  await assertPracticeAllowance(input.userId, now);
+  return { paidWith: "practice", retryPlan: null };
+}
+
+/** After the attempt row exists: a converted mock credit is counted, the lesson 8 free scoring is marked used. */
+export async function settleCharge(userId: string, charge: ScoringCharge, now = new Date()): Promise<void> {
+  const db = await getDb();
+  if (charge.retryPlan === "convert_mock" && accessLimitsOn()) {
+    await db.update(users).set({ mocksConverted: sql`${users.mocksConverted} + 1` }).where(eq(users.id, userId)).run();
+  }
+  if (charge.paidWith === "lesson8") {
+    await db.update(users).set({ lesson8FreeUsedAt: now.toISOString() }).where(and(eq(users.id, userId), isNull(users.lesson8FreeUsedAt))).run();
+  }
+}
+
+/** What the retry button shows (unlimited without credits: nothing is counted then). */
+export async function retryBalanceFor(userId: string, now = new Date()): Promise<{ retriesLeft: Left; mocksLeft: Left }> {
+  if (!accessLimitsOn()) return { retriesLeft: "unlimited", mocksLeft: "unlimited" };
+  const summary = await accessSummary(userId, now);
+  return { retriesLeft: summary.retriesLeft, mocksLeft: summary.mocksLeft };
+}
+
+/** The grey note next to "Shu maqsad bilan qayta urinish" on a mock answer; null when nothing is counted (credits off, unlimited). */
+export async function retryNoteFor(userId: string, now = new Date()): Promise<string | null> {
+  const { retriesLeft: retries, mocksLeft: mocks } = await retryBalanceFor(userId, now);
+  const note = retryNote(retries, mocks);
+  if (note.kind === "left") return CREDITS_COPY.retriesLeft(note.n);
+  if (note.kind === "converts") return CREDITS_COPY.retryConverts;
+  if (note.kind === "none") return CREDITS_COPY.retryNone;
+  return null;
+}

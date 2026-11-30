@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { DemoLabel } from "@/components/ds";
 import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
 import { PRICING } from "@/config/pricing";
-import { PRICING_COPY } from "@/content/pricing/placeholder-copy";
+import { PRICING_COPY } from "@/content/copy/uz";
 import { defaultPackageId, offerActive, offerEndDate, packageViews, telegramHref, userCode } from "@/domain/pricing/offer";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { PricingView } from "@/features/pricing/PricingView";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Narxlar" };
 
 /*
  * The paywall (`/pricing`). Prices, names and the offer end date live only in src/config/pricing.ts and all wording only in
- * src/content/pricing/placeholder-copy.ts; the rules (which packages show, what is crossed out, the Telegram link) are the
+ * src/content/copy/uz.ts; the rules (which packages show, what is crossed out, the Telegram link) are the
  * pure functions in src/domain/pricing/offer.ts. Never rendered inside a lesson: it is reached from a mock start (a student
  * with 0 mocks), the result page's "Yana mock", and the footer's "Narxlar".
  *

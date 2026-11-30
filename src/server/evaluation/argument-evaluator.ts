@@ -7,6 +7,7 @@ import { Q8_EVALUATION_SCHEMA_VERSION } from "@/domain/evaluation/stored";
 import { ProviderError } from "@/server/errors";
 import { logger } from "@/server/logging/logger";
 import type { ArgumentEvaluationInput, ArgumentEvaluationModel } from "./argument-types";
+import type { EvaluationCall } from "./types";
 import { computeQ8PromptHash } from "./q8-fingerprint";
 import { buildQ8EvaluationPrompt, buildQ8RevisionRequest } from "./prompts/q8-evaluation";
 import { applyQ8QualityGate, type Q8QualityReport, type Q8QualityViolation } from "./q8-quality-gate";
@@ -32,6 +33,8 @@ export interface ArgumentEvaluation {
   inputTokens: number | null;
   outputTokens: number | null;
   quality: Q8QualityReport & { rejectedDrafts: Q8QualityViolation[][] };
+  /** The paid calls (one transcript evaluator, possibly regenerated once: one line with both calls' tokens). */
+  calls: EvaluationCall[];
 }
 
 const MAX_MODEL_CALLS = 2;
@@ -150,6 +153,7 @@ export async function evaluateArgument(input: ArgumentEvaluationInput, model: Ar
     inputTokens,
     outputTokens,
     quality: { ...accepted.report, rejectedDrafts },
+    calls: [{ kind: "evaluation", provider: accepted.provider, model: accepted.model, inputTokens, outputTokens }],
   };
 }
 

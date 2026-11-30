@@ -46,6 +46,8 @@ export default defineConfig({
     // A cold start takes about 10 s; a slow disk was seen to take far longer, so allow five minutes.
     timeout: 300_000,
     env: {
+      // These suites record as visitors without an account; scoring needs an account in every real deployment.
+      SCORING_ACCOUNT_REQUIRED: "off",
       PART_1_1_LIVE: "false",
       PART_1_2_LIVE: "false",
       PART_3_LIVE: "false",

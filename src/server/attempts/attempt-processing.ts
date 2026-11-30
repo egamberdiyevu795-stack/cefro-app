@@ -17,6 +17,7 @@ import { logger } from "@/server/logging/logger";
 import { AudioNotFoundError, getAudioStorage } from "@/server/storage";
 import { getSpeechGuard } from "@/server/audio/speech-guard";
 import { getTranscriptionProvider } from "@/server/transcription";
+import { recordAiCall } from "@/server/cost/ai-cost";
 import * as repo from "./attempt-repository";
 import { withDeadline } from "./deadline";
 import { PROCESSING_STALE_AFTER_MS } from "./attempt-views";
@@ -30,6 +31,19 @@ const MIN_TRANSCRIPT_WORDS = 5;
  */
 export function minTranscriptWords(task: { taskType: string }): number {
   return task.taskType === "short_answers" ? 1 : MIN_TRANSCRIPT_WORDS;
+}
+
+/**
+ * Tokens of one transcription for the cost table: what the provider reported, else an estimate from the recording (about
+ * 1,000 audio tokens a minute, 1.5 tokens a word), so the daily budget never undercounts a provider that reports nothing.
+ */
+export function transcriptionTokens(usage: Record<string, number | string> | undefined, durationMs: number, text: string): { inputTokens: number; outputTokens: number } {
+  const input = Number(usage?.input_tokens);
+  const output = Number(usage?.output_tokens);
+  return {
+    inputTokens: Number.isFinite(input) && input >= 0 ? input : Math.ceil((durationMs / 60_000) * 1000),
+    outputTokens: Number.isFinite(output) && output >= 0 ? output : Math.ceil(text.split(/\s+/).filter(Boolean).length * 1.5),
+  };
 }
 
 /** Stored metrics before transcription hold only a Part 1 upload's question offsets. */
@@ -140,6 +154,15 @@ export async function runClaimedAttempt(attemptId: string, options: { budgetMs?:
       );
       const latencyMs = Date.now() - stageStartedAt;
       transcriptionMs = latencyMs;
+      // Cost control: the transcription call is paid even when the answer turns out too short below.
+      await recordAiCall({
+        userId: attempt.userId,
+        attemptId,
+        kind: "transcription",
+        provider: output.provider ?? provider.name,
+        model: output.model ?? provider.model,
+        ...transcriptionTokens(output.usage, recording.durationMs, output.text),
+      });
 
       // Part 1: the time used per question comes from the offsets the browser sent (one recording per part).
       metrics = withQuestionTimes(computeSpeechMetrics(output.text, recording.durationMs, task.speakingSeconds), offsets, recording.durationMs);
@@ -235,6 +258,7 @@ export async function runClaimedAttempt(attemptId: string, options: { budgetMs?:
       processingMs: processingDurationMs,
       endToEndMs: Math.max(0, Date.now() - Date.parse(attempt.createdAt)),
     };
+    for (const call of evaluation.calls) await recordAiCall({ userId: attempt.userId, attemptId, ...call });
     const qualityWarnings = evaluation.quality.violations.map((v) => v.code);
     await repo.saveEvaluationAndComplete({
       attemptId,

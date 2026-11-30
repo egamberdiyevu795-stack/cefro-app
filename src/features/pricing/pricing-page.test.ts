@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PRICING_COPY } from "@/content/pricing/placeholder-copy";
+import { PRICING_COPY } from "@/content/copy/uz";
 import { packageViews } from "@/domain/pricing/offer";
 import { PricingView } from "./PricingView";
 
@@ -115,7 +115,7 @@ describe("the paywall screen", () => {
         else if (/\.(ts|tsx)$/.test(name) && !/\.test\./.test(name)) files.push(path);
       }
     };
-    for (const dir of ["src/app/pricing", "src/features/pricing", "src/content/pricing", "src/domain/pricing", "src/server/pricing"]) walk(dir);
+    for (const dir of ["src/app/pricing", "src/features/pricing", "src/content/copy", "src/domain/pricing", "src/server/pricing"]) walk(dir);
     for (const file of files) {
       const text = readFileSync(file, "utf8");
       expect(text, file).not.toMatch(/\b(4_?900|39_?900|69_?900|10_?000|50_?000|90_?000)\b/);

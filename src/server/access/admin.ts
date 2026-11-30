@@ -11,7 +11,7 @@ import { newId } from "@/server/ids";
 import { getCurrentUser } from "@/server/identity/current-user";
 
 /*
- * The admin panel (/admin): the OWNER (OWNER_EMAILS) changes the free amounts, appoints access managers and gives access;
+ * The admin panel (/admin): the OWNER (ADMIN_EMAILS or OWNER_EMAILS) changes the free amounts, appoints access managers and gives access;
  * an ACCESS MANAGER (users.access_manager, set by the owner) gives mocks and practice to students. Nobody else sees it:
  * every page and route answers 404 to anyone else, so its address reveals nothing.
  */
@@ -24,6 +24,12 @@ export interface Admin {
   role: AdminRole;
 }
 
+/** ADMIN_EMAILS and OWNER_EMAILS together: the accounts with the whole admin panel (spend, kill switch, credits, settings). */
+export function adminEmails(): string[] {
+  const env = getEnv();
+  return [...new Set([...env.ADMIN_EMAILS, ...env.OWNER_EMAILS])];
+}
+
 export async function adminRoleOf(userId: string): Promise<AdminRole | null> {
   const row = await (await getDb())
     .select({ kind: users.kind, email: users.email, manager: users.accessManager })
@@ -31,7 +37,7 @@ export async function adminRoleOf(userId: string): Promise<AdminRole | null> {
     .where(eq(users.id, userId))
     .get();
   if (!row || row.kind !== "registered" || !row.email) return null;
-  if (getEnv().OWNER_EMAILS.includes(row.email.toLowerCase())) return "owner";
+  if (adminEmails().includes(row.email.toLowerCase())) return "owner";
   return row.manager ? "manager" : null;
 }
 
@@ -89,7 +95,7 @@ export async function listManagers(now = new Date()): Promise<StudentRow[]> {
 async function studentRows(ids: readonly string[], now: Date): Promise<StudentRow[]> {
   if (!ids.length) return [];
   const settings = await readAccessSettings();
-  const owners = getEnv().OWNER_EMAILS;
+  const owners = adminEmails();
   const rows = await (await getDb())
     .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt, manager: users.accessManager })
     .from(users)
@@ -125,7 +131,8 @@ export async function changeAccess(admin: Admin, targetUserId: string, change: A
   const db = await getDb();
   const target = await db.select({ kind: users.kind }).from(users).where(eq(users.id, targetUserId)).get();
   if (!target || target.kind !== "registered") throw new HttpError(404, "user_not_found", "Bu hisob topilmadi.");
-  const { kind: _kind, ...current } = await readUserAccess(targetUserId);
+  const { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited } = await readUserAccess(targetUserId);
+  const current = { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited };
   const next = applyAccessChange(current, change);
   await db
     .update(users)

@@ -106,6 +106,8 @@ try {
   add(`DELETE FROM practice_sessions WHERE user_id IN (${u})`, userIds);
   add(`DELETE FROM analytics_events WHERE user_id IN (${u})`, userIds);
   add(`DELETE FROM access_grants WHERE user_id IN (${u})`, userIds);
+  // AI costs stay counted (the daily budget, the month's spend) but no longer point at the person.
+  add(`UPDATE ai_calls SET user_id = 'deleted', attempt_id = NULL WHERE user_id IN (${u})`, userIds);
   add(`DELETE FROM auth_sessions WHERE user_id IN (${u})`, userIds);
   add(`DELETE FROM auth_accounts WHERE user_id IN (${u})`, userIds);
   add("DELETE FROM auth_verifications WHERE identifier = ?", [String(account.email)]);

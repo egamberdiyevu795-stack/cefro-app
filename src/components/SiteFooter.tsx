@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { PRICING_COPY } from "@/content/pricing/placeholder-copy";
+import { PRICING_COPY } from "@/content/copy/uz";
 
 /** The exam laptop (T7) has no link out at all: a student at the shared laptop must have nothing to follow (docs/teacher-plan.md, section 11). */
 const EXAM_LAPTOP_PAGE = /^\/teacher\/classes\/[^/]+\/exam\/[^/]+\/laptop\/?$/;

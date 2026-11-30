@@ -32,7 +32,10 @@ export function AttemptResult({
   bandLabels,
   yourTeacher = null,
   retest = null,
+  retryNote = null,
 }: {
+  /** Next to "Shu maqsad bilan qayta urinish" on a mock answer: the retries left; null: nothing shown. */
+  retryNote?: string | null;
   /**
    * Coming from lesson 8 (?lesson=8): the student's first (entry) Part 2 test, to compare with; null when there is none
    * (then the page shows no comparison link). Absent when the page was not opened from lesson 8.
@@ -180,6 +183,7 @@ export function AttemptResult({
           yourTeacher={yourTeacher}
           audio={audio}
           retryHref={retryWithGoal}
+          retryNote={retryNote}
           helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }}
           lesson={lesson ? { href: lessonHref(lesson, { attempt: attempt.id }), title: lesson.title } : null}
           retest={

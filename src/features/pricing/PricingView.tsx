@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Card, Icon, PillAction, PillButton, cx } from "@/components/ds";
-import { PRICING_COPY as copy } from "@/content/pricing/placeholder-copy";
+import { PRICING_COPY as copy } from "@/content/copy/uz";
 import { formatSom, type PackageView } from "@/domain/pricing/offer";
 import { ResultCarousel } from "./ResultCarousel";
 

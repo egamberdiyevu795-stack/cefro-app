@@ -41,9 +41,10 @@ export const NO_EXTRA_ACCESS: UserAccess = { mocksGranted: 0, mocksUnlimited: fa
 /** "unlimited", or how many are left (never below zero). */
 export type Left = number | "unlimited";
 
-export function mocksLeft(settings: AccessSettings, access: UserAccess, started: number): Left {
+/** `converted`: mock credits turned into retries (domain/credits.ts); `started`: own mocks, not teacher class mocks. */
+export function mocksLeft(settings: AccessSettings, access: UserAccess, started: number, converted = 0): Left {
   if (access.mocksUnlimited) return "unlimited";
-  return Math.max(0, settings.freeMocks + access.mocksGranted - started);
+  return Math.max(0, settings.freeMocks + access.mocksGranted - started - converted);
 }
 
 export function practicePerDay(settings: AccessSettings, access: UserAccess): Left {

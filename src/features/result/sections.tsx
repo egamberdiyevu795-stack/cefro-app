@@ -86,8 +86,11 @@ export function ScoredResult({
   yourTeacher = null,
   helpful = null,
   retest = null,
+  retryNote = null,
   children,
 }: {
+  /** Next to "Shu maqsad bilan qayta urinish" on a mock answer: the retries left ("2 ta qayta urinish qoldi"). */
+  retryNote?: string | null;
   view: ResultView;
   /**
    * Coming from lesson 8 (the retest): compare with the first (entry) test, show the lesson lines the student used, and
@@ -127,10 +130,11 @@ export function ScoredResult({
             retry={retryHref ?? practiceHref(task)}
             lessonHref={mockLink(`/learn/${view.fixCard.lesson.step}`, demo)}
             moreLesson={teacher ? null : lesson}
+            retryNote={teacher ? null : retryNote}
             className="order-3 lg:order-none"
           />
         ) : (
-          <BiggestFixCard view={view} retryHref={teacher ? null : (retryHref ?? practiceHref(task))} lesson={teacher ? null : lesson} className="order-3 lg:order-none" />
+          <BiggestFixCard view={view} retryHref={teacher ? null : (retryHref ?? practiceHref(task))} lesson={teacher ? null : lesson} retryNote={teacher ? null : retryNote} className="order-3 lg:order-none" />
         )}
         {retest && !teacher && <LessonPhrasesCard phrases={usedLessonPhrases(view.transcript)} className="order-3 lg:order-none" />}
         {view.patterns.length > 0 && <PatternsCard patterns={view.patterns} className="order-4 lg:order-none" />}
@@ -311,7 +315,19 @@ export type FixLesson = { href: string; title: string };
  * "Shu maqsad bilan qayta urinish" opens the practice page as a retry of this attempt (`retryHref`), which carries the goal.
  * "Qanday qilishni o’rganing" (quiet) opens the approved lesson for this fix, when there is one.
  */
-function BiggestFixCard({ view, retryHref, lesson, className }: { view: ResultView; retryHref: ActionTarget | null; lesson: FixLesson | null; className?: string }) {
+function BiggestFixCard({
+  view,
+  retryHref,
+  lesson,
+  retryNote = null,
+  className,
+}: {
+  view: ResultView;
+  retryHref: ActionTarget | null;
+  lesson: FixLesson | null;
+  retryNote?: string | null;
+  className?: string;
+}) {
   const { fix } = view;
   return (
     <Card aria-labelledby="fix-title" className={className}>
@@ -341,6 +357,7 @@ function BiggestFixCard({ view, retryHref, lesson, className }: { view: ResultVi
           <Action target={retryHref} icon="retry" className="w-full sm:w-auto">
             Shu maqsad bilan qayta urinish
           </Action>
+          {retryNote && <RetryNote text={retryNote} />}
           {lesson && (
             <PillButton href={lesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Qanday qilishni o’rganing: ${lesson.title}`}>
               Qanday qilishni o’rganing
@@ -756,5 +773,14 @@ function AiPendingResult({
       </Card>
       <AnswerCard transcript={state.transcript} durationMs={state.durationMs} audio={audio} empty="Matn yo’q." />
     </div>
+  );
+}
+
+/** The grey note beside "Shu maqsad bilan qayta urinish": how many retries are left (domain/credits.ts). */
+export function RetryNote({ text }: { text: string }) {
+  return (
+    <span className="self-center text-label text-fg-muted" data-testid="retry-note">
+      {text}
+    </span>
   );
 }

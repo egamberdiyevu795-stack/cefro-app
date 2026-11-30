@@ -1093,7 +1093,7 @@ Step 4 of `docs/v1-plan.md`; replaces "Mock finished". Wording from `docs/offici
 Plan: "Paywall (draft, 30 Nov)" in the CEFRO v2 plan. Built only from `components/ds` and the tokens, in the app frame.
 
 - **One config file, one copy file.** Package ids, names, mock counts, prices, `offerEndsAt` and `botUsername` live only in
-  `src/config/pricing.ts`. Every Uzbek string lives only in `src/content/pricing/placeholder-copy.ts` (PLACEHOLDERS: Umid
+  `src/config/pricing.ts`. Every Uzbek string lives only in `src/content/copy/uz.ts` (PLACEHOLDERS: Umid
   replaces them; `[square brackets]` are blanks for real facts). The rules are pure functions in `src/domain/pricing/offer.ts`.
 - **Layout.** Phones: a small grey line, the title, the subtitle, a grey pill with the offer and its end date; then ONE
   selectable list of radio cards (Tezkor selected, a grey "Tavsiya" chip), each with the mock count, the price now, the price

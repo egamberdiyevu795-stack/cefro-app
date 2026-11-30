@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Card, CardHeader, DemoLabel, Icon, PillButton, cx, styles } from "@/components/ds";
-import { PRICING_COPY } from "@/content/pricing/placeholder-copy";
+import { PRICING_COPY } from "@/content/copy/uz";
 import { fetchMockResult } from "@/features/speaking-practice/lib/api-client";
 import type { MockResultSource } from "./part-source";
 import { buildMockResultView, type FixView, type LevelTile, type MockResultView, type MockRowView } from "./view-model";
@@ -17,7 +17,21 @@ const POLL_MS = 3000;
  * across the mock. While a part is still being scored the page asks the server again every few seconds (real mocks only: the
  * demo has nothing to wait for). One black button: "Shu maqsad bilan qayta urinish", else "Mashq sahifasiga qaytish".
  */
-export function MockResult({ initial, demo = false, practiceHref, pricingHref }: { initial: MockResultSource; demo?: boolean; practiceHref: string; /** The paywall ("Yana mock"). */ pricingHref: string }) {
+export function MockResult({
+  initial,
+  demo = false,
+  practiceHref,
+  pricingHref,
+  retryNote = null,
+}: {
+  initial: MockResultSource;
+  demo?: boolean;
+  practiceHref: string;
+  /** The paywall ("Yana mock"). */
+  pricingHref: string;
+  /** Next to "Shu maqsad bilan qayta urinish": the retries left ("2 ta qayta urinish qoldi"); null: nothing shown. */
+  retryNote?: string | null;
+}) {
   const [source, setSource] = useState(initial);
   const view = buildMockResultView(source);
   const waiting = view.scoring && !demo;
@@ -64,7 +78,7 @@ export function MockResult({ initial, demo = false, practiceHref, pricingHref }:
         <PartsCard rows={view.rows} />
       </div>
       <div className="grid gap-4">
-        <FixCard view={view} />
+        <FixCard view={view} retryNote={demo ? null : retryNote} />
         <div className="flex flex-col gap-2 sm:flex-row">
           <PillButton href={practiceHref} variant={hasRetry || view.scoring ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
             Mashq sahifasiga qaytish
@@ -268,13 +282,13 @@ function PartRow({ row }: { row: MockRowView }) {
 }
 
 /** The weakest part's biggest fix, with its retry and its lesson where they exist. The retry is the page's one black button. */
-function FixCard({ view }: { view: MockResultView }) {
+function FixCard({ view, retryNote }: { view: MockResultView; retryNote: string | null }) {
   const { fix } = view;
   return (
     <Card aria-labelledby="mock-fix-title" data-testid="mock-fix">
       <CardHeader id="mock-fix-title" title="Mock bo’yicha asosiy tuzatish" />
       {fix ? (
-        <Fix fix={fix} />
+        <Fix fix={fix} retryNote={retryNote} />
       ) : view.fixWaiting ? (
         <div>
           <p className="text-body text-fg-muted">Barcha qismlar baholangach, asosiy tuzatishingiz chiqadi.</p>
@@ -291,7 +305,7 @@ function FixCard({ view }: { view: MockResultView }) {
   );
 }
 
-function Fix({ fix }: { fix: FixView }) {
+function Fix({ fix, retryNote }: { fix: FixView; retryNote: string | null }) {
   const view = fix.fix;
   return (
     <div>
@@ -317,6 +331,11 @@ function Fix({ fix }: { fix: FixView }) {
           <PillButton href={fix.retryHref} icon="retry" className="w-full sm:w-auto">
             Shu maqsad bilan qayta urinish
           </PillButton>
+        )}
+        {fix.retryHref && retryNote && (
+          <span className="text-label text-fg-muted" data-testid="retry-note">
+            {retryNote}
+          </span>
         )}
         {fix.lesson && (
           <PillButton href={fix.lesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Qanday qilishni o’rganing: ${fix.lesson.title}`}>

@@ -1,7 +1,8 @@
 import "server-only";
 
 /**
- * Price estimates for evaluation calls, used by the live evaluation report. Not used for billing.
+ * Price estimates for AI calls: the live evaluation report, and the cost of every AI call stored in ai_calls (the daily
+ * budget and the admin panel's spend, server/cost/ai-cost.ts). Not used for billing students.
  *
  * Prices are USD per 1M tokens. Gemini bills thinking tokens as output; GeminiEvaluationModel already adds thinking
  * tokens to `outputTokens`, so output is priced once at the output rate.
@@ -22,7 +23,15 @@ const UNVERIFIED = "unverified: third-party trackers, Nov 2026; check ai.google.
 
 export const DEFAULT_PRICES: Record<string, TokenPrice> = {
   "gemini-3.8-flash": { inputPerMillion: 0.75, outputPerMillion: 3.75, source: `introductory rate until 31 Dec 2026, ${UNVERIFIED}` },
+  "claude-opus-5-5": { inputPerMillion: 4, outputPerMillion: 20, source: "Anthropic API list price, Nov 2026" },
+  "gpt-4o-transcribe": { inputPerMillion: 6, outputPerMillion: 10, source: "OpenAI audio-input and text-output token rates; unverified from the sandbox" },
 };
+
+/**
+ * The price used when a model is not in the table: the dearest one listed, so the daily budget (server/cost/ai-cost.ts)
+ * stops early rather than late. Only for budget accounting; the live report still prints "n/a".
+ */
+export const FALLBACK_BUDGET_PRICE: TokenPrice = { inputPerMillion: 6, outputPerMillion: 20, source: "unknown model: the dearest listed price" };
 
 /** Price for `model`: environment override first, then the table (exact id or a "-suffixed" version of it), else null. */
 export function priceFor(model: string, env: Record<string, string | undefined> = process.env): TokenPrice | null {

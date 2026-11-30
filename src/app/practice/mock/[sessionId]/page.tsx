@@ -5,6 +5,7 @@ import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { MockResult } from "@/features/mock-result/MockResult";
 import type { MockResultSource } from "@/features/mock-result/part-source";
+import { retryNoteFor } from "@/server/access/access-store";
 import { AppShell } from "@/features/shell/AppShell";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { demoMockOptions, demoMockResult, DEMO_MOCK_ID } from "@/server/demo/demo-mock";
@@ -55,7 +56,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
   if (result.status === "in_progress") redirect("/practice/mock");
   return (
     <AppShell flags={FEATURE_FLAGS} account="real">
-      <MockResult initial={result} practiceHref="/practice" pricingHref="/pricing" />
+      <MockResult initial={result} practiceHref="/practice" pricingHref="/pricing" retryNote={await retryNoteFor(userId!)} />
     </AppShell>
   );
 }

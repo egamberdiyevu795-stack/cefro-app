@@ -208,6 +208,13 @@ export async function findOwnedMockSession(userId: string, sessionId: string | n
   return row ?? null;
 }
 
+/** Whether a session is a full mock (for answers stored before speaking_attempts.paid_with existed). */
+export async function isFullMockSession(sessionId: string | null): Promise<boolean> {
+  if (!sessionId) return false;
+  const row = await (await getDb()).select({ kind: practiceSessions.kind }).from(practiceSessions).where(eq(practiceSessions.id, sessionId)).get();
+  return row?.kind === "full_mock";
+}
+
 /**
  * Called before a recording is stored: may this task's recording join this mock now? Throws 409 when the mock ended or ran
  * out of time, or the part was already sent (a resend of the same recording is answered before this is reached).

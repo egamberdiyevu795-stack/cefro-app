@@ -95,6 +95,7 @@ describe("fresh database", () => {
     const client = db.$client;
     expect(names(await query(client, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE '\\_\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite_%'"))).toEqual([
       "access_grants",
+      "ai_calls",
       "analytics_events",
       "app_settings",
       "auth_accounts",

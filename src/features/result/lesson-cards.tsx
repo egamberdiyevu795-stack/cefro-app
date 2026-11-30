@@ -16,8 +16,11 @@ export function FixCardCard({
   retry,
   lessonHref,
   moreLesson = null,
+  retryNote = null,
   className,
 }: {
+  /** Next to the retry button on a mock answer: the retries left. */
+  retryNote?: string | null;
   card: FixCardView;
   retry: ActionTarget;
   lessonHref: string;
@@ -47,6 +50,7 @@ export function FixCardCard({
         <Action target={retry} icon="retry" className="w-full sm:w-auto">
           Qayta urinish
         </Action>
+        {retryNote && <span className="self-center text-label text-fg-muted" data-testid="retry-note">{retryNote}</span>}
         <PillButton href={lessonHref} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Darsni ko’rish: ${card.lesson.title}`}>
           Darsni ko’rish
         </PillButton>

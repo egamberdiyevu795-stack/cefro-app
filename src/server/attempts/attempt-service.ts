@@ -14,9 +14,12 @@ import { HttpError } from "@/server/errors";
 import { assertOwnedOrNotFound, ownsResource } from "@/server/identity/authorization";
 import { newId } from "@/server/ids";
 import { assertCanSubmitAttempt } from "@/server/limits/usage-limits";
-import { assertPracticeAllowance } from "@/server/access/access-store";
+import { chargeForScoring, settleCharge } from "@/server/access/access-store";
+import { assertAiAvailable, assertSignedInForScoring } from "@/server/cost/ai-cost";
+import type { PaidWith } from "@/domain/credits";
+import { examPartOf } from "@/domain/speaking/exam-part";
 import { logger } from "@/server/logging/logger";
-import { assertMockAcceptsPart, findOwnedMockSession } from "@/server/sessions/mock-service";
+import { assertMockAcceptsPart, findOwnedMockSession, isFullMockSession } from "@/server/sessions/mock-service";
 import { createPracticeSession, resolveOwnedSessionId } from "@/server/sessions/session-service";
 import { getAudioStorage } from "@/server/storage";
 import * as repo from "./attempt-repository";
@@ -46,6 +49,8 @@ export interface CreateAttemptInput {
   questionOffsetsMs?: unknown;
   /** Part 3: the points the student ticked on the preparation screen. Feedback only; the evaluator judges what was said. */
   chosenPoints?: unknown;
+  /** 8: the lesson 8 Part 2 retest (`?lesson=8`), scored free once per account. */
+  lesson?: number | null;
 }
 
 /**
@@ -103,23 +108,35 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
   // A mock that ended, ran out of its 24 hours, or already has this part takes nothing more.
   if (mockSession) await assertMockAcceptsPart(mockSession, task.id);
 
-  // Cost protection comes before anything is stored or any provider is called.
+  // Cost control (server/cost/ai-cost.ts) comes before anything is stored or any provider is called: an account, the
+  // kill switch, today's budget, then the rate limits.
+  await assertSignedInForScoring(input.userId);
+  await assertAiAvailable();
   await assertCanSubmitAttempt(input.userId, Date.now(), { fullMock: mockSession !== null });
-  // Access (domain/access.ts): a practice answer needs one left today; a mock's parts were paid for when it started.
-  if (!mockSession) await assertPracticeAllowance(input.userId);
 
   // Retry: the previous attempt must be the user's own, for the same task, and evaluated.
   let retryFocus: RetryFocusItem[] | null = null;
+  let previousPaidWith: PaidWith | null | undefined;
   if (input.previousAttemptId) {
     const previous = await repo.findAttempt(input.previousAttemptId);
     if (!previous || !ownsResource(input.userId, previous) || previous.taskId !== task.id) {
       throw new HttpError(400, "invalid_previous_attempt", "Oldingi urinish topilmadi.");
     }
+    // Answers stored before credits existed: a part of a full mock counts as paid by the mock.
+    previousPaidWith = previous.paidWith ?? ((await isFullMockSession(previous.sessionId)) ? "mock" : "practice");
     const previousEvaluation = await repo.findLatestEvaluation(previous.id);
     retryFocus = previousEvaluation
       ? (parseStoredEvaluation(previousEvaluation.schemaVersion, previousEvaluation.result)?.retry_focus ?? null)
       : null;
   }
+
+  // Credits (domain/credits.ts): how this scoring is paid, refused when it cannot be. Still before anything is stored.
+  const charge = await chargeForScoring({
+    userId: input.userId,
+    mockSession: mockSession !== null,
+    previousPaidWith,
+    lesson8: input.lesson === 8 && examPartOf(task) === "2",
+  });
 
   // Part 1: offsets that don't fit the task (count, order, length) are dropped; the answer is still scored.
   const questionOffsetsMs = !isArgumentTask(task) && task.delivery
@@ -155,6 +172,7 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
     retryFocus,
     questionOffsetsMs,
     chosenPoints,
+    paidWith: charge.paidWith,
     recording: {
       storageProvider: storage.provider,
       storageKey,
@@ -171,6 +189,8 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
     await storage.delete?.(storageKey).catch((cleanupError) => logger.warn("Could not remove an orphaned recording", { error: cleanupError, attemptId }));
     throw error;
   }
+
+  await settleCharge(input.userId, charge);
 
   await trackServerEvent({
     name: "recording_submitted",

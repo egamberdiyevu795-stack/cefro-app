@@ -590,7 +590,7 @@ export function ClassPinControl({ memberId, hasPin, demo }: { memberId: string; 
     <div className="mt-1" data-testid="class-pin-control">
       <p className="flex flex-wrap items-center gap-x-3 text-label text-fg-muted">
         <span>
-          Sinf PIN’i: <span className="text-fg">{saved ? "set" : "hali o’rnatilmagan"}</span>
+          Sinf PIN’i: <span className="text-fg">{saved ? "o’rnatilgan" : "hali o’rnatilmagan"}</span>
         </span>
         {!open && (
           /* The padding gives a 36 px tap target without making the line tall (-my-2 takes it back). */

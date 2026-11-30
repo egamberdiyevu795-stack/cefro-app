@@ -293,7 +293,7 @@ describe("the demo student: Join, Share, My classes", () => {
     expect(markup).toMatch(/id="shown-name"[^>]*value="O’quvchi"/);
     for (const text of [
       "Ko’radi",
-      "Won’t see",
+      "Ko’rmaydi",
       "Oldingi urinishlar, email, imtihon sanasi.",
       "Bundan keyin mashq qiladigan har bir qism: 1.1, 1.2, 2 va 3",
       "Bundan keyingi har bir mockingiz",

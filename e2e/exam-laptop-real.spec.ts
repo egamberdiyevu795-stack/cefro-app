@@ -7,7 +7,7 @@ import { shortPartIntros } from "./short-intro";
  * Imtihon noutbuki mode with a REAL database and TWO laptops (docs/v1-plan.md, step 7), on the test server of
  * playwright.exam-laptop.config.ts (TEACHER_LIVE and the full mock are test-only switches there; mock transcriber and
  * evaluator). Two browser contexts are two laptops, both signed in as the same teacher: Laptop 1 starts the exam, Laptop 2
- * joins it as "Room 2". Covered with a real server: the PIN check, "Hi …", the pass made by Mockni boshlash (the browser sends it, the
+ * joins it as "2-xona". Covered with a real server: the PIN check, "Hi …", the pass made by Mockni boshlash (the browser sends it, the
  * server saves the mock to the STUDENT, marked In class), a student in progress on one laptop can't be picked on the other,
  * the lock after 5 wrong PINs on one laptop only, unlock and Imtihon noutbukini tugatish needing the teacher's password, and closing the
  * class mock. A whole real mock takes about 15 minutes of real audio, so its recordings are covered by the route tests
@@ -88,7 +88,7 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   await audit(l1, 1);
   await l1.getByLabel("Noutbuk nomi").fill("1-xona");
   await l1.getByRole("button", { name: "Imtihon noutbukini boshlash" }).click();
-  await expect(l1).toHaveURL(/\/exam\/[0-9a-f-]{36}\/laptop\?room=Room\+1$/);
+  await expect(l1).toHaveURL(/\/exam\/[0-9a-f-]{36}\/laptop\?room=1-xona$/);
   await expect(l1.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
   await expect(pick(l1, "Aziza")).toBeVisible();
   await expect(pick(l1, "Bekzod")).toBeVisible();
@@ -105,16 +105,16 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
     const response = await l1.request.get(path);
     expect(response.status(), path).toBe(404);
   }
-  expect((await l1.goto(`/teacher/classes/${classId}/exam/${classMockId}/laptop?room=Room+1`))!.status()).toBe(200);
+  expect((await l1.goto(`/teacher/classes/${classId}/exam/${classMockId}/laptop?room=1-xona`))!.status()).toBe(200);
   await expect(l1.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
   expect(await querySql("SELECT task_1_1, task_1_2, task_2, task_3 FROM class_mocks")).toHaveLength(1);
 
-  // Laptop 2: Imtihon noutbukini boshlash joins the SAME open class mock (no second row), as "Room 2".
+  // Laptop 2: Imtihon noutbukini boshlash joins the SAME open class mock (no second row), as "2-xona".
   await l2.goto(`/teacher/classes/${classId}/exam`);
   await expect(l2.getByRole("heading", { name: /^Join Mock 1$/ })).toBeVisible();
-  await expect(l2.getByLabel("Noutbuk nomi")).toHaveValue("Room 2");
+  await expect(l2.getByLabel("Noutbuk nomi")).toHaveValue("2-xona");
   await l2.getByRole("button", { name: "Qo’shilish va imtihon noutbukini boshlash" }).click();
-  await expect(l2).toHaveURL(new RegExp(`/exam/${classMockId}/laptop\\?room=Room\\+2$`));
+  await expect(l2).toHaveURL(new RegExp(`/exam/${classMockId}/laptop\\?room=2-xona$`));
   expect(await querySql("SELECT id FROM class_mocks")).toHaveLength(1);
 
   // Aziza on Laptop 1: a wrong PIN, then hers. "Hi Aziza", then Mockni boshlash: the browser sends the pass, the server makes HER mock.
@@ -135,8 +135,8 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   expect(sessions.some((s) => s.user_id === teacher)).toBe(false); // nothing in the teacher's account
 
   // Laptop 2 sees Aziza In progress (Room 1), as plain text: she can't be picked there. Bekzod can.
-  await expect(l2.getByTestId("roster-in_progress")).toContainText("Davom etmoqda (Room 1)", { timeout: 20_000 });
-  await expect(fixed(l2, "Aziza")).toContainText("Davom etmoqda (Room 1)");
+  await expect(l2.getByTestId("roster-in_progress")).toContainText("Davom etmoqda (1-xona)", { timeout: 20_000 });
+  await expect(fixed(l2, "Aziza")).toContainText("Davom etmoqda (1-xona)");
   await expect(pick(l2, "Aziza")).toHaveCount(0);
   await expect(pick(l2, "Bekzod")).toBeVisible();
   await audit(l2, 0);
@@ -154,7 +154,7 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   const stored = await querySql("SELECT pin_failures FROM class_members WHERE shown_name = 'Bekzod'");
   expect(JSON.parse(String(stored[0]!.pin_failures))).toEqual({ [Object.keys(JSON.parse(String(stored[0]!.pin_failures)))[0]!]: 5 });
   // The teacher's own laptop (Room 1) is a different laptop: not locked there. (Bekzod stays on the list there.)
-  await l1.goto(`/teacher/classes/${classId}/exam/${classMockId}/laptop?room=Room+1`);
+  await l1.goto(`/teacher/classes/${classId}/exam/${classMockId}/laptop?room=1-xona`);
   await expect(pick(l1, "Bekzod")).toBeVisible();
 
   // Unlock on Laptop 2 needs the teacher's email and password, and hands the teacher's own session back (the device session ends).
@@ -175,19 +175,19 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   await expect(l2).toHaveURL(new RegExp(`/teacher/classes/${classId}/exam$`));
   await expect(l2.getByRole("heading", { name: /^Join Mock 1$/ })).toBeVisible();
   await l2.getByRole("button", { name: "Qo’shilish va imtihon noutbukini boshlash" }).click();
-  await expect(l2).toHaveURL(new RegExp(`/exam/${classMockId}/laptop\\?room=Room\\+2$`));
+  await expect(l2).toHaveURL(new RegExp(`/exam/${classMockId}/laptop\\?room=2-xona$`));
   await expect(pick(l2, "Bekzod")).toBeVisible({ timeout: 20_000 });
   await typePinAfterOpen(l2, "Bekzod", "7319");
   await expect(l2.getByRole("heading", { name: "Salom, Bekzod, bu mock hisobingizga saqlanadi" })).toBeVisible();
 
   // Imtihon noutbukini tugatish (Room 2) needs the password too; the other laptop's pass stays; then closing the class mock refuses new starts.
-  await l2.goto(`/teacher/classes/${classId}/exam/${classMockId}/laptop?room=Room+2`);
+  await l2.goto(`/teacher/classes/${classId}/exam/${classMockId}/laptop?room=2-xona`);
   await l2.getByTestId("teacher-options-open").click();
   await l2.getByTestId("teacher-email").fill(email("teacher"));
   await l2.getByTestId("teacher-password").fill("nope");
   await l2.getByTestId("end-laptop").click();
   await expect(l2.getByTestId("teacher-options-message")).toContainText("Email va parol mos kelmadi.");
-  await expect(l2).toHaveURL(/\/laptop\?room=Room\+2$/);
+  await expect(l2).toHaveURL(/\/laptop\?room=2-xona$/);
   await l2.getByTestId("teacher-password").fill(PASSWORD);
   await l2.getByTestId("end-class-mock").click();
   await expect(l2).toHaveURL(new RegExp(`/exam/${classMockId}$`));
@@ -196,7 +196,7 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
 
   // The class mock closed, so Laptop 1's device session is over: its screen is the 404 page, a PIN is refused by the server, and the
   // dead device cookie is removed (the browser is an ordinary one again).
-  expect((await l1.goto(`/teacher/classes/${classId}/exam/${classMockId}/laptop?room=Room+1`))!.status()).toBe(404);
+  expect((await l1.goto(`/teacher/classes/${classId}/exam/${classMockId}/laptop?room=1-xona`))!.status()).toBe(404);
   const refused = await l1.request.post(`/api/exam-laptop/${classMockId}/pin`, {
     data: { memberId: (await querySql("SELECT id FROM class_members WHERE shown_name = 'Bekzod'"))[0]!.id, pin: "7319" },
     headers: { origin: ORIGIN },

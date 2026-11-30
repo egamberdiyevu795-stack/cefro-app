@@ -228,7 +228,7 @@ test.describe("Mikrofonni tekshirish on the practice brief", () => {
 
     // The practice itself still starts normally afterwards.
     await start.click();
-    await expect(page.getByText("tayyorlanish")).toBeVisible();
+    await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   });
 
   test("a blocked microphone says so clearly", async ({ page }) => {

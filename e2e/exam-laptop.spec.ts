@@ -12,7 +12,7 @@ import { shortPartIntros } from "./short-intro";
 
 const SCALE = 0.05;
 const CLASS = "/teacher/classes/demo-class";
-const LAPTOP = `${CLASS}/exam/demo-class-mock/laptop?mock=1&as=teacher&room=Room%201&timeScale=${SCALE}`;
+const LAPTOP = `${CLASS}/exam/demo-class-mock/laptop?mock=1&as=teacher&room=1-xona&timeScale=${SCALE}`;
 
 test.beforeEach(async ({ page }) => {
   await shortPartIntros(page);
@@ -37,7 +37,7 @@ async function playMock(page: Page) {
   const progress = page.getByTestId("mock-progress");
   await page.getByRole("button", { name: "Mockni boshlash" }).click();
   await expect(progress).toContainText("4 tadan 1-qism");
-  await expect(progress).toContainText("Part 2 of 4", { timeout: 90_000 });
+  await expect(progress).toContainText("4 tadan 2-qism", { timeout: 90_000 });
   await expect(progress).toContainText("4 tadan 3-qism", { timeout: 60_000 });
   const skipPrep = page.getByRole("button", { name: "Hozir gapirishni boshlash" });
   await expect(skipPrep).toBeVisible({ timeout: 30_000 });
@@ -92,10 +92,10 @@ test.describe("laptop width (1280 px)", () => {
     await page.getByRole("radio", { name: "Har xil variantlar" }).check({ force: true });
     await expect(page.getByTestId("suggested-paper")).toHaveCount(0);
     await page.getByRole("radio", { name: /Bir xil variant/ }).check({ force: true });
-    await page.getByLabel("Noutbuk nomi").fill("Room 2");
+    await page.getByLabel("Noutbuk nomi").fill("2-xona");
     await page.getByRole("button", { name: "Imtihon noutbukini boshlash" }).click();
-    await expect(page).toHaveURL(/\/exam\/demo-class-mock\/laptop\?room=Room\+2&mock=1&as=teacher/);
-    await expect(page.getByTestId("laptop-room")).toContainText("Room 2");
+    await expect(page).toHaveURL(/\/exam\/demo-class-mock\/laptop\?room=2-xona&mock=1&as=teacher/);
+    await expect(page.getByTestId("laptop-room")).toContainText("2-xona");
     expect(calls).toEqual([]);
   });
 
@@ -105,7 +105,7 @@ test.describe("laptop width (1280 px)", () => {
     await expect(page.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
     await expect(page.getByTestId("laptop-room")).toContainText("Namuna sinf");
     await expect(page.getByTestId("roster-not_started")).toContainText("Madina");
-    await expect(page.getByTestId("roster-in_progress")).toContainText("Davom etmoqda (Room 2)");
+    await expect(page.getByTestId("roster-in_progress")).toContainText("Davom etmoqda (2-xona)");
     await expect(page.getByTestId("roster-in_progress")).toContainText("Dilnoza");
     await expect(page.getByTestId("roster-done")).toContainText("Aziza");
     await expect(page.getByTestId("roster-done")).toContainText("Jasur");
@@ -319,7 +319,7 @@ test.describe("the student's side: Share screen and Account", () => {
     await page.getByLabel("Yangi 4 xonali PIN").fill("4321");
     await audit(page, 0); // Account is settings: no black button, and PIN’ni saqlash is grey
     await page.getByRole("button", { name: "PIN’ni saqlash" }).click();
-    await expect(control).toContainText("Sinf PIN’i: set");
+    await expect(control).toContainText("Sinf PIN’i: o’rnatilgan");
     await expect(control.getByRole("status")).toContainText("PIN saqlandi.");
     expect(calls).toEqual([]);
   });

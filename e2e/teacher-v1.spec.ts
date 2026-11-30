@@ -205,7 +205,7 @@ test("an old membership gets one 'Yozuvlarni ham ulashasizmi?' card with two gre
   await expect(card).toContainText("Undan oldingisi ulashilmaydi.");
   await audit(page, 0); // Account is settings: no black button at all
   await card.getByRole("button", { name: "Hozir emas" }).click();
-  await expect(page.getByTestId("share-more-done")).toContainText("Nothing changed");
+  await expect(page.getByTestId("share-more-done")).toContainText("Hech narsa o’zgarmadi");
   await expect(card).toHaveCount(0);
   expect(calls).toEqual([]);
 

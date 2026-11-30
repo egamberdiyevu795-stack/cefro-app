@@ -181,7 +181,7 @@ export function Part3RecordingCard({
             <span className="absolute inset-0 rounded-full bg-fg opacity-40 motion-safe:animate-ping" />
             <span className="relative size-2.5 rounded-full bg-fg" />
           </span>
-          Recording
+          Yozib olinmoqda
           {elapsedMs < SPEAK_NOW_MS && <span className="rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-fg">Hozir gapiring</span>}
         </h1>
         <LevelMeter level={level} />

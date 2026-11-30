@@ -89,7 +89,7 @@ test("a question audio that fails: the text stays, the countdown starts anyway, 
   await expect(page.getByTestId("audio-failures")).toContainText("Q2 question: load_error");
 
   // The part goes on to the end.
-  await expect(page.getByTestId("question-counter")).toHaveText("Question 3 of 3");
+  await expect(page.getByTestId("question-counter")).toHaveText("3 tadan 3-savol");
   const offsets = await readOffsets(page);
   expect(offsets).toHaveLength(3);
 });

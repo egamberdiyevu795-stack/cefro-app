@@ -217,7 +217,7 @@ test("Preview with no variables: the real pages and the API keep refusing", asyn
   }
   for (const url of ["/api/health", "/api/account/me"]) expect((await request.get(url)).status(), url).toBe(503);
   await page.goto("/history");
-  await expect(page.getByRole("heading", { name: "CEFRO isn’t available right now" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "CEFRO hozir ishlamayapti" })).toBeVisible();
   await expect(page.getByTestId("demo-label")).toHaveCount(0);
   // The mock pages answer 200.
   for (const url of ["/?mock=1", "/practice?mock=1", "/login?mock=1", "/register?mock=1", "/dashboard?mock=1", "/history?mock=1", "/profile?mock=1", "/settings?mock=1", "/history?part=2&mock=1", "/practice/speaking/b2-part2-a-tradition?mock=1", "/result?mock=1", "/result?state=retry&mock=1", "/result?demo=demo-1&mock=1", "/result?demo=demo-6&mock=1", "/result?demo=answer.b2-part2-happy-day&mock=1"]) {

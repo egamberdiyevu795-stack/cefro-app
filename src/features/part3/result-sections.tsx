@@ -247,7 +247,7 @@ function SkillsCard({ view, className }: { view: Part3ResultView; className?: st
                 <span className={cx("text-body", s.level ? "font-medium text-fg" : "text-fg-muted")}>
                   {s.previousLevelLabel && (
                     <>
-                      <span className="sr-only">was </span>
+                      <span className="sr-only">avval </span>
                       <span className="text-fg-muted">{s.previousLevelLabel}</span>
                       <span aria-hidden="true"> → </span>
                       <span className="sr-only">, now </span>

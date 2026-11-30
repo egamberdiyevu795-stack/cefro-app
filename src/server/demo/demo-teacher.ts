@@ -309,7 +309,7 @@ export function demoExamRoster(): DemoRosterEntry[] {
     memberId: s.memberId,
     name: s.shownName,
     state: done.has(s.memberId) ? "done" : s.memberId === "s3" ? "in_progress" : "not_started",
-    room: s.memberId === "s3" ? "Room 2" : null,
+    room: s.memberId === "s3" ? "2-xona" : null,
     hasPin: s.memberId !== "s6",
   }));
 }

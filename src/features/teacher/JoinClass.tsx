@@ -217,7 +217,7 @@ export function JoinClass({
             </dd>
           </div>
           <div>
-            <dt className="text-caption font-semibold text-fg">Won&rsquo;t see</dt>
+            <dt className="text-caption font-semibold text-fg">Ko’rmaydi</dt>
             <dd className="mt-0.5 text-fg">{SHARE_TEXT.wontSee}</dd>
           </div>
           <div>

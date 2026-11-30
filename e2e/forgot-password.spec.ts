@@ -70,7 +70,7 @@ test("a student who forgot their password gets a link by email, chooses a new on
   await expect(page.getByRole("heading", { name: "Yangi parol tanlang" })).toBeVisible();
   await page.getByLabel("Yangi parol").fill("short");
   await page.getByRole("button", { name: "Yangi parolni saqlash" }).click();
-  await expect(page.locator("main").getByRole("alert")).toHaveText("Use at least 8 characters.");
+  await expect(page.locator("main").getByRole("alert")).toHaveText("Kamida 8 ta belgi ishlating.");
   await page.getByLabel("Yangi parol").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Yangi parolni saqlash" }).click();
   await expect(page.getByText("Parolingiz o’zgartirildi. Yangi parol bilan kiring.")).toBeVisible();

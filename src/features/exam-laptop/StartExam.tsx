@@ -45,7 +45,7 @@ export function StartExam({ classId, className, open, suggestion, demo, demoClas
   const ready = useHydrated();
   const router = useRouter();
   const [mode, setMode] = useState<PaperMode>("same");
-  const [room, setRoom] = useState(open ? "Room 2" : DEFAULT_ROOM_LABEL);
+  const [room, setRoom] = useState(open ? "2-xona" : DEFAULT_ROOM_LABEL);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -98,7 +98,7 @@ export function StartExam({ classId, className, open, suggestion, demo, demoClas
                 disabled={!ready}
               />
               <p className="text-label text-fg-muted" aria-live="polite">
-                {mode === "same" ? "Hamma bir xil to’rtta topshiriqni bajaradi, ularni sinfda hech kim qilmagan." : "Each student gets tasks they haven\u2019t done recently."}
+                {mode === "same" ? "Hamma bir xil to’rtta topshiriqni bajaradi, ularni sinfda hech kim qilmagan." : "Har bir o’quvchi yaqinda bajarmagan topshiriqlarni oladi."}
               </p>
             </div>
             {mode === "same" && (
@@ -150,7 +150,7 @@ export function StartExam({ classId, className, open, suggestion, demo, demoClas
       <ol className="flex list-decimal flex-col gap-2 pl-4 text-body text-fg-muted marker:text-fg-subtle">
         <li>Bu noutbuk hisobingizdan chiqadi va sinf ro’yxatini ko’rsatadi.</li>
         <li>Har bir o’quvchi ismini bosadi va sinf PIN’ini yozadi, shunda mocki o’z hisobiga saqlanadi.</li>
-        <li>They take all four parts; the next student starts when they finish.</li>
+        <li>O’quvchi to’rtala qismni topshiradi; u tugatgach, keyingi o’quvchi boshlaydi.</li>
         <li>Imtihonni tugatish uchun shu noutbukda email va parolingizni yozasiz.</li>
       </ol>
     </Card>

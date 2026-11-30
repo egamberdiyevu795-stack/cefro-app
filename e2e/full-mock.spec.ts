@@ -88,7 +88,7 @@ test("the whole mock in mock mode: four parts back to back, progress line, no re
   await expect(page.getByTestId("part1-intro")).toBeVisible();
   await audit(page, 0);
   await expect(page.getByTestId("question-counter")).toBeVisible({ timeout: 30_000 });
-  await expect(progress).toContainText("Part 2 of 4", { timeout: 60_000 });
+  await expect(progress).toContainText("4 tadan 2-qism", { timeout: 60_000 });
   await expect(page).toHaveURL(/\/practice\/mock\?/);
   await expect(page.getByTestId("part1-pictures")).toBeVisible({ timeout: 30_000 });
 

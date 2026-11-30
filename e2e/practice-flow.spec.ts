@@ -63,7 +63,7 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByText("The biggest thing to fix")).toHaveCount(0);
   await expect(page.getByText(/estimated level|\/10\b|Scores by criterion/)).toHaveCount(0);
   await expect(page.getByText(/^[123]-savol$/)).toHaveCount(3);
-  await expect(page.getByText("Bu urinishda Pronunciation tekshirilmadi.")).toBeVisible();
+  await expect(page.getByText("Bu urinishda Pronunciation tekshirilmadi.").first()).toBeVisible();
   await expectPlayableAudio(page, 2500); // the stored recording, from the API
   await expect(page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveClass(/bg-primary/);
 
@@ -609,7 +609,7 @@ test("retry goal fails to load: a message with Qayta urinish (which can load it)
   // Failed load → the message, one black button, no Tayyorlanishni boshlash.
   await page.goto(`${TASK_URL}?retry=${id}`);
   const unavailable = page.getByTestId("retry-goal-unavailable");
-  await expect(unavailable).toContainText("We couldn’t load your goal.");
+  await expect(unavailable).toContainText("Maqsadingizni yuklab bo’lmadi.");
   await expect(page.getByRole("button", { name: "Tayyorlanishni boshlash" })).toHaveCount(0);
   await expect(blacksInMain(page)).toHaveCount(1);
   await expect(blacksInMain(page)).toHaveText("Qayta urinish");

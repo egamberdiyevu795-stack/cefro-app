@@ -13,7 +13,7 @@ const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2
 /** Brief → preparation → recording → Baribir tugatish → the attempt's result page (mock providers). Returns its id. */
 async function recordAnswer(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
-  await expect(page.getByText("tayyorlanish")).toBeVisible(); // preparation has started
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible(); // preparation has started
   await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
   await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
   await page.waitForTimeout(2500);

@@ -202,7 +202,7 @@ test("the exam-parts list follows the release switches (PART_LIVE), and no page 
   const status = page.getByTestId("exam-status");
   const open = [PART_LIVE["1.1"] && PART_LIVE["1.2"], PART_LIVE["2"], PART_LIVE["3"]];
   if (open.every(Boolean)) {
-    await expect(status).toHaveText("Exam partsAll three parts are open.");
+    await expect(status).toHaveText("Imtihon qismlariUchala qism ham ochiq.");
     await expect(page.getByText("Tez kunda")).toHaveCount(0);
   } else {
     const labels = ["Part 1 · A1–B1", "Part 2 · B2", "Part 3 · C1"];

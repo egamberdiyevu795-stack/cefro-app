@@ -70,7 +70,7 @@ test("while parts are still scoring: 'Mock topshirildi', '2 of 4 parts scored', 
   await page.goto(`${RESULT}&state=scoring`);
   await expect(page.getByTestId("mock-waiting")).toContainText("Mock topshirildi");
   await expect(page.getByTestId("mock-progress-text")).toHaveText("4 qismdan 2 tasi baholandi");
-  await expect(page.getByTestId("mock-not-ready")).toContainText("Part 2 is still being scored");
+  await expect(page.getByTestId("mock-not-ready")).toContainText("Part 2: hali baholanmoqda");
   await expect(page.getByTestId("level-cefro")).toHaveCount(0); // no estimate card, no guessed level
   const statuses = page.getByTestId("part-status");
   await expect(statuses).toHaveText(["Part 2 baholanmoqda…", "Part 3 baholanmoqda…"]);
@@ -122,7 +122,7 @@ test("History: a mock is one row opening the mock result; the pills include Mock
 
   // A part's own filter lists its attempts, the mock's part marked, opening that part's demo result.
   await page.goto("/history?mock=1&part=2");
-  const fromMock = page.getByRole("link", { name: /Part 2 · Mock exam/ });
+  const fromMock = page.getByRole("link", { name: /Part 2 · Mock imtihon/ });
   await expect(fromMock).toHaveCount(1);
   await expect(fromMock).toHaveAttribute("href", /\/result\?demo=answer\.b2-part2-a-tradition&mock=1/);
 

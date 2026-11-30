@@ -357,7 +357,7 @@ export function RecordingCard({
             <span className="absolute inset-0 rounded-full bg-fg opacity-40 motion-safe:animate-ping" />
             <span className="relative size-2.5 rounded-full bg-fg" />
           </span>
-          Recording
+          Yozib olinmoqda
           {elapsedMs < SPEAK_NOW_MS && (
             <span data-testid="speak-now" className="rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-fg">
               Hozir gapiring
@@ -450,7 +450,7 @@ export function RetryGoalUnavailable({
   return (
     <div role="alert" data-testid="retry-goal-unavailable" data-reason={reason}>
       <p className="text-body font-semibold text-fg">
-        {reason === "failed" ? "We couldn\u2019t load your goal." : "Maqsadingiz yuklanishi juda uzoq davom etyapti."}
+        {reason === "failed" ? "Maqsadingizni yuklab bo’lmadi." : "Maqsadingiz yuklanishi juda uzoq davom etyapti."}
       </p>
       <p className="mt-1 text-body text-fg">Qayta urinib ko’ring yoki bu topshiriqni maqsadsiz mashq qiling.</p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">

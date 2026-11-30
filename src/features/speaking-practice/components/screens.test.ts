@@ -122,7 +122,7 @@ describe("retry goal unavailable (failed or slow load)", () => {
     const task = toPublicTask(getSpeakingTask("b2-part2-advice-from-someone")!);
     const action = createElement(RetryGoalUnavailable, { reason, onTryAgain: () => {}, onStartWithoutGoal: () => {} });
     const html = renderToStaticMarkup(createElement(BriefCard, { task, goal: null, onStart: () => {}, microphone: action }));
-    expect(html).toContain(reason === "failed" ? "We couldn’t load your goal." : "Maqsadingiz yuklanishi juda uzoq davom etyapti.");
+    expect(html).toContain(reason === "failed" ? "Maqsadingizni yuklab bo’lmadi." : "Maqsadingiz yuklanishi juda uzoq davom etyapti.");
     expect(html).toContain("Qayta urinib ko’ring yoki bu topshiriqni maqsadsiz mashq qiling.");
     expect(html).toContain('role="alert"');
     expect(html).not.toContain("Tayyorlanishni boshlash"); // the message replaces it

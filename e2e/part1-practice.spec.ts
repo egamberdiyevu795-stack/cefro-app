@@ -116,7 +116,7 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await page.goto(`/practice/speaking/a2-part1-1-daily-life?mock=1&timeScale=${SCALE}`);
   await expect(page.getByTestId("demo-label")).toHaveText(DEMO_MODE);
   await expect(page.getByText("Speaking · Part 1.1 · Mashq")).toBeVisible();
-  await expect(page.getByText("30 s each")).toBeVisible();
+  await expect(page.getByText("har biriga 30 soniya")).toBeVisible();
   await expect(page.getByText("har biriga 5 soniya")).toBeVisible(); // Prepare: 5 s before each answer, as in the exam
   await expect(page.getByText(/Headphones are recommended/)).toBeVisible();
   // Savollar are not shown before they are asked.
@@ -197,7 +197,7 @@ test("Part 1.1 starts with the spoken introduction and its sample chime, then ea
   expect(tones.slice(0, 2)).toEqual([659, 880]);
   await expect(card).toHaveAttribute("data-step", "preparing", { timeout: 15_000 });
   await expect(card).toHaveAttribute("data-recorder-state", "inactive");
-  await expect(page.getByText("tayyorlanish")).toBeVisible();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await auditPhone(page, []);
   await expect(card).toHaveAttribute("data-step", "speaking", { timeout: 15_000 });
   await expect(card).toHaveAttribute("data-recorder-state", "recording");

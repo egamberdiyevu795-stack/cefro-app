@@ -122,7 +122,7 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   await typePin(l1, "0000");
   await expect(l1.getByTestId("pin-problem")).toContainText("PIN noto’g’ri. 4 ta urinish qoldi.");
   await typePin(l1, "4821");
-  await expect(l1.getByRole("heading", { name: "Hi Aziza, this mock is saved to your account" })).toBeVisible();
+  await expect(l1.getByRole("heading", { name: "Salom, Aziza, bu mock hisobingizga saqlanadi" })).toBeVisible();
   await audit(l1, 1);
   const passes = await querySql("SELECT device_label, student_user_id, used_up_at FROM exam_passes");
   expect(passes).toEqual([expect.objectContaining({ device_label: "1-xona", used_up_at: null })]);

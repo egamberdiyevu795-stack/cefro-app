@@ -203,3 +203,29 @@ describe("credits", () => {
     expect((await db.select().from(speakingAttempts).where(eq(speakingAttempts.id, second.id)).get())?.paidWith).toBe("practice");
   });
 });
+
+describe("admin: credits by user code, spend", () => {
+  it("adds mock credits to the one account with that user code; a wrong or unknown code is refused", async () => {
+    const { addMocksByUserCode } = await import("@/server/access/admin");
+    const row = await addMocksByUserCode(owner, " 1111-1111 ", 5);
+    expect(row).toMatchObject({ id: STUDENT, summary: { mocksLeft: 5 } });
+    await expect(addMocksByUserCode(owner, "abc", 5)).rejects.toMatchObject({ status: 400, code: "invalid_user_code" });
+    await expect(addMocksByUserCode(owner, "99999999", 5)).rejects.toMatchObject({ status: 404 });
+    // A visitor without an account has a code too, but credits go to accounts only.
+    await expect(addMocksByUserCode(owner, "22222222", 5)).rejects.toMatchObject({ status: 404 });
+    await expect(addMocksByUserCode({ ...owner, role: "manager" }, "11111111", 5)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("reports today's and this month's spend, today's scorings and the top users", async () => {
+    const { spendStats } = await import("@/server/access/admin");
+    const attempt = await submit();
+    await processAttempt(attempt.id);
+    const stats = await spendStats();
+    expect(stats.todayUsd).toBeCloseTo(0.026, 10);
+    expect(stats.monthUsd).toBeGreaterThanOrEqual(stats.todayUsd);
+    expect(stats.scoringsToday).toBe(1);
+    expect(stats.limitUsd).toBe(0.05);
+    expect(stats.topUsers[0]).toMatchObject({ userId: STUDENT, userCode: "11111111" });
+    expect(stats.killSwitch).toEqual({ stored: false, env: false });
+  });
+});

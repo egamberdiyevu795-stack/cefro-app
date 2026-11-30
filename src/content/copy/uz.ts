@@ -99,3 +99,38 @@ export const CREDITS_COPY = {
   mocksLabel: "Mocklar",
   retriesLabel: "Qayta urinishlar",
 } as const;
+
+/** The admin panel's cost and credits sections (/admin, ADMIN_EMAILS only). */
+export const ADMIN_COPY = {
+  spendTitle: "AI xarajatlari",
+  today: "Bugun",
+  month: "Shu oy",
+  limit: (usd: string) => `Kunlik chegara: ${usd}`,
+  scoringsToday: "Bugungi baholashlar",
+  topUsersTitle: "Eng ko’p xarajat (shu oy)",
+  topUsersEmpty: "Bu oy hali xarajat yo’q.",
+  deletedAccount: "o’chirilgan hisob",
+  calls: (n: number) => `${n} ta so’rov`,
+  spendNote: "Narxlar taxminiy: tokenlar soni × src/server/evaluation/pricing.ts dagi narx. Aniq hisob AI provayderlari kabinetida.",
+
+  killTitle: "Favqulodda to’xtatish",
+  killOn: "Baholash to’xtatilgan: yangi javob va yangi mock qabul qilinmaydi.",
+  killOff: "Baholash ishlayapti.",
+  killEnv: "Vercel’dagi AI_KILL_SWITCH yoqilgan: u o’chirilmaguncha baholash to’xtab turadi.",
+  killTurnOn: "Baholashni to’xtatish",
+  killTurnOff: "Baholashni qayta yoqish",
+  killConfirm: "Hamma uchun baholash to’xtatilsinmi?",
+
+  creditsTitle: "Mock qo’shish",
+  creditsHelp: "O’quvchi Telegram’da yuborgan foydalanuvchi kodini yozing (8 ta belgi).",
+  codeLabel: "Foydalanuvchi kodi",
+  mocksLabel: "Mocklar soni",
+  add: "Qo’shish",
+  added: (n: number, email: string, left: string) => `${email}: +${n} mock qo’shildi. Endi ${left}.`,
+  badCode: "Foydalanuvchi kodi 8 ta harf yoki raqamdan iborat bo’ladi.",
+  badAmount: `Mocklar soni 1 dan 1000 gacha bo’lsin (ayirish uchun minus bilan).`,
+  codeNotFound: "Bu kod bilan hisob topilmadi.",
+  codeAmbiguous: "Bu kod bir nechta hisobga mos keldi. Telegram’da to’liq emailni so’rang.",
+  ownerOnly: "Bu amal faqat ADMIN_EMAILS’dagi hisoblar uchun.",
+  network: "Bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.",
+} as const;

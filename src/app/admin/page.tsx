@@ -7,14 +7,17 @@ import { describeChange } from "@/domain/access";
 import { AdminSettings, AdminStudents } from "@/features/admin/AdminPanel";
 import { AppShell } from "@/features/shell/AppShell";
 import { accessLimitsOn, readAccessSettings } from "@/server/access/access-store";
-import { findAdmin, listManagers, recentGrants, searchStudents, usageStats, type UsageWindow } from "@/server/access/admin";
+import { findAdmin, listManagers, recentGrants, searchStudents, spendStats, usageStats, type SpendStats, type UsageWindow } from "@/server/access/admin";
 import { assertServerConfigured } from "@/server/config/boot-check";
+import { ADMIN_COPY } from "@/content/copy/uz";
+import { AddMocksByCode, KillSwitch } from "@/features/admin/AdminCost";
 
 export const metadata: Metadata = { title: "Admin panel", robots: { index: false, follow: false } };
 
 /*
- * The admin panel (server/access/admin.ts): the owner (OWNER_EMAILS) and the access managers the owner appointed. Top to
- * bottom: whether the limits are on, usage today and this week, the free amounts (owner), the student list with search and
+ * The admin panel (server/access/admin.ts): the owner (ADMIN_EMAILS or OWNER_EMAILS) and the access managers the owner
+ * appointed. Top to bottom: whether the limits are on; for ADMIN_EMAILS only, AI spend (today, this month, scorings today,
+ * the 10 dearest users), the kill switch and "Mock qo’shish" by user code; usage today and this week, the free amounts (owner), the student list with search and
  * "Ruxsat berish", the access managers (owner), the latest changes. Anyone else gets the standard not-found page.
  */
 export default async function AdminPage() {
@@ -23,12 +26,13 @@ export default async function AdminPage() {
   const admin = await findAdmin();
   if (!admin) notFound();
   const isOwner = admin.role === "owner";
-  const [settings, usage, students, managers, grants] = await Promise.all([
+  const [settings, usage, students, managers, grants, spend] = await Promise.all([
     readAccessSettings(),
     usageStats(),
     searchStudents(""),
     isOwner ? listManagers() : Promise.resolve([]),
     recentGrants(),
+    isOwner ? spendStats() : Promise.resolve(null),
   ]);
   const on = accessLimitsOn();
 
@@ -52,6 +56,9 @@ export default async function AdminPage() {
             )}
           </p>
         </Card>
+        {spend && <SpendCard spend={spend} />}
+        {spend && <KillSwitch stored={spend.killSwitch.stored} env={spend.killSwitch.env} />}
+        {spend && <AddMocksByCode />}
         <Card aria-labelledby="usage-title" data-testid="admin-usage">
           <CardHeader id="usage-title" title="Foydalanish" />
           <div className="grid gap-4 sm:grid-cols-2">
@@ -83,6 +90,43 @@ export default async function AdminPage() {
       </div>
     </AppShell>
   );
+}
+
+function SpendCard({ spend }: { spend: SpendStats }) {
+  return (
+    <Card aria-labelledby="spend-title" data-testid="admin-spend">
+      <CardHeader id="spend-title" title={ADMIN_COPY.spendTitle} />
+      <dl>
+        <StatRow label={ADMIN_COPY.today} value={usd(spend.todayUsd)} />
+        <StatRow label={ADMIN_COPY.month} value={usd(spend.monthUsd)} />
+        <StatRow label={ADMIN_COPY.scoringsToday} value={String(spend.scoringsToday)} />
+      </dl>
+      <p className="mt-2 text-caption text-fg-muted">{ADMIN_COPY.limit(usd(spend.limitUsd))}</p>
+      <p className="mb-2 mt-4 text-label font-semibold text-fg">{ADMIN_COPY.topUsersTitle}</p>
+      {spend.topUsers.length === 0 ? (
+        <p className="text-label text-fg-muted">{ADMIN_COPY.topUsersEmpty}</p>
+      ) : (
+        <ol className="divide-y divide-line" data-testid="admin-top-users">
+          {spend.topUsers.map((u) => (
+            <li key={u.userId} className="flex items-baseline justify-between gap-3 py-2 text-label">
+              <span className="min-w-0 break-all text-fg">
+                {u.email ?? ADMIN_COPY.deletedAccount}
+                <span className="block font-mono text-caption text-fg-muted">
+                  {u.userCode} · {ADMIN_COPY.calls(u.calls)}
+                </span>
+              </span>
+              <span className="shrink-0 font-semibold text-fg">{usd(u.costUsd)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="mt-3 text-caption text-fg-muted">{ADMIN_COPY.spendNote}</p>
+    </Card>
+  );
+}
+
+function usd(value: number): string {
+  return `$${value.toFixed(2)}`;
 }
 
 function Usage({ title, window }: { title: string; window: UsageWindow }) {

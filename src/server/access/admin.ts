@@ -1,11 +1,14 @@
 import "server-only";
 import { and, count, countDistinct, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { applyAccessChange, uzDayStart, type AccessChange, type AccessSettings } from "@/domain/access";
+import { applyAccessChange, MAX_AMOUNT, uzDayStart, type AccessChange, type AccessSettings } from "@/domain/access";
 import { accessSummary, readAccessSettings, readUserAccess, type AccessSummary } from "@/server/access/access-store";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
-import { accessGrants, authAccounts, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
+import { accessGrants, aiCalls, authAccounts, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
+import { ADMIN_COPY } from "@/content/copy/uz";
+import { normaliseUserCode, userCodeOf } from "@/domain/credits";
+import { readStoredKillSwitch, spendSince, topUsersByCost, uzMonthStart, type SpendUser } from "@/server/cost/ai-cost";
 import { HttpError } from "@/server/errors";
 import { newId } from "@/server/ids";
 import { getCurrentUser } from "@/server/identity/current-user";
@@ -220,3 +223,56 @@ async function usageSince(since: Date): Promise<UsageWindow> {
 }
 
 export type { AccessSettings };
+
+/* ------------------------------------------------------------------------------------------------ cost and credits */
+
+export interface SpendStats {
+  todayUsd: number;
+  monthUsd: number;
+  limitUsd: number;
+  /** Scorings today: evaluation calls (each scored answer is one, a regenerated draft included). */
+  scoringsToday: number;
+  /** The kill switch: the stored one (/admin) and the environment's (AI_KILL_SWITCH). */
+  killSwitch: { stored: boolean; env: boolean };
+  /** The 10 dearest accounts this month. */
+  topUsers: (SpendUser & { userCode: string })[];
+}
+
+export async function spendStats(now = new Date()): Promise<SpendStats> {
+  const today = uzDayStart(now);
+  const month = uzMonthStart(now);
+  const scorings = await (await getDb())
+    .select({ n: count() })
+    .from(aiCalls)
+    .where(and(eq(aiCalls.kind, "evaluation"), gte(aiCalls.createdAt, today.toISOString())))
+    .get();
+  const [todayUsd, monthUsd, stored, top] = await Promise.all([spendSince(today), spendSince(month), readStoredKillSwitch(), topUsersByCost(month, 10)]);
+  return {
+    todayUsd,
+    monthUsd,
+    limitUsd: getEnv().DAILY_SPEND_LIMIT_USD,
+    scoringsToday: scorings?.n ?? 0,
+    killSwitch: { stored, env: getEnv().AI_KILL_SWITCH },
+    topUsers: top.map((u) => ({ ...u, userCode: userCodeOf(u.userId) })),
+  };
+}
+
+/**
+ * Add mock credits to the account with this user code (domain/credits.ts: the first 8 characters of the id, which the
+ * student sends on Telegram with the payment). ADMIN_EMAILS only. 404 when no account or more than one has the code.
+ */
+export async function addMocksByUserCode(admin: Admin, rawCode: unknown, rawMocks: unknown, now = new Date()): Promise<StudentRow> {
+  if (admin.role !== "owner") throw new HttpError(403, "owner_only", ADMIN_COPY.ownerOnly);
+  const code = normaliseUserCode(rawCode);
+  if (!code) throw new HttpError(400, "invalid_user_code", ADMIN_COPY.badCode);
+  const mocks = typeof rawMocks === "number" ? rawMocks : Number(rawMocks);
+  if (!Number.isInteger(mocks) || mocks === 0 || Math.abs(mocks) > MAX_AMOUNT) throw new HttpError(400, "invalid_amount", ADMIN_COPY.badAmount);
+  const matches = await (await getDb())
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.kind, "registered"), sql`lower(replace(${users.id}, '-', '')) like ${`${code}%`}`))
+    .limit(2)
+    .all();
+  if (matches.length !== 1) throw new HttpError(404, "user_not_found", matches.length ? ADMIN_COPY.codeAmbiguous : ADMIN_COPY.codeNotFound);
+  return changeAccess(admin, matches[0].id, { addMocks: mocks }, now);
+}

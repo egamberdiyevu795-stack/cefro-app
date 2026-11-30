@@ -167,86 +167,6 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   expect(seen.realPages).toEqual([]);
 });
 
-test("mock mode lessons: Biggest fix → Learn how → lesson (why, explanation, examples, drill) → Retry with this goal, all ?mock=1", async ({ page }) => {
-  const seen = watch(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-
-  // The demo result of "A tradition" (question 3 missing) links its Biggest fix to "Answer every question".
-  await page.goto("/result?demo=demo-5&mock=1");
-  await expect(page.getByText("Your result · A tradition")).toBeVisible();
-  await page.getByRole("link", { name: "Learn how: Answer every question" }).click();
-  await expect(page).toHaveURL(/\/lessons\/l-t1\?demo=demo-5&mock=1$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Answer every question" })).toBeVisible();
-  await expect(page.getByTestId("lesson-why")).toContainText('You did not answer Question 3: "Should young people keep old traditions in the modern world? Why?".');
-  for (const name of ["How it works", "Examples", "Self-check drill", "Retry the same task"]) await expect(page.getByRole("heading", { name })).toBeVisible();
-  await expect(page.getByTestId("lesson-example")).toHaveCount(4);
-  await expect(page.getByTestId("lesson-goal")).toContainText('Answer question 3: "Should young people keep old traditions in the modern world? Why?"');
-  await expect(page.getByRole("main").locator(BLACK)).toHaveCount(1);
-  await expect(page.getByTestId("demo-label")).toHaveText(DEMO_MODE);
-  await expectMockLinks(page);
-  await auditPhone(page);
-
-  // Only one black control on screen (the retry); Lessons is the current tab, in grey.
-  await expect(page.locator(BLACK)).toHaveCount(1);
-  const lessonsTab = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Lessons" });
-  await expect(lessonsTab).toHaveAttribute("aria-current", "page");
-  await expect(lessonsTab).toHaveAttribute("href", "/lessons?mock=1");
-
-  // The self-check drill: record each prompt (fake microphone), listen back, answer the self-check. Nothing is sent.
-  const prompts = page.getByTestId("drill-prompt");
-  await expect(prompts).toHaveCount(3);
-  await expect(prompts.nth(0)).toContainText("Q1");
-  await expect(prompts.nth(2)).toContainText("Q1–Q3");
-  await expect(page.getByTestId("ready-for-retry")).toHaveCount(0);
-  for (let i = 0; i < 3; i++) {
-    const prompt = prompts.nth(i);
-    await prompt.getByRole("button", { name: "Record", exact: true }).click();
-    await expect(prompt.getByRole("timer")).toBeVisible();
-    await page.waitForTimeout(1200);
-    await prompt.getByRole("button", { name: "Stop" }).click();
-    await expect(prompt.getByTestId("self-check")).toContainText("Listen back. Did you:");
-    if (i === 0) {
-      await expect(prompt.getByTestId("self-check")).toContainText("Did you: answer, then add one detail (when, who with or why)?");
-      // Not yet: "Try once more", and Record again stays.
-      await prompt.getByRole("button", { name: "Not yet" }).click();
-      await expect(prompt.getByText("Try once more")).toBeVisible();
-      await expect(prompt.getByRole("button", { name: "Record again" })).toBeVisible();
-    }
-    await prompt.getByRole("button", { name: "Yes" }).click();
-    await expect(prompt.getByTestId("prompt-done")).toBeVisible();
-    await expect(prompt.getByTestId("self-check")).toHaveCount(0);
-    if (i < 2) await expect(page.getByTestId("ready-for-retry")).toHaveCount(0);
-  }
-  await expect(page.getByTestId("ready-for-retry")).toHaveText("Ready for your retry");
-  await expect(page.locator(BLACK)).toHaveCount(1);
-  await auditPhone(page);
-  await expect(page.getByRole("checkbox")).toHaveCount(0);
-
-  // Retry with this goal: the retry of the same attempt, with its goal on the brief.
-  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
-  await expect(page).toHaveURL(/\/practice\/speaking\/b2-part2-a-tradition\?mock=1&retry=demo-5$/);
-  await expect(page.getByTestId("goal-card")).toContainText('Answer question 3: "Should young people keep old traditions in the modern world? Why?"');
-
-  // The other two lessons, from their demo results; a result with no approved lesson has no link.
-  for (const [demo, name, title] of [
-    ["picture.b2-part2-advice-from-someone", "Learn how: The picture is not the question", "The picture is not the question"],
-    ["bare.b2-part2-advice-from-someone", "Learn how: Answer, reason, example", "Answer, reason, example"],
-  ]) {
-    await page.goto(`/result?demo=${demo}&mock=1`);
-    await page.getByRole("link", { name }).click();
-    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByRole("main").locator(BLACK)).toHaveCount(1);
-    await expectMockLinks(page);
-    await auditPhone(page);
-  }
-  await page.goto("/result?demo=demo-6&mock=1");
-  await expect(page.getByRole("heading", { name: /^(Biggest fix|Tuzatish)$/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Learn how/ })).toHaveCount(0);
-
-  expect(seen.apiCalls).toEqual([]);
-  expect(seen.realPages).toEqual([]);
-});
-
 test("mock mode at 390 px: every main page has at most one black control, navigation included", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const url of [
@@ -255,7 +175,6 @@ test("mock mode at 390 px: every main page has at most one black control, naviga
     "/practice/speaking/b2-part2-a-tradition?mock=1",
     "/result?demo=demo-5&mock=1",
     "/history?mock=1",
-    "/lessons/l-t1?demo=demo-5&mock=1",
     "/profile?mock=1",
   ]) {
     await page.goto(url);

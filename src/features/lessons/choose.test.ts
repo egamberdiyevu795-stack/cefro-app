@@ -6,12 +6,21 @@ import { listSpeakingTasks } from "@/content/speaking";
 import { evidenceTokens } from "@/domain/evaluation/evidence";
 import { demoEvaluation, demoResultSpec } from "@/server/demo/demo-data";
 import { LIVE_36_FLASH_FIXTURES } from "../../../test/fixtures/live-3.6-flash";
-import { fillLessonText, lessonForResult, lessonHref, lessonKeyFor, lessonWhy } from "./choose";
+import { OFFERED_LESSONS, fillLessonText, lessonForResult as offeredLessonFor, lessonHref, lessonKeyFor, lessonWhy } from "./choose";
+import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
+
+// The old lessons are retired (none is offered on a result any more); the matching itself is still checked against them.
+const lessonForResult = (r: MultilevelResult, lessons: readonly Lesson[] = ALL_LESSONS) => offeredLessonFor(r, lessons);
 
 const ADVICE = "b2-part2-advice-from-someone";
 const result = async (key: string) => (await demoEvaluation(key))!.result;
 
 describe("which lesson a result leads to (teaching plan, section 4)", () => {
+  it("offers none on a result since the old lessons were retired", async () => {
+    expect(OFFERED_LESSONS).toEqual([]);
+    expect(offeredLessonFor(await result("demo-5"))).toBeNull();
+  });
+
   it("a missing question → L-T1 (the demo result of 'A tradition', and the other first answers)", async () => {
     for (const key of ["demo-5", "answer.b2-part2-a-tradition", "demo-1", "demo-2"]) {
       expect(lessonForResult(await result(key))?.slug, key).toBe("l-t1");

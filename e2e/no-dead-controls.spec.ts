@@ -26,15 +26,11 @@ const MOCK_PAGES = [
   "/history?mock=1",
   "/profile?mock=1",
   "/lessons?mock=1",
-  "/lessons/l-t1?mock=1",
-  "/lessons/l-t8?mock=1",
-  "/lessons/l-t4-b2?mock=1",
-  "/lessons/l-t1?demo=demo-5&mock=1",
   "/teacher/classes/demo-class?mock=1&as=teacher",
 ];
 
 /** Real pages as a new visitor sees them (signed out; the e2e server has its own throwaway database). */
-const REAL_PAGES = ["/", "/login", "/register", "/forgot-password", "/reset-password?token=not-a-real-token", "/dashboard", "/practice", "/practice/speaking/b2-part2-advice-from-someone", "/history", "/profile", "/lessons", "/lessons/l-t1"];
+const REAL_PAGES = ["/", "/login", "/register", "/forgot-password", "/reset-password?token=not-a-real-token", "/dashboard", "/practice", "/practice/speaking/b2-part2-advice-from-someone", "/history", "/profile", "/lessons"];
 
 /**
  * Every control on the page that is disabled, does nothing, or links nowhere, described for the failure message.
@@ -193,22 +189,18 @@ test.describe("no control that does nothing", () => {
     await expect(page.getByRole("link", { name: "Lessons" })).toHaveAttribute("href", "/lessons?mock=1");
   });
 
-  test("the Lessons tab opens the list, and each lesson opens from it", async ({ page }) => {
+  test("the Lessons tab opens Darslar: only Part 2 opens (the lessons map), the other parts are grey", async ({ page }) => {
     await page.goto("/dashboard?mock=1");
     await page.getByRole("link", { name: "Lessons" }).click();
     await expect(page).toHaveURL(/\/lessons\?mock=1$/);
-    await expect(page.getByRole("heading", { name: "Lessons", level: 1 })).toBeVisible();
-    const links = page.getByTestId("lesson-link");
-    await expect(links).toHaveCount(3);
-    await links.filter({ hasText: "Answer every question" }).click();
-    await expect(page).toHaveURL(/\/lessons\/l-t1\?mock=1$/);
-    await expect(page.getByRole("heading", { name: "Answer every question" })).toBeVisible();
-    await expect(page.getByText("Why this lesson")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ })).toHaveCount(0);
-    await expect(page.locator(":is(a, button).bg-primary.text-on-primary")).toHaveCount(1);
-    await expect(page.getByRole("link", { name: "Go to Part 2" })).toHaveAttribute("href", "/practice?mock=1#part-2");
-    await page.getByRole("link", { name: "Lessons", exact: true }).first().click();
-    await expect(page).toHaveURL(/\/lessons\?mock=1$/);
+    await expect(page.getByRole("heading", { name: "Darslar", level: 1 })).toBeVisible();
+    for (const id of ["intro", "part1", "part3"]) {
+      await expect(page.getByTestId(`course-${id}`)).toContainText("Tez kunda");
+      await expect(page.getByTestId(`course-${id}`).getByRole("link")).toHaveCount(0);
+    }
+    await page.getByTestId("part2-lessons-link").click();
+    await expect(page).toHaveURL(/\/learn\?mock=1$/);
+    await expect(page.getByTestId("lessons-map")).toBeVisible();
   });
 
   test("a bare /result is not found; demo results still open", async ({ page }) => {

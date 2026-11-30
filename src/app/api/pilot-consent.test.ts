@@ -331,7 +331,7 @@ describe.each([
     expect((await recordingOf(id)).audioDeletedAt).not.toBeNull();
   });
 
-  it("Delete my account still removes everything after the job ran (the marked recording row, the consent columns with the user)", async () => {
+  it("Hisobimni o’chirish still removes everything after the job ran (the marked recording row, the consent columns with the user)", async () => {
     use(await register("alice@example.com"));
     await setConsent("alice@example.com", "granted", true);
     const id = await practise();
@@ -392,7 +392,7 @@ describe("the Account page's consent section", () => {
       retention: rule,
     });
     expect(consentLines({ status: "granted", at, teacherSharing: false })).toMatchObject({ title: "Rozilik 08.11.26 da qayd etildi", body: "Yozib olish ochiq. Ustoz bilan ulashish: rozilik berilmagan." });
-    expect(consentLines({ status: "withdrawn", at, teacherSharing: false }).title).toBe("Consent withdrawn on 08.11.26");
+    expect(consentLines({ status: "withdrawn", at, teacherSharing: false }).title).toBe("Rozilik bekor qilindi on 08.11.26");
     expect(parseConsentPreview("granted", new Date(at))).toEqual({ status: "granted", at, teacherSharing: false });
     expect(parseConsentPreview("anything", new Date(at))).toBeNull();
   });

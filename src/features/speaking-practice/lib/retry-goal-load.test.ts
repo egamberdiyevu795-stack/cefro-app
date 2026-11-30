@@ -15,7 +15,7 @@ describe("loading a retry's goal never leaves the student stuck", () => {
     expect(next(initialRetryGoalLoad(true), { type: "loaded", request: 1 })).toEqual({ kind: "idle" });
   });
 
-  it("a failed load offers Try again, which sends a new request that can succeed", () => {
+  it("a failed load offers Qayta urinish, which sends a new request that can succeed", () => {
     const failed = next(initialRetryGoalLoad(true), { type: "failed", request: 1 });
     expect(failed).toEqual({ kind: "failed", request: 1 });
     expect(pendingRequest(failed)).toBeNull(); // the old answer is no longer wanted
@@ -32,14 +32,14 @@ describe("loading a retry's goal never leaves the student stuck", () => {
     expect(next(slow, { type: "failed", request: 1 })).toEqual({ kind: "failed", request: 1 });
   });
 
-  it("after Try again, a late answer to the older request is ignored", () => {
+  it("after Qayta urinish, a late answer to the older request is ignored", () => {
     const again = next(next(initialRetryGoalLoad(true), { type: "timedOut", request: 1 }), { type: "tryAgain" });
     expect(next(again, { type: "loaded", request: 1 })).toBe(again);
     expect(next(again, { type: "failed", request: 1 })).toBe(again);
     expect(next(again, { type: "timedOut", request: 1 })).toBe(again);
   });
 
-  it("Start without the goal gives the goal up for good: a late answer is ignored", () => {
+  it("Maqsadsiz boshlash gives the goal up for good: a late answer is ignored", () => {
     for (const from of [initialRetryGoalLoad(true), { kind: "slow", request: 1 } as const, { kind: "failed", request: 1 } as const]) {
       const without = next(from, { type: "startWithoutGoal" });
       expect(without).toEqual({ kind: "abandoned" });

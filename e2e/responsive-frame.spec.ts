@@ -34,7 +34,7 @@ for (const url of ["/dashboard?mock=1", "/practice?mock=1", "/history?mock=1"]) 
   });
 }
 
-test("Home: a signed-out browser sees 'Siz tizimga kirmagansiz' with Create account and Sign in; mock mode does not", async ({ page }) => {
+test("Home: a signed-out browser sees 'Siz tizimga kirmagansiz' with Hisob ochish and Sign in; mock mode does not", async ({ page }) => {
   await page.goto("/dashboard?mock=1");
   await expect(page.getByTestId("guest-card")).toHaveCount(0);
   test.skip(PREVIEW, "on a Preview with no variables the real pages are refused");

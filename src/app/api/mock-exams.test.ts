@@ -436,7 +436,7 @@ describe("the Practice card", () => {
   const stateOf = async (query: Record<string, string> = {}) =>
     ((await PracticePage({ searchParams: Promise.resolve(query) } as never)) as React.ReactElement<{ children: React.ReactElement<{ mockCard: React.ReactElement<{ state: { kind: string; href?: string; soon?: boolean } }> }> }>).props.children.props.mockCard.props.state;
 
-  it("is Start when all four parts are live, Coming soon (no button) when not, and the demo in mock mode either way", async () => {
+  it("is Start when all four parts are live, Tez kunda (no button) when not, and the demo in mock mode either way", async () => {
     as(browsers.alice);
     expect(await stateOf()).toEqual({ kind: "start", href: "/practice/mock" });
     live.mock = false;

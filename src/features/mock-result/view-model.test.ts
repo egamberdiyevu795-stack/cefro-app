@@ -163,7 +163,7 @@ describe("the biggest fix across the mock", () => {
 describe("not finished", () => {
   it("says 'Tugallanmagan' and keeps the parts that were done", () => {
     const view = buildMockResultView(source([scored("1.1", 3), scored("1.2", 3), NOT_DONE_PART("2"), NOT_DONE_PART("3")], "not_finished"));
-    expect(view.notFinishedNote).toMatch(/^Not finished\./);
+    expect(view.notFinishedNote).toMatch(/^Tugallanmagan\./);
     expect(view.rows.map((r) => r.state)).toEqual(["scored", "scored", "not_done", "not_done"]);
     expect(buildMockResultView(source(four([3, 3, 4, 4]))).notFinishedNote).toBeNull();
   });
@@ -198,7 +198,7 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
   it.each(variants)("%s: one black button, no text under 11 px, no Passed / Failed, no certificate level, no 0-30 or 0-120 score", async (_name, options) => {
     const s = await demoMockResult(options);
     const html = render(s);
-    // While parts are still being scored there is nothing to do yet, so no button is black (Back to Practice is quiet).
+    // While parts are still being scored there is nothing to do yet, so no button is black (Mashq sahifasiga qaytish is quiet).
     expect((html.match(BLACK) ?? []).length).toBe(_name === "scoring" ? 0 : 1);
     expect(html).not.toMatch(/text-\[(\d|10)(\.\d+)?px\]|text-xs\b/);
     expect(html).not.toMatch(/\bpassed\b|\bfailed\b|certificate/i);
@@ -209,11 +209,11 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
     expect(html).toContain("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
   });
 
-  it("the demo with a teacher shows 'CEFRO: B1' and 'Your teacher: B2' with their /75 scores, next to each other", async () => {
+  it("the demo with a teacher shows 'CEFRO: B1' and 'Ustozingiz: B2' with their /75 scores, next to each other", async () => {
     const html = render(await demoMockResult({ teacher: true }));
     // Demo bands 3 + 3 + 3 + 4 = raw 13 -> 49 -> B1; the demo teacher gives Part 2 one band more: raw 14 -> 51 -> B2.
     expect(html).toMatch(/CEFRO:<\/span> <span[^>]*>B1<\/span>/);
-    expect(html).toMatch(/Your teacher:<\/span> <span[^>]*>B2<\/span>/);
+    expect(html).toMatch(/Ustozingiz:<\/span> <span[^>]*>B2<\/span>/);
     expect(html).toContain("Speaking: 49 / 75");
     expect(html).toContain("Speaking: 51 / 75");
     expect(html.indexOf("CEFRO:")).toBeLessThan(html.indexOf("Ustozingiz:"));
@@ -230,13 +230,13 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
     expect(html).toContain("Part 3 baholanmoqda…");
     expect(html).toContain("appears when every part is scored");
     expect(html).not.toContain("Shu maqsad bilan qayta urinish");
-    expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Back to Practice/);
+    expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });
 
   it("with a retry the black button is 'Shu maqsad bilan qayta urinish' and 'Mashq sahifasiga qaytish' is quiet", async () => {
     const html = render(await demoMockResult());
-    expect(html).toMatch(/bg-primary text-on-primary[^>]*>(<svg.*?<\/svg>)?Retry with this goal/s);
-    expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Back to Practice/);
+    expect(html).toMatch(/bg-primary text-on-primary[^>]*>(<svg.*?<\/svg>)?Shu maqsad bilan qayta urinish/s);
+    expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });
 });
 

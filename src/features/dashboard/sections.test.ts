@@ -18,7 +18,7 @@ const classOf = (markup: string, text: string) => new RegExp(`class="([^"]*)"[^>
 const exam = (state: ExamDateState) => html(createElement(ExamDate, { state, today: "2026-11-07", max: "2028-11-06", variant: "card" }));
 
 describe("exam date", () => {
-  it("after Skip or Remove date: a small secondary 'Imtihon sanasini qo’shish' where the countdown would be (not black)", () => {
+  it("after Skip or Sanani o’chirish: a small secondary 'Imtihon sanasini qo’shish' where the countdown would be (not black)", () => {
     const markup = exam({ kind: "skipped" });
     expect(markup).toContain("Imtihoningiz");
     expect(markup).toContain("Kiritilmagan");
@@ -34,7 +34,7 @@ describe("exam date", () => {
     expect(classOf(markup, "O’zgartirish")).toContain("min-h-9");
   });
 
-  it("the question: Save, and Skip with a 36 px tap area; no Remove date when there is nothing to remove", () => {
+  it("the question: Save, and Skip with a 36 px tap area; no Sanani o’chirish when there is nothing to remove", () => {
     for (const state of [{ kind: "ask" }, { kind: "ask_again", passed: "2026-11-01" }] as ExamDateState[]) {
       const markup = exam(state);
       expect(markup).toContain('type="date"');
@@ -68,7 +68,7 @@ describe("Keyingi mashq", () => {
   it("shows the whole goal, never clamped, on every screen size", () => {
     const goal = "Try adding a third conditional sentence (for example, 'If I hadn't listened to him, I would have given up') to show even greater grammatical range when you tell the story.";
     const markup = html(createElement(PractiseNextCard, { next: { taskId: "b2-part2-advice-from-someone", title: "Advice from someone", partLabel: "Part 2", minutes: 3, reason: "Maqsadingizga hali yetmadingiz", goal, href: "/x" } }));
-    const shown = `Your goal: ${goal.replace(/'/g, "&#x27;")}`;
+    const shown = `Maqsadingiz: ${goal.replace(/'/g, "&#x27;")}`;
     expect(markup).toContain(shown);
     expect(markup).not.toContain("line-clamp");
     expect(classOf(markup, shown)).not.toMatch(/truncate|hidden/);
@@ -82,7 +82,7 @@ describe("welcome card", () => {
     expect(first).toContain("Birinchi mashqingizni boshlang");
     expect(first).toContain("CEFRO’ga xush kelibsiz");
     const back = html(createElement(FindYourLevelCard, { exam: null, hasAttempts: true }));
-    expect(back).toContain(">Start practice<");
+    expect(back).toContain(">Mashqni boshlash<");
     expect(back).not.toContain("first practice");
     expect(back).toContain("Xush kelibsiz");
     expect(blacks(first)).toBe(1);
@@ -91,7 +91,7 @@ describe("welcome card", () => {
 });
 
 describe("exam part tiles", () => {
-  it("a part with no task says Coming soon and has no link; Part 2 keeps its link", () => {
+  it("a part with no task says Tez kunda and has no link; Part 2 keeps its link", () => {
     const markup = html(
       createElement(ExamPartsCard, {
         parts: [
@@ -115,7 +115,7 @@ describe("exam part tiles", () => {
   });
 });
 
-describe("empty Speaking progress (no scored answer yet)", () => {
+describe("empty Speaking rivoji (no scored answer yet)", () => {
   const stats = [
     { label: "Bu oydagi urinishlar", value: "0" },
     { label: "Mashq qilingan qismlar", value: "4 tadan 0" },
@@ -134,7 +134,7 @@ describe("empty Speaking progress (no scored answer yet)", () => {
     expect(markup).not.toContain('data-testid="current-level"');
     expect(markup).not.toContain("<polygon points=\"\" ");
     expect(markup).not.toMatch(/url\(#[^)]*\)"[^>]*stroke="var\(--color-accent\)"/); // no filled skill shape
-    expect(markup).not.toContain(">Not assessed<");
+    expect(markup).not.toContain(">Baholanmadi<");
   });
 
   it("has no black button (the page's one black button stays 'Birinchi mashqingizni boshlang') and no text under 11 px", () => {
@@ -143,7 +143,7 @@ describe("empty Speaking progress (no scored answer yet)", () => {
   });
 });
 
-describe("empty Biggest fix (no scored answer yet)", () => {
+describe("empty Asosiy tuzatish (no scored answer yet)", () => {
   const markup = html(createElement(BiggestFixPreviewCard, {}));
   it("says what will appear, with no quote from an answer, no black button and no text under 11 px", () => {
     expect(markup).toContain("Asosiy tuzatish");

@@ -171,7 +171,7 @@ describe("the mock result route", () => {
     expect(result.parts.map((p) => p.state)).toEqual(["scored", "not_done", "scored", "not_done"]);
     expect(result.parts[0].detailHref).toBe(`/result/${part11}`);
     const view = buildMockResultView(result);
-    expect(view.notFinishedNote).toMatch(/^Not finished/);
+    expect(view.notFinishedNote).toMatch(/^Tugallanmagan/);
     expect(view.headline).toMatchObject({ kind: "not_ready", reason: "Part 1.2 was not done · Part 3 was not done." });
     expect(view.rows.map((r) => r.status)).toEqual([null, "Bajarilmagan", null, "Bajarilmagan"]);
   });
@@ -320,7 +320,7 @@ describe("History for mocks", () => {
     const expired = await listMockHistory(aliceId);
     expect(expired).toMatchObject([{ id: alice.id, status: "not_finished" }]);
     const row = buildHistoryView(attempts, { filter: "all", show: 20 }, expired).rows[0];
-    expect(row.title).toMatch(/^Mock exam · Not finished · /);
+    expect(row.title).toMatch(/^Mock exam · Tugallanmagan · /);
     expect(row.mock?.caption).toBe("Finished: Part 1.1, Part 1.2, Part 2, Part 3 · At home");
   });
 });

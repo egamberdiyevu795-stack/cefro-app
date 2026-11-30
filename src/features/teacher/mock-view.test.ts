@@ -39,7 +39,7 @@ describe("T6 header", () => {
     expect(header.line).toBe("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
   });
 
-  it("Not finished says why and keeps the parts; the estimate waits for the parts the rule needs", () => {
+  it("Tugallanmagan says why and keeps the parts; the estimate waits for the parts the rule needs", () => {
     const notDone = { state: "not_done" as const, band: null, attemptId: null, taskTitle: null };
     const header = teacherMockHeader(mock(four({ "2": notDone, "3": notDone }), { status: "not_finished" }));
     expect(header.statusText).toBe("Tugallanmagan");
@@ -90,7 +90,7 @@ describe("mock rating bodies and T3's last mock", () => {
 
   it("last mock: level and date, or its status", () => {
     expect(lastMockText({ status: "finished", createdAt: "2026-11-10T09:00:00.000Z", level: "B2" })).toBe("B2 · 10.11.26");
-    expect(lastMockText({ status: "finished", createdAt: "2026-11-10T09:00:00.000Z", level: null })).toBe("Not ready · 10.11.26");
-    expect(lastMockText({ status: "not_finished", createdAt: "2026-11-10T09:00:00.000Z", level: null })).toBe("Not finished · 10.11.26");
+    expect(lastMockText({ status: "finished", createdAt: "2026-11-10T09:00:00.000Z", level: null })).toBe("Tayyor emas · 10.11.26");
+    expect(lastMockText({ status: "not_finished", createdAt: "2026-11-10T09:00:00.000Z", level: null })).toBe("Tugallanmagan · 10.11.26");
   });
 });

@@ -27,12 +27,12 @@ const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2
 /** The design-system Account menu or tab (data-state: anonymous / authenticated). */
 const header = (page: Page) => page.getByTestId("account-status");
 
-/** Who this browser is, from the server (the sign-in and Create account pages have no Account menu). */
+/** Who this browser is, from the server (the sign-in and Hisob ochish pages have no Account menu). */
 async function accountState(page: Page): Promise<string> {
   return (await (await page.request.get("/api/account/me")).json()).state;
 }
 
-/** Sign out from the Account page (the Account tab opens it directly). */
+/** Chiqish from the Account page (the Account tab opens it directly). */
 async function logOut(page: Page) {
   await page.goto("/profile");
   await page.getByRole("button", { name: "Chiqish" }).click();
@@ -54,7 +54,7 @@ async function newUserContext(browser: Browser) {
 test("Journey A: an anonymous visitor practises and gets feedback without any account", async ({ page }) => {
   await page.goto("/practice");
   await expect(header(page)).toHaveAttribute("data-state", "anonymous");
-  // The Account tab opens the Account page: practising without an account, with Sign in / Create account.
+  // The Account tab opens the Account page: practising without an account, with Sign in / Hisob ochish.
   await header(page).getByRole("link", { name: "Hisob" }).click();
   await expect(page.getByText("Hisobsiz mashq qilyapsiz")).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Kirish" })).toBeVisible();
@@ -63,7 +63,7 @@ test("Journey A: an anonymous visitor practises and gets feedback without any ac
   await openTopics(page, "2");
   await page.getByRole("link", { name: /Advice from someone/ }).click();
   await recordAndSubmit(page);
-  await expect(page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toBeVisible();
   await expect(header(page)).toHaveAttribute("data-state", "anonymous");
   expect((await (await page.request.get("/api/account/me")).json()).state).toBe("anonymous");
 });
@@ -136,7 +136,7 @@ test.describe.serial("Journeys B and C: converting anonymous practice into an ac
   });
 });
 
-test("sign up as a teacher: the terms are needed, the account can run a class, and Stop teaching gives the role back", async ({ page }) => {
+test("sign up as a teacher: the terms are needed, the account can run a class, and O’qitishni to’xtatish gives the role back", async ({ page }) => {
   const email = uniqueEmail("teacher");
   await page.goto("/register");
   const create = page.getByRole("button", { name: "Hisob ochish" });

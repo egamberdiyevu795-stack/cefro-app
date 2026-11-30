@@ -73,7 +73,7 @@ describe("result page view model (saved live fixtures, no provider)", () => {
 
   it("memorised answer: the fix asks for own words, quoting how the answer began", () => {
     const view = scored({ anchor: "A0-memorized-off-topic" });
-    expect(view.fix.label).toMatch(/^Own words/);
+    expect(view.fix.label).toMatch(/^O’z so’zlari/);
     expect(view.fix.quote).toBe("I would like to talk about my favourite hobby, which is playing football.");
   });
 
@@ -109,7 +109,7 @@ describe("result page view model (saved live fixtures, no provider)", () => {
 });
 
 describe("quote labels come only from the evaluator's lists", () => {
-  it("biggest fix: an error keeps 'You said / Try instead'; a listed strength is 'Your best sentence / Next step'", () => {
+  it("biggest fix: an error keeps 'You said / Buning o’rniga sinang'; a listed strength is 'Eng yaxshi gapingiz / Keyingi qadam'", () => {
     expect(scored({ anchor: "A2-b1-all-three", run: "1" }).fix).toMatchObject({ quoteLabel: "Siz aytdingiz", adviceLabel: "Buning o’rniga sinang" });
     const a4 = scored({ anchor: "A4-b2-all-three", run: "3" }).fix;
     expect(a4).toMatchObject({ quoteLabel: "Eng yaxshi gapingiz", adviceLabel: "Keyingi qadam" });
@@ -174,7 +174,7 @@ describe("result page markup", () => {
     for (const query of [{}, { state: "too-short" }, { state: "scoring" }] as Record<string, string>[]) expect(render(stateFor(query))).not.toContain("Play recording");
   });
 
-  it("Learn how: a quiet link to the lesson when one is given, none otherwise (never a black button)", () => {
+  it("Qanday qilishni o’rganing: a quiet link to the lesson when one is given, none otherwise (never a black button)", () => {
     const state = stateFor({});
     if (state.kind !== "scored") throw new Error(state.kind);
     expect(render(state)).not.toContain("Qanday qilishni o’rganing");
@@ -182,7 +182,7 @@ describe("result page markup", () => {
       createElement(ScoredResult, { view: state.view, task, lesson: { href: "/lessons/l-t1?demo=demo-5&mock=1", title: "Answer every question" } }),
     );
     expect(html).toContain('href="/lessons/l-t1?demo=demo-5&amp;mock=1"');
-    expect(html).toContain('aria-label="Learn how: Answer every question"');
+    expect(html).toContain('aria-label="Qanday qilishni o’rganing: Answer every question"');
     expect((html.match(BLACK) ?? []).length).toBe(1);
   });
 

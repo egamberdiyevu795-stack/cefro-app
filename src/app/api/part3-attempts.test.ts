@@ -206,7 +206,7 @@ describe("pilot consent: the Part 3 lock is exactly Part 2's (CONSENT_REQUIRED)"
     expect(response.status).toBe(201);
     expect((await getAttemptViewStatus(body.attempt.id))).toBe("failed");
 
-    // Consent withdrawn: the saved recording is not sent to the scoring provider again.
+    // Rozilik bekor qilindi: the saved recording is not sent to the scoring provider again.
     await setConsent("alice@example.com", "withdrawn");
     const again = await postProcess(new Request("http://localhost/x", { method: "POST" }), ctx({ attemptId: body.attempt.id }));
     expect(again.status).toBe(403);
@@ -278,7 +278,7 @@ describe("History, dashboard and the task list show Part 3 attempts like Part 2"
     expect((await view()).total).toBe(0);
   });
 
-  it("the dashboard: Recent attempts, the Part 3 tile's latest band, and a Part 3 biggest fix with its real retry link", async () => {
+  it("the dashboard: Oxirgi urinishlar, the Part 3 tile's latest band, and a Part 3 biggest fix with its real retry link", async () => {
     as(browsers.alice);
     const { body } = await upload();
     const attempts = await listAttemptHistory(await userId("alice"));

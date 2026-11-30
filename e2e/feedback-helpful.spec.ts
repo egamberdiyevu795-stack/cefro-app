@@ -44,8 +44,8 @@ test("real attempt (phone): Yes is stored with the attempt, the thank-you replac
   await expect(yes).toHaveClass(/bg-well/);
   await expect(no).toHaveClass(/bg-well/);
   await expect(page.getByRole("main").locator(":is(a, button).bg-primary.text-on-primary")).toHaveCount(1);
-  // It comes right after the Biggest fix.
-  const fixBottom = await page.getByRole("heading", { name: /^(Biggest fix|Tuzatish)$/ }).evaluate((el) => el.closest("section")!.getBoundingClientRect().bottom);
+  // It comes right after the Asosiy tuzatish.
+  const fixBottom = await page.getByRole("heading", { name: /^(Asosiy tuzatish|Sizga tavsiya)$/ }).evaluate((el) => el.closest("section")!.getBoundingClientRect().bottom);
   const cardTop = await card.evaluate((el) => el.getBoundingClientRect().top);
   expect(cardTop).toBeGreaterThan(fixBottom);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -57,7 +57,7 @@ test("real attempt (phone): Yes is stored with the attempt, the thank-you replac
   const saved = page.waitForResponse((r) => r.url().endsWith(`/api/speaking/attempts/${id}/feedback`) && r.request().method() === "POST");
   await yes.tap();
   expect((await saved).status()).toBe(200);
-  await expect(page.getByTestId("feedback-helpful-thanks")).toHaveText("Thanks for telling us. Your answer helps us make the feedback better.");
+  await expect(page.getByTestId("feedback-helpful-thanks")).toHaveText("Xabar berganingiz uchun rahmat. Javobingiz fikrlarni yaxshilashga yordam beradi.");
   await expect(card.getByRole("button")).toHaveCount(0);
   await page.screenshot({ path: `${SHOTS}/feedback-helpful-after-phone.png` });
 

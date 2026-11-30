@@ -100,7 +100,7 @@ describe("the PIN", () => {
 });
 
 describe("the list", () => {
-  it("is Not started, In progress (Room 2) or Done; a finished mock wins over an open pass", () => {
+  it("is Boshlanmagan, In progress (Room 2) or Done; a finished mock wins over an open pass", () => {
     expect(rosterState({ finished: false, activeRoom: null })).toBe("not_started");
     expect(rosterState({ finished: false, activeRoom: "Room 2" })).toBe("in_progress");
     expect(rosterState({ finished: true, activeRoom: "Room 2" })).toBe("done");

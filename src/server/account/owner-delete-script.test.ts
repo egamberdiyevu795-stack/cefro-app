@@ -81,7 +81,7 @@ async function seed(db: Db, audioDir: string) {
     { id: "m-alice", classId: "class-bob", studentUserId: "alice", shownName: "Alice", sharedAt: NOW, shareTextVersion: "1", pinHash: "scrypt$aa$bb", pinFailures: '{"laptop-1":2}' },
     { id: "m-bob", classId: "class-alice", studentUserId: "bob", shownName: "Bob", sharedAt: NOW, shareTextVersion: "1", pinHash: "scrypt$cc$dd" },
   ]).run();
-  // Exam laptop (migration 0010), both ways: each is the other's teacher; a pass for each student; each mock was taken in class.
+  // Imtihon noutbuki (migration 0010), both ways: each is the other's teacher; a pass for each student; each mock was taken in class.
   await db.insert(classMocks).values([
     { id: "cm-x1", classId: "class-alice", teacherUserId: "alice", title: "Mock 1", openedAt: NOW },
     { id: "cm-x2", classId: "class-bob", teacherUserId: "bob", title: "Mock 1", openedAt: NOW },
@@ -140,7 +140,7 @@ afterEach(() => {
 });
 
 describe("scripts/delete-account.mjs (the owner's deletion)", () => {
-  it("removes exactly what Delete my account removes: every table and the audio folder end up the same", async () => {
+  it("removes exactly what Hisobimni o’chirish removes: every table and the audio folder end up the same", async () => {
     // Copy 1: the app's own deleteAccount.
     const appFile = path.join(dir, "app.db");
     const appAudio = path.join(dir, "app-audio");
@@ -179,7 +179,7 @@ describe("scripts/delete-account.mjs (the owner's deletion)", () => {
     expect(left).not.toMatch(/alice|guest-a/);
     expect(expected.rating_pairs).toHaveLength(1);
     expect(expected.teacher_mock_ratings).toHaveLength(0); // both the one on her mock and the one she gave
-    // Exam laptop: her pass and the pass made in her class are gone, her class mock too, and so is the PIN on her membership;
+    // Imtihon noutbuki: her pass and the pass made in her class are gone, her class mock too, and so is the PIN on her membership;
     // bob's class mock and his own mock stay (his pass was in alice's class, so it went with her class mock).
     expect(expected.exam_passes).toHaveLength(0);
     expect(expected.class_mocks).toHaveLength(1);

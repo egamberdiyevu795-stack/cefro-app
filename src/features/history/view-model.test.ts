@@ -60,7 +60,7 @@ describe("history list", () => {
     expect(levelOfBand("Below B1")).toBe("Below B1");
   });
 
-  it("an answer being scored says Scoring…; failed, stalled and too-short answers say Not scored", () => {
+  it("an answer being scored says Scoring…; failed, stalled and too-short answers say Baholanmagan", () => {
     const tooShort = result("A2-b1-all-three");
     tooShort.scoring = { ...tooShort.scoring, band: 0, label: "Below B1", zero_reason: "too_short" };
     const rows = toHistoryRows([
@@ -73,7 +73,7 @@ describe("history list", () => {
     expect(rows.map((r) => r.outcome.kind)).toEqual(["scoring", "not_scored", "not_scored", "not_scored", "not_scored"]);
   });
 
-  it("marks retries, with Goal met / Not yet once scored", () => {
+  it("marks retries, with Maqsadga erishildi / Not yet once scored", () => {
     const first = attempt({ day: 0, result: result("A3-b2-q3-missing") });
     const review = (outcome: "achieved" | "partly_achieved" | "not_achieved") => {
       const r = result("A4-b2-all-three");
@@ -108,7 +108,7 @@ describe("history list", () => {
     expect(view([part2, part11], { part: "<script>" }).rows).toHaveLength(2);
   });
 
-  it("long histories: 20 at first, then Show more adds 20", () => {
+  it("long histories: 20 at first, then Ko’proq ko’rsatish adds 20", () => {
     const many = Array.from({ length: 45 }, (_, i) => attempt({ day: i }));
     const first = view(many);
     expect(first.rows).toHaveLength(PAGE_SIZE);
@@ -183,7 +183,7 @@ describe("history markup", () => {
     expect(html).not.toMatch(/text-\[(\d|10)(\.\d+)?px\]|text-xs\b/);
   });
 
-  it("empty state: no list, no filter, no chart, and Start your first practice", () => {
+  it("empty state: no list, no filter, no chart, and Birinchi mashqingizni boshlang", () => {
     const html = render(view([]));
     expect(html).toContain("Hali urinishlar yo’q");
     expect(html).toContain("Birinchi mashqingizni boshlang");
@@ -300,7 +300,7 @@ describe("mock exams in History", () => {
 
   it("a mock that was not finished says 'Tugallanmagan' and lists the parts it has", () => {
     const v = withMocks([part("m1", "1.1", 3), part("m1", "2", 3)], [mock("m1", { status: "not_finished" })]);
-    expect(v.rows[0].title).toBe("Mock exam · Not finished · 11.11.26");
+    expect(v.rows[0].title).toBe("Mock exam · Tugallanmagan · 11.11.26");
     expect(v.rows[0].mock?.caption).toBe("Finished: Part 1.1, Part 2");
     expect(withMocks([], [mock("m2", { status: "not_finished" })]).rows[0].mock?.caption).toBe("Hech bir qism tugallanmagan");
     expect(withMocks([], [mock("m3", { status: "in_progress" })]).rows[0].title).toBe("Mock exam · In progress · 11.11.26");
@@ -310,8 +310,8 @@ describe("mock exams in History", () => {
     const scoringPart = part("m1", "3", 4, { status: "evaluating", result: null });
     expect(withMocks([part("m1", "1.2", 3), part("m1", "2", 3), scoringPart], [mock("m1")]).rows[0].title).toBe("Mock exam · Scoring… · 11.11.26");
     const noBand = part("m1", "3", null);
-    expect(withMocks([part("m1", "1.2", 3), part("m1", "2", 3), noBand], [mock("m1")]).rows[0].title).toBe("Mock exam · Estimate not ready yet · 11.11.26");
-    // Too short to rate is band 0 but not a rating.
+    expect(withMocks([part("m1", "1.2", 3), part("m1", "2", 3), noBand], [mock("m1")]).rows[0].title).toBe("Mock exam · Taxminiy baho hali tayyor emas · 11.11.26");
+    // Baholash uchun juda qisqa is band 0 but not a rating.
     const base = result("A2-b1-all-three");
     const tooShort = part("m1", "3", 0, { result: { ...base, scoring: { ...base.scoring, band: 0, zero_reason: "too_short" } } });
     expect(withMocks([part("m1", "1.2", 3), part("m1", "2", 3), tooShort], [mock("m1")]).rows[0].title).toContain("Taxminiy baho hali tayyor emas");
@@ -328,7 +328,7 @@ describe("mock exams in History", () => {
     // The same columns as an attempt: "Mock imtihon", the result ("B2" / "Tugallanmagan") and the date each have their own place.
     expect(html).toContain(">Mock exam</span>");
     expect(html).toContain(">B2</span>");
-    expect(html).toContain(">Not finished</span>");
+    expect(html).toContain(">Tugallanmagan</span>");
     expect(html).toContain("11.11.26");
     expect(html).toContain("02.11.26");
     expect(html).toContain("Mock imtihonlar");

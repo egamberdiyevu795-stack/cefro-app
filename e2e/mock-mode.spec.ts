@@ -102,7 +102,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await expectMockLinks(page);
 
   // Retry with the goal, to "Maqsadga erishildi".
-  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await expect(demo).toHaveText(DEMO_MODE);
   await expectMockLinks(page);
@@ -116,7 +116,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await expect(demo).toHaveText(DEMO_DATA);
   await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
   await expect(page.getByRole("heading", { name: "Oxirgi urinishlar" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^(Biggest fix|Tuzatish)$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Asosiy tuzatish|Sizga tavsiya)$/ })).toBeVisible();
   await expect(page.getByRole("main").locator(BLACK)).toHaveCount(1);
   await expectMockLinks(page);
   await auditPhone(page);

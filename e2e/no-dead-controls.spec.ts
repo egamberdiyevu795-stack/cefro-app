@@ -122,7 +122,7 @@ async function probeButton(page: Page, url: string, index: number): Promise<stri
     changes: (window as unknown as { __changes: number }).__changes,
     comingSoon: /coming soon/i.test(document.body.innerText.replace(/\s+/g, " ")) && [...document.querySelectorAll('[role=status], [aria-live]')].some((el) => /coming soon/i.test(el.textContent ?? "")),
   }));
-  if (comingSoon) return `"${name}" only says Coming soon`;
+  if (comingSoon) return `"${name}" only says Tez kunda`;
   return changes > 0 || requests > 0 ? null : `"${name}" does nothing`;
 }
 
@@ -177,7 +177,7 @@ test.describe("no control that does nothing", () => {
       await expect(page.getByRole("button", { name: gone })).toHaveCount(0);
       await expect(page.getByRole("link", { name: gone })).toHaveCount(0);
     }
-    // "Mock imtihon": never a button (a control that does nothing). The only thing allowed is the Recent attempts row of a
+    // "Mock imtihon": never a button (a control that does nothing). The only thing allowed is the Oxirgi urinishlar row of a
     // finished mock, a real link that opens the mock result and keeps mock mode.
     await expect(page.getByRole("button", { name: /mock exam/i })).toHaveCount(0);
     const mockRows = page.getByRole("link", { name: /mock exam/i });

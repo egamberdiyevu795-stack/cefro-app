@@ -15,7 +15,7 @@ describe("page-failure screen", () => {
     expect(html).toContain("Reference: 2061102054");
   });
 
-  it("one black button (Try again), a quiet link to the dashboard, no text under 11 px", () => {
+  it("one black button (Qayta urinish), a quiet link to the dashboard, no text under 11 px", () => {
     const html = render();
     expect(html.match(/class="[^"]*\bbg-primary text-on-primary\b/g) ?? []).toHaveLength(1);
     expect(html).toContain("Qayta urinish");

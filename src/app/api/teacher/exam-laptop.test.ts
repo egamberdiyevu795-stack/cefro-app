@@ -69,9 +69,9 @@ import { DELETE as deleteStudent } from "./classes/[classId]/students/[memberId]
 import { POST as postClass } from "./classes/route";
 
 /*
- * Exam laptop mode (docs/v1-plan.md, step 7) through the real route handlers, mock providers only: the class PIN, the
+ * Imtihon noutbuki mode (docs/v1-plan.md, step 7) through the real route handlers, mock providers only: the class PIN, the
  * pass (wrong student, expired, used up, other laptop, locked), cross-user access, "a pass can't write to another student",
- * "a teacher can't record into their own account through it", End exam laptop, and no PIN or hash in any response.
+ * "a teacher can't record into their own account through it", Imtihon noutbukini tugatish, and no PIN or hash in any response.
  */
 
 const L1 = "laptop-one-aaaaaaaaaaaa";
@@ -490,7 +490,7 @@ describe("starting and joining a class mock", () => {
     expect(await db.select().from(classMocks).where(eq(classMocks.classId, created.class.id)).all()).toHaveLength(0);
   });
 
-  it("the list shows Not started, In progress (Room 2) and Done, and a student in progress on one laptop can't be picked on the other", async () => {
+  it("the list shows Boshlanmagan, In progress (Room 2) and Done, and a student in progress on one laptop can't be picked on the other", async () => {
     const w = await world();
     const list = async (laptop: string) => ((await read(await rosterOf(w, laptop))) as { students: Record<string, any>[] }).students; // eslint-disable-line @typescript-eslint/no-explicit-any
     expect((await list(L1)).map((s) => [s.name, s.state, s.pickable])).toEqual([["Aziza", "not_started", true], ["Bekzod", "not_started", true]]);
@@ -519,7 +519,7 @@ describe("starting and joining a class mock", () => {
 });
 
 describe("the device session", () => {
-  it("Start exam laptop signs the teacher out of THAT browser (the login session row is gone) and leaves a device cookie, no login cookie", async () => {
+  it("Imtihon noutbukini boshlash signs the teacher out of THAT browser (the login session row is gone) and leaves a device cookie, no login cookie", async () => {
     const w = await world();
     const device = w.devices[L1]!;
     expect([...device.keys()].filter((k) => k.includes("session_token"))).toEqual([]);
@@ -891,7 +891,7 @@ describe("what a pass can do", () => {
     const alicePass = await pass(w, "alice", L1);
     const aliceMock = (await read(await startMockWith(w, alicePass))).mock.id as string;
     const bobPass = await pass(w, "bob", L2);
-    // The teacher ends Room 2 and closes the class mock (Bekzod hasn't tapped Start mock yet).
+    // The teacher ends Room 2 and closes the class mock (Bekzod hasn't tapped Mockni boshlash yet).
     await endAs(w, L2, true);
     expect((await db.select().from(classMocks).get())!.closedAt).not.toBeNull();
     // Room 2's browser is a teacher browser again; Room 1's device session is over for the list and for PINs ...
@@ -903,7 +903,7 @@ describe("what a pass can do", () => {
   });
 });
 
-describe("Remove and Close class", () => {
+describe("Remove and Sinfni yopish", () => {
   it("Remove ends the student's pass and drops their PIN; the other student is untouched", async () => {
     const w = await world();
     const alicePass = await pass(w, "alice");
@@ -920,7 +920,7 @@ describe("Remove and Close class", () => {
     expect((await startMockWith(w, bobPass, L2)).status).toBe(201);
   });
 
-  it("Close class closes its class mock, ends every pass, drops every PIN and the device session with it", async () => {
+  it("Sinfni yopish closes its class mock, ends every pass, drops every PIN and the device session with it", async () => {
     const w = await world();
     const alicePass = await pass(w, "alice");
     actAs(w.teacher);

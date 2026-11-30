@@ -3,9 +3,9 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 /*
- * "Parolni unutdingizmi?" end to end, on a phone-sized screen: Sign in → Forgot password? → Send link → the link from the
+ * "Parolni unutdingizmi?" end to end, on a phone-sized screen: Sign in → Parolni unutdingizmi? → Havola yuborish → the link from the
  * email (the dev server writes emails to this run's outbox file instead of sending them, see playwright.config.ts) →
- * Choose a new password → Sign in with it. Plus the link working only once, and mock mode sending nothing.
+ * Yangi parol tanlang → Sign in with it. Plus the link working only once, and mock mode sending nothing.
  */
 
 const PASSWORD = "correct horse battery staple";
@@ -123,7 +123,7 @@ test("mock mode: the whole flow is clickable and nothing is sent", async ({ page
   await page.screenshot({ path: "test-results/forgot-password-new.png" });
   await page.getByLabel("Yangi parol").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Yangi parolni saqlash" }).click();
-  await expect(page.getByText("Your password is changed.")).toBeVisible();
+  await expect(page.getByText("Parolingiz is changed.")).toBeVisible();
   await page.getByRole("link", { name: "Kirish" }).click();
   await expect(page).toHaveURL(/\/login\?mock=1$/);
   expect(requests).toEqual([]);

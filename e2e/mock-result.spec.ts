@@ -41,7 +41,7 @@ test("the mock result at 390 px: level, the exact line, a row per part, the bigg
   await expect(page.getByTestId("part-details").first()).toHaveAttribute("href", /mock=1/);
 
   const fix = page.getByTestId("mock-fix");
-  await expect(fix.getByRole("link", { name: /Retry with this goal|Qayta urinish/ })).toHaveAttribute("href", /mock=1&retry=/);
+  await expect(fix.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveAttribute("href", /mock=1&retry=/);
   await audit(page, 1);
   await noForbiddenWords(page);
 
@@ -50,12 +50,12 @@ test("the mock result at 390 px: level, the exact line, a row per part, the bigg
   await expect(page.getByRole("heading", { name: /^Part 2 · / })).toBeVisible({ timeout: 20_000 });
 });
 
-test("two levels side by side: 'CEFRO: B1' and 'Your teacher: B2' with their /75 scores, next to each other", async ({ page }) => {
+test("two levels side by side: 'CEFRO: B1' and 'Ustozingiz: B2' with their /75 scores, next to each other", async ({ page }) => {
   await page.goto(`${RESULT}&teacher=1`);
   const ours = page.getByTestId("level-cefro");
   const theirs = page.getByTestId("level-teacher");
   await expect(ours).toHaveText("CEFRO: B1"); // demo bands 3+3+3+4 = raw 13 -> 49 / 75 (official table)
-  await expect(theirs).toHaveText("Your teacher: B2");
+  await expect(theirs).toHaveText("Ustozingiz: B2");
   await expect(page.getByTestId("level-cefro-score")).toHaveText("Speaking: 49 / 75");
   await expect(page.getByTestId("level-teacher-score")).toHaveText("Speaking: 51 / 75"); // the demo teacher gives Part 2 one band more
   const [a, b] = [await ours.boundingBox(), await theirs.boundingBox()];
@@ -87,7 +87,7 @@ test("a mock that was not finished says so and keeps the parts it has; a part wi
   await expect(page.getByTestId("mock-not-finished")).toContainText("Tugallanmagan");
   await expect(page.getByTestId("part-level")).toHaveCount(2);
   await expect(page.getByTestId("part-status")).toHaveText(["Bajarilmagan", "Bajarilmagan"]);
-  await expect(page.getByTestId("level-cefro")).toHaveText("CEFRO: Estimate not ready yet");
+  await expect(page.getByTestId("level-cefro")).toHaveText("CEFRO: Taxminiy baho hali tayyor emas");
   await audit(page, 1);
   await noForbiddenWords(page);
 
@@ -157,7 +157,7 @@ test.describe("at laptop width", () => {
   });
 });
 
-test("the dashboard's Recent attempts shows the mock as one row opening the mock result", async ({ page }) => {
+test("the dashboard's Oxirgi urinishlar shows the mock as one row opening the mock result", async ({ page }) => {
   await page.goto("/dashboard?mock=1");
   const recent = page.getByRole("region", { name: "Oxirgi urinishlar" });
   const row = recent.getByRole("link", { name: /^Mock exam(?=.*(B1|B2|C1|Below B1))(?=.*\d\d\.\d\d\.\d\d)/ });

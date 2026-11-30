@@ -55,10 +55,10 @@ describe("demo label on mock results (/result prototype)", () => {
     expect(html.match(LABEL)).toHaveLength(1);
     expect(html).toContain(DEMO_RESULT_TEXT);
     expect(DEMO_RESULT_TEXT).toBe("Namuna natija. Javobingiz baholanmagan.");
-    // First thing inside the result card: before "Your result · …" and the heading.
+    // First thing inside the result card: before "Natijangiz · …" and the heading.
     const card = html.slice(html.indexOf('aria-labelledby="result-title"'));
     expect(card.indexOf("demo-label")).toBeGreaterThan(-1);
-    expect(card.indexOf("demo-label")).toBeLessThan(card.indexOf("Your result ·"));
+    expect(card.indexOf("demo-label")).toBeLessThan(card.indexOf("Natijangiz ·"));
     // A note, not a button: same number of black buttons as without it.
     expect((html.match(BLACK) ?? []).length).toBe((renderMock(state, false).match(BLACK) ?? []).length);
     expect(html).toMatch(/<p role="note" data-testid="demo-label" class="[^"]*\btext-label\b[^"]*\btext-fg\b[^"]*\bbg-well\b|<p role="note" data-testid="demo-label" class="[^"]*\bbg-well\b[^"]*\btext-label\b/);

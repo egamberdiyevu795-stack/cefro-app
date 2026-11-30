@@ -4,12 +4,12 @@ import { querySql, runSql } from "./db";
 import { shortPartIntros } from "./short-intro";
 
 /*
- * Exam laptop mode with a REAL database and TWO laptops (docs/v1-plan.md, step 7), on the test server of
+ * Imtihon noutbuki mode with a REAL database and TWO laptops (docs/v1-plan.md, step 7), on the test server of
  * playwright.exam-laptop.config.ts (TEACHER_LIVE and the full mock are test-only switches there; mock transcriber and
  * evaluator). Two browser contexts are two laptops, both signed in as the same teacher: Laptop 1 starts the exam, Laptop 2
- * joins it as "Room 2". Covered with a real server: the PIN check, "Hi …", the pass made by Start mock (the browser sends it, the
+ * joins it as "Room 2". Covered with a real server: the PIN check, "Hi …", the pass made by Mockni boshlash (the browser sends it, the
  * server saves the mock to the STUDENT, marked In class), a student in progress on one laptop can't be picked on the other,
- * the lock after 5 wrong PINs on one laptop only, unlock and End exam laptop needing the teacher's password, and closing the
+ * the lock after 5 wrong PINs on one laptop only, unlock and Imtihon noutbukini tugatish needing the teacher's password, and closing the
  * class mock. A whole real mock takes about 15 minutes of real audio, so its recordings are covered by the route tests
  * (src/app/api/teacher/exam-laptop.test.ts), not here.
  */
@@ -81,7 +81,7 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   const l1 = room1.page;
   const l2 = room2.page;
 
-  // Laptop 1: Start exam laptop, "same paper for everyone" (the suggested four tasks), named Room 1.
+  // Laptop 1: Imtihon noutbukini boshlash, "same paper for everyone" (the suggested four tasks), named Room 1.
   await l1.goto(`/teacher/classes/${classId}/exam`);
   await expect(l1.getByRole("heading", { name: "Imtihon noutbukini boshlash" })).toBeVisible();
   await expect(l1.getByTestId("suggested-paper").getByRole("listitem")).toHaveCount(4);
@@ -109,7 +109,7 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   await expect(l1.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
   expect(await querySql("SELECT task_1_1, task_1_2, task_2, task_3 FROM class_mocks")).toHaveLength(1);
 
-  // Laptop 2: Start exam laptop joins the SAME open class mock (no second row), as "Room 2".
+  // Laptop 2: Imtihon noutbukini boshlash joins the SAME open class mock (no second row), as "Room 2".
   await l2.goto(`/teacher/classes/${classId}/exam`);
   await expect(l2.getByRole("heading", { name: /^Join Mock 1$/ })).toBeVisible();
   await expect(l2.getByLabel("Noutbuk nomi")).toHaveValue("Room 2");
@@ -117,10 +117,10 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   await expect(l2).toHaveURL(new RegExp(`/exam/${classMockId}/laptop\\?room=Room\\+2$`));
   expect(await querySql("SELECT id FROM class_mocks")).toHaveLength(1);
 
-  // Aziza on Laptop 1: a wrong PIN, then hers. "Hi Aziza", then Start mock: the browser sends the pass, the server makes HER mock.
+  // Aziza on Laptop 1: a wrong PIN, then hers. "Hi Aziza", then Mockni boshlash: the browser sends the pass, the server makes HER mock.
   await pick(l1, "Aziza").click();
   await typePin(l1, "0000");
-  await expect(l1.getByTestId("pin-problem")).toContainText("That PIN isn't right. 4 tries left.");
+  await expect(l1.getByTestId("pin-problem")).toContainText("PIN noto’g’ri. 4 tries left.");
   await typePin(l1, "4821");
   await expect(l1.getByRole("heading", { name: "Hi Aziza, this mock is saved to your account" })).toBeVisible();
   await audit(l1, 1);
@@ -180,7 +180,7 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   await typePinAfterOpen(l2, "Bekzod", "7319");
   await expect(l2.getByRole("heading", { name: "Hi Bekzod, this mock is saved to your account" })).toBeVisible();
 
-  // End exam laptop (Room 2) needs the password too; the other laptop's pass stays; then closing the class mock refuses new starts.
+  // Imtihon noutbukini tugatish (Room 2) needs the password too; the other laptop's pass stays; then closing the class mock refuses new starts.
   await l2.goto(`/teacher/classes/${classId}/exam/${classMockId}/laptop?room=Room+2`);
   await l2.getByTestId("teacher-options-open").click();
   await l2.getByTestId("teacher-email").fill(email("teacher"));

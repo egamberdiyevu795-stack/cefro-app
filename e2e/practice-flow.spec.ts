@@ -59,23 +59,23 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByTestId("development-evaluator")).toContainText("Development evaluator");
   await expect(page.getByTestId("demo-label")).toHaveCount(0); // a real result is never labelled as a demo
   // The new page's cards, and nothing from the old report.
-  for (const title of ["Savollar", /^(Biggest fix|Tuzatish)$/, "Ko’nikmalar", "Javobingiz"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
+  for (const title of ["Savollar", /^(Asosiy tuzatish|Sizga tavsiya)$/, "Ko’nikmalar", "Javobingiz"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
   await expect(page.getByText("The biggest thing to fix")).toHaveCount(0);
   await expect(page.getByText(/estimated level|\/10\b|Scores by criterion/)).toHaveCount(0);
   await expect(page.getByText(/^Question [123]$/)).toHaveCount(3);
   await expect(page.getByText("Pronunciation wasn’t checked in this attempt.")).toBeVisible();
   await expectPlayableAudio(page, 2500); // the stored recording, from the API
-  await expect(page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ })).toHaveClass(/bg-primary/);
+  await expect(page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveClass(/bg-primary/);
 
   // Attempt 2: the retry carries the goal through every screen, and its result says whether it was met.
-  await page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ }).click();
+  await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await recordAndSubmit(page, 3000);
   await expect(page.getByTestId("goal-card")).toBeVisible(); // on Scoring…
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
   const retryUrl = page.url();
   await expect(page.getByText(/^Band [0-5] → [0-5]$/)).toBeVisible();
-  await expect(page.getByText(/^·?(Goal met|Not yet)/).first()).toBeVisible();
+  await expect(page.getByText(/^·?(Maqsadga erishildi|Not yet)/).first()).toBeVisible();
 
   // Comparison: identical mock answers must not be shown as progress.
   await page.getByRole("button", { name: "Oxirgi urinishingiz bilan solishtirish" }).click();
@@ -269,7 +269,7 @@ test("the task picture loads beside the questions on every screen after the brie
   await page.getByRole("button", { name: "Baribir tugatish" }).click();
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
 
-  await page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ }).click();
+  await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toBeVisible();
   await expectPicture(page, "beside");
 });
@@ -323,7 +323,7 @@ test("no microphone found, and the permission prompt state while the browser ask
   await asking.close();
 });
 
-test("finishing very early asks first; Keep speaking goes on recording", async ({ page }) => {
+test("finishing very early asks first; Gapirishda davom eting goes on recording", async ({ page }) => {
   await page.goto(`${TASK_URL}?mock=1`);
   await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
   await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
@@ -360,9 +360,9 @@ test("mock mode: the whole loop without API calls, the practised task's own demo
   expect(await demo.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(11);
 
   // "Shu maqsad bilan qayta urinish" carries the goal through brief, preparation, recording and Scoring… to the result.
-  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   const goal = page.getByTestId("goal-card");
-  await expect(goal).toContainText('Your goal: Answer question 3: "Should young people keep old traditions');
+  await expect(goal).toContainText('Maqsadingiz: Answer question 3: "Should young people keep old traditions');
   await expect(demo).toHaveText(DEMO_MODE_TEXT); // the mock retry brief
   await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
   await expect(goal).toBeVisible();
@@ -437,7 +437,7 @@ for (const [name, url] of [
   ["brief", `${TASK_URL}?mock=1`],
   ["retry brief", `${TASK_URL}?mock=1&retry=A2-b1-all-three&run=1`],
 ] as const) {
-  test(`slow connection: the ${name}'s Start preparation is disabled until the page is ready, then works`, async ({ page }) => {
+  test(`slow connection: the ${name}'s Tayyorlanishni boshlash is disabled until the page is ready, then works`, async ({ page }) => {
     await page.goto(url); // compiled once, so only the delay below is slow
     // The page's scripts are held back until the checks below are done (a fixed delay raced them on a slow machine).
     let delayed = 0;
@@ -564,7 +564,7 @@ test("a missed question: the new result page shows it as not answered, with the 
   await page.screenshot({ path: "test-results/missed-question-result.png", fullPage: true });
 });
 
-test("a retry opened by its link offers Start preparation only once its goal has loaded, and a late load never resets preparation", async ({ page }) => {
+test("a retry opened by its link offers Tayyorlanishni boshlash only once its goal has loaded, and a late load never resets preparation", async ({ page }) => {
   await page.goto(TASK_URL);
   await recordAndSubmit(page);
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
@@ -598,7 +598,7 @@ async function scoredAttempt(page: Page): Promise<string> {
 
 const blacksInMain = (page: Page) => page.getByRole("main").locator(":is(a, button).bg-primary.text-on-primary");
 
-test("retry goal fails to load: a message with Try again (which can load it) and Start without the goal", async ({ page }) => {
+test("retry goal fails to load: a message with Qayta urinish (which can load it) and Maqsadsiz boshlash", async ({ page }) => {
   const id = await scoredAttempt(page);
   let failNext = true;
   await page.route(`**/api/speaking/attempts/${id}`, async (route) => {
@@ -606,7 +606,7 @@ test("retry goal fails to load: a message with Try again (which can load it) and
     return route.continue();
   });
 
-  // Failed load → the message, one black button, no Start preparation.
+  // Failed load → the message, one black button, no Tayyorlanishni boshlash.
   await page.goto(`${TASK_URL}?retry=${id}`);
   const unavailable = page.getByTestId("retry-goal-unavailable");
   await expect(unavailable).toContainText("We couldn’t load your goal.");
@@ -614,13 +614,13 @@ test("retry goal fails to load: a message with Try again (which can load it) and
   await expect(blacksInMain(page)).toHaveCount(1);
   await expect(blacksInMain(page)).toHaveText("Qayta urinish");
 
-  // Try again, this time it loads: the retry brief with its goal.
+  // Qayta urinish, this time it loads: the retry brief with its goal.
   failNext = false;
   await unavailable.getByRole("button", { name: "Qayta urinish" }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await expect(unavailable).toHaveCount(0);
 
-  // Fails again → Start without the goal: preparation starts at once, without a goal.
+  // Fails again → Maqsadsiz boshlash: preparation starts at once, without a goal.
   failNext = true;
   await page.goto(`${TASK_URL}?retry=${id}`);
   await expect(unavailable).toBeVisible();
@@ -658,7 +658,7 @@ test("retry goal loads slowly: after 10 s a message; a late answer is still used
   await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await expect(unavailable).toHaveCount(0);
 
-  // Slow again → Start without the goal; the late answer is then ignored.
+  // Slow again → Maqsadsiz boshlash; the late answer is then ignored.
   await page.goto(`${TASK_URL}?retry=${id}`);
   await page.clock.fastForward(10_500);
   await expect(unavailable).toBeVisible();

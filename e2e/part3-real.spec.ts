@@ -8,7 +8,7 @@ import { shortPartIntros } from "./short-intro";
  *
  * "scored" server (mock transcriber and Part 3 mock evaluator): task list → brief → introduction → preparation (the Pros / Cons
  * table, nothing to tick) → recording → upload → Scoring… → the real result at /result/<attempt id> (points, recording player,
- * 30-day note) → History and the dashboard → Retry with this goal.
+ * 30-day note) → History and the dashboard → Shu maqsad bilan qayta urinish.
  * "no key" server (AI scoring cannot run): the recording and transcript are kept, and the page says "AI score not ready
  * yet", not an error: for Part 3 and for Part 2.
  * Every screen: at most one black button, no text under 11 px, every text at WCAG AA contrast, no horizontal scroll.
@@ -119,7 +119,7 @@ test.describe("scored (mock evaluator) @scored", () => {
     await expect(page.getByTestId("audio-retention")).toHaveText(/^Your recording will be deleted on \d\d\.\d\d\.\d\d, 30 days after scoring\. The transcript and feedback are kept\.$/);
     await expect(page.getByTestId("transcript")).not.toBeEmpty();
     await audit(page, 1); // "Shu maqsad bilan qayta urinish"
-    await expect(page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ })).toHaveAttribute("href", /^\/practice\/part3\/c1-part3-cars-in-city-centres\?retry=[0-9a-f-]{36}$/);
+    await expect(page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveAttribute("href", /^\/practice\/part3\/c1-part3-cars-in-city-centres\?retry=[0-9a-f-]{36}$/);
 
     // A reload reopens it; another browser can't see it.
     await page.reload();
@@ -138,13 +138,13 @@ test.describe("scored (mock evaluator) @scored", () => {
     await expect(page.getByRole("link", { name: /Cars in city centres/ })).toHaveCount(1);
     await audit(page, 0);
     await page.goto("/dashboard");
-    await expect(page.getByRole("link", { name: /Cars in city centres/ }).first()).toBeVisible(); // Recent attempts
+    await expect(page.getByRole("link", { name: /Cars in city centres/ }).first()).toBeVisible(); // Oxirgi urinishlar
     await expect(page.getByText("Tez kunda")).toHaveCount(2); // Part 1.1 and 1.2; Part 3 is open
     await audit(page, 1);
 
-    // Retry with this goal: the goal and the earlier points come back, and the retry's result compares.
+    // Shu maqsad bilan qayta urinish: the goal and the earlier points come back, and the retry's result compares.
     await page.goto(resultUrl);
-    await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
+    await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
     await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
     await recordPart3(page, { tick: false });
     await expect(part3Heading(page)).toBeVisible({ timeout: 60_000 });

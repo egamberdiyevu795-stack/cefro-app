@@ -3,7 +3,7 @@ import { shortPartIntros } from "./short-intro";
 
 /*
  * Part 3 in mock mode (Part 3 is not live), at 390 px: topic list → brief → preparation, where the student ticks two
- * points per side → recording → Scoring… → result (band 4, the rebuttal goal) → Retry with this goal → the retry
+ * points per side → recording → Scoring… → result (band 4, the rebuttal goal) → Shu maqsad bilan qayta urinish → the retry
  * result (band 5, "Maqsadga erishildi"). No API call, every page a ?mock=1 address, one black button at most per screen, no
  * text under 11 px, every text at WCAG AA contrast, no horizontal scroll. Without ?mock=1 the pages are a 404, and
  * the dashboard and home page keep "Tez kunda" for Part 3. Also runs on a Preview-like production build.
@@ -69,7 +69,7 @@ async function audit(page: Page, blacks: number) {
   expect(report.low).toEqual([]);
 }
 
-test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with the rebuttal goal, retry, Goal met", async ({ page }) => {
+test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with the rebuttal goal, retry, Maqsadga erishildi", async ({ page }) => {
   const seen = watch(page);
   await shortPartIntros(page);
 
@@ -118,8 +118,8 @@ test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with
   await expect(page.getByText("Before you argue against a point, give one real reason that supports it.").first()).toBeVisible();
   await audit(page, 1);
 
-  // Retry with this goal: the goal on every screen.
-  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
+  // Shu maqsad bilan qayta urinish: the goal on every screen.
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Support A1");
   await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   await expect(page.getByTestId("part3-intro")).toBeVisible();

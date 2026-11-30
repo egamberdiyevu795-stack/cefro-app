@@ -117,8 +117,8 @@ describe("comparison and error screens (design system)", () => {
       expect(blacks(html)).toBe(1);
       expect(html).not.toMatch(SMALL);
     }
-    expect(failed("evaluation_failed")).toMatch(/bg-primary text-on-primary[^"]*"[^>]*>(<svg[\s\S]*?<\/svg>)?Try again/);
-    expect(failed("audio_unavailable")).toMatch(/bg-primary text-on-primary[^"]*"[^>]*>(<svg[\s\S]*?<\/svg>)?Record again/);
+    expect(failed("evaluation_failed")).toMatch(/bg-primary text-on-primary[^"]*"[^>]*>(<svg[\s\S]*?<\/svg>)?Qayta urinish/);
+    expect(failed("audio_unavailable")).toMatch(/bg-primary text-on-primary[^"]*"[^>]*>(<svg[\s\S]*?<\/svg>)?Qayta yozib olish/);
   });
 
   it("AI scoring could not run after the transcript was saved: 'AI bahosi hali tayyor emas', not an error (Parts 1, 2 and 3)", () => {

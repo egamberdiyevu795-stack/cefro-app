@@ -73,7 +73,7 @@ async function audit(page: Page, blacks: number) {
 test("create → join → share → attempt → Agree → Leave, all in mock mode at 390 px", async ({ page, context }) => {
   const seen = watch(page);
 
-  // The demo teacher's Home: Your classes on top, Create class the one black button.
+  // The demo teacher's Home: Sinflaringiz on top, Sinf ochish the one black button.
   await page.goto("/dashboard?mock=1&as=teacher");
   await expect(page.getByTestId("your-classes")).toContainText("Namuna sinf");
   await audit(page, 1);
@@ -100,7 +100,7 @@ test("create → join → share → attempt → Agree → Leave, all in mock mod
   await expect(student.locator("#join-problem")).toHaveText("Bu kod bilan sinf topilmadi.");
   await student.getByLabel("Sinf kodi").fill("demo42");
   await student.getByRole("button", { name: "Davom etish" }).click();
-  await expect(student.getByRole("heading", { name: "Demo teacher · Demo class" })).toBeVisible();
+  await expect(student.getByRole("heading", { name: "Namuna ustoz · Namuna sinf" })).toBeVisible();
   await expect(student.getByLabel("Ustozingiz ko’radigan ism")).toHaveValue("O’quvchi");
   await expect(student.getByText("Oldingi urinishlar, email, imtihon sanasi.")).toBeVisible();
   await expect(student.getByText("Yozuvlaringiz (30 kundan keyin o’chiriladi)")).toBeVisible();
@@ -108,11 +108,11 @@ test("create → join → share → attempt → Agree → Leave, all in mock mod
   await student.getByLabel("Ustozingiz ko’radigan ism").fill("Sam");
   await student.getByTestId("class-pin").fill("4321"); // the class PIN is asked for on the Share screen (step 7)
   await student.getByRole("button", { name: "Shu ustoz bilan ulashish" }).click();
-  await expect(student.getByTestId("shared")).toContainText("Demo class · Sam");
+  await expect(student.getByTestId("shared")).toContainText("Namuna sinf · Sam");
   await student.getByRole("link", { name: "Hisobingizga qaytish" }).click();
-  await expect(student.getByTestId("membership")).toContainText("Demo teacher · Demo class");
+  await expect(student.getByTestId("membership")).toContainText("Namuna ustoz · Namuna sinf");
 
-  // The teacher: class → student → latest attempt → Agree, then Change → Choose level.
+  // The teacher: class → student → latest attempt → Agree, then Change → Darajani tanlang.
   await page.goto("/teacher/classes/demo-class?mock=1&as=teacher");
   await expect(page.getByTestId("join-code")).toHaveText("DEMO42");
   await expect(page.getByTestId("student-row")).toHaveCount(6);

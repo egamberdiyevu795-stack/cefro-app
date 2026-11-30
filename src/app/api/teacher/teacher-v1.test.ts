@@ -329,7 +329,7 @@ describe("what the teacher reads", () => {
     const w = await world();
     actAs(w.teacher);
     const overview = (await (await getClass(req("/x"), ctx({ classId: w.classId }))).json()) as { students: { lastMock: string; scopeNote: string | null }[] };
-    expect(overview.students[0].lastMock).toMatch(/^(B1|B2|C1|Below B1|Not ready) · \d\d\.\d\d\.\d\d$/);
+    expect(overview.students[0].lastMock).toMatch(/^(B1|B2|C1|Below B1|Tayyor emas) · \d\d\.\d\d\.\d\d$/);
     expect(overview.students[0].scopeNote).toBeNull();
     const student = (await (await getStudent(req("/x"), ctx({ classId: w.classId, memberId: w.memberId }))).json()) as {
       student: { mockRows: { id: string; mock: { status: string } }[]; rows: { id: string }[]; latestMockId: string };
@@ -340,7 +340,7 @@ describe("what the teacher reads", () => {
     expect(student.student.rows.map((r) => r.id)).toEqual([w.single3]);
   });
 
-  it("the whole mock's level: Agree, Choose level, Change; bad levels refused; never in the student's own mock data apart from 'Ustozingiz'", async () => {
+  it("the whole mock's level: Agree, Darajani tanlang, Change; bad levels refused; never in the student's own mock data apart from 'Ustozingiz'", async () => {
     const w = await world();
     actAs(w.teacher);
     const at = ctx({ classId: w.classId, mockId: w.mockId });
@@ -437,7 +437,7 @@ describe("an old membership (first Share wording)", () => {
     expect(overview.students[0]).toMatchObject({ scopeNote: "Faqat Part 2 ni ulashadi", attempts: 2, lastMock: "—" }); // the two Part 2 answers (one was played inside a mock: the mock itself is not shared)
   });
 
-  it("Share recordings too: nothing changes until the tap; then new answers (not old ones) open up; asked once", async () => {
+  it("Yozuvlarni ham ulashish: nothing changes until the tap; then new answers (not old ones) open up; asked once", async () => {
     const w = await world();
     await makeLegacy(w);
     actAs(w.alice);

@@ -12,7 +12,7 @@ import { resultPageState } from "./view-model";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }) }));
 
 /*
- * "Bu fikr foydali bo’ldimi?" on the result page: under the Biggest fix, two quiet pills (never black), disabled in
+ * "Bu fikr foydali bo’ldimi?" on the result page: under the Asosiy tuzatish, two quiet pills (never black), disabled in
  * the server HTML until the page's scripts run, a stored answer shown instead of the question, never on the teacher's
  * view, and no text under 11 px. (Saving is checked in app/api/feedback-helpful.test.ts and the browser test.)
  */
@@ -49,7 +49,7 @@ describe("Bu fikr foydali bo’ldimi?", () => {
     expect(no).not.toContain(HELPFUL_QUESTION);
   });
 
-  it("sits after the Biggest fix, and the page keeps exactly one black button", () => {
+  it("sits after the Asosiy tuzatish, and the page keeps exactly one black button", () => {
     const html = renderToStaticMarkup(createElement(ScoredResult, { view, task, helpful: { attemptId: "a", initial: null } }));
     expect(html.indexOf(HELPFUL_QUESTION)).toBeGreaterThan(html.indexOf("Asosiy tuzatish"));
     expect(html.match(BLACK) ?? []).toHaveLength(1);

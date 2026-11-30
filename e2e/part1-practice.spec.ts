@@ -119,7 +119,7 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await expect(page.getByText("30 s each")).toBeVisible();
   await expect(page.getByText("5 s each")).toBeVisible(); // Prepare: 5 s before each answer, as in the exam
   await expect(page.getByText(/Headphones are recommended/)).toBeVisible();
-  // The questions are not shown before they are asked.
+  // Savollar are not shown before they are asked.
   await expect(page.getByText("What is your favourite food? Why?")).toHaveCount(0);
   await auditPhone(page, ["Boshlash"]);
 
@@ -137,7 +137,7 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await expect(page.getByText(/Answer question 3: /).first()).toBeVisible();
   await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
 
-  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   await expect(page.getByText("Speaking · Part 1.1 · Retry")).toBeVisible();
   await expect(page.getByTestId("goal-card")).toContainText("Answer question 3");
   await auditPhone(page, ["Boshlash"]);
@@ -146,7 +146,7 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await expect(page.getByTestId("goal-card")).toContainText("Answer question 3");
   await page.goto(page.url());
   await runPart(page, 1);
-  await expect(page.getByText(/Goal met|Not yet/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Maqsadga erishildi|Not yet/).first()).toBeVisible({ timeout: 20_000 });
   expect(api).toEqual([]);
 });
 
@@ -215,7 +215,7 @@ test("a question audio that fails still plays the chime and starts the countdown
   await expect(card).toHaveAttribute("data-step", "speaking", { timeout: 15_000 });
 });
 
-test("Part 1 is not live: real pages are 404, the dashboard and home still say Coming soon", async ({ page }) => {
+test("Part 1 is not live: real pages are 404, the dashboard and home still say Tez kunda", async ({ page }) => {
   for (const id of ["a2-part1-1-daily-life", "b1-part1-2-shopping"]) {
     const response = await page.goto(`/practice/speaking/${id}`);
     expect(response?.status()).toBe(404);

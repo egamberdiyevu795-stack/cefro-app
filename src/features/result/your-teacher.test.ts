@@ -12,7 +12,7 @@ import { resultPageState } from "./view-model";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }) }));
 
 /*
- * V1 decision Q6: the student's result shows "Your teacher: B2" next to CEFRO's level when the teacher has rated, and never
+ * V1 decision Q6: the student's result shows "Ustozingiz: B2" next to CEFRO's level when the teacher has rated, and never
  * instead of it. Nothing is shown (not even an empty line) when the teacher has not rated.
  */
 const speakingTask = getSpeakingTask("b2-part2-advice-from-someone")!;
@@ -30,7 +30,7 @@ describe("Your teacher on the student's result", () => {
     const view = scored();
     const html = renderToStaticMarkup(createElement(ScoredResult, { view, task, yourTeacher: "C1" }));
     expect(html).toContain('data-testid="your-teacher"');
-    expect(html).toMatch(/CEFRO: [^<]+ · <\/span>Your teacher: <span[^>]*>C1<\/span>/);
+    expect(html).toMatch(/CEFRO: [^<]+ · <\/span>Ustozingiz: <span[^>]*>C1<\/span>/);
     expect(html).toContain(`Ball ${view.band}`); // CEFRO's own heading is still there
     expect(html).toContain(view.bandLabel);
     expect(html.match(/class="[^"]*\bbg-primary text-on-primary\b/g) ?? []).toHaveLength(1); // still one black button
@@ -43,7 +43,7 @@ describe("Your teacher on the student's result", () => {
 
   it("the real result page component passes it through, and a teacher's page never shows it to the teacher", () => {
     const initial = mockRetryAttempt({ anchor: "A4-b2-all-three", run: 1 }, task);
-    expect(renderToStaticMarkup(createElement(AttemptResult, { initial, previous: null, task, bandLabels, yourTeacher: "B2" }))).toContain("Your teacher: <span");
+    expect(renderToStaticMarkup(createElement(AttemptResult, { initial, previous: null, task, bandLabels, yourTeacher: "B2" }))).toContain("Ustozingiz: <span");
     expect(renderToStaticMarkup(createElement(AttemptResult, { initial, previous: null, task, bandLabels }))).not.toContain("Ustozingiz");
   });
 });

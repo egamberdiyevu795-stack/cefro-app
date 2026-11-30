@@ -51,9 +51,9 @@ describe("practice screens", () => {
     expect(markup).not.toContain("Maqsadingiz:");
   });
 
-  it("a retry shows 'Your goal: …' on brief, preparation and recording", () => {
+  it("a retry shows 'Maqsadingiz: …' on brief, preparation and recording", () => {
     expect(goal?.objective).toBeTruthy();
-    for (const [, step] of SCREENS.slice(1, 5)) expect(html(step)).toContain("Your goal:</span> " + goal!.objective.replace(/'/g, "&#x27;"));
+    for (const [, step] of SCREENS.slice(1, 5)) expect(html(step)).toContain("Maqsadingiz:</span> " + goal!.objective.replace(/'/g, "&#x27;"));
   });
 
   it("the microphone states: asking has no button; denied says how to fix it on each device", () => {
@@ -104,7 +104,7 @@ describe("retry goal hand-off (mock mode)", () => {
 });
 
 describe("retry goal loading", () => {
-  it("the brief offers no Start preparation (no black button) while a retry loads its goal", async () => {
+  it("the brief offers no Tayyorlanishni boshlash (no black button) while a retry loads its goal", async () => {
     const { BriefCard, RetryGoalLoading } = await import("./screens");
     const task = toPublicTask(getSpeakingTask("b2-part2-advice-from-someone")!);
     const html = renderToStaticMarkup(createElement(BriefCard, { task, goal: null, onStart: () => {}, microphone: createElement(RetryGoalLoading) }));
@@ -117,7 +117,7 @@ describe("retry goal loading", () => {
 });
 
 describe("retry goal unavailable (failed or slow load)", () => {
-  it.each(["failed", "slow"] as const)("%s: a short message, black Try again, quiet Start without the goal, no text under 11 px", async (reason) => {
+  it.each(["failed", "slow"] as const)("%s: a short message, black Qayta urinish, quiet Maqsadsiz boshlash, no text under 11 px", async (reason) => {
     const { BriefCard, RetryGoalUnavailable } = await import("./screens");
     const task = toPublicTask(getSpeakingTask("b2-part2-advice-from-someone")!);
     const action = createElement(RetryGoalUnavailable, { reason, onTryAgain: () => {}, onStartWithoutGoal: () => {} });
@@ -129,7 +129,7 @@ describe("retry goal unavailable (failed or slow load)", () => {
     const blacks = html.match(/<button[^>]*class="[^"]*\bbg-primary text-on-primary\b[^"]*"[^>]*>(.*?)<\/button>/g) ?? [];
     expect(blacks).toHaveLength(1);
     expect(blacks[0]).toContain("Qayta urinish");
-    expect(html).toMatch(/<button[^>]*class="[^"]*\bbg-well\b[^"]*"[^>]*>.*?Start without the goal<\/button>/);
+    expect(html).toMatch(/<button[^>]*class="[^"]*\bbg-well\b[^"]*"[^>]*>.*?Maqsadsiz boshlash<\/button>/);
     expect(html).not.toMatch(/text-\[(\d|10)(\.\d+)?px\]|text-xs\b/);
   });
 });

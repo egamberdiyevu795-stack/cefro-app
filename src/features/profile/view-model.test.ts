@@ -47,7 +47,7 @@ describe("current level on Account: the same level as Home, never invented", () 
     expect(currentLevel(attempts, OPTIONS)).toEqual({ kind: "none" });
   });
 
-  it("equals Home's Speaking progress: level, target and basis", () => {
+  it("equals Home's Speaking rivoji: level, target and basis", () => {
     const attempts = [attempt(0, { status: "evaluating", result: null }), attempt(1, { result: result("A4-b2-all-three") }), attempt(3), attempt(5)];
     const home = progress(attempts, OPTIONS)!;
     expect(currentLevel(attempts, OPTIONS)).toEqual({ kind: "level", level: home.levelLabel, target: home.targetLabel, basis: home.basis });
@@ -63,6 +63,6 @@ describe("Profile text", () => {
   });
 
   it("member since: the day in Uzbekistan", () => {
-    expect(memberSinceText("2026-10-07T20:30:00.000Z")).toBe("Member since 08.10.26"); // 01:30 on 8 October in Tashkent
+    expect(memberSinceText("2026-10-07T20:30:00.000Z")).toBe("A’zo bo’lgan sana 08.10.26"); // 01:30 on 8 October in Tashkent
   });
 });

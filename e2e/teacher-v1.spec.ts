@@ -3,7 +3,7 @@ import { audit } from "./audit";
 
 /*
  * Teacher v1 (docs/v1-plan.md, step 6) in mock mode at 390 px: T6 the student's mock (four part cards with player, transcript
- * with its sentence view, CEFRO's band, grey Agree / Choose level per part, no black button on the page), the teacher's player
+ * with its sentence view, CEFRO's band, grey Agree / Darajani tanlang per part, no black button on the page), the teacher's player
  * (speed 1x / 1.25x / 1.5x, play only, no download), a Part 3 attempt page, T3's last mock and join link, the join link
  * itself, and the one-time "Yozuvlarni ham ulashasizmi?" card. Nothing is sent (no API call); every page is a ?mock=1 address.
  */
@@ -26,11 +26,11 @@ async function mockLinksOnly(page: Page) {
   for (const href of hrefs) expect(new URL(href, "http://x").searchParams.get("mock"), href).toBe("1");
 }
 
-test("T6: estimated level, date and status; four part cards; grey Agree / Choose level per part; no black button; 390 px", async ({ page }) => {
+test("T6: estimated level, date and status; four part cards; grey Agree / Darajani tanlang per part; no black button; 390 px", async ({ page }) => {
   const calls = watchApi(page);
   await page.goto("/teacher/classes/demo-class/students/s1?mock=1&as=teacher");
   await expect(page.getByTestId("student-mocks")).toBeVisible();
-  await audit(page, 1); // Open latest mock is the one black button
+  await audit(page, 1); // Oxirgi mockni ochish is the one black button
   await page.getByRole("link", { name: "Oxirgi mockni ochish" }).click();
   await expect(page).toHaveURL(/\/mocks\/aziza-mock\?mock=1&as=teacher$/);
 
@@ -58,8 +58,8 @@ test("T6: estimated level, date and status; four part cards; grey Agree / Choose
   await audit(page, 0);
   const part2 = page.locator('[data-testid=mock-part][data-part="2"]');
 
-  // Agree / Choose level: the same grey pill, side by side, in every part card and for the whole mock.
-  const pills = page.getByRole("button", { name: /^(Agree|Choose level)$/ });
+  // Agree / Darajani tanlang: the same grey pill, side by side, in every part card and for the whole mock.
+  const pills = page.getByRole("button", { name: /^(Agree|Darajani tanlang)$/ });
   await expect(pills).toHaveCount(10);
   const boxes = await pills.evaluateAll((els) => els.map((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, bg: getComputedStyle(el).backgroundColor, y: el.getBoundingClientRect().y })));
   for (let i = 0; i < boxes.length; i += 2) {
@@ -147,7 +147,7 @@ test("a recording deleted after 30 days: the note, no player (T5)", async ({ pag
   await audit(page, 0);
 });
 
-test("a Part 3 attempt has its own teacher page: points, fix, player, grey Agree / Choose level, no black button", async ({ page }) => {
+test("a Part 3 attempt has its own teacher page: points, fix, player, grey Agree / Darajani tanlang, no black button", async ({ page }) => {
   await page.goto("/teacher/classes/demo-class/students/s1?mock=1&as=teacher");
   await page.getByTestId("student-attempts").getByRole("link").filter({ hasText: /Cars|city/i }).first().click();
   await expect(page.getByTestId("app-verdict")).toHaveText(/^CEFRO: Part 3 · Band \d · /);
@@ -162,14 +162,14 @@ test("a Part 3 attempt has its own teacher page: points, fix, player, grey Agree
   await mockLinksOnly(page);
 });
 
-test("T3: each student's last mock (level, date); the join link and Copy join code are grey; Start exam laptop is the black one", async ({ page, context }) => {
+test("T3: each student's last mock (level, date); the join link and Qo’shilish kodini nusxalash are grey; Imtihon noutbukini boshlash is the black one", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const calls = watchApi(page);
   await page.goto("/teacher/classes/demo-class?mock=1&as=teacher");
   await expect(page.getByTestId("last-mock")).toHaveCount(6);
-  await expect(page.getByTestId("student-row").filter({ hasText: "Aziza" }).getByTestId("last-mock")).toHaveText(/Last mock: (Below B1|B1|B2|C1) · \d\d\.\d\d\.\d\d/);
-  await expect(page.getByTestId("student-row").filter({ hasText: "Bekzod" }).getByTestId("last-mock")).toHaveText(/Not finished · \d\d\.\d\d\.\d\d/);
-  await expect(page.getByTestId("student-row").filter({ hasText: "Dilnoza" }).getByTestId("last-mock")).toHaveText("Last mock: —");
+  await expect(page.getByTestId("student-row").filter({ hasText: "Aziza" }).getByTestId("last-mock")).toHaveText(/Oxirgi mock: (Below B1|B1|B2|C1) · \d\d\.\d\d\.\d\d/);
+  await expect(page.getByTestId("student-row").filter({ hasText: "Bekzod" }).getByTestId("last-mock")).toHaveText(/Tugallanmagan · \d\d\.\d\d\.\d\d/);
+  await expect(page.getByTestId("student-row").filter({ hasText: "Dilnoza" }).getByTestId("last-mock")).toHaveText("Oxirgi mock: —");
   await expect(page.getByTestId("student-row").filter({ hasText: "Sardor" }).getByTestId("scope-note")).toHaveText("Faqat Part 2 ni ulashadi");
   await expect(page.getByTestId("class-mocks")).toBeVisible(); // step 7
   await audit(page, 1);
@@ -185,7 +185,7 @@ test("the join link opens the normal Join + Share screens and shares nothing", a
   const calls = watchApi(page);
   await page.goto("/join/demo42?mock=1");
   await expect(page).toHaveURL(/\/profile\/classes\/join\?code=DEMO42&mock=1$/);
-  await expect(page.getByRole("heading", { name: "Demo teacher · Demo class" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Namuna ustoz · Namuna sinf" })).toBeVisible();
   const willSee = page.getByTestId("will-see");
   await expect(willSee).toContainText("Bundan keyin mashq qiladigan har bir qism: 1.1, 1.2, 2 va 3");
   await expect(willSee).toContainText("Bundan keyingi har bir mockingiz");
@@ -228,7 +228,7 @@ test("demo: 'Ustozingiz' beside CEFRO's band on a single-part result (teacher=1)
   for (const url of ["/result?mock=1&demo=demo-6", "/result/part3?mock=1&demo=" + encodeURIComponent((await part3Key(page)) ?? "")]) {
     await page.goto(`${url}&teacher=1`);
     const line = page.getByTestId("your-teacher");
-    await expect(line).toHaveText(/^CEFRO: .+ · Your teacher: (Below B1|B1|B2|C1|Above B2)$/);
+    await expect(line).toHaveText(/^CEFRO: .+ · Ustozingiz: (Below B1|B1|B2|C1|Above B2)$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Ball");
     await audit(page, 1);
     await page.goto(url);
@@ -236,7 +236,7 @@ test("demo: 'Ustozingiz' beside CEFRO's band on a single-part result (teacher=1)
   }
 });
 
-/** A Part 3 demo key, read from the demo dashboard's own link to a Part 3 result. */
+/** A Part 3 namunasi key, read from the demo dashboard's own link to a Part 3 result. */
 async function part3Key(page: Page): Promise<string | null> {
   await page.goto("/practice/mock/demo-mock?mock=1");
   const href = await page.locator("a[href*='/result/part3']").first().getAttribute("href");

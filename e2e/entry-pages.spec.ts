@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PART_LIVE } from "../src/config/features";
 
 /*
- * The signed-out pages (home, sign in, Create account) at 390 px (phone) and 1440 px (laptop): one black control, no text
+ * The signed-out pages (home, sign in, Hisob ochish) at 390 px (phone) and 1440 px (laptop): one black control, no text
  * under 11 px, WCAG AA text contrast, no horizontal scroll, no header menu and no navigation tabs. "Namuna natijani ko’rish" (mock mode only) opens a real demo result
  * (?mock=1). The exam-parts list follows the release switches (PART_LIVE). A signed-in visitor on home goes to the
  * dashboard.
@@ -80,7 +80,7 @@ async function blackControls(page: Page) {
 }
 
 /**
- * Phone first; the laptop checks the same rules on a wide screen. Forms (sign in, Create account) stay one narrow
+ * Phone first; the laptop checks the same rules on a wide screen. Forms (sign in, Hisob ochish) stay one narrow
  * centred column; home uses the laptop's width (a centred two-column page of at most 1024 px).
  */
 const SIZES = [
@@ -138,7 +138,7 @@ for (const size of SIZES) {
   }
 }
 
-test("See a demo result is mock mode only and opens the real demo result page", async ({ page }) => {
+test("Namuna natijani ko’rish is mock mode only and opens the real demo result page", async ({ page }) => {
   if (!PREVIEW) {
     // Normal use: no demo link, and a demo result address without ?mock=1 is not found.
     await page.goto("/");
@@ -152,7 +152,7 @@ test("See a demo result is mock mode only and opens the real demo result page", 
   await expect(page.getByTestId("demo-label")).toBeVisible();
 });
 
-test("home links: Start practising and Sign in (mock mode keeps ?mock=1)", async ({ page }) => {
+test("home links: Mashqni boshlash and Sign in (mock mode keeps ?mock=1)", async ({ page }) => {
   for (const mock of PREVIEW ? [true] : [false, true]) {
     await page.goto(mock ? "/?mock=1" : "/");
     const q = mock ? "?mock=1" : "";
@@ -189,7 +189,7 @@ for (const size of SIZES) {
   });
 }
 
-test("no price, 'free' or cost claim on home, sign in or Create account", async ({ page }) => {
+test("no price, 'free' or cost claim on home, sign in or Hisob ochish", async ({ page }) => {
   for (const url of ["/?mock=1", "/login?mock=1", "/register?mock=1"]) {
     await page.goto(url);
     const text = await page.locator("body").innerText();

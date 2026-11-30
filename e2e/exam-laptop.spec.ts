@@ -3,10 +3,10 @@ import { audit, BLACK } from "./audit";
 import { shortPartIntros } from "./short-intro";
 
 /*
- * Exam laptop mode in MOCK MODE (docs/v1-plan.md, step 7), at laptop width (1280 px) first and at 390 px: the class page's one
+ * Imtihon noutbuki mode in MOCK MODE (docs/v1-plan.md, step 7), at laptop width (1280 px) first and at 390 px: the class page's one
  * black "Imtihon noutbukini boshlash" and its "Sinf mocklari" list, choosing the paper, T7 (the list, the PIN pad, "Hi …", the whole mock,
- * "Done. Your results will be on your phone.", back to the list), two students in a row, the 5-wrong-PIN lock and its password-
- * gated unlock, End exam laptop, T8 (results, sort, "Birinchi baholanmaganini ochish", Listen), "Sinfda" / "Uyda", the Share screen's PIN
+ * "Done. Natijalaringiz telefoningizda bo’ladi.", back to the list), two students in a row, the 5-wrong-PIN lock and its password-
+ * gated unlock, Imtihon noutbukini tugatish, T8 (results, sort, "Birinchi baholanmaganini ochish", Listen), "Sinfda" / "Uyda", the Share screen's PIN
  * and Account's Set PIN. Nothing is sent: no /api call at all. The real two-laptop test is e2e/exam-laptop-real.spec.ts.
  */
 
@@ -65,12 +65,12 @@ async function typePin(page: Page, pin: string) {
 test.describe("laptop width (1280 px)", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("T3: one black button, Start exam laptop; Copy join code is grey; Class mocks lists Mock 3 and opens T8", async ({ page }) => {
+  test("T3: one black button, Imtihon noutbukini boshlash; Qo’shilish kodini nusxalash is grey; Sinf mocklari lists Mock 3 and opens T8", async ({ page }) => {
     const calls = watchApi(page);
     await page.goto(`${CLASS}?mock=1&as=teacher`);
     await expect(page.getByRole("link", { name: "Imtihon noutbukini boshlash" })).toBeVisible();
     await audit(page, 1);
-    await expect(page.locator(BLACK)).toHaveText(/Start exam laptop/);
+    await expect(page.locator(BLACK)).toHaveText(/Imtihon noutbukini boshlash/);
     await expect(page.getByRole("button", { name: "Qo’shilish kodini nusxalash" })).not.toHaveClass(/bg-primary/);
     const row = page.getByTestId("class-mock-row");
     await expect(row).toContainText("Mock 3");
@@ -80,7 +80,7 @@ test.describe("laptop width (1280 px)", () => {
     expect(calls).toEqual([]);
   });
 
-  test("Start exam laptop: same paper (four suggested tasks) or a different paper per student; one black button; opens T7", async ({ page }) => {
+  test("Imtihon noutbukini boshlash: same paper (four suggested tasks) or a different paper per student; one black button; opens T7", async ({ page }) => {
     const calls = watchApi(page);
     await page.goto(`${CLASS}?mock=1&as=teacher`);
     await page.getByRole("link", { name: "Imtihon noutbukini boshlash" }).click();
@@ -91,7 +91,7 @@ test.describe("laptop width (1280 px)", () => {
     await audit(page, 1);
     await page.getByRole("radio", { name: "Har xil variantlar" }).check({ force: true });
     await expect(page.getByTestId("suggested-paper")).toHaveCount(0);
-    await page.getByRole("radio", { name: /Same paper/ }).check({ force: true });
+    await page.getByRole("radio", { name: /Bir xil variant/ }).check({ force: true });
     await page.getByLabel("Noutbuk nomi").fill("Room 2");
     await page.getByRole("button", { name: "Imtihon noutbukini boshlash" }).click();
     await expect(page).toHaveURL(/\/exam\/demo-class-mock\/laptop\?room=Room\+2&mock=1&as=teacher/);
@@ -99,7 +99,7 @@ test.describe("laptop width (1280 px)", () => {
     expect(calls).toEqual([]);
   });
 
-  test("T7: class name, Tap your name, Not started / In progress (Room 2) / Done; no navigation out; no result or level on the screen", async ({ page }) => {
+  test("T7: class name, Ismingizni bosing, Boshlanmagan / In progress (Room 2) / Done; no navigation out; no result or level on the screen", async ({ page }) => {
     const calls = watchApi(page);
     await page.goto(LAPTOP);
     await expect(page.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
@@ -132,7 +132,7 @@ test.describe("laptop width (1280 px)", () => {
     // A wrong PIN says so and counts; the right one opens "Hi Madina".
     await typePin(page, "0000");
     await page.getByTestId("pin-continue").click();
-    await expect(page.getByTestId("pin-problem")).toContainText("That PIN isn't right. 4 tries left.");
+    await expect(page.getByTestId("pin-problem")).toContainText("PIN noto’g’ri. 4 tries left.");
     await page.getByRole("button", { name: "7" }).click(); // the keys work too
     await page.getByRole("button", { name: "O’chirish" }).click();
     await typePin(page, "1234");
@@ -145,7 +145,7 @@ test.describe("laptop width (1280 px)", () => {
     await audit(page, 1);
     await expect(page.getByTestId("exam-laptop")).not.toContainText(/Band \d|Your estimated|Below B1/);
 
-    // Back to the list: Madina is Done and can't be picked again; the next student starts from the list.
+    // Ro’yxatga qaytish: Madina is Done and can't be picked again; the next student starts from the list.
     await page.getByRole("button", { name: "Ro’yxatga qaytish" }).click();
     await expect(page.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
     await expect(page.getByTestId("roster-done")).toContainText("Madina");
@@ -164,7 +164,7 @@ test.describe("laptop width (1280 px)", () => {
     expect(calls).toEqual([]);
   });
 
-  test("5 wrong PINs lock the student on this laptop; Teacher options needs a password; Unlock; End exam laptop leaves for the class page", async ({ page }) => {
+  test("5 wrong PINs lock the student on this laptop; Ustoz sozlamalari needs a password; Unlock; Imtihon noutbukini tugatish leaves for the class page", async ({ page }) => {
     const calls = watchApi(page);
     await page.goto(LAPTOP);
     await page.getByTestId("roster-name").filter({ hasText: "Bekzod" }).click();
@@ -181,7 +181,7 @@ test.describe("laptop width (1280 px)", () => {
     await expect(page.getByTestId("roster-name").filter({ hasText: "Bekzod" })).toHaveCount(0);
     await audit(page, 0);
 
-    // Teacher options: the teacher's email and password are needed for every action.
+    // Ustoz sozlamalari: the teacher's email and password are needed for every action.
     await page.getByTestId("teacher-options-open").click();
     await expect(page.getByRole("button", { name: "Unlock Bekzod" })).toBeVisible();
     await page.getByRole("button", { name: "Unlock Bekzod" }).click();
@@ -200,7 +200,7 @@ test.describe("laptop width (1280 px)", () => {
     expect(calls).toEqual([]);
   });
 
-  test("End and close the class mock opens its results (T8)", async ({ page }) => {
+  test("Sinf mockini tugatish va yopish opens its results (T8)", async ({ page }) => {
     await page.goto(LAPTOP);
     await page.getByTestId("teacher-options-open").click();
     await page.getByTestId("teacher-email").fill("teacher@example.com");
@@ -210,7 +210,7 @@ test.describe("laptop width (1280 px)", () => {
     await expect(page.getByTestId("class-mock-results")).toBeVisible();
   });
 
-  test("T8: one row per student, sorted by level, part levels, Listen opens T6, the one black button is Open first unrated", async ({ page }) => {
+  test("T8: one row per student, sorted by level, part levels, Listen opens T6, the one black button is Birinchi baholanmaganini ochish", async ({ page }) => {
     const calls = watchApi(page);
     await page.goto(`${CLASS}/exam/demo-class-mock?mock=1&as=teacher`);
     await expect(page.getByRole("heading", { name: /^Mock 3 · \d\d\.\d\d\.\d\d$/ })).toBeVisible();
@@ -220,7 +220,7 @@ test.describe("laptop width (1280 px)", () => {
     // Finished students first, highest level first; then the rest by name.
     const levels = await page.getByTestId("result-level").allTextContents();
     expect(levels.slice(2)).toEqual(["Boshlanmagan", "Boshlanmagan", "Boshlanmagan", "Boshlanmagan"]);
-    for (const level of levels.slice(0, 2)) expect(level).toMatch(/^(Below B1|B1|B2|C1|Estimate not ready yet)$/);
+    for (const level of levels.slice(0, 2)) expect(level).toMatch(/^(Below B1|B1|B2|C1|Taxminiy baho hali tayyor emas)$/);
     await expect(rows.filter({ hasText: "Bekzod" })).toContainText("Boshlanmagan"); // his mock was at home: not part of this class mock
     // Each part cell leads with the level, with its exam band under it, as everywhere else.
     const cells = rows.first().getByRole("list", { name: /part levels/ }).getByRole("listitem");
@@ -228,7 +228,7 @@ test.describe("laptop width (1280 px)", () => {
     await expect(cells.first()).toHaveText(/^Part 1\.1 (Below B1|A2|B1|B2|C1)\s+Band [0-5]$/);
     await expect(page.getByTestId("common-problems")).toBeVisible();
     await audit(page, 1);
-    await expect(page.locator(BLACK)).toHaveText(/Open first unrated/);
+    await expect(page.locator(BLACK)).toHaveText(/Birinchi baholanmaganini ochish/);
 
     // Sort flips; the black button opens the first unrated student's mock (T6); Listen opens a row's own.
     await expect(page.getByTestId("sort-toggle")).toContainText("eng yuqorisi birinchi");
@@ -294,7 +294,7 @@ test.describe("phone width (390 px)", () => {
 test.describe("the student's side: Share screen and Account", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("Share asks for a 4-digit class PIN (kept hidden) before it shares; Account > Your classes has Set PIN", async ({ page }) => {
+  test("Share asks for a 4-digit class PIN (kept hidden) before it shares; Account > Sinflaringiz has Set PIN", async ({ page }) => {
     const calls = watchApi(page);
     await page.goto("/profile/classes/join?mock=1&code=DEMO42");
     const pin = page.getByTestId("class-pin");
@@ -317,9 +317,9 @@ test.describe("the student's side: Share screen and Account", () => {
     await expect(control).toContainText("hali o’rnatilmagan");
     await page.getByTestId("class-pin-open").click();
     await page.getByLabel("Yangi 4 xonali PIN").fill("4321");
-    await audit(page, 0); // Account is settings: no black button, and Save PIN is grey
+    await audit(page, 0); // Account is settings: no black button, and PIN’ni saqlash is grey
     await page.getByRole("button", { name: "PIN’ni saqlash" }).click();
-    await expect(control).toContainText("Class PIN: set");
+    await expect(control).toContainText("Sinf PIN’i: set");
     await expect(control.getByRole("status")).toContainText("PIN saqlandi.");
     expect(calls).toEqual([]);
   });

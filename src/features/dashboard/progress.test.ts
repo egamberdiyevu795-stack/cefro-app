@@ -266,7 +266,7 @@ describe("with the 7 real Part 2 tasks", () => {
   }));
   const on = (taskId: string, day: number) => attempt(day, { taskId, title: ALL.find((t) => t.id === taskId)!.title });
 
-  it("Practise next goes through every task: never practised first (in list order), then the one practised least recently", () => {
+  it("Keyingi mashq goes through every task: never practised first (in list order), then the one practised least recently", () => {
     expect(ALL).toHaveLength(7);
     expect(practiseNext([], ALL)).toMatchObject({ title: "Advice from someone", reason: "Hali mashq qilinmagan", minutes: 3, partLabel: "Part 2" });
     expect(practiseNext([on(ALL[0].id, 1)], ALL)).toMatchObject({ title: "An important decision", reason: "Hali mashq qilinmagan", href: `/practice/speaking/${ALL[1].id}` });
@@ -307,7 +307,7 @@ describe("which dashboard", () => {
 });
 
 describe("part tiles: one live switch per part", () => {
-  it("live: a link to the part's tasks (Start); not live: no link (Coming soon); always all four tiles", () => {
+  it("live: a link to the part's tasks (Start); not live: no link (Tez kunda); always all four tiles", () => {
     expect(partTiles([]).map((t) => [t.part, t.href])).toEqual([["1.1", null], ["1.2", null], ["2", "/practice#part-2"], ["3", null]]);
     const allLive = { "1.1": true, "1.2": true, "2": true, "3": true };
     expect(partTiles([], allLive).map((t) => t.href)).toEqual(["/practice#part-1-1", "/practice#part-1-2", "/practice#part-2", "/practice#part-3"]);

@@ -13,7 +13,7 @@ function attempt(levels: Partial<Record<"grammar" | "vocabulary" | "fluency" | "
     output.retry_review = {
       objectives: [
         { objective: "Answer question 3", outcome: "achieved", evidence: "You said schools should limit phones." },
-        { objective: "Use 'however'", outcome: "not_achieved", evidence: "Not used." },
+        { objective: "Use 'however'", outcome: "not_achieved", evidence: "Ishlatilmagan." },
       ],
       summary: "Better coverage.",
     };

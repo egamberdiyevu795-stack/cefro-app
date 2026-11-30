@@ -98,7 +98,7 @@ test("new student: the first visit, with the exam date question; saving a date s
   await expect(page.getByRole("link", { name: "Birinchi mashqingizni boshlang" })).toBeVisible();
   await expectComingSoonTiles(page);
   await expect(page.getByTestId("part-tile").nth(2).getByRole("link")).toHaveText("Boshlash");
-  // The empty Speaking progress card: the skills map is visible before the first practice, with no level in it.
+  // The empty Speaking rivoji card: the skills map is visible before the first practice, with no level in it.
   const preview = page.getByTestId("progress-preview");
   await expect(preview.getByRole("heading", { name: "Speaking rivoji" })).toBeVisible();
   await expect(preview.getByText("Ko’nikmalar xaritasini ochish uchun 1 ta topshiriqqa javob bering")).toBeVisible();
@@ -112,7 +112,7 @@ test("new student: the first visit, with the exam date question; saving a date s
   // The Part 2 tile opens the Part 2 task list with all its tasks.
   await page.getByTestId("part-tile").nth(2).getByRole("link").click();
   await expect(page).toHaveURL(/\/practice#part-2$/);
-  const part2 = page.getByRole("region", { name: "Part 2 · Long turn" });
+  const part2 = page.getByRole("region", { name: "Part 2 · Uzun javob" });
   await expect(part2).toBeVisible();
   // Since the task-list restyle every task is one row linked by its title, in the task list's order.
   const part2Tasks = ["Advice from someone", "An important decision", "A goal you set", "Working in a team", "Trying and failing", "A tradition", "A happy day"];
@@ -141,7 +141,7 @@ test("new student: the first visit, with the exam date question; saving a date s
   await auditPhone(page);
 });
 
-test("Skip: the question is not asked again, but a small 'Imtihon sanasini qo’shish' opens the picker; Remove date goes back to it", async ({ page }) => {
+test("Skip: the question is not asked again, but a small 'Imtihon sanasini qo’shish' opens the picker; Sanani o’chirish goes back to it", async ({ page }) => {
   await page.goto("/dashboard");
   await expectTapHeight(page.getByRole("button", { name: "O’tkazib yuborish" }));
   await page.getByRole("button", { name: "O’tkazib yuborish" }).click();
@@ -169,7 +169,7 @@ test("Skip: the question is not asked again, but a small 'Imtihon sanasini qo’
   await page.getByRole("button", { name: "Saqlash" }).click();
   await expect(page.getByTestId("exam-countdown")).toHaveText("in 40 days");
 
-  // Edit (36 px) → Remove date clears it, back to "Imtihon sanasini qo’shish", stored.
+  // Edit (36 px) → Sanani o’chirish clears it, back to "Imtihon sanasini qo’shish", stored.
   const edit = page.getByRole("button", { name: "Imtihon sanasini o’zgartirish" });
   await expectTapHeight(edit);
   await edit.click();
@@ -196,7 +196,7 @@ test("a saved date that has passed: no countdown, 'Keyingi imtihoningiz qachon?'
   await page.reload();
   await expect(page.getByTestId("exam-countdown")).toHaveCount(0);
   await expect(page.getByLabel("Keyingi imtihoningiz qachon?")).toBeVisible();
-  await expect(page.getByText(`Your exam date, ${shown(passed)}, has passed.`)).toBeVisible();
+  await expect(page.getByText(`Imtihon sanangiz, ${shown(passed)}, has passed.`)).toBeVisible();
   await expect(page.getByRole("button", { name: "Sanani o’chirish" })).toHaveCount(0);
   await expect(blacks(page)).toHaveCount(1);
   await auditPhone(page);
@@ -247,7 +247,7 @@ test("slow connection: the date picker and Save wait until the page is ready, an
   await expect(page.getByTestId("exam-countdown")).toHaveText("in 57 days"); // stored
 });
 
-test("attempts that are not scored: no first-visit screen; Recent attempts and 'Mashqni boshlash', no level yet", async ({ page }) => {
+test("attempts that are not scored: no first-visit screen; Oxirgi urinishlar and 'Mashqni boshlash', no level yet", async ({ page }) => {
   await recordFailedAnswer(page);
   await page.goto("/dashboard");
   await expect(page.getByText("Xush kelibsiz")).toBeVisible();
@@ -259,13 +259,13 @@ test("attempts that are not scored: no first-visit screen; Recent attempts and '
   await expect(recent.getByRole("link", { name: /Advice from someone/ })).toHaveCount(1);
   await expect(page.getByTestId("progress-preview")).toBeVisible(); // the empty card, not the real one
   await expect(page.getByTestId("current-level")).toHaveCount(0);
-  await expect(page.getByTestId("fix-preview")).toBeVisible(); // the empty Biggest fix, not a real one
+  await expect(page.getByTestId("fix-preview")).toBeVisible(); // the empty Asosiy tuzatish, not a real one
   await expect(page.getByTestId("still-in")).toHaveCount(0);
   await expectComingSoonTiles(page);
   await auditPhone(page);
 });
 
-test("after answers: real level, skills, Practise next, exam parts, biggest fix and recent attempts; Edit the exam date", async ({ page, browser }) => {
+test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix and recent attempts; Edit the exam date", async ({ page, browser }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
 
@@ -279,7 +279,7 @@ test("after answers: real level, skills, Practise next, exam parts, biggest fix 
   await expect(page.getByText(/^Up from/)).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Har bir ko’nikma bo’yicha darajangiz" })).toBeVisible();
 
-  // Exam parts: Part 2 has a band, the others say Start.
+  // Imtihon qismlari: Part 2 has a band, the others say Start.
   const tiles = page.getByTestId("part-tile");
   await expect(tiles.nth(2)).toContainText(/Band [0-5]/);
   await expect(tiles.nth(2).getByRole("link")).toHaveText("Mashq qilish");
@@ -287,12 +287,12 @@ test("after answers: real level, skills, Practise next, exam parts, biggest fix 
   await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice#part-2");
   await expectComingSoonTiles(page);
 
-  // Biggest fix from that answer; with one answer there is nothing to compare ("Still in" hidden).
+  // Asosiy tuzatish from that answer; with one answer there is nothing to compare ("Still in" hidden).
   const fix = page.getByRole("region", { name: "Asosiy tuzatish" });
   await expect(fix.getByRole("link", { name: "Qayta urinishni boshlash" })).toHaveAttribute("href", /\?retry=[0-9a-f-]{36}$/);
   await expect(page.getByTestId("still-in")).toHaveCount(0);
 
-  // Practise next: the one black button, on the next task not practised yet (Advice from someone was just answered).
+  // Keyingi mashq: the one black button, on the next task not practised yet (Advice from someone was just answered).
   await expect(blacks(page)).toHaveCount(1);
   const next = page.getByRole("region", { name: "An important decision" });
   await expect(next).toContainText("Keyingi mashq");

@@ -11,7 +11,7 @@ test.beforeEach(async ({ context }) => {
 
 /*
  * The Account page (/profile; /settings redirects to it): mock mode with the demo student (nothing sent, every link
- * keeps ?mock=1), the real page for an account (name, level, exam date, Change password, Sign out, Delete my account
+ * keeps ?mock=1), the real page for an account (name, level, exam date, Parolni o’zgartirish, Chiqish, Hisobimni o’chirish
  * with the audio files checked on disk), the practice brief's "Mikrofonni tekshirish" (Chromium's fake microphone; a blocked
  * microphone), a slow connection, and at 390 px: exactly one black control, the grey current tab, no horizontal
  * scroll, no text under 11 px, text contrast AA.
@@ -121,7 +121,7 @@ test.describe("mock mode (?mock=1)", () => {
     await expect(page.getByTestId("profile-name")).toHaveText("O’quvchi");
     await expect(page.getByTestId("profile-email")).toHaveText("student@example.com");
     await expect(page.getByTestId("profile-level")).toHaveText(/^(Below B1|B1|B2|Above B2)$/);
-    await expect(page.getByTestId("profile-member-since")).toHaveText(/^Member since \d\d\.\d\d\.\d\d$/);
+    await expect(page.getByTestId("profile-member-since")).toHaveText(/^A’zo bo’lgan sana \d\d\.\d\d\.\d\d$/);
     await expect(page.getByTestId("profile-attempts")).toHaveText("6 ta mashq urinishi");
     await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
     // Section order: account, exam date, password and sign-out, delete last.
@@ -131,7 +131,7 @@ test.describe("mock mode (?mock=1)", () => {
       ),
     );
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-    await expect(page.getByText(/Coming soon|Target level|Change email|Notifications|Test your microphone/)).toHaveCount(0);
+    await expect(page.getByText(/Tez kunda|Target level|Change email|Notifications|Test your microphone/)).toHaveCount(0);
     await expectMockLinks(page);
     await auditPhone(page, "Hisob");
 
@@ -142,7 +142,7 @@ test.describe("mock mode (?mock=1)", () => {
     await page.getByRole("button", { name: "Saqlash" }).click();
     await expect(page.getByTestId("profile-name")).toHaveText("Aziza");
 
-    // Exam date: Edit → Remove date → "Not set · Add exam date".
+    // Exam date: Edit → Sanani o’chirish → "Not set · Imtihon sanasini qo’shish".
     await page.getByRole("button", { name: "Imtihon sanasini o’zgartirish" }).click();
     await page.getByRole("button", { name: "Sanani o’chirish" }).click();
     await expect(page.getByText("Kiritilmagan")).toBeVisible();
@@ -154,7 +154,7 @@ test.describe("mock mode (?mock=1)", () => {
     await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
   });
 
-  test("Change password, Sign out and Delete my account show their screens but change nothing; nothing is sent", async ({ page }) => {
+  test("Parolni o’zgartirish, Chiqish and Hisobimni o’chirish show their screens but change nothing; nothing is sent", async ({ page }) => {
     const api = watchApi(page);
     await page.goto("/profile?mock=1");
     await page.getByLabel("Hozirgi parol").fill("anything at all");
@@ -203,8 +203,8 @@ test.describe("mock mode (?mock=1)", () => {
   });
 });
 
-test.describe("Check microphone on the practice brief", () => {
-  test("grey, before Start preparation (the only black button); records up to 3 s and plays it back; nothing is uploaded", async ({ page }) => {
+test.describe("Mikrofonni tekshirish on the practice brief", () => {
+  test("grey, before Tayyorlanishni boshlash (the only black button); records up to 3 s and plays it back; nothing is uploaded", async ({ page }) => {
     const sent: string[] = [];
     page.on("request", (r) => {
       if (r.method() !== "GET" || new URL(r.url()).pathname.startsWith("/api/")) sent.push(`${r.method()} ${r.url()}`);
@@ -244,11 +244,11 @@ test.describe("Check microphone on the practice brief", () => {
 test.describe("real account", () => {
   test.skip(PREVIEW, "a Preview has no database: the real pages refuse (mock-mode.spec.ts)");
 
-  test("the Account page for a new account, then Change password, and Delete my account (password + DELETE; audio files gone)", async ({ page }) => {
+  test("the Account page for a new account, then Parolni o’zgartirish, and Hisobimni o’chirish (password + DELETE; audio files gone)", async ({ page }) => {
     const email = uniqueEmail("account");
     await register(page, email);
 
-    // No answer yet: "Hali daraja yo’q" with a quiet link to Home; no exam date: "Not set · Add exam date".
+    // No answer yet: "Hali daraja yo’q" with a quiet link to Home; no exam date: "Not set · Imtihon sanasini qo’shish".
     await page.goto("/dashboard");
     await page.getByTestId("account-status").getByRole("link", { name: "Hisob" }).click();
     await expect(page).toHaveURL(/\/profile$/);
@@ -278,7 +278,7 @@ test.describe("real account", () => {
     await expect(page.getByTestId("profile-attempts")).toHaveText("1 ta mashq urinishi");
     await auditPhone(page, "Hisob");
 
-    // Change password: the current one is needed.
+    // Parolni o’zgartirish: the current one is needed.
     await page.getByLabel("Hozirgi parol").fill("not my password");
     await page.getByLabel("Yangi parol").fill("another good password");
     await page.getByRole("button", { name: "Parolni o’zgartirish" }).click();
@@ -326,7 +326,7 @@ test.describe("real account", () => {
     }
   });
 
-  test("Sign out ends the session; /settings opens the Account page", async ({ page }) => {
+  test("Chiqish ends the session; /settings opens the Account page", async ({ page }) => {
     await register(page, uniqueEmail("signout"));
     await page.goto("/settings");
     await expect(page).toHaveURL(/\/profile$/);
@@ -337,7 +337,7 @@ test.describe("real account", () => {
     await expect(page.getByRole("button", { name: "Chiqish" })).toHaveCount(0);
   });
 
-  test("slow connection: Change password, Delete my account and Check microphone wait until the page is ready", async ({ page }) => {
+  test("slow connection: Parolni o’zgartirish, Hisobimni o’chirish and Mikrofonni tekshirish wait until the page is ready", async ({ page }) => {
     await register(page, uniqueEmail("slow"));
     await page.goto("/profile"); // compiled once, so only the delay below is slow
     await page.goto(TASK_URL);

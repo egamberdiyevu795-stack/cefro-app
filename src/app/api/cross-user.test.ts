@@ -185,7 +185,7 @@ describe("exam date: saved per user, only ever the caller's own", () => {
     expect(await dateOf("alice@example.com")).toEqual({ examDate: inDays(3), skipped: null });
   });
 
-  it("Remove date clears alice's date and stops asking (the dashboard offers Add exam date); bob's is untouched", async () => {
+  it("Sanani o’chirish clears alice's date and stops asking (the dashboard offers Imtihon sanasini qo’shish); bob's is untouched", async () => {
     actAs(actors.bob);
     await put({ date: inDays(9) });
     actAs(actors.alice);

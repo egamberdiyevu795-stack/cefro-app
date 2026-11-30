@@ -147,7 +147,7 @@ test("at laptop width the start screen and the mock's first part fit and keep on
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("without the real switch, /practice says Coming soon with no button, and the real mock page is a 404", async ({ page }) => {
+test("without the real switch, /practice says Tez kunda with no button, and the real mock page is a 404", async ({ page }) => {
   await page.goto("/practice");
   await expect(page.getByTestId("mock-status")).toContainText("Tez kunda.");
   await expect(page.getByTestId("mock-card").getByRole("link")).toHaveCount(0);

@@ -10,7 +10,7 @@ const TASK_URL = "/practice/speaking/b2-part2-advice-from-someone";
 const BLACK = ".bg-primary.text-on-primary";
 const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Band [0-5] · / });
 
-/** Brief → preparation → recording → Finish anyway → the attempt's result page (mock providers). Returns its id. */
+/** Brief → preparation → recording → Baribir tugatish → the attempt's result page (mock providers). Returns its id. */
 async function recordAnswer(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
   await expect(page.getByText("tayyorlanish")).toBeVisible(); // preparation has started
@@ -25,7 +25,7 @@ async function recordAnswer(page: Page): Promise<string> {
 
 const historyRows = (page: Page) => page.getByRole("region", { name: "Urinishlaringiz" }).getByRole("listitem");
 
-test("History: empty state, then the student's attempts newest first, retries, the part filter, the chart from 3 scored attempts, and the dashboard's Recent attempts", async ({ page, browser }) => {
+test("History: empty state, then the student's attempts newest first, retries, the part filter, the chart from 3 scored attempts, and the dashboard's Oxirgi urinishlar", async ({ page, browser }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
 
@@ -41,8 +41,8 @@ test("History: empty state, then the student's attempts newest first, retries, t
   // Two attempts: a first one and its retry. Not enough scored attempts for the chart.
   await page.goto(TASK_URL);
   const first = await recordAnswer(page);
-  await page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ }).click();
-  // The retry brief is ready once its goal is shown (before that it offers no Start preparation).
+  await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+  // The retry brief is ready once its goal is shown (before that it offers no Tayyorlanishni boshlash).
   await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   const retry = await recordAnswer(page);
 
@@ -51,7 +51,7 @@ test("History: empty state, then the student's attempts newest first, retries, t
   await expect(historyRows(page).nth(0).getByRole("link")).toHaveAttribute("href", `/result/${retry}`);
   await expect(historyRows(page).nth(1).getByRole("link")).toHaveAttribute("href", `/result/${first}`);
   await expect(historyRows(page).nth(0)).toContainText("Qayta urinish");
-  await expect(historyRows(page).nth(0)).toContainText(/Goal met|Not yet/);
+  await expect(historyRows(page).nth(0)).toContainText(/Maqsadga erishildi|Not yet/);
   await expect(historyRows(page).nth(1)).not.toContainText("Qayta urinish");
   await expect(historyRows(page).nth(0)).toContainText(/Band [0-5] · /);
   await expect(page.getByRole("heading", { name: "Ball o’zgarishi" })).toHaveCount(0);

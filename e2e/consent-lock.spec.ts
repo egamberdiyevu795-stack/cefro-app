@@ -87,7 +87,7 @@ test("Part 1 practice brief is locked too (?consent=waiting): no Start, one blac
 });
 
 for (const status of ["waiting", "granted", "withdrawn"] as const) {
-  test(`Account page, Recording consent (?consent=${status}): read-only, the 30-day rule, no black button, AA at 390 px`, async ({ page }) => {
+  test(`Account page, Yozib olishga rozilik (?consent=${status}): read-only, the 30-day rule, no black button, AA at 390 px`, async ({ page }) => {
     await page.goto(`/profile?mock=1&consent=${status}`);
     const section = page.getByTestId("consent-status");
     await expect(section).toHaveAttribute("data-status", status);

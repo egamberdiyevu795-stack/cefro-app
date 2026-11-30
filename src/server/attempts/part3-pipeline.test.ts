@@ -142,7 +142,7 @@ const failing = (code: ConstructorParameters<typeof ProviderError>[0]) => ({
   },
 });
 
-describe("AI score not ready yet: scoring can't run, the recording and transcript stay (Parts 1, 2 and 3)", () => {
+describe("AI bahosi hali tayyor emas: scoring can't run, the recording and transcript stay (Parts 1, 2 and 3)", () => {
   const cases = [
     { part: "Part 3", taskId: CARS, answer: ANSWER, install: (m: object) => setArgumentEvaluationModelForTesting(m as ArgumentEvaluationModel), extra: { chosenPoints: ["F1", "A1"] } },
     { part: "Part 2", taskId: "b2-part2-advice-from-someone", answer: PART2_ANSWER, install: (m: object) => setEvaluationModelForTesting(m as EvaluationModel), extra: {} },
@@ -222,7 +222,7 @@ describe("Part 3 recordings: the 30-day audio deletion and account deletion", ()
     expect(fs.existsSync(path.join(dir, recording.storageKey))).toBe(false);
   });
 
-  it("Delete my account removes Part 3 attempts, results, transcripts, recordings and the audio file", async () => {
+  it("Hisobimni o’chirish removes Part 3 attempts, results, transcripts, recordings and the audio file", async () => {
     const scored = await submit(CARS, { chosenPoints: ["F1", "A1"] });
     await processAttempt(scored.id);
     setArgumentEvaluationModelForTesting(failing("evaluation_failed") as ArgumentEvaluationModel);

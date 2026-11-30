@@ -1,4 +1,5 @@
 import "server-only";
+import { mergeProgress, parseProgress } from "@/domain/lessons/progress";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/server/db/client";
 import { analyticsEvents, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
@@ -87,6 +88,12 @@ export async function mergeUsers(db: Db, input: { fromUserId: string; intoUserId
     // What lesson 2 saved (details, review mark) carries over unless the account already has its own.
     if (!into.part2Start && from.part2Start) {
       await tx.update(users).set({ part2Start: from.part2Start }).where(eq(users.id, intoUserId)).run();
+    }
+
+    // Lesson progress done as a visitor joins the account's own (done lessons kept, the newer resume point wins).
+    if (from.lessonProgress) {
+      const merged = into.lessonProgress ? mergeProgress(parseProgress(into.lessonProgress), parseProgress(from.lessonProgress)) : parseProgress(from.lessonProgress);
+      await tx.update(users).set({ lessonProgress: JSON.stringify(merged) }).where(eq(users.id, intoUserId)).run();
     }
 
     // 2. One sequence per task: first to temporary distinct negatives, then to the final 1..n.

@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { mergeProgress, parseProgress, parseResume } from "./progress";
+
+const R = (index: number, at: number) => ({ index, completed: ["a"], answers: { q: "b" }, mistakes: {}, roundPeeks: { 2: 1 }, practice: {}, at });
+
+describe("lesson progress", () => {
+  it("parses leniently: unknown lessons, damaged entries and odd ids are dropped", () => {
+    expect(parseProgress("not json")).toEqual({ done: {}, resume: {} });
+    const p = parseProgress(JSON.stringify({ done: { "part-2-lesson-0": 5, nope: 6, "part-2-lesson-1": "x" }, resume: { "part-2-lesson-2": R(3, 9), "part-2-lesson-4": { index: -1, at: 1 } } }));
+    expect(p.done).toEqual({ "part-2-lesson-0": 5 });
+    expect(Object.keys(p.resume)).toEqual(["part-2-lesson-2"]);
+    expect(parseResume({ ...R(1, 2), answers: { "bad key!": "x", ok: "<script>" } })?.answers).toEqual({});
+  });
+
+  it("merges two copies: done if either says so, the newer resume wins, a resume older than the finish is dropped", () => {
+    const a = { done: { "part-2-lesson-0": 10 }, resume: { "part-2-lesson-1": R(2, 20), "part-2-lesson-2": R(1, 5) } };
+    const b = { done: { "part-2-lesson-0": 8, "part-2-lesson-2": 30 }, resume: { "part-2-lesson-1": R(4, 25) } };
+    const m = mergeProgress(a, b);
+    expect(m.done).toEqual({ "part-2-lesson-0": 8, "part-2-lesson-2": 30 });
+    expect(m.resume["part-2-lesson-1"].index).toBe(4);
+    expect(m.resume["part-2-lesson-2"]).toBeUndefined();
+  });
+});

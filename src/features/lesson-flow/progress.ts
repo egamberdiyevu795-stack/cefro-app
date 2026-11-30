@@ -1,8 +1,13 @@
+import { mergeProgress, parseProgress, type LessonProgress, type Resume } from "@/domain/lessons/progress";
 import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
 
+export type { Resume } from "@/domain/lessons/progress";
+
 /*
- * Lesson progress, kept in this browser (localStorage), one store per student (`owner`: the account id, or "demo" in
- * mock mode, so two accounts on one phone never mix):
+ * Lesson progress, one store per student (`owner`: the account id, or "demo" in mock mode, so two accounts on one phone
+ * never mix). Kept on the server for the student (users.lesson_progress: it follows them to any device) and cached in
+ * this browser (localStorage), so a lesson opens at once and works on a bad connection; the two are merged on every
+ * page that shows progress (`seedFromServer`). Mock mode keeps it in this browser only. What is kept:
  *   - which lessons are finished (the "Darslar" map: done / current / next),
  *   - where an unfinished lesson was left (✕ "Natijangiz saqlanadi": reopening continues from the same screen, with the
  *     answers given so far),
@@ -10,20 +15,6 @@ import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
  *     still waiting for the network (slow 3G).
  * Every read and write is wrapped: storage can be full, blocked or missing, and a lesson must never fail because of it.
  */
-
-/** Where an unfinished lesson was left: the screen and everything the student did on the way to it. */
-export interface Resume {
-  /** The screen index (in the lesson's own screen list) to reopen at. */
-  index: number;
-  /** Screens the student has already moved on from (going back to them never asks to redo anything). */
-  completed: string[];
-  answers: Record<string, string>;
-  mistakes: Record<string, number>;
-  roundPeeks: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
-  practice: Record<string, number>;
-  role?: string;
-  at: number;
-}
 
 interface Store {
   /** Finished lesson steps, with when they were finished. */
@@ -59,8 +50,41 @@ function writeStore(owner: string, update: (s: Store) => Store): void {
 /** Fired (in this tab) after every change, so the map and the dashboard card update. */
 export const PROGRESS_EVENT = "cefro-lesson-progress";
 
+/** The server's copy (passed by the page) merged into this browser's: done lessons from both, the newer place wins. */
+export function seedFromServer(owner: string, server: LessonProgress | undefined): void {
+  if (!server) return;
+  writeStore(owner, (s) => ({ ...s, ...mergeProgress(parseProgress({ done: s.done, resume: s.resume }), server) }));
+}
+
+const PROGRESS_URL = "/api/account/lesson-progress";
+const syncs = (owner: string) => owner !== "demo";
+const resumeTimers: Record<string, number> = {};
+const resumeLatest: Record<string, Resume> = {};
+
+/** Sends the latest place of every lesson still waiting (a step changed within the last moment). */
+function flushResumes(): void {
+  for (const step of Object.keys(resumeTimers)) {
+    window.clearTimeout(resumeTimers[step]);
+    delete resumeTimers[step];
+    void saveReliably(PROGRESS_URL, { step, resume: resumeLatest[step] });
+  }
+}
+let flushHooked = false;
+
 export function saveResume(owner: string, step: string, resume: Resume): void {
   writeStore(owner, (s) => ({ ...s, resume: { ...s.resume, [step]: resume } }));
+  if (!syncs(owner)) return;
+  // To the server too, at most every 1.5 s per lesson (every answer changes it), and at once when the page is left.
+  resumeLatest[step] = resume;
+  if (resumeTimers[step] !== undefined) window.clearTimeout(resumeTimers[step]);
+  resumeTimers[step] = window.setTimeout(() => {
+    delete resumeTimers[step];
+    void saveReliably(PROGRESS_URL, { step, resume: resumeLatest[step] });
+  }, 1500);
+  if (!flushHooked) {
+    flushHooked = true;
+    window.addEventListener("pagehide", flushResumes);
+  }
 }
 
 export function readResume(owner: string, step: string): Resume | undefined {
@@ -74,6 +98,12 @@ export function markDone(owner: string, step: string): void {
     delete resume[step];
     return { ...s, done: { ...s.done, [step]: s.done[step] ?? Date.now() }, resume };
   });
+  if (!syncs(owner)) return;
+  if (resumeTimers[step] !== undefined) {
+    window.clearTimeout(resumeTimers[step]);
+    delete resumeTimers[step];
+  }
+  void saveReliably(PROGRESS_URL, { step, done: true });
 }
 
 export function saveTyped(owner: string, patch: { details?: StartDetails; extras?: ExtraDetails }): void {
@@ -111,7 +141,8 @@ async function put(p: Pending): Promise<boolean> {
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), SAVE_TIMEOUT_MS);
   try {
-    const res = await fetch(p.url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: p.body, signal: ctrl.signal });
+    // keepalive: a save started as the page closes still arrives.
+    const res = await fetch(p.url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: p.body, signal: ctrl.signal, keepalive: true });
     // A 4xx will not get better by retrying (signed out, bad input): only network failures and 5xx are kept.
     return res.ok || (res.status >= 400 && res.status < 500);
   } catch {

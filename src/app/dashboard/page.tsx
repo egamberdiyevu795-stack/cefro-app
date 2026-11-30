@@ -10,6 +10,7 @@ import { AccountTab } from "@/features/dashboard/AccountTab";
 import { ExamDate } from "@/features/dashboard/ExamDate";
 import { ContinueMockCard } from "@/features/full-mock/screens";
 import { LessonsCard } from "@/features/lesson-flow/LessonsCard";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { demoAttempts, demoExamDate, demoHref, demoTranscript } from "@/server/demo/demo-data";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { navItemsFor } from "@/features/dashboard/mock-data";
@@ -105,13 +106,14 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Signed out (an anonymous browser, or nobody yet): the guest card on top. Mock mode is the demo account.
   // The reads below do not depend on each other, only on who is asking: start them together, not one after another
   // (each is a round trip to the database, and they used to add up before the page could show anything).
-  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks] = await Promise.all([
+  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress] = await Promise.all([
     mock ? true : isSignedIn(),
     userId && teacherLive() ? userRole(userId) : null,
     userId && fullMockLive() ? findInProgressMock(userId) : null,
     userId ? listAttemptHistory(userId) : null,
     userId ? readExamDate(userId) : null,
     userId ? listMockHistory(userId) : null,
+    userId ? readLessonProgress(userId) : undefined,
   ]);
   const guest = !signedIn;
   const isTeacher = demoTeacher || role === "teacher";
@@ -216,7 +218,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               />
             )}
             {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
-            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} className="order-first lg:col-span-2" />}
+            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>
                 <PractiseNextCard next={next} quiet={quietNext} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />

@@ -10,6 +10,7 @@ import { listAttemptsForUser } from "@/server/attempts/attempt-repository";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
 import { assertServerConfigured } from "@/server/config/boot-check";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
 
@@ -112,6 +113,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     }
   }
   const prev = previousLesson(flow.step);
+  const serverProgress = userId ? await readLessonProgress(userId) : undefined;
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {
@@ -127,6 +129,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     <LessonPlayer
       step={flow.step}
       owner={mock ? "demo" : (userId ?? "anon")}
+      serverProgress={serverProgress}
       intro={await introContext(query, mock)}
       tasks={tasks}
       nextHref={flow.step === "part-2-lesson-8" ? await retestHref(mock) : mockLink(flow.next.href, mock)}

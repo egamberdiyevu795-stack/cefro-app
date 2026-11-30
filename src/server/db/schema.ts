@@ -66,6 +66,11 @@ export const users = sqliteTable("users", {
    */
   part2Start: text("part2_start"),
   /**
+   * The student's lesson progress (JSON, domain/lessons/progress.ts): finished lessons and where each unfinished one was
+   * left, so the "Darslar" map and "continue where you left off" follow them to any device. Null until a lesson is opened.
+   */
+  lessonProgress: text("lesson_progress"),
+  /**
    * "student" (everyone) or "teacher" (docs/teacher-plan.md). A person chooses it for their own account, at sign-up or
    * on the Account page (`PUT /api/account/role`), and the owner's script (scripts/set-role.mjs) can still set or take
    * it back. The role alone opens no student's work: a teacher sees an answer only after that student joins their

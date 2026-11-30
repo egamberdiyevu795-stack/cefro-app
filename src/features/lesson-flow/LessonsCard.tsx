@@ -3,11 +3,12 @@
 import { Card, PillButton } from "@/components/ds";
 import { PART2_MAP, mapStates } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
+import type { LessonProgress } from "@/domain/lessons/progress";
 import { useLessonProgress } from "./LessonsMap";
 
 /** Home: the way into "Darslar" (the lessons map), with how far the student is in Part 2. */
-export function LessonsCard({ owner, demo, className }: { owner: string; demo: boolean; className?: string }) {
-  const progress = useLessonProgress(owner);
+export function LessonsCard({ owner, demo, className, server }: { owner: string; demo: boolean; className?: string; server?: LessonProgress }) {
+  const progress = useLessonProgress(owner, server);
   const states = mapStates(progress?.done ?? {});
   const done = states.filter((s) => s === "done").length;
   const current = PART2_MAP[states.indexOf("current")];

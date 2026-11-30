@@ -225,7 +225,7 @@ test("the class page lists the class mock with who finished, and T8 opens from i
   const row = page.getByTestId("class-mock-row");
   await expect(row).toContainText("Mock 1");
   await expect(row).toContainText("2 tadan 0 tasi tugatdi");
-  await expect(row).toContainText("Closed");
+  await expect(row).toContainText("Yopilgan");
   await row.click();
   await expect(page.getByTestId("class-mock-results")).toBeVisible();
   await expect(page.getByTestId("result-row")).toHaveCount(2);

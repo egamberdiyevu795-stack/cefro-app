@@ -133,7 +133,7 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
   await expect(page.getByText("Part 1.1 ·", { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("3-savol", { exact: true })).toBeVisible();
-  await expect(page.getByText("Cohesion")).toHaveCount(0);
+  await expect(page.getByText("Bog’lanish")).toHaveCount(0);
   await expect(page.getByText(/3-savolga javob bering: /).first()).toBeVisible();
   await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
 
@@ -168,7 +168,7 @@ test("Part 1.2 mock: pictures from Question 4, questions 4–6, 'talk about both
   await expect(page.getByText("Part 1.2 ·", { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("4-savol", { exact: true })).toBeVisible();
   await expect(page.getByText(/talk about both pictures/).first()).toBeVisible();
-  await expect(page.getByText("Cohesion")).toBeVisible();
+  await expect(page.getByText("Bog’lanish")).toBeVisible();
   await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
   expect(api).toEqual([]);
 });

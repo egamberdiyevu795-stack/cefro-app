@@ -48,7 +48,7 @@ export function SiteFooter() {
   const pricing = !LESSON_PAGE.test(pathname);
   return (
     <footer className="bg-page px-4 pb-6 pt-2 text-center font-ui text-caption text-fg-muted">
-      <Suspense fallback={<Links mock={false} pricing={pricing} />}>
+      <Suspense fallback={<Links mock={false} pricing={false} />}>
         <FooterLinks pricing={pricing} />
       </Suspense>
     </footer>

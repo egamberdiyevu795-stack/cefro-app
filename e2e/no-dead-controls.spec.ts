@@ -136,7 +136,11 @@ async function expectNoDeadControls(page: Page, url: string) {
   // Every internal link opens a page that exists.
   const hrefs = await page.locator("a[href^='/']").evaluateAll((links) => [...new Set(links.map((a) => a.getAttribute("href")!.split("#")[0]))]);
   for (const href of hrefs.filter((h) => !h.startsWith("/_next/"))) {
-    const status = (await page.request.get(href, { maxRedirects: 5 })).status();
+    // A redirect to another site (e.g. /support → t.me) counts as working: the test never depends on that site being up.
+    const first = await page.request.get(href, { maxRedirects: 0 });
+    const location = first.headers()["location"] ?? "";
+    const external = first.status() >= 300 && first.status() < 400 && /^https?:\/\//.test(location) && !location.startsWith(new URL(page.url()).origin);
+    const status = external ? first.status() : (await page.request.get(href, { maxRedirects: 5 })).status();
     expect(status, `${url}: link ${href}`).toBeLessThan(400);
   }
 

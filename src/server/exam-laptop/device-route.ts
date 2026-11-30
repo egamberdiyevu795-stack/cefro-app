@@ -4,7 +4,7 @@ import { errorResponse, isCrossSite, withErrorHandling } from "@/server/http";
 import { teacherLive } from "@/server/teacher/release";
 import { clearDeviceCookieLine, hasDeviceCookie, readDeviceSession, type DeviceSession } from "./device-session";
 
-const NOT_FOUND = () => errorResponse(404, "not_found", "Not found.");
+const NOT_FOUND = () => errorResponse(404, "not_found", "Topilmadi.");
 
 /**
  * A route of the exam laptop's own API (`/api/exam-laptop/[mockId]/…`). It accepts ONLY a device session scoped to the class
@@ -14,7 +14,7 @@ const NOT_FOUND = () => errorResponse(404, "not_found", "Not found.");
  */
 export function deviceRoute<Ctx extends { params: Promise<{ mockId: string }> }>(handler: (request: Request, ctx: Ctx, device: DeviceSession) => Promise<Response>) {
   const handle = withErrorHandling(async (request: Request, ctx: Ctx) => {
-    if (request.method !== "GET" && isCrossSite(request)) return errorResponse(403, "cross_site_request", "This request was not made from CEFRO.");
+    if (request.method !== "GET" && isCrossSite(request)) return errorResponse(403, "cross_site_request", "Bu so’rov CEFRO’dan yuborilmagan.");
     const cookie = (await headers()).get("cookie");
     const device = await readDeviceSession(cookie);
     if (!device) {

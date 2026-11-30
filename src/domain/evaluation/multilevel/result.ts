@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { errorExampleGoal } from "@/domain/evaluation/error-goal";
 import { firstUncoveredQuestion, lowestFeature, ZERO_REASONS, type BandFeatures, type BandScore, type BiggestFix } from "./band-scoring";
 import { ALL_FEATURE_LEVELS, FEATURES, FEATURE_LABELS, type Feature } from "./levels";
 import { multilevelModelOutputSchema, type MultilevelModelOutput } from "./model-output";
@@ -78,15 +79,15 @@ export function questionFocus(questionId: number, questionText: string, partial:
   const n = shownNumber;
   return partial
     ? {
-        objective: partialHint ? `Answer question ${n} fully: "${questionText}" Remember to ${partialHint}.` : `Answer question ${n} fully: "${questionText}"`,
+        objective: partialHint ? `${n}-savolga to’liq javob bering: "${questionText}" Unutmang: ${partialHint}.` : `${n}-savolga to’liq javob bering: "${questionText}"`,
         success_check: partialHint
-          ? `In question ${n} you ${partialHint}, with at least one difference.`
-          : `You answer question ${n} directly in your first sentence, then add a reason or an example.`,
+          ? `${n}-savolda shuni bajarasiz: ${partialHint}, kamida bitta farq bilan.`
+          : `${n}-savolga birinchi gapingizdayoq to’g’ridan-to’g’ri javob berasiz, keyin sabab yoki misol qo’shasiz.`,
         target: { kind: "question", question_id: questionId },
       }
     : {
-        objective: `Answer question ${n}: "${questionText}"`,
-        success_check: `You say at least two sentences that answer question ${n}, with one reason or example.`,
+        objective: `${n}-savolga javob bering: "${questionText}"`,
+        success_check: `${n}-savolga javob beradigan kamida ikkita gap aytasiz, bitta sabab yoki misol bilan.`,
         target: { kind: "question", question_id: questionId },
       };
 }
@@ -98,17 +99,20 @@ export interface QuestionNumbering {
 }
 
 const OWN_WORDS_FOCUS: MultilevelRetryFocus = {
-  objective: "Answer the questions you are asked, in your own words. Do not use a prepared text.",
-  success_check: "Each part of your answer starts by answering one of the questions directly.",
+  objective: "Berilgan savollarga o’z so’zlaringiz bilan javob bering. Tayyorlab qo’yilgan matndan foydalanmang.",
+  success_check: "Javobingizning har bir qismi savollardan biriga to’g’ridan-to’g’ri javob berishdan boshlanadi.",
   target: { kind: "own_words" },
 };
 
-function featureFocus(assessment: MultilevelModelOutput, feature: Feature): MultilevelRetryFocus {
+function featureFocus(assessment: MultilevelModelOutput, feature: Feature, fromShownError = false): MultilevelRetryFocus {
   const f = assessment.features[feature];
   if (!f) throw new Error(`No judgement for ${feature}`);
+  // The goal follows the mistake the card shows (grammar/vocabulary), not the model's separate general advice.
+  const fromError = fromShownError ? errorExampleGoal(assessment, feature) : null;
+  if (fromError) return { ...fromError, target: { kind: "feature", feature } };
   return {
-    objective: f.how_to_improve.trim() || `Work on ${FEATURE_LABELS[feature].toLowerCase()}: ${f.note}`,
-    success_check: f.how_to_check.trim() || "Listen back to your answer and check this point.",
+    objective: f.how_to_improve.trim() || `${FEATURE_LABELS[feature]} ustida ishlang: ${f.note}`,
+    success_check: f.how_to_check.trim() || "Javobingizni qayta tinglab, shu narsani tekshiring.",
     target: { kind: "feature", feature },
   };
 }
@@ -135,7 +139,7 @@ export function deriveRetryFocus(
   const fix: BiggestFix = score.biggest_fix;
   if (fix.kind === "question_coverage") focus.push(forQuestion(fix.question_id));
   else if (fix.kind === "own_words") focus.push(OWN_WORDS_FOCUS);
-  else focus.push(featureFocus(assessment, fix.feature));
+  else focus.push(featureFocus(assessment, fix.feature, true));
 
   if (fix.kind === "feature") {
     const question = firstUncoveredQuestion(assessment.questions, true);

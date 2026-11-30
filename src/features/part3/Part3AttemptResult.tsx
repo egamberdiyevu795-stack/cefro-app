@@ -19,9 +19,9 @@ import { buildPart3View } from "./view-model";
 /**
  * One real Part 3 attempt at its own address (/result/[attemptId]): Scoring… while it is processed (polled), then the
  * Part 3 result page, or, when the AI score could not be made (no key, no credit, a provider error) after the recording
- * and transcript were saved, "AI score not ready yet" with the transcript and the recording. The same behaviour as the
+ * and transcript were saved, "AI bahosi hali tayyor emas" with the transcript and the recording. The same behaviour as the
  * Part 2 `AttemptResult`, kept separate so Part 2 is untouched. The server already checked that the caller owns the
- * attempt; this keeps it up to date. "Retry with this goal" and "Record again" open the real Part 3 practice page.
+ * attempt; this keeps it up to date. "Shu maqsad bilan qayta urinish" and "Qayta yozib olish" open the real Part 3 practice page.
  */
 export function Part3AttemptResult({
   initial,
@@ -73,7 +73,7 @@ export function Part3AttemptResult({
       setAttempt(restarted);
       setPollKey((k) => k + 1);
     } catch (error) {
-      setRestartError(error instanceof ApiError ? error.userMessage : "Please try again in a moment.");
+      setRestartError(error instanceof ApiError ? error.userMessage : "Birozdan keyin qayta urinib ko’ring.");
     } finally {
       setIsRestarting(false);
     }
@@ -95,8 +95,8 @@ export function Part3AttemptResult({
 
   if (polling.lost) {
     return (
-      <NoticeCard title="We couldn't find this answer" action={{ label: "Record a new answer", onClick: () => router.push(recordAgain) }}>
-        Your recording was sent, but we can no longer find it on our side, so its result can&apos;t be shown. Please record your answer again.
+      <NoticeCard title="Bu javob topilmadi" action={{ label: "Yangi javob yozib olish", onClick: () => router.push(recordAgain) }}>
+        Yozuvingiz yuborilgan, lekin biz uni endi topa olmayapmiz, shuning uchun natijasini ko’rsatib bo’lmaydi. Javobingizni qayta yozib oling.
       </NoticeCard>
     );
   }
@@ -111,9 +111,9 @@ export function Part3AttemptResult({
       <ScoringResult
         notice={
           polling.connectionError
-            ? "We're having trouble checking on your answer. We'll keep trying."
+            ? "Javobingizni tekshirishda muammo bor. Urinishda davom etamiz."
             : polling.isSlow
-              ? "This is taking longer than usual. Your recording is saved."
+              ? "Bu odatdagidan uzoqroq davom etyapti. Yozuvingiz saqlangan."
               : null
         }
         state={{
@@ -140,9 +140,9 @@ export function Part3AttemptResult({
     return <Part3ScoredResult view={view} retryHref={part3RealPracticeHref(task.id, { retry: attempt.id })} demo={false} audio={audio} yourTeacher={yourTeacher} helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }} />;
   }
 
-  // Failed (or completed without a Part 3 result we can read): "AI score not ready yet" when the transcript was
+  // Failed (or completed without a Part 3 result we can read): "AI bahosi hali tayyor emas" when the transcript was
   // saved and scoring is what failed, otherwise the usual failure screen. After 30 days the recording is deleted, so
-  // nothing is left to score again: only "Record again".
+  // nothing is left to score again: only "Qayta yozib olish".
   return (
     <FailedResult
       state={{

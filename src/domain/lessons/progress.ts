@@ -1,0 +1,115 @@
+/**
+ * A student's lesson progress (the "Darslar" map and "continue where you left off"), as stored for them on the server
+ * (users.lesson_progress, JSON) and cached in their browser. Pure: parsing, checking and merging, no storage.
+ */
+
+/** Where an unfinished lesson was left: the screen and everything the student did on the way to it. */
+export interface Resume {
+  /** The screen index (in the lesson's own screen list) to reopen at. */
+  index: number;
+  /** Screens the student has already moved on from (going back to them never asks to redo anything). */
+  completed: string[];
+  answers: Record<string, string>;
+  mistakes: Record<string, number>;
+  roundPeeks: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
+  practice: Record<string, number>;
+  role?: string;
+  /** When this was saved (ms since 1970): the newer of two copies wins. */
+  at: number;
+}
+
+export interface LessonProgress {
+  /** Finished lesson steps, with when they were first finished (ms). */
+  done: Record<string, number>;
+  /** Unfinished lessons: where each was left. */
+  resume: Record<string, Resume>;
+}
+
+export const EMPTY_PROGRESS: LessonProgress = { done: {}, resume: {} };
+
+/** The lesson steps progress is kept for (the intro and Part 2 lessons 0–8). Anything else is refused. */
+export const PROGRESS_STEPS = [
+  "intro",
+  "part-2-lesson-0",
+  "part-2-lesson-1",
+  "part-2-lesson-2",
+  "part-2-lesson-3a",
+  "part-2-lesson-3b",
+  "part-2-lesson-4",
+  "part-2-lesson-5",
+  "part-2-lesson-6",
+  "part-2-lesson-7",
+  "part-2-lesson-8",
+] as const;
+export const isProgressStep = (step: unknown): step is string => typeof step === "string" && (PROGRESS_STEPS as readonly string[]).includes(step);
+
+const ID = /^[A-Za-z0-9_-]{1,60}$/;
+const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1e14;
+const count = (v: unknown, max: number): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? v : null);
+
+function record<T>(v: unknown, keep: (x: unknown) => T | null, max = 120): Record<string, T> {
+  const out: Record<string, T> = {};
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return out;
+  for (const [k, x] of Object.entries(v).slice(0, max)) {
+    if (!ID.test(k)) continue;
+    const kept = keep(x);
+    if (kept !== null) out[k] = kept;
+  }
+  return out;
+}
+
+/** A resume point, checked and trimmed (ids short, counts sane); null when it is not one. */
+export function parseResume(v: unknown): Resume | null {
+  if (typeof v !== "object" || v === null) return null;
+  const r = v as Record<string, unknown>;
+  const index = count(r.index, 500);
+  if (index === null || !Number.isInteger(index) || !isTime(r.at)) return null;
+  const completed = Array.isArray(r.completed) ? r.completed.filter((x): x is string => typeof x === "string" && ID.test(x)).slice(0, 200) : [];
+  const peeks = record(r.roundPeeks, (x) => count(x, 1000), 5);
+  return {
+    index,
+    completed,
+    answers: record(r.answers, (x) => (typeof x === "string" && ID.test(x) ? x : null)),
+    mistakes: record(r.mistakes, (x) => count(x, 1000)),
+    roundPeeks: Object.fromEntries(Object.entries(peeks).filter(([k]) => /^[1-5]$/.test(k))) as Resume["roundPeeks"],
+    practice: record(r.practice, (x) => count(x, 3600)),
+    ...(typeof r.role === "string" && r.role.length <= 100 && { role: r.role }),
+    at: r.at,
+  };
+}
+
+/** Stored progress, read leniently: anything unknown or damaged is dropped, never an error. */
+export function parseProgress(raw: unknown): LessonProgress {
+  let v: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      v = JSON.parse(raw);
+    } catch {
+      return { done: {}, resume: {} };
+    }
+  }
+  if (typeof v !== "object" || v === null) return { done: {}, resume: {} };
+  const p = v as { done?: unknown; resume?: unknown };
+  const done = Object.fromEntries(Object.entries(record(p.done, (x) => (isTime(x) ? x : null))).filter(([k]) => isProgressStep(k)));
+  const resume = Object.fromEntries(Object.entries(record(p.resume, parseResume)).filter(([k]) => isProgressStep(k)));
+  return { done, resume };
+}
+
+/**
+ * Two copies of the same student's progress (server and browser) as one: a lesson is done if either says so (first
+ * finish time kept); for a resume point the newer copy wins, and a resume point older than the lesson's finish is dropped.
+ */
+export function mergeProgress(a: LessonProgress, b: LessonProgress): LessonProgress {
+  const done: Record<string, number> = { ...a.done };
+  for (const [step, at] of Object.entries(b.done)) done[step] = done[step] ? Math.min(done[step], at) : at;
+  const resume: Record<string, Resume> = {};
+  for (const step of new Set([...Object.keys(a.resume), ...Object.keys(b.resume)])) {
+    const x = a.resume[step];
+    const y = b.resume[step];
+    const newer = !x ? y : !y ? x : y.at > x.at ? y : x;
+    // Finished after this place was saved: the lesson opens from the beginning next time.
+    const finishedAt = Math.max(a.done[step] ?? 0, b.done[step] ?? 0);
+    if (newer && newer.at > finishedAt) resume[step] = newer;
+  }
+  return { done, resume };
+}

@@ -87,8 +87,8 @@ Q3 Is reading books still important for young people today? Why or why not?
 
 Same task, same timings: 1 minute preparation, 2 minutes speaking. Scored by the AI as a normal retry.
 
-- **Objective:** Answer question {n} fully: "{question text}"
-- **Success check:** You answer question {n} directly in your first sentence, then add a reason or an example.
+- **Objective:** {n}-savolga to’liq javob bering: "{question text}"
+- **Success check:** {n}-savolga birinchi gapingizdayoq to’g’ridan-to’g’ri javob berasiz, keyin sabab yoki misol qo’shasiz.
 - **Lesson reminder on the retry screen:** For every question: answer → reason → example.
 
 (The objective and success check use the same wording as the existing retry focus for a `partial` or `minimal`

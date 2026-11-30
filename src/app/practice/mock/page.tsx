@@ -10,16 +10,16 @@ import { buildMockPlan } from "@/features/full-mock/plan";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { AppShell } from "@/features/shell/AppShell";
 import { assertServerConfigured } from "@/server/config/boot-check";
-import { consentRequired, recordingLockFor } from "@/server/consent/consent";
+import { practiceLockFor } from "@/server/access/practice-lock";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { getMockAccess } from "@/server/pricing/mock-access";
 import { findInProgressMock, mockTasksForPart, planMockTasks } from "@/server/sessions/mock-service";
 
-export const metadata: Metadata = { title: "Full mock exam" };
+export const metadata: Metadata = { title: "To’liq mock imtihon" };
 
 /*
- * The full mock exam (docs/v1-plan.md, step 2): "Before you start" (or "Continue your mock"), then Parts 1.1, 1.2, 2 and 3 back
- * to back (features/full-mock). Opened from the "Full mock exam" card on /practice and the dashboard's "Continue your mock".
+ * The full mock exam (docs/v1-plan.md, step 2): "Before you start" (or "Mockingizni davom ettiring"), then Parts 1.1, 1.2, 2 and 3 back
+ * to back (features/full-mock). Opened from the "To’liq mock imtihon" card on /practice and the dashboard's "Mockingizni davom ettiring".
  *
  *   (no mock)   the REAL mock, only while all four parts are live (or on a test server, CEFRO_TEST_FULL_MOCK_LIVE): a 404
  *               otherwise. Reads who is signed in (creates nothing: the session is made by the Start tap), asks the consent
@@ -56,8 +56,9 @@ export default async function FullMockPage(props: PageProps<"/practice/mock">) {
   await connection();
   assertServerConfigured();
   const userId = await findCurrentUserId();
-  const lock = consentRequired() ? await recordingLockFor(userId) : null;
   const inProgress = userId ? await findInProgressMock(userId) : null;
+  // A mock in progress is resumed without using another one (access), but consent still applies.
+  const lock = await practiceLockFor(userId, inProgress ? "resume_mock" : "mock");
   // A student with 0 mocks left goes to the paywall (a mock already started is always finished). `mocksLeft` is null until a balance exists.
   if (!inProgress && (await getMockAccess(userId)).mocksLeft === 0) redirect("/pricing");
   const finished = inProgress?.parts.filter((p) => p.attemptId).map((p) => p.part) ?? [];

@@ -12,11 +12,11 @@ import { ownOpenClass } from "@/server/teacher/teacher-store";
 
 export async function generateMetadata(props: PageProps<"/teacher/lessons/[lessonId]">): Promise<Metadata> {
   const { lessonId } = await props.params;
-  return { title: getShownLesson(lessonId)?.title ?? "Lesson" };
+  return { title: getShownLesson(lessonId)?.title ?? "Dars" };
 }
 
 /**
- * An approved lesson, read-only, opened from a class's "Most common problems" (`?class=<id>` for the way back). Only
+ * An approved lesson, read-only, opened from a class's "Eng ko’p uchraydigan muammolar" (`?class=<id>` for the way back). Only
  * approved lessons exist here (`getShownLesson`); teachers only, 404 otherwise.
  */
 export default async function TeacherLessonPage(props: PageProps<"/teacher/lessons/[lessonId]">) {

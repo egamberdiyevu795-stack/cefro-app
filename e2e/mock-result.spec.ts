@@ -8,7 +8,7 @@ import { audit } from "./audit";
  * "certificate level". Nothing is sent: no /api call. (The real route, owner checks and polling are in app/api/mock-result.test.ts.)
  */
 const RESULT = "/practice/mock/demo-mock?mock=1";
-const LINE = "Speaking only. An estimate from this mock, not an official UZBMB score.";
+const LINE = "Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -27,7 +27,7 @@ async function noForbiddenWords(page: import("@playwright/test").Page) {
 
 test("the mock result at 390 px: level, the exact line, a row per part, the biggest fix", async ({ page }) => {
   await page.goto(RESULT);
-  await expect(page.getByRole("heading", { name: "Your estimated speaking level" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Taxminiy speaking darajangiz" })).toBeVisible();
   await expect(page.getByTestId("demo-label")).toBeVisible();
   await expect(page.getByTestId("level-cefro")).toHaveText(/^CEFRO: (B1|B2|C1|Below B1)$/);
   await expect(page.getByTestId("level-teacher")).toHaveCount(0); // nobody rated: nothing about a teacher
@@ -41,21 +41,21 @@ test("the mock result at 390 px: level, the exact line, a row per part, the bigg
   await expect(page.getByTestId("part-details").first()).toHaveAttribute("href", /mock=1/);
 
   const fix = page.getByTestId("mock-fix");
-  await expect(fix.getByRole("link", { name: /Retry with this goal|Qayta urinish/ })).toHaveAttribute("href", /mock=1&retry=/);
+  await expect(fix.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveAttribute("href", /mock=1&retry=/);
   await audit(page, 1);
   await noForbiddenWords(page);
 
-  // "See details" opens the part's own demo result.
+  // "Batafsil ko’rish" opens the part's own demo result.
   await page.getByTestId("part-details").nth(2).click();
   await expect(page.getByRole("heading", { name: /^Part 2 · / })).toBeVisible({ timeout: 20_000 });
 });
 
-test("two levels side by side: 'CEFRO: B1' and 'Your teacher: B2' with their /75 scores, next to each other", async ({ page }) => {
+test("two levels side by side: 'CEFRO: B1' and 'Ustozingiz: B2' with their /75 scores, next to each other", async ({ page }) => {
   await page.goto(`${RESULT}&teacher=1`);
   const ours = page.getByTestId("level-cefro");
   const theirs = page.getByTestId("level-teacher");
   await expect(ours).toHaveText("CEFRO: B1"); // demo bands 3+3+3+4 = raw 13 -> 49 / 75 (official table)
-  await expect(theirs).toHaveText("Your teacher: B2");
+  await expect(theirs).toHaveText("Ustozingiz: B2");
   await expect(page.getByTestId("level-cefro-score")).toHaveText("Speaking: 49 / 75");
   await expect(page.getByTestId("level-teacher-score")).toHaveText("Speaking: 51 / 75"); // the demo teacher gives Part 2 one band more
   const [a, b] = [await ours.boundingBox(), await theirs.boundingBox()];
@@ -66,31 +66,34 @@ test("two levels side by side: 'CEFRO: B1' and 'Your teacher: B2' with their /75
   await noForbiddenWords(page);
 });
 
-test("while parts are still scoring: 'Scoring Part 2…', 'Estimate not ready yet', no guessed level", async ({ page }) => {
+test("while parts are still scoring: 'Mock topshirildi', '2 of 4 parts scored', no guessed level, no black button", async ({ page }) => {
   await page.goto(`${RESULT}&state=scoring`);
-  await expect(page.getByTestId("level-cefro")).toHaveText("CEFRO: Estimate not ready yet");
-  await expect(page.getByTestId("mock-not-ready")).toContainText("Part 2 is still being scored");
+  await expect(page.getByTestId("mock-waiting")).toContainText("Mock topshirildi");
+  await expect(page.getByTestId("mock-progress-text")).toHaveText("4 qismdan 2 tasi baholandi");
+  await expect(page.getByTestId("mock-not-ready")).toContainText("Part 2: hali baholanmoqda");
+  await expect(page.getByTestId("level-cefro")).toHaveCount(0); // no estimate card, no guessed level
   const statuses = page.getByTestId("part-status");
-  await expect(statuses).toHaveText(["Scoring Part 2…", "Scoring Part 3…"]);
+  await expect(statuses).toHaveText(["Part 2 baholanmoqda…", "Part 3 baholanmoqda…"]);
   await expect(page.getByTestId("part-level")).toHaveCount(2); // Parts 1.1 and 1.2 already filled in
-  await expect(page.getByTestId("mock-fix")).toContainText("appears when every part is scored");
+  await expect(page.getByTestId("mock-read-now")).toContainText("Part 1.2 bo’yicha fikrni o’qing");
+  await expect(page.getByTestId("mock-fix")).toContainText("Barcha qismlar baholangach");
   await expect(page.getByTestId("mock-line")).toHaveText(LINE);
-  await audit(page, 1); // "Back to Practice" is the one black button until there is a retry
+  await audit(page, 0); // nothing to do yet: "Mashq sahifasiga qaytish" is quiet until the result is in
   await noForbiddenWords(page);
 });
 
-test("a mock that was not finished says so and keeps the parts it has; a part with no AI band says 'AI score not ready yet'", async ({ page }) => {
+test("a mock that was not finished says so and keeps the parts it has; a part with no AI band says 'AI bahosi hali tayyor emas'", async ({ page }) => {
   await page.goto(`${RESULT}&state=unfinished`);
-  await expect(page.getByTestId("mock-not-finished")).toContainText("Not finished");
+  await expect(page.getByTestId("mock-not-finished")).toContainText("Tugallanmagan");
   await expect(page.getByTestId("part-level")).toHaveCount(2);
-  await expect(page.getByTestId("part-status")).toHaveText(["Not done", "Not done"]);
-  await expect(page.getByTestId("level-cefro")).toHaveText("CEFRO: Estimate not ready yet");
+  await expect(page.getByTestId("part-status")).toHaveText(["Bajarilmagan", "Bajarilmagan"]);
+  await expect(page.getByTestId("level-cefro")).toHaveText("CEFRO: Taxminiy baho hali tayyor emas");
   await audit(page, 1);
   await noForbiddenWords(page);
 
   await page.goto(`${RESULT}&state=pending`);
-  await expect(page.getByTestId("part-status")).toHaveText(["AI score not ready yet"]);
-  await expect(page.getByTestId("mock-not-ready")).toContainText("Part 3 has no AI score yet");
+  await expect(page.getByTestId("part-status")).toHaveText(["AI bahosi hali tayyor emas"]);
+  await expect(page.getByTestId("mock-not-ready")).toContainText("Part 3: hali AI bahosi yo’q");
   await audit(page, 1);
 });
 
@@ -102,10 +105,12 @@ test("History: a mock is one row opening the mock result; the pills include Mock
   await page.goto("/history?mock=1");
   const mockRow = page.getByTestId("history-mock");
   await expect(mockRow).toHaveCount(1);
-  await expect(mockRow).toContainText(/^Mock exam · (B1|B2|C1|Below B1) · \d\d\.\d\d\.\d\d/);
-  const pills = page.getByRole("navigation", { name: "Filter by part" }).getByRole("link");
+  await expect(mockRow).toContainText("Mock imtihon");
+  await expect(mockRow.getByTestId("history-mock-level")).toHaveText(/^(B1|B2|C1|Below B1)$/); // the result column, as on an attempt
+  await expect(mockRow).toContainText(/\d\d\.\d\d\.\d\d/); // the date
+  const pills = page.getByRole("navigation", { name: "Qism bo’yicha saralash" }).getByRole("link");
   // Every chip carries its count, so the row reads as a filter and not as a label.
-  await expect(pills).toHaveText([/^All ?\d+$/, /^Mock exams ?\d+$/, /^Part 1\.1 ?\d+$/, /^Part 1\.2 ?\d+$/, /^Part 2 ?\d+$/, /^Part 3 ?\d+$/]);
+  await expect(pills).toHaveText([/^Hammasi ?\d+$/, /^Mock imtihonlar ?\d+$/, /^Part 1\.1 ?\d+$/, /^Part 1\.2 ?\d+$/, /^Part 2 ?\d+$/, /^Part 3 ?\d+$/]);
   await audit(page, 0);
   await noForbiddenWords(page);
 
@@ -113,11 +118,11 @@ test("History: a mock is one row opening the mock result; the pills include Mock
   await pills.nth(1).click();
   await expect(page).toHaveURL(/part=mock/);
   await expect(page.getByTestId("history-mock")).toHaveCount(1);
-  await expect(page.getByText("1 mock exam")).toBeVisible();
+  await expect(page.getByText("1 ta mock imtihon")).toBeVisible();
 
   // A part's own filter lists its attempts, the mock's part marked, opening that part's demo result.
   await page.goto("/history?mock=1&part=2");
-  const fromMock = page.getByRole("link", { name: /Part 2 · Mock exam/ });
+  const fromMock = page.getByRole("link", { name: /Part 2 · Mock imtihon/ });
   await expect(fromMock).toHaveCount(1);
   await expect(fromMock).toHaveAttribute("href", /\/result\?demo=answer\.b2-part2-a-tradition&mock=1/);
 
@@ -125,7 +130,7 @@ test("History: a mock is one row opening the mock result; the pills include Mock
   await page.goto("/history?mock=1");
   await page.getByTestId("history-mock").getByRole("link").click();
   await expect(page).toHaveURL(/\/practice\/mock\/demo-mock\?mock=1/);
-  await expect(page.getByRole("heading", { name: "Your estimated speaking level" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Taxminiy speaking darajangiz" })).toBeVisible();
 });
 
 test.describe("at laptop width", () => {
@@ -136,28 +141,29 @@ test.describe("at laptop width", () => {
     await expect(page.getByTestId("level-cefro")).toBeVisible();
     const [level, fix] = [await page.getByTestId("mock-level").boundingBox(), await page.getByTestId("mock-fix").boundingBox()];
     expect(fix!.x).toBeGreaterThan(level!.x + level!.width - 1); // the fix sits beside the level and the rows
-    await expect(page.getByTestId("part-details").first().getByText("See details")).toBeVisible();
+    await expect(page.getByTestId("part-details").first().getByText("Batafsil ko’rish")).toBeVisible();
     await audit(page, 1);
     await noForbiddenWords(page);
     await page.goto(`${RESULT}&state=scoring`);
-    await audit(page, 1);
+    await expect(page.getByTestId("mock-waiting")).toBeVisible();
+    await audit(page, 0); // still waiting: nothing is black
   });
 
   test("History shows the mock row and the pills without horizontal scroll", async ({ page }) => {
     await page.goto("/history?mock=1");
     await expect(page.getByTestId("history-mock")).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Mock exams/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Mock imtihonlar/ })).toBeVisible();
     await audit(page, 0);
   });
 });
 
-test("the dashboard's Recent attempts shows the mock as one row opening the mock result", async ({ page }) => {
+test("the dashboard's Oxirgi urinishlar shows the mock as one row opening the mock result", async ({ page }) => {
   await page.goto("/dashboard?mock=1");
-  const recent = page.getByRole("region", { name: "Recent attempts" });
-  const row = recent.getByRole("link", { name: /^Mock exam · (B1|B2|C1|Below B1) · \d\d\.\d\d\.\d\d/ });
+  const recent = page.getByRole("region", { name: "Oxirgi urinishlar" });
+  const row = recent.getByRole("link", { name: /^Mock imtihon(?=.*(B1|B2|C1|Below B1))(?=.*\d\d\.\d\d\.\d\d)/ });
   await expect(row).toHaveCount(1);
   await expect(recent.getByRole("link", { name: /Part 3/ })).toHaveCount(0); // its parts are not listed loose
   await row.click();
   await expect(page).toHaveURL(/\/practice\/mock\/demo-mock\?mock=1/);
-  await expect(page.getByRole("heading", { name: "Your estimated speaking level" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Taxminiy speaking darajangiz" })).toBeVisible();
 });

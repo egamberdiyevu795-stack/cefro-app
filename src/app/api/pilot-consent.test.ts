@@ -156,7 +156,7 @@ describe("consent lock on recording and scoring (CONSENT_REQUIRED on)", () => {
 
     const none = await upload();
     expect(none.status).toBe(403);
-    expect(await none.json()).toEqual({ error: { code: "consent_required", message: "Ask your parent or guardian to confirm, then we will unlock recording." } });
+    expect(await none.json()).toEqual({ error: { code: "consent_required", message: "Ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang, keyin yozib olishni ochamiz." } });
     expect(await attemptCount()).toBe(0);
     expect(fs.readdirSync(dir)).toHaveLength(0);
 
@@ -167,7 +167,7 @@ describe("consent lock on recording and scoring (CONSENT_REQUIRED on)", () => {
     await setConsent("alice@example.com", "withdrawn");
     const withdrawn = await upload();
     expect(withdrawn.status).toBe(403);
-    expect(((await withdrawn.json()) as { error: { message: string } }).error.message).toMatch(/withdrawn/);
+    expect(((await withdrawn.json()) as { error: { message: string } }).error.message).toMatch(/bekor qilindi/);
     expect(await attemptCount()).toBe(1);
   });
 
@@ -187,7 +187,7 @@ describe("consent lock on recording and scoring (CONSENT_REQUIRED on)", () => {
     jar.clear();
     const response = await upload();
     expect(response.status).toBe(403);
-    expect(((await response.json()) as { error: { message: string } }).error.message).toMatch(/needs an account/);
+    expect(((await response.json()) as { error: { message: string } }).error.message).toMatch(/hisob kerak/);
     expect(await attemptCount()).toBe(0);
   });
 
@@ -310,10 +310,10 @@ describe.each([
     expect(oldView.audio?.deletedAt).toBe(markedAt);
     expect(oldView.transcript?.text).toBeTruthy();
     expect(oldView.evaluation).not.toBeNull();
-    expect(audioRetentionNote(oldView.audio)).toMatch(/^Recording deleted on \d\d\.\d\d\.\d\d, 30 days after scoring\./);
+    expect(audioRetentionNote(oldView.audio)).toMatch(/^Yozuv \d\d\.\d\d\.\d\d da, baholangandan 30 kun keyin o’chirildi\./);
     const recentView = await getAttemptViewForUser(aliceId, recent);
     expect(recentView.audio).toEqual({ deletedAt: null, deletesAt: new Date(Date.parse(recentView.completedAt!) + 30 * DAY).toISOString() });
-    expect(audioRetentionNote(recentView.audio)).toMatch(/^Your recording will be deleted on \d\d\.\d\d\.\d\d, 30 days after scoring\./);
+    expect(audioRetentionNote(recentView.audio)).toMatch(/^Yozuvingiz \d\d\.\d\d\.\d\d da, baholangandan 30 kun keyin o’chiriladi\./);
 
     // Its scoring can't be started again once the audio is gone.
     const restart = await postProcess(req(`/api/speaking/attempts/${failedOld}/process`, "POST"), ctx({ attemptId: failedOld }));
@@ -331,7 +331,7 @@ describe.each([
     expect((await recordingOf(id)).audioDeletedAt).not.toBeNull();
   });
 
-  it("Delete my account still removes everything after the job ran (the marked recording row, the consent columns with the user)", async () => {
+  it("Hisobimni o’chirish still removes everything after the job ran (the marked recording row, the consent columns with the user)", async () => {
     use(await register("alice@example.com"));
     await setConsent("alice@example.com", "granted", true);
     const id = await practise();
@@ -385,14 +385,14 @@ describe("the Account page's consent section", () => {
 
   it("plain lines for each state, with the real date and the 30-day rule", () => {
     const at = "2026-11-08T10:00:00.000Z";
-    const rule = "Recordings are deleted 30 days after scoring. Transcripts and feedback are kept until you delete your account.";
+    const rule = "Yozuvlar baholangandan 30 kun keyin o’chiriladi. Matnlar va fikrlar hisobingizni o’chirmaguningizcha saqlanadi.";
     expect(consentLines({ status: null, at: null, teacherSharing: false })).toEqual({
-      title: "Waiting for consent",
-      body: "Recording unlocks once a parent or guardian has agreed (or you, if you are 18 or older) and the person who invited you has recorded it.",
+      title: "Rozilik kutilmoqda",
+      body: "Ota-onangiz yoki vasiyingiz rozi bo’lgach (18 yoshdan katta bo’lsangiz, o’zingiz) va sizni taklif qilgan odam buni qayd etgach, yozib olish ochiladi.",
       retention: rule,
     });
-    expect(consentLines({ status: "granted", at, teacherSharing: false })).toMatchObject({ title: "Consent recorded on 08.11.26", body: "Recording is unlocked. Sharing with a teacher: not agreed." });
-    expect(consentLines({ status: "withdrawn", at, teacherSharing: false }).title).toBe("Consent withdrawn on 08.11.26");
+    expect(consentLines({ status: "granted", at, teacherSharing: false })).toMatchObject({ title: "Rozilik 08.11.26 da qayd etildi", body: "Yozib olish ochiq. Ustoz bilan ulashish: rozilik berilmagan." });
+    expect(consentLines({ status: "withdrawn", at, teacherSharing: false }).title).toBe("Rozilik 08.11.26 da bekor qilindi");
     expect(parseConsentPreview("granted", new Date(at))).toEqual({ status: "granted", at, teacherSharing: false });
     expect(parseConsentPreview("anything", new Date(at))).toBeNull();
   });
@@ -405,7 +405,7 @@ describe("audio due dates (pure)", () => {
     expect(audioDeleteDueAt({ status: "failed", completedAt: null, updatedAt: at })).toBe("2026-12-08T10:00:00.000Z");
     expect(audioDeleteDueAt({ status: "processing", completedAt: null, updatedAt: at })).toBeNull();
     expect(audioRetentionNote({ deletedAt: null, deletesAt: "2026-12-08T10:00:00.000Z" })).toBe(
-      "Your recording will be deleted on 08.12.26, 30 days after scoring. The transcript and feedback are kept.",
+      "Yozuvingiz 08.12.26 da, baholangandan 30 kun keyin o’chiriladi. Matn va fikrlar saqlanadi.",
     );
     expect(audioRetentionNote(null)).toBeNull();
   });

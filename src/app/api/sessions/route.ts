@@ -15,7 +15,7 @@ export const POST = withErrorHandling(async () => {
   const userId = await getOrCreateCurrentUserId();
   const verdict = limiter.hit(userId);
   if (!verdict.allowed) {
-    throw new HttpError(429, "session_rate_limited", "Too many practice sessions started. Please try again later.", verdict.retryAfterSeconds);
+    throw new HttpError(429, "session_rate_limited", "Juda ko’p mashq boshlandi. Keyinroq qayta urinib ko’ring.", verdict.retryAfterSeconds);
   }
   return Response.json({ sessionId: await createPracticeSession(userId) }, { status: 201 });
 });

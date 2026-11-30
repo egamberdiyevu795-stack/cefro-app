@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { errorExampleGoal } from "@/domain/evaluation/error-goal";
 import { FEATURES, FEATURE_LABELS, type Feature } from "@/domain/evaluation/multilevel/levels";
 import { PROMPT_DEPENDENCE_LEVELS } from "@/domain/evaluation/multilevel/prompt-overlap";
 import { FEATURE_SOURCES } from "@/domain/evaluation/multilevel/result";
@@ -112,10 +113,10 @@ export type Q8Overlap = z.infer<typeof q8OverlapSchema>;
 /* ------------------------------------------------------------------------------------------------- retry goals */
 
 /** The two headlines of the plan (section 4, item 2). */
-export const OWN_WORDS_HEADLINE = "Say the ideas in your own words.";
-export const EXPLAIN_HEADLINE = "Explain each point in your own words with a reason or an example.";
-export const CHOOSE_TWO = "Talk about two points from each list.";
-export const REBUTTAL_HEADLINE = "Before you argue against a point, give one real reason that supports it.";
+export const OWN_WORDS_HEADLINE = "Fikrlarni o’z so’zlaringiz bilan ayting.";
+export const EXPLAIN_HEADLINE = "Har bir bandni o’z so’zlaringiz bilan, sabab yoki misol keltirib tushuntiring.";
+export const CHOOSE_TWO = "Har bir ro’yxatdan ikkita band haqida gapiring.";
+export const REBUTTAL_HEADLINE = "Bandga qarshi chiqishdan oldin uni qo’llab-quvvatlaydigan bitta haqiqiy sabab ayting.";
 
 type TaskPoints = Pick<BalancedArgumentTask, "points">;
 
@@ -126,59 +127,62 @@ export function q8FocusFor(fix: Q8BiggestFix, assessment: Q8ModelOutput, task: T
   switch (fix.kind) {
     case "own_words":
       return {
-        objective: "Argue this statement in your own words. Do not use a prepared text.",
-        success_check: "Every part of your answer is about the statement and the points you chose.",
+        objective: "Bu fikr haqida o’z so’zlaringiz bilan gapiring. Tayyorlab qo’yilgan matndan foydalanmang.",
+        success_check: "Javobingizning har bir qismi shu fikr va siz tanlagan bandlar haqida.",
         target: { kind: "own_words" },
       };
     case "prompt_dependence":
       return fix.level === "reads_prompts"
         ? {
-            objective: `${OWN_WORDS_HEADLINE} Name a point in a few words, then explain it with your own reason or example.`,
-            success_check: "After each point you name, you say at least one sentence of your own about it.",
+            objective: `${OWN_WORDS_HEADLINE} Bandni bir necha so’z bilan ayting, keyin uni o’z sababingiz yoki misolingiz bilan tushuntiring.`,
+            success_check: "Har bir aytgan bandingizdan keyin u haqida kamida bitta o’z gapingizni aytasiz.",
             target: { kind: "prompt_dependence" },
           }
         : {
             objective: EXPLAIN_HEADLINE,
-            success_check: "Each point you use has a 'because' or 'for example' of your own after it.",
+            success_check: "Har bir bandingizdan keyin o’zingizning 'because' yoki 'for example' gapingiz bor.",
             target: { kind: "prompt_dependence" },
           };
     case "section_coverage": {
-      const side = fix.missing_side === "both" ? "both lists" : `the ${SIDE_LABELS[fix.missing_side]} list`;
+      const side = fix.missing_side === "both" ? "ikkala ro’yxatdan" : `${SIDE_LABELS[fix.missing_side]} ro’yxatidan`;
       return {
-        objective: `${CHOOSE_TWO} Add two points from ${side}, for example ${quotePoint(task, fix.point_id)}.`,
-        success_check: "You talk about two Pros and two Cons.",
+        objective: `${CHOOSE_TWO} ${side[0]!.toUpperCase()}${side.slice(1)} ikkita band qo’shing, masalan ${quotePoint(task, fix.point_id)}.`,
+        success_check: "Ikkita Pros va ikkita Cons haqida gapirasiz.",
         target: { kind: "coverage", side: fix.missing_side },
       };
     }
     case "point_development":
       if (fix.reason === "too_few_points" || fix.point_id === null) {
         return {
-          objective: `${CHOOSE_TWO} Add a second point from the ${SIDE_LABELS[fix.side]} list.`,
-          success_check: "You talk about two Pros and two Cons.",
+          objective: `${CHOOSE_TWO} ${SIDE_LABELS[fix.side]} ro’yxatidan ikkinchi bandni qo’shing.`,
+          success_check: "Ikkita Pros va ikkita Cons haqida gapirasiz.",
           target: { kind: "coverage", side: fix.side },
         };
       }
       return fix.reason === "rebutted"
         ? {
-            objective: `${REBUTTAL_HEADLINE} Support ${quotePoint(task, fix.point_id)} first.`,
-            success_check: `Before your "but", you give one reason or example for ${fix.point_id}.`,
+            objective: `${REBUTTAL_HEADLINE} Avval ${quotePoint(task, fix.point_id)} ni qo’llab-quvvatlang.`,
+            success_check: `"but" deyishdan oldin ${fix.point_id} uchun bitta sabab yoki misol aytasiz.`,
             target: { kind: "point", point_id: fix.point_id },
           }
         : {
-            objective: `Give a reason or an example for ${quotePoint(task, fix.point_id)}.`,
-            success_check: `After you name ${fix.point_id}, you add a sentence of your own that explains it.`,
+            objective: `${quotePoint(task, fix.point_id)} uchun sabab yoki misol ayting.`,
+            success_check: `${fix.point_id} ni aytgach, uni tushuntiradigan o’z gapingizni qo’shasiz.`,
             target: { kind: "point", point_id: fix.point_id },
           };
     case "feature":
-      return featureFocus(assessment, fix.feature);
+      // The goal follows the mistake the card shows (grammar/vocabulary), not the model's separate general advice.
+      return featureFocus(assessment, fix.feature, true);
   }
 }
 
-function featureFocus(assessment: Q8ModelOutput, feature: Feature): Q8RetryFocus {
+function featureFocus(assessment: Q8ModelOutput, feature: Feature, fromShownError = false): Q8RetryFocus {
   const f = assessment.features[feature];
+  const fromError = fromShownError ? errorExampleGoal(assessment, feature) : null;
+  if (fromError) return { ...fromError, target: { kind: "feature", feature } };
   return {
-    objective: f.how_to_improve.trim() || `Work on ${FEATURE_LABELS[feature].toLowerCase()}: ${f.note}`,
-    success_check: f.how_to_check.trim() || "Listen back to your answer and check this point.",
+    objective: f.how_to_improve.trim() || `${FEATURE_LABELS[feature]} ustida ishlang: ${f.note}`,
+    success_check: f.how_to_check.trim() || "Javobingizni qayta tinglab, shu narsani tekshiring.",
     target: { kind: "feature", feature },
   };
 }

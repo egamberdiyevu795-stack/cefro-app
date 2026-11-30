@@ -6,21 +6,21 @@ export const NAME_MAX_LENGTH = 50;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
-/** The word typed to confirm "Delete my account". Exactly this, in capitals. */
+/** The word typed to confirm "Hisobimni o’chirish". Exactly this, in capitals. */
 export const DELETE_CONFIRMATION = "DELETE";
 
-/** What "Delete my account" deletes, in the words the Settings page lists (each item is tested to be deleted). */
+/** What "Hisobimni o’chirish" deletes, in the words the Settings page lists (each item is tested to be deleted). */
 export const DELETED_ITEMS = [
-  "Your practice attempts and their results",
-  "Your recordings and transcripts",
-  "Your exam date",
-  "Your account: name, email and password",
+  "Mashq urinishlaringiz va natijalari",
+  "Yozuvlaringiz va matnlari",
+  "Imtihon sanangiz",
+  "Hisobingiz: ism, email va parol",
 ] as const;
 
 /** Added to the list once the Teacher view is on (`TEACHER_LIVE`): class links and teachers' ratings are deleted too. */
-export const DELETED_TEACHER_ITEM = "Your classes and teacher ratings";
+export const DELETED_TEACHER_ITEM = "Sinflaringiz va ustoz baholari";
 
-/** The list "Delete my account" shows: with the Teacher view on, also the classes and teacher ratings. */
+/** The list "Hisobimni o’chirish" shows: with the Teacher view on, also the classes and teacher ratings. */
 export function deletedItems(teacherViewLive: boolean): readonly string[] {
   return teacherViewLive ? [...DELETED_ITEMS.slice(0, 3), DELETED_TEACHER_ITEM, DELETED_ITEMS[3]] : DELETED_ITEMS;
 }
@@ -32,18 +32,18 @@ export function normaliseName(value: string): string {
 
 /** Why a name can't be saved, in words for the student, or null when it can. */
 export function nameProblem(value: unknown): string | null {
-  if (typeof value !== "string") return "Enter your name.";
+  if (typeof value !== "string") return "Ismingizni kiriting.";
   const name = normaliseName(value);
-  if (name.length === 0) return "Enter your name.";
-  if (name.length > NAME_MAX_LENGTH) return `Use at most ${NAME_MAX_LENGTH} characters.`;
+  if (name.length === 0) return "Ismingizni kiriting.";
+  if (name.length > NAME_MAX_LENGTH) return `Ko’pi bilan ${NAME_MAX_LENGTH} ta belgi ishlating.`;
   // Control characters (and the invisible direction marks that can disguise a name) are refused.
-  if (/[\u0000-\u001f\u007f‎‏‪-‮⁦-⁩]/.test(name)) return "Use letters, numbers and spaces.";
+  if (/[\u0000-\u001f\u007f‎‏‪-‮⁦-⁩]/.test(name)) return "Harf, raqam va bo’sh joydan foydalaning.";
   if (looksLikeEmail(name)) return EMAIL_AS_NAME;
   return null;
 }
 
 /** The message for a name that looks like an email address (sign-up, Account page, Share). */
-export const EMAIL_AS_NAME = "Use your name, not an email address.";
+export const EMAIL_AS_NAME = "Email emas, ismingizni yozing.";
 
 /** Does this look like an email address or a mail domain ("ali@mail.uz", "gmail.com")? Then it is never a name. */
 export function looksLikeEmail(value: string): boolean {
@@ -68,7 +68,7 @@ export function emailLocalPart(email: string | null | undefined): string {
 
 /**
  * An account's name as the app shows it, or null for "no name". Never built from the email. Accounts created before
- * the name field were named after the email by the old sign-up form (`email.split("@")[0]`, or "Student" when that
+ * the name field were named after the email by the old sign-up form (`email.split("@")[0]`, or "O’quvchi" when that
  * was empty): such a name, and anything that would not pass `nameProblem`, counts as no name.
  */
 export function accountDisplayName(name: string | null | undefined, email: string | null | undefined): string | null {
@@ -81,8 +81,8 @@ export function accountDisplayName(name: string | null | undefined, email: strin
 
 /** Why a new password can't be used, or null. The same limits as sign-up. */
 export function newPasswordProblem(value: unknown): string | null {
-  if (typeof value !== "string" || value.length < PASSWORD_MIN_LENGTH) return `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
-  if (value.length > PASSWORD_MAX_LENGTH) return `Use at most ${PASSWORD_MAX_LENGTH} characters.`;
+  if (typeof value !== "string" || value.length < PASSWORD_MIN_LENGTH) return `Kamida ${PASSWORD_MIN_LENGTH} ta belgi ishlating.`;
+  if (value.length > PASSWORD_MAX_LENGTH) return `Ko’pi bilan ${PASSWORD_MAX_LENGTH} ta belgi ishlating.`;
   return null;
 }
 

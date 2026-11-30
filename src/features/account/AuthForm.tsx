@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { Notice, PillAction, TextField, cx, styles } from "@/components/ds";
+import { Notice, PillAction, Segmented, TextField, cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/domain/account";
+import { TEACHER_TERMS_TEXT } from "@/domain/teacher/rules";
 import { SIGN_IN } from "@/features/entry/content";
 
 /**
@@ -25,17 +26,27 @@ import { SIGN_IN } from "@/features/entry/content";
  * email) and the student sets it later on the Account page. The server's name rules (1–50 characters after trimming,
  * not an email address) still apply to any name a sign-up request sends.
  *
+ * Registration also asks who the account is for. "A teacher" is chosen here, not approved by the owner: the role on
+ * its own opens no student's work (a teacher sees an answer only after that student joins their class with its code
+ * and shares it), so the terms line under it is all it takes. The account is created first and its role set straight
+ * after, so a failure there still leaves a working account that the Account page can switch.
+ *
  * Mock mode (`mock`, the pages' `?mock=1`): the same form, but nothing is ever sent; submitting says so.
  *
- * `forgotHref` (sign in only): the "Forgot password?" link under the password, given only when this server can send the
+ * `forgotHref` (sign in only): the "Parolni unutdingizmi?" link under the password, given only when this server can send the
  * reset email (server/email/email.ts), so it is never a link to a dead end.
  */
 export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "login" | "register"; next: string; mock?: boolean; forgotHref?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [demoSent, setDemoSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Sign-up only: who the account is for. A teacher's account is the same account with classes; the role opens no
+  // student's work by itself, so nobody has to approve it.
+  const [role, setRole] = useState<"student" | "teacher">("student");
+  const [terms, setTerms] = useState(false);
   const isRegister = mode === "register";
   const ready = useHydrated();
+  const needsTerms = isRegister && role === "teacher" && !terms;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +58,12 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
+    if (isRegister) {
+      // Say what is wrong with the password instead of a generic failure (the server enforces the same limits).
+      if (password.length === 0) return setError("Parol kiriting.");
+      if (password.length < PASSWORD_MIN_LENGTH) return setError(`Parol juda qisqa. Kamida ${PASSWORD_MIN_LENGTH} ta belgi ishlating.`);
+      if (password.length > PASSWORD_MAX_LENGTH) return setError(`Parol juda uzun. Ko’pi bilan ${PASSWORD_MAX_LENGTH} ta belgi ishlating.`);
+    }
     setBusy(true);
     try {
       const response = await fetch(isRegister ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email", {
@@ -62,9 +79,23 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
         else setError(friendlyMessage(response.status, body?.error?.message ?? body?.message, isRegister));
         return;
       }
+      // The account exists and is signed in; now its role. A failure here leaves a working student account, and the
+      // Account page can still switch it, so it never costs the person their sign-up.
+      if (isRegister && role === "teacher") {
+        const roleResponse = await fetch("/api/account/role", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ role: "teacher", acceptedTerms: true }),
+        });
+        if (!roleResponse.ok) {
+          setError("Hisobingiz ochildi, lekin uni ustoz hisobi qilib bo’lmadi. O’zgartirish uchun Hisob sahifasini oching.");
+          return;
+        }
+      }
       window.location.href = next; // full reload: every part of the page now reflects the signed-in account
     } catch {
-      setError("We couldn't reach CEFRO. Check your internet connection and try again.");
+      setError("CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
     } finally {
       setBusy(false);
     }
@@ -76,14 +107,33 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
       <TextField
         id="password"
         name="password"
-        label="Password"
+        label="Parol"
         type="password"
         autoComplete={isRegister ? "new-password" : "current-password"}
         required
         minLength={PASSWORD_MIN_LENGTH}
         maxLength={PASSWORD_MAX_LENGTH}
-        hint={isRegister ? "At least 8 characters." : undefined}
+        hint={isRegister ? "Kamida 8 ta belgi." : undefined}
       />
+      {isRegister && (
+        <fieldset className="space-y-3">
+          <legend className="text-caption font-semibold text-fg">CEFRO’dan foydalanaman…</legend>
+          <RoleSegment current={role} onPick={setRole} ready={ready} />
+          {role === "teacher" && (
+            <label className="flex cursor-pointer items-start gap-3 text-body text-fg-muted">
+              <input
+                type="checkbox"
+                name="terms"
+                checked={terms}
+                onChange={(event) => setTerms(event.currentTarget.checked)}
+                disabled={!ready}
+                className="mt-0.5 size-4 shrink-0 accent-primary"
+              />
+              <span>{TEACHER_TERMS_TEXT}</span>
+            </label>
+          )}
+        </fieldset>
+      )}
       {!isRegister && forgotHref && (
         <p className="-mt-2 flex justify-end">
           <Link href={forgotHref} className={cx("inline-flex min-h-11 items-center px-1 text-body text-fg-muted underline underline-offset-4", styles.FOCUS_RING)}>
@@ -92,17 +142,48 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
         </p>
       )}
       {error && <Notice tone="alert">{error}</Notice>}
-      {demoSent && <Notice>Demo mode: nothing was sent and no account was used.</Notice>}
-      <PillAction type="submit" size="lg" disabled={busy || !ready} className="w-full">
-        {busy ? "One moment…" : isRegister ? "Create account" : "Sign in"}
+      {demoSent && <Notice>Namuna rejimi: hech narsa yuborilmadi va hisob ishlatilmadi.</Notice>}
+      <PillAction type="submit" size="lg" disabled={busy || !ready || needsTerms} className="w-full">
+        {busy ? "Bir lahza…" : isRegister ? "Hisob ochish" : "Kirish"}
       </PillAction>
     </form>
   );
 }
 
+const ROLE_LINES = {
+  student: "Mashq qilish, darajamni bilish va avval nimani tuzatishni ko’rish.",
+  teacher: "Sinf ochib, o’quvchilarim speakingini kuzatish.",
+} as const;
+
+/**
+ * Who the account is for, as a two-part switch (grey track, the chosen side a white pill) with one line under it for the
+ * chosen role. Real radio buttons underneath, so the keyboard and screen readers work as they would for any radio group.
+ */
+function RoleSegment({ current, onPick, ready }: { current: "student" | "teacher"; onPick: (role: "student" | "teacher") => void; ready: boolean }) {
+  return (
+    <>
+      <Segmented
+        name="role"
+        options={[
+          { value: "student", label: "O’quvchi" },
+          { value: "teacher", label: "Ustoz" },
+        ]}
+        value={current}
+        onChange={onPick}
+        disabled={!ready}
+      />
+      <p className="text-label text-fg-muted" aria-live="polite">
+        {ROLE_LINES[current]}
+      </p>
+    </>
+  );
+}
+
 function friendlyMessage(status: number, serverMessage: string | undefined, isRegister: boolean): string {
-  if (status === 429) return serverMessage ?? "Too many attempts. Please wait a few minutes and try again.";
-  if (isRegister && status === 422) return "That email can't be used to create an account. If you already have one, sign in instead.";
-  if (!isRegister && (status === 401 || status === 400)) return "The email or password is not right.";
-  return "Something went wrong. Please try again.";
+  if (status === 429) return serverMessage ?? "Urinishlar juda ko’p. Bir necha daqiqa kutib, qayta urinib ko’ring.";
+  if (isRegister && /password.*too short/i.test(serverMessage ?? "")) return `Parol juda qisqa. Kamida ${PASSWORD_MIN_LENGTH} ta belgi ishlating.`;
+  if (isRegister && /password.*too long/i.test(serverMessage ?? "")) return `Parol juda uzun. Ko’pi bilan ${PASSWORD_MAX_LENGTH} ta belgi ishlating.`;
+  if (isRegister && status === 422) return "Bu email bilan hisob ochib bo’lmaydi. Hisobingiz bo’lsa, kiring.";
+  if (!isRegister && (status === 401 || status === 400)) return "Email yoki parol noto’g’ri.";
+  return "Nimadir xato ketdi. Qayta urinib ko’ring.";
 }

@@ -27,7 +27,7 @@ export interface TeacherMockPartView {
   reason: NotScoredReason | null;
   /** The app's band for the part (CEFRO), when scored. */
   band: MockPartBand | null;
-  /** The part's own band labels, for "Choose level". */
+  /** The part's own band labels, for "Darajani tanlang". */
   bands: BandLabel[];
   transcript: string | null;
   /** The transcript with sentences to improve (the new sentence view); null: plain transcript. */
@@ -49,29 +49,29 @@ export interface TeacherMockView {
   finishedAt: string | null;
   parts: TeacherMockPartView[];
   rating: TeacherMockRating | null;
-  /** "In class" (on the exam laptop) or "At home"; absent: not said. */
+  /** "Sinfda" (on the exam laptop) or "Uyda"; absent: not said. */
   place?: "in_class" | "at_home";
 }
 
-/** "Finished" · "In progress" · "Not finished" (closed after 24 hours). */
-export const MOCK_STATUS_TEXT: Record<MockStatus, string> = { finished: "Finished", in_progress: "In progress", not_finished: "Not finished" };
+/** "Tugallangan" · "Davom etmoqda" · "Tugallanmagan" (closed after 24 hours). */
+export const MOCK_STATUS_TEXT: Record<MockStatus, string> = { finished: "Tugallangan", in_progress: "Davom etmoqda", not_finished: "Tugallanmagan" };
 
 const REASON_TEXT: Record<NotScoredReason, string> = {
-  too_short: "Too short to rate",
-  no_speech: "No speech found",
-  ai_pending: "AI score not ready yet",
-  failed: "Not scored",
+  too_short: "Baholash uchun juda qisqa",
+  no_speech: "Nutq topilmadi",
+  ai_pending: "AI bahosi hali tayyor emas",
+  failed: "Baholanmagan",
 };
 
-/** What stands in place of a CEFRO band: "Not done", "Scoring…", "AI score not ready yet" … null when scored. */
+/** What stands in place of a CEFRO band: "Bajarilmagan", "Baholanmoqda…", "AI bahosi hali tayyor emas" … null when scored. */
 export function partStatusText(part: Pick<TeacherMockPartView, "part" | "state" | "reason">): string | null {
   switch (part.state) {
     case "scored":
       return null;
     case "scoring":
-      return `Scoring ${examPartLabel(part.part)}…`;
+      return `${examPartLabel(part.part)} baholanmoqda…`;
     case "not_done":
-      return "Not done";
+      return "Bajarilmagan";
     case "not_scored":
       return REASON_TEXT[part.reason ?? "failed"];
   }
@@ -93,7 +93,7 @@ export function appScoredEstimate(parts: readonly Pick<TeacherMockPartView, "par
 /** The teacher's own marks for the mock: their level and score when they rated every part (same table), else null. */
 export function teacherScoredEstimate(parts: readonly Pick<TeacherMockPartView, "part" | "state" | "band" | "rating">[]): { level: EstimatedLevel; score: number | null } | null {
   const bands: PartBands = {};
-  // "Agree" keeps the app's band for that part; otherwise the teacher's own band.
+  // "Roziman" keeps the app's band for that part; otherwise the teacher's own band.
   for (const p of parts) bands[p.part] = !p.rating ? null : p.rating.agrees ? (p.state === "scored" && p.band ? p.band.band : null) : p.rating.band;
   const estimate = estimateMockSpeaking(bands);
   return estimate.kind === "ready" ? { level: estimate.level, score: estimate.score } : null;
@@ -112,9 +112,9 @@ export interface TeacherMockHeader {
   teacherText: string | null;
   estimateText: string;
   line: typeof SPEAKING_ONLY_LINE;
-  /** "You: Agree" / "You: B2" for the whole mock, when rated. */
+  /** "Siz: Roziman" / "You: B2" for the whole mock, when rated. */
   ratingText: string | null;
-  /** "In class" / "At home"; null when not said. */
+  /** "Sinfda" / "Uyda"; null when not said. */
   placeText: string | null;
 }
 
@@ -123,16 +123,16 @@ export function teacherMockHeader(mock: Pick<TeacherMockView, "createdAt" | "sta
   const mine = teacherScoredEstimate(mock.parts);
   const date = formatDate(mock.createdAt);
   return {
-    title: `Mock exam · ${date}`,
+    title: `Mock imtihon · ${date}`,
     date,
     statusText: MOCK_STATUS_TEXT[mock.status],
-    note: mock.status === "not_finished" ? "This mock took longer than 24 hours, so it is closed. The parts that were finished keep their results." : null,
+    note: mock.status === "not_finished" ? "Bu mock 24 soatdan uzoq davom etgani uchun yopildi. Tugatilgan qismlar natijasi saqlanadi." : null,
     estimate: estimate?.level ?? null,
     scoreText: estimate && estimate.score !== null ? `Speaking: ${estimate.score} / 75` : null,
-    teacherText: mine ? `Your marks: ${mine.level}${mine.score !== null ? ` · Speaking: ${mine.score} / 75` : ""}` : null,
+    teacherText: mine ? `Sizning bahoingiz: ${mine.level}${mine.score !== null ? ` · Speaking: ${mine.score} / 75` : ""}` : null,
     estimateText: estimate?.level ?? ESTIMATE_NOT_READY,
     line: SPEAKING_ONLY_LINE,
-    ratingText: mock.rating ? (mock.rating.agrees ? "You: Agree" : `You: ${mock.rating.level}`) : null,
+    ratingText: mock.rating ? (mock.rating.agrees ? "Siz: Roziman" : `Siz: ${mock.rating.level}`) : null,
     placeText: mock.place ? placeLabel(mock.place) : null,
   };
 }
@@ -145,10 +145,10 @@ export function parseMockRating(body: unknown): TeacherMockRating | null {
   return null;
 }
 
-/** "B2 · 10.11.26", "Not finished · 10.11.26", for T3's "Last mock" and T4's mock rows. */
+/** "B2 · 10.11.26", "Not finished · 10.11.26", for T3's "Oxirgi mock" and T4's mock rows. */
 export function lastMockText(mock: { status: MockStatus; createdAt: string; level: EstimatedLevel | null }): string {
   const date = formatDate(mock.createdAt);
-  if (mock.status === "not_finished") return `Not finished · ${date}`;
-  if (mock.status === "in_progress") return `In progress · ${date}`;
-  return `${mock.level ?? "Not ready"} · ${date}`;
+  if (mock.status === "not_finished") return `Tugallanmagan · ${date}`;
+  if (mock.status === "in_progress") return `Davom etmoqda · ${date}`;
+  return `${mock.level ?? "Tayyor emas"} · ${date}`;
 }

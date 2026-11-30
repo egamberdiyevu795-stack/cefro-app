@@ -42,7 +42,7 @@ export async function signInDeviceTeacher(request: Request, teacherId: string, e
   const response = await viaAuth(request, "/sign-in/email", { email: row.email, password }, false);
   if (response.status === 429) {
     const retry = Number(response.headers.get("retry-after")) || undefined;
-    throw new HttpError(429, "login_rate_limited", "Too many wrong passwords. Please wait a few minutes and try again.", retry);
+    throw new HttpError(429, "login_rate_limited", "Parol juda ko’p marta noto’g’ri kiritildi. Bir necha daqiqa kutib, qayta urinib ko’ring.", retry);
   }
   if (!response.ok) throw new HttpError(400, "wrong_credentials", EXAM_MESSAGES.wrongCredentials);
   return response.headers.getSetCookie();

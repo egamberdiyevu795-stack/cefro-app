@@ -79,9 +79,9 @@ describe("lesson flows", () => {
     expect([2, 3, 4, 5, 7, 14, 30].map((d) => minutesPerDay(d))).toEqual([20, 15, 10, 10, 10, 10, 10]);
     expect(minutesPerDay(2, 100)).toBe(50);
     expect(minutesPerDay(3, 100)).toBe(35); // 33.3 → 35
-    expect(examPlan({ kind: "countdown", date: "2026-12-06", days: 7, label: "in 7 days" })).toEqual({ kind: "days", days: 7, minutesPerDay: 10 });
-    expect(examPlan({ kind: "countdown", date: "2026-11-30", days: 1, label: "in 1 day" })).toEqual({ kind: "tomorrow" });
-    expect(examPlan({ kind: "countdown", date: "2026-11-29", days: 0, label: "today" })).toEqual({ kind: "today" });
+    expect(examPlan({ kind: "countdown", date: "2026-12-06", days: 7, label: "7 kun qoldi" })).toEqual({ kind: "days", days: 7, minutesPerDay: 10 });
+    expect(examPlan({ kind: "countdown", date: "2026-11-30", days: 1, label: "1 kun qoldi" })).toEqual({ kind: "tomorrow" });
+    expect(examPlan({ kind: "countdown", date: "2026-11-29", days: 0, label: "bugun" })).toEqual({ kind: "today" });
     expect(examPlan({ kind: "ask_again", passed: "2026-11-01" })).toEqual({ kind: "passed" });
     expect(examPlan({ kind: "ask" })).toEqual({ kind: "none" });
     expect(examPlan({ kind: "skipped" })).toEqual({ kind: "none" });

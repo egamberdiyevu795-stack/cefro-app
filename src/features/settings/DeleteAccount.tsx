@@ -7,14 +7,14 @@ import { DELETED_ITEMS, DELETE_CONFIRMATION, isDeleteConfirmed } from "@/domain/
 import { DANGER_BUTTON, FIELD, FIELD_LABEL, TEXT_BUTTON, errorMessage } from "@/features/account/fields";
 import { ACCOUNT_DELETED_HREF } from "./deleted";
 
-export const DEMO_NOT_DELETED = "Demo mode. Nothing was deleted.";
+export const DEMO_NOT_DELETED = "Namuna rejimi. Hech narsa o’chirilmadi.";
 
 /**
- * Delete my account, in two steps on the page. First a red (danger) "Delete my account"; it opens the list of exactly what
+ * Delete my account, in two steps on the page. First a red (danger) "Hisobimni o’chirish"; it opens the list of exactly what
  * will be deleted (`items`, from `deletedItems`), the account's password and a field where the student types DELETE. "Delete
  * everything" stays disabled until both are filled and the field says DELETE (and until the page is ready). Then
  * `POST /api/account/delete`, which deletes it all, recordings included, and signs this browser out; the browser then
- * goes to the home page with "Your account and all your data were deleted." Red on soft red, never black: a destructive action is never
+ * goes to the home page with "Hisobingiz va barcha ma’lumotlaringiz o’chirildi." Red on soft red, never black: a destructive action is never
  * the page's main one, but its risk is visible. `demo`: both steps are shown, nothing is sent, and the page says nothing was deleted.
  */
 export function DeleteAccount({
@@ -41,10 +41,10 @@ export function DeleteAccount({
   if (!open) {
     return (
       <div className="flex flex-col gap-2">
-        <p className="text-body text-fg-muted">Delete your account and everything CEFRO keeps about you.</p>
+        <p className="text-body text-fg-muted">Hisobingizni va CEFRO siz haqingizda saqlagan hamma narsani o’chiring.</p>
         <div>
           <button type="button" disabled={!ready} onClick={() => setOpen(true)} className={DANGER_BUTTON}>
-            Delete my account
+            Hisobimni o’chirish
           </button>
         </div>
         {done && (
@@ -58,8 +58,8 @@ export function DeleteAccount({
 
   async function confirm() {
     setError(null);
-    if (!password) return setError("Enter your password.");
-    if (!isDeleteConfirmed(typed)) return setError(`Type ${DELETE_CONFIRMATION} to confirm.`);
+    if (!password) return setError("Parolingizni kiriting.");
+    if (!isDeleteConfirmed(typed)) return setError(`Tasdiqlash uchun ${DELETE_CONFIRMATION} deb yozing.`);
     if (demo) {
       setOpen(false);
       setTyped("");
@@ -82,7 +82,7 @@ export function DeleteAccount({
       router.replace(ACCOUNT_DELETED_HREF);
       router.refresh();
     } catch {
-      setError("That didn't work. Check your connection and try again.");
+      setError("Bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
     } finally {
       if (!leaving) setBusy(false);
     }
@@ -100,17 +100,17 @@ export function DeleteAccount({
       }}
     >
       <div>
-        <p className="text-body font-medium text-fg">This deletes, for good:</p>
+        <p className="text-body font-medium text-fg">Bu butunlay o’chiriladi:</p>
         <ul className="mt-1.5 list-disc pl-5 text-body text-fg" data-testid="delete-list">
           {items.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
-        <p className="mt-1.5 text-label text-fg-muted">It can&apos;t be undone. You will be signed out on every device.</p>
+        <p className="mt-1.5 text-label text-fg-muted">Buni qaytarib bo’lmaydi. Barcha qurilmalarda hisobdan chiqasiz.</p>
       </div>
       <div>
         <label htmlFor={`${id}-password`} className={FIELD_LABEL}>
-          Your password
+          Parolingiz
         </label>
         <input
           id={`${id}-password`}
@@ -125,7 +125,7 @@ export function DeleteAccount({
       </div>
       <div>
         <label htmlFor={id} className={FIELD_LABEL}>
-          Type {DELETE_CONFIRMATION} to confirm
+          Tasdiqlash uchun {DELETE_CONFIRMATION} deb yozing
         </label>
         <input
           id={id}
@@ -142,10 +142,10 @@ export function DeleteAccount({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={!ready || busy || !password || !isDeleteConfirmed(typed)} className={DANGER_BUTTON}>
-          {busy ? "Deleting…" : "Delete everything"}
+          {busy ? "O’chirilmoqda…" : "Hammasini o’chirish"}
         </button>
         <button type="button" disabled={busy} onClick={() => (setOpen(false), setTyped(""), setPassword(""), setError(null))} className={TEXT_BUTTON}>
-          Cancel
+          Bekor qilish
         </button>
       </div>
       {error && (

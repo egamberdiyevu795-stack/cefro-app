@@ -104,8 +104,14 @@ import { EVALUATION_SCHEMA_VERSION } from "@/domain/evaluation/schema";
  * - speaking-evaluator/3.8.1 — Part 1.2 only (owner decision 2026-11-15): Question 4 is the exam's own "What can you see in these
  *   pictures?", so describing only one picture is partial and comparing is no longer required. One clause of the Part 1 prompt's
  *   "partial" rule changed; Parts 1.1 and 2 prompts unchanged. NOT live-tested: rerun the Part 1.2 anchors before Part 1.2 goes live.
+ * - speaking-evaluator/3.9.0 — Feedback in Uzbek (owner decision 2026-11-30, prompts/feedback-rules.ts `studentLanguageRule`):
+ *   every explanation for the student (notes, how to improve / check, error-pattern names, rules and fixes, "why", the retry
+ *   summary) is written in Uzbek; quotes, corrections, model answers, examples to copy, criteria names and CEFR levels stay
+ *   English. The audio step's notes too. Only the language of what the model writes changes, not how it judges a level;
+ *   scoring, schema and gate unchanged (the gate's English "generic advice" checks no longer see Uzbek advice). NOT
+ *   live-tested: rerun the anchors (scripts/eval-live.mjs) to confirm no band moved.
  */
-export const EVALUATOR_VERSION = "speaking-evaluator/3.8.1";
+export const EVALUATOR_VERSION = "speaking-evaluator/3.9.0";
 
 /**
  * Version of the Part 3 evaluation (prompt, gate and post-processing; argument-evaluator.ts). Stored with every
@@ -129,7 +135,8 @@ export const EVALUATOR_VERSION = "speaking-evaluator/3.8.1";
  *   own_development, rejected by the gate), taking 178–278 s. Prompt: a B2 / C1 / above_C1 calibration list (as Part 2
  *   has for B1 / B2), "error-free C1 is still C1", fluency never above_C1 without audio; and the gate's rule stated in
  *   the prompt: not coherent and sustained is never own_development. Scoring, schema and gate unchanged.
+ * - argument-evaluator/0.5.0 — Feedback in Uzbek, the same rule as speaking-evaluator/3.9.0. NOT live-tested.
  */
-export const ARGUMENT_EVALUATOR_VERSION = "argument-evaluator/0.4.0";
+export const ARGUMENT_EVALUATOR_VERSION = "argument-evaluator/0.5.0";
 
 export { EVALUATION_SCHEMA_VERSION };

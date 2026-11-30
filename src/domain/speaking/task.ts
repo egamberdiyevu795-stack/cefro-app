@@ -11,7 +11,7 @@ import type { PartIntro, QuestionAudioSource, TimedQuestion } from "./question-s
 export type SpeakingTaskType = "long_turn" | "short_answers" | "picture_questions";
 
 /**
- * A picture of a Part 1.2 task (docs/part1-plan.md §1, "Pictures"). Original or freely licensed only; every field
+ * A picture of a Part 1.2 task (docs/part1-plan.md §1, "Rasmlar"). Original or freely licensed only; every field
  * is required (a unit test fails otherwise).
  */
 export interface LicensedImage {

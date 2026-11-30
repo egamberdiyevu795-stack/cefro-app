@@ -59,7 +59,7 @@ export function validateExplicitProviders(raw: Record<string, string | undefined
 /**
  * `scoring: false` leaves out the scoring provider (EVALUATION_PROVIDER and its key): the upload route uses it, because
  * a recording must be kept and transcribed even when AI scoring can't run (no key, no credit); the result page then
- * says "AI score not ready yet" and scoring runs later from the saved recording.
+ * says "AI bahosi hali tayyor emas" and scoring runs later from the saved recording.
  */
 export function validateProviderConfig(env: ServerEnv, options: { scoring?: boolean } = {}): ConfigProblem[] {
   const problems: ConfigProblem[] = [...validateExplicitProviders()];

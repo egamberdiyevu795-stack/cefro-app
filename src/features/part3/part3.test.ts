@@ -80,11 +80,11 @@ describe("Part 3 content", () => {
     for (const task of listArgumentTasks()) expect(ids.has(task.id)).toBe(false);
   });
 
-  it("the live switch stays off: home and dashboard keep 'Coming soon'", () => {
+  it("the live switch stays off: home and dashboard keep 'Tez kunda'", () => {
     expect(PART_LIVE["3"]).toBe(false);
     const status = examStatus(PART_LIVE);
     expect(status.kind).toBe("list");
-    if (status.kind === "list") expect(status.rows.find((r) => r.label.startsWith("Part 3"))).toMatchObject({ open: false, status: "Coming soon" });
+    if (status.kind === "list") expect(status.rows.find((r) => r.label.startsWith("Part 3"))).toMatchObject({ open: false, status: "Tez kunda" });
   });
 });
 
@@ -131,12 +131,12 @@ describe("result view model", () => {
     const spec = part3DemoSpec(key)!;
     const result = (await part3DemoEvaluation(key))!.result;
     const view = buildPart3View(result, { task: spec.task, transcript: part3DemoTranscriptFor(spec), durationMs: 90_000, bandLabels: [{ band: 5, label: "C1" }], previous: null, isDevelopmentProvider: true });
-    expect(view.headline).toBe("Part 3 · Band 4 · Higher B2");
-    expect(view.targetText).toBe("Target: Band 5 (C1). You are 1 band below it.");
-    expect(view.sides[1].points.find((p) => p.id === "A1")).toMatchObject({ verdictLabel: "Stated, then argued against", chosen: true });
-    expect(view.fix.tryInstead).toBe("Before you argue against a point, give one real reason that supports it.");
+    expect(view.headline).toBe("Part 3 · Ball 4 · Higher B2");
+    expect(view.targetText).toBe("Maqsad: Ball 5 (C1). Siz undan 1 ball pastdasiz.");
+    expect(view.sides[1].points.find((p) => p.id === "A1")).toMatchObject({ verdictLabel: "Aytilgan, keyin rad etilgan", chosen: true });
+    expect(view.fix.tryInstead).toBe("Bandga qarshi chiqishdan oldin uni qo’llab-quvvatlaydigan bitta haqiqiy sabab ayting.");
     expect(view.chooseTwo).toBe(false);
-    expect(view.dependence.label).toBe("In your own words");
+    expect(view.dependence.label).toBe("O’z so’zlaringiz bilan");
   });
 });
 
@@ -169,12 +169,12 @@ describe("screens", () => {
     expect(markup).not.toContain("text-fg-muted\"><span class=\"font-semibold\">F1");
   });
 
-  it("a retry of an older attempt that ticked points still marks them 'Chosen'", () => {
-    expect(screen(createElement(Part3IntroCard, { text: PART3_INTRO.text, goal: null }), ["F1", "A1"]).match(/>Chosen</g)).toHaveLength(2);
+  it("a retry of an older attempt that ticked points still marks them 'Tanlangan'", () => {
+    expect(screen(createElement(Part3IntroCard, { text: PART3_INTRO.text, goal: null }), ["F1", "A1"]).match(/>Tanlangan</g)).toHaveLength(2);
   });
 
   it("the goal is on every retry screen", () => {
-    for (const [name, markup] of SCREENS.slice(1)) expect(markup, name).toContain("Your goal:");
+    for (const [name, markup] of SCREENS.slice(1)) expect(markup, name).toContain("Maqsadingiz:");
   });
 
   it("the result: one black button, no small text, the points card and the transcript", async () => {
@@ -186,9 +186,9 @@ describe("screens", () => {
     const markup = renderToStaticMarkup(createElement(Part3ScoredResult, { view, retryHref: part3PracticeHref(CARS, { retry: key }), demo: true }));
     expect(blacks(markup)).toBe(1);
     expect(markup).not.toMatch(SMALL_TEXT);
-    expect(markup).toContain("Band 4 → 5");
-    expect(markup).toContain("Goal met");
-    expect(markup).toContain("Demo result. Your answer was not scored.");
+    expect(markup).toContain("Ball 4 → 5");
+    expect(markup).toContain("Maqsadga erishildi");
+    expect(markup).toContain("Namuna natija. Javobingiz baholanmagan.");
   });
 });
 
@@ -214,7 +214,7 @@ describe("pages", () => {
   it.each(pages)("%s in mock mode: demo label, only ?mock=1 links, black buttons, no small text, nothing real touched", async (_name, page, expected) => {
     const markup = await html(page());
     const main = markup.slice(markup.indexOf('<main id="main"'), markup.indexOf("</main>"));
-    expect(markup).toMatch(/Demo (mode|result)\./);
+    expect(markup).toMatch(/Namuna (rejimi|natija)\./);
     for (const href of internalLinks(markup)) expect(new URL(href, "http://x").searchParams.get("mock"), href).toBe("1");
     expect(blacks(main)).toBe(expected);
     expect(markup).not.toMatch(SMALL_TEXT);
@@ -223,15 +223,15 @@ describe("pages", () => {
 
   it("a retry opens with its goal and the points of the attempt it retries", async () => {
     const markup = await html(Part3PracticePage(props({ mock: "1", retry: `p3.${CARS}.F1F2A1A2` }, { taskId: CARS })));
-    expect(markup).toContain("Your goal:");
-    expect(markup).toContain("Speaking · Part 3 · Retry");
+    expect(markup).toContain("Maqsadingiz:");
+    expect(markup).toContain("Speaking · Part 3 · Qayta urinish");
     expect(markup).toContain(listArgumentTasks().find((t) => t.id === CARS)!.statement); // a retry shows the statement it is fixing
   });
 
   it("a first practice's brief hides the statement and lists until the part starts, as in the exam", async () => {
     const markup = await html(Part3PracticePage(props({ mock: "1" }, { taskId: CARS })));
     expect(markup).toContain('data-testid="questions-hidden"');
-    expect(markup).toContain("The statement appears when you start");
+    expect(markup).toContain("Fikr boshlaganingizda chiqadi");
     expect(markup).not.toContain(listArgumentTasks().find((t) => t.id === CARS)!.statement);
     for (const point of listArgumentTasks().find((t) => t.id === CARS)!.points) expect(markup).not.toContain(point.text);
   });
@@ -288,8 +288,8 @@ describe("spoken introductions of Part 2 and Part 3 (exam style, same offline vo
     expect(markup).toContain("Part 3");
     expect(markup).toContain(introBody(PART3_INTRO.text));
     expect(markup).not.toContain("Part 3. In this part");
-    expect(markup).toContain("Listen");
-    expect(markup).toContain("Your goal:");
+    expect(markup).toContain("Tinglash");
+    expect(markup).toContain("Maqsadingiz:");
     expect(blacks(markup)).toBe(0);
   });
 });

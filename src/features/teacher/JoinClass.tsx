@@ -21,16 +21,16 @@ async function post(url: string, body: unknown): Promise<{ ok: true; data: unkno
     const response = await fetch(url, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const data = await response.json().catch(() => null);
     if (response.ok) return { ok: true, data };
-    return { ok: false, message: (data as { error?: { message?: string } } | null)?.error?.message ?? "That didn't work. Please try again." };
+    return { ok: false, message: (data as { error?: { message?: string } } | null)?.error?.message ?? "Bo’lmadi. Qayta urinib ko’ring." };
   } catch {
-    return { ok: false, message: "We couldn't reach CEFRO. Check your connection and try again." };
+    return { ok: false, message: "CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring." };
   }
 }
 
 /**
  * Join a class (S1) then Share (S2), on one page. S1: the code (6 characters, not case-sensitive), the black
- * "Continue". S2: who the code belongs to, "Name your teacher sees" (prefilled, editable, this class only), what the
- * teacher will and won't see, what happens on leaving, the black "Share with this teacher" and a quiet "Not now".
+ * "Davom etish". S2: who the code belongs to, "Ustozingiz ko’radigan ism" (prefilled, editable, this class only), what the
+ * teacher will and won't see, what happens on leaving, the black "Shu ustoz bilan ulashish" and a quiet "Hozir emas".
  * Nothing is stored before that tap.
  *
  * `demo` (mock mode): only the demo code works (`demoInvite`); Share changes the page only.
@@ -69,7 +69,7 @@ export function JoinClass({
     event.preventDefault();
     setMessage(null);
     const normalised = normaliseJoinCode(code);
-    if (normalised.length !== JOIN_CODE_LENGTH) return setMessage(`Enter the ${JOIN_CODE_LENGTH}-character code from your teacher.`);
+    if (normalised.length !== JOIN_CODE_LENGTH) return setMessage(`Ustozingiz bergan ${JOIN_CODE_LENGTH} belgili kodni kiriting.`);
     setBusy(true);
     if (demo) {
       if (demoInvite && normalised === demoInvite.code) setInvite(demoInvite.invite);
@@ -105,13 +105,13 @@ export function JoinClass({
     return (
       <section aria-labelledby="shared-title" className="rounded-card bg-card p-5 shadow-card sm:p-6" data-testid="shared">
         <h1 id="shared-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-          You&rsquo;re sharing with {invite.teacherName}
+          Siz {invite.teacherName} bilan ulashyapsiz
         </h1>
         <p className="mt-2 text-body text-fg">
           {invite.className} · {name.trim()}. Every part and mock you make from now on, and your recordings, are shared. Demo mode: nothing was saved.
         </p>
         <Link href={demoJoinedHref ?? accountHref} className={cx(styles.SMALL_ACTION, "mt-4 min-h-9")}>
-          Back to your account
+          Hisobingizga qaytish
         </Link>
       </section>
     );
@@ -121,12 +121,12 @@ export function JoinClass({
     return (
       <section aria-labelledby="join-title" className="rounded-card bg-card p-5 shadow-card sm:p-6" data-testid="join-step">
         <h1 id="join-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-          Join a class
+          Sinfga qo’shilish
         </h1>
-        <p className="mt-2 text-body text-fg-muted">Enter the code your teacher gave you. Nothing is shared until you confirm on the next screen.</p>
+        <p className="mt-2 text-body text-fg-muted">Ustozingiz bergan kodni kiriting. Keyingi ekranda tasdiqlamaguningizcha hech narsa ulashilmaydi.</p>
         <form method="post" onSubmit={(e) => void lookUp(e)} noValidate className="mt-5">
           <label htmlFor="join-code" className="text-caption font-semibold text-fg">
-            Class code
+            Sinf kodi
           </label>
           <input
             id="join-code"
@@ -149,10 +149,10 @@ export function JoinClass({
           )}
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button type="submit" disabled={!ready || busy} className={PRIMARY_SUBMIT}>
-              Continue
+              Davom etish
             </button>
             <Link href={accountHref} className={cx(styles.SMALL_ACTION, "min-h-9")}>
-              Cancel
+              Bekor qilish
             </Link>
           </div>
         </form>
@@ -162,13 +162,13 @@ export function JoinClass({
 
   return (
     <section aria-labelledby="share-title" className="rounded-card bg-card p-5 shadow-card sm:p-6" data-testid="share-step">
-      <p className="text-caption text-fg-muted">Share with a teacher</p>
+      <p className="text-caption text-fg-muted">Ustoz bilan ulashish</p>
       <h1 id="share-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
         {invite.teacherName} · {invite.className}
       </h1>
       <form method="post" onSubmit={(e) => void share(e)} noValidate className="mt-5">
         <label htmlFor="shown-name" className="text-caption font-semibold text-fg">
-          Name your teacher sees
+          Ustozingiz ko’radigan ism
         </label>
         <input
           id="shown-name"
@@ -182,10 +182,10 @@ export function JoinClass({
           aria-describedby="shown-name-note"
         />
         <p id="shown-name-note" className="mt-1 text-label text-fg-muted">
-          For this class only.
+          Faqat shu sinf uchun.
         </p>
         <label htmlFor="class-pin" className="mt-4 block text-caption font-semibold text-fg">
-          Class PIN
+          Sinf PIN’i
         </label>
         <input
           id="class-pin"
@@ -203,11 +203,11 @@ export function JoinClass({
           data-testid="class-pin"
         />
         <p id="class-pin-note" className="mt-1 text-label text-fg-muted">
-          4 digits. You type it on your teacher&rsquo;s laptop for a class mock, so nobody can record under your name. Your teacher can&rsquo;t see it. You can change it later: Account, Your classes.
+          4 ta raqam. Sinf mocki uchun uni ustozingiz noutbukida yozasiz, shunda hech kim sizning nomingizdan yozib ololmaydi. Ustozingiz uni ko’rmaydi. Keyinroq o’zgartirishingiz mumkin: Hisob, Sinflaringiz.
         </p>
         <dl className="mt-5 flex flex-col gap-3 border-t border-line pt-4 text-body">
           <div>
-            <dt className="text-caption font-semibold text-fg">Will see</dt>
+            <dt className="text-caption font-semibold text-fg">Ko’radi</dt>
             <dd className="mt-0.5">
               <ul className="list-disc pl-5 text-fg" data-testid="will-see">
                 {SHARE_TEXT.willSee.map((line) => (
@@ -217,11 +217,11 @@ export function JoinClass({
             </dd>
           </div>
           <div>
-            <dt className="text-caption font-semibold text-fg">Won&rsquo;t see</dt>
+            <dt className="text-caption font-semibold text-fg">Ko’rmaydi</dt>
             <dd className="mt-0.5 text-fg">{SHARE_TEXT.wontSee}</dd>
           </div>
           <div>
-            <dt className="text-caption font-semibold text-fg">If you leave</dt>
+            <dt className="text-caption font-semibold text-fg">Agar chiqsangiz</dt>
             <dd className="mt-0.5 text-fg">{SHARE_TEXT.leaveAccess}</dd>
             <dd className="mt-1 text-fg-muted">{SHARE_TEXT.leavePairs}</dd>
           </div>
@@ -233,10 +233,10 @@ export function JoinClass({
         )}
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="submit" disabled={!ready || busy} className={PRIMARY_SUBMIT}>
-            Share with this teacher
+            Shu ustoz bilan ulashish
           </button>
           <Link href={accountHref} className={cx(styles.SMALL_ACTION, "min-h-9")}>
-            Not now
+            Hozir emas
           </Link>
         </div>
       </form>

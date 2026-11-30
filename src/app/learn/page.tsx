@@ -4,6 +4,8 @@ import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonsMap } from "@/features/lesson-flow/LessonsMap";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { findCurrentUserId } from "@/server/identity/current-user";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
+import type { LessonProgress } from "@/domain/lessons/progress";
 
 export const metadata: Metadata = { title: "Darslar" };
 
@@ -16,10 +18,13 @@ export default async function LessonsMapPage(props: PageProps<"/learn">) {
   const query = await props.searchParams;
   const mock = isMockQuery(query);
   let owner = "demo";
+  let server: LessonProgress | undefined;
   if (!mock) {
     await connection();
     assertServerConfigured();
-    owner = (await findCurrentUserId()) ?? "anon";
+    const userId = await findCurrentUserId();
+    owner = userId ?? "anon";
+    if (userId) server = await readLessonProgress(userId);
   }
-  return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} />;
+  return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} server={server} />;
 }

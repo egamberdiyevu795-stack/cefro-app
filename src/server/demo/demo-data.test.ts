@@ -78,9 +78,9 @@ describe("the demo student", () => {
     const retry = attempts.find((a) => a.previousAttemptId)!;
     const original = attempts.find((a) => a.id === retry.previousAttemptId)!;
     expect(retry.taskId).toBe(original.taskId);
-    expect(original.result!.retry_focus[0].objective).toMatch(/^Answer question 3/);
+    expect(original.result!.retry_focus[0].objective).toMatch(/^3-savolga/);
     expect(goalOutcomeOf(original.result!, retry.result!)).toBe("met");
-    expect(toHistoryRows([retry], attempts)[0].retry?.goal).toBe("Goal met");
+    expect(toHistoryRows([retry], attempts)[0].retry?.goal).toBe("Maqsadga erishildi");
   });
 
   it("has an exam date ahead", () => {
@@ -106,7 +106,7 @@ describe("demo results match their task", () => {
       if (result.kind !== "multilevel") throw new Error(`demo attempt ${attempt.id} is not a Part 2 result`);
       expect(result.assessment.questions.map((q) => q.id)).toEqual(task.prompts.map((_, i) => i + 1));
       for (const focus of result.retry_focus) {
-        const quoted = /^Answer question (\d) [^"]*"(.*)"$/.exec(focus.objective);
+        const quoted = /^(\d)-savolga [^"]*"(.*)"/.exec(focus.objective);
         if (quoted) expect(quoted[2]).toBe(task.prompts[Number(quoted[1]) - 1]);
       }
       expect(source.transcript).toBe(demoTranscript(attempt.id));

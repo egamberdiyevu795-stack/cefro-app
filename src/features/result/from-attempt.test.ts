@@ -28,13 +28,13 @@ describe("real attempts → the result page", () => {
     const attempt = stored("A2-b1-all-three");
     const state = resultPageState(resultSourceFromAttempt(attempt, { task, bandLabels })!);
     if (state.kind !== "scored") throw new Error(state.kind);
-    expect(state.view.headline).toBe("Part 2 · Band 2 · Higher B1");
+    expect(state.view.headline).toBe("Part 2 · Ball 2 · Higher B1");
     expect(state.view.transcript).toBe(attempt.transcript!.text);
     expect(state.view.retry).toBeNull();
     expect(state.view.developmentEvaluator).toBe(false);
   });
 
-  it("a retry with its previous attempt loaded: band change and 'Goal met'", () => {
+  it("a retry with its previous attempt loaded: band change and 'Maqsadga erishildi'", () => {
     const previous = stored("A2-b1-all-three");
     const attempt = stored("A3-b2-q3-missing", { id: "after", attemptNumber: 2, previousAttemptId: previous.id });
     const state = resultPageState(resultSourceFromAttempt(attempt, { task, bandLabels, previous })!);
@@ -62,11 +62,11 @@ describe("real attempts → the result page", () => {
       renderToStaticMarkup(createElement(ScoredResult, { view: state.view, task, retryHref: noop, audio: { src: attemptAudioUrl(attempt.id), durationMs: 1000, ...audio } }));
     const kept = render({ deletedAt: null, deletesAt: "2026-12-08T10:00:00.000Z" });
     expect(kept).toContain("<audio");
-    expect(kept).toContain("Your recording will be deleted on 08.12.26, 30 days after scoring. The transcript and feedback are kept.");
+    expect(kept).toContain("Yozuvingiz 08.12.26 da, baholangandan 30 kun keyin o’chiriladi. Matn va fikrlar saqlanadi.");
     expect(blacks(kept)).toBe(1);
     const gone = render({ deletedAt: "2026-12-08T03:17:00.000Z", deletesAt: "2026-12-08T10:00:00.000Z" });
     expect(gone).not.toContain("<audio");
-    expect(gone).toContain("Recording deleted on 08.12.26, 30 days after scoring. The transcript and feedback are kept.");
+    expect(gone).toContain("Yozuv 08.12.26 da, baholangandan 30 kun keyin o’chirildi. Matn va fikrlar saqlanadi.");
     expect(gone).toContain(state.view.transcript!.slice(0, 20));
     expect(blacks(gone)).toBe(1);
     expect(gone).not.toMatch(/text-\[(\d|10)(\.\d+)?px\]|text-xs\b/);
@@ -104,12 +104,12 @@ describe("comparison and error screens (design system)", () => {
     );
     expect(blacks(html)).toBe(1);
     expect(html).not.toMatch(SMALL);
-    expect(html).toContain("Attempt 1 vs Attempt 2");
-    expect(html).toContain("Slightly better, but the difference is small.");
+    expect(html).toContain("1-urinish vs 2-urinish");
+    expect(html).toContain("Biroz yaxshiroq, lekin farq kichik.");
     expect(html).not.toContain("clearly better");
   });
 
-  it("scoring failed: 'Try again' is black when the recording can be scored again, 'Record again' when it should be re-recorded", () => {
+  it("scoring failed: 'Qayta urinish' is black when the recording can be scored again, 'Qayta yozib olish' when it should be re-recorded", () => {
     const failed = (code: "evaluation_failed" | "audio_unavailable") =>
       renderToStaticMarkup(createElement(FailedResult, { state: { kind: "failed", task, failure: { stage: "evaluation", code }, aiPending: false, transcript: null, durationMs: 0 }, recordHref: noop, onTryAgain: noop }));
     for (const code of ["evaluation_failed", "audio_unavailable"] as const) {
@@ -117,11 +117,11 @@ describe("comparison and error screens (design system)", () => {
       expect(blacks(html)).toBe(1);
       expect(html).not.toMatch(SMALL);
     }
-    expect(failed("evaluation_failed")).toMatch(/bg-primary text-on-primary[^"]*"[^>]*>(<svg[\s\S]*?<\/svg>)?Try again/);
-    expect(failed("audio_unavailable")).toMatch(/bg-primary text-on-primary[^"]*"[^>]*>(<svg[\s\S]*?<\/svg>)?Record again/);
+    expect(failed("evaluation_failed")).toMatch(/bg-primary text-on-primary[^"]*"[^>]*>(<svg[\s\S]*?<\/svg>)?Qayta urinish/);
+    expect(failed("audio_unavailable")).toMatch(/bg-primary text-on-primary[^"]*"[^>]*>(<svg[\s\S]*?<\/svg>)?Qayta yozib olish/);
   });
 
-  it("AI scoring could not run after the transcript was saved: 'AI score not ready yet', not an error (Parts 1, 2 and 3)", () => {
+  it("AI scoring could not run after the transcript was saved: 'AI bahosi hali tayyor emas', not an error (Parts 1, 2 and 3)", () => {
     for (const taskId of ["b2-part2-advice-from-someone", "a2-part1-1-daily-life", "b1-part1-2-shopping"]) {
       const t = { ...task, id: taskId, part: taskId.startsWith("b2") ? 2 : 1 };
       for (const code of ["provider_not_configured", "provider_rate_limited", "evaluation_failed", "evaluation_invalid_output"] as const) {
@@ -137,7 +137,7 @@ describe("comparison and error screens (design system)", () => {
         expect(state).toMatchObject({ kind: "failed", aiPending: true });
         if (state.kind !== "failed") continue;
         const html = renderToStaticMarkup(createElement(FailedResult, { state, recordHref: noop, onTryAgain: noop }));
-        expect(html).toContain("AI score not ready yet");
+        expect(html).toContain("AI bahosi hali tayyor emas");
         expect(html).toContain("I like to spend my weekends with my family.");
         expect(html).not.toMatch(/went wrong|couldn.t prepare|error/i);
         expect(blacks(html)).toBe(1);
@@ -156,8 +156,8 @@ describe("comparison and error screens (design system)", () => {
   it("upload failed and notices: one black button each", () => {
     const upload = renderToStaticMarkup(createElement(UploadFailedCard, { message: "No connection.", recording: { url: "blob:x", mimeType: "audio/webm" }, onRetry: noop, onReRecord: noop }));
     expect(blacks(upload)).toBe(1);
-    expect(upload).toContain("Download a copy");
-    const notice = renderToStaticMarkup(createElement(NoticeCard, { title: "We couldn't find this answer", action: { label: "Record a new answer", onClick: noop } }, "Gone."));
+    expect(upload).toContain("Nusxasini yuklab olish");
+    const notice = renderToStaticMarkup(createElement(NoticeCard, { title: "Bu javob topilmadi", action: { label: "Yangi javob yozib olish", onClick: noop } }, "Gone."));
     expect(blacks(notice)).toBe(1);
   });
 });

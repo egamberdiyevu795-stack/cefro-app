@@ -3,12 +3,12 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 /**
  * Feature flags for built features that can be switched off. On: shown. Off: not rendered at all.
  *
- * No page shows a control that does nothing: the designed-but-unbuilt "Coming soon" controls (Search, Mock exam,
+ * No page shows a control that does nothing: the designed-but-unbuilt "Tez kunda" controls (Search, Mock exam,
  * notifications, "Last 30 days", the attempt row menu, "Play recording" without audio) were removed before launch.
- * The only honest "Coming soon" left is an exam part that is not live (`PART_LIVE`, below), shown as text, not a control.
+ * The only honest "Tez kunda" left is an exam part that is not live (`PART_LIVE`, below), shown as text, not a control.
  */
 export const FEATURE_FLAGS = {
-  /** History: the real page (`/history`) and its links (sidebar, "See all"). Off: no link, and the page is a 404. */
+  /** History: the real page (`/history`) and its links (sidebar, "Hammasini ko’rish"). Off: no link, and the page is a 404. */
   history: true,
   /** "Your exam: in N days" card. */
   examCountdown: true,
@@ -23,8 +23,8 @@ export function allFlags(on: boolean): FeatureFlags {
 }
 
 /**
- * One switch per exam part: is it live? On: its dashboard tile says "Start" ("Practise" once tried) and links to the
- * part's tasks on the task list. Off: the tile says "Coming soon", with no link. The tile is always shown.
+ * One switch per exam part: is it live? On: its dashboard tile says "Boshlash" ("Mashq qilish" once tried) and links to the
+ * part's tasks on the task list. Off: the tile says "Tez kunda", with no link. The tile is always shown.
  * Turn a part on only once it has tasks (checked by progress.test.ts). These are release switches, not preview flags,
  * so `?flags=off` does not change them.
  */
@@ -64,9 +64,9 @@ function part3LiveForTests(): boolean {
 /**
  * The full mock exam (docs/v1-plan.md, section 3.2) plays Parts 1.1, 1.2, 2 and 3 back to back, so its real flow is open
  * when ALL four parts are live (`PART_LIVE`), or when the owner sets `FULL_MOCK_LIVE=true` (the mock can then be open while the
- * single parts stay "Coming soon", which is the pilot's setup), or on a test server that sets CEFRO_TEST_FULL_MOCK_LIVE=1
+ * single parts stay "Tez kunda", which is the pilot's setup), or on a test server that sets CEFRO_TEST_FULL_MOCK_LIVE=1
  * (`next dev` on a developer machine or CI only, ignored when `NODE_ENV=production` or `VERCEL` is set). Anything
- * else: "Coming soon" on the task list, and the mock's routes answer 404. Mock mode (`?mock=1`) works either way.
+ * else: "Tez kunda" on the task list, and the mock's routes answer 404. Mock mode (`?mock=1`) works either way.
  * `FULL_MOCK_LIVE=false` does not close a mock that all four live parts open: switch a part off for that.
  */
 export function fullMockLive(live: Readonly<Record<ExamPartId, boolean>> = PART_LIVE): boolean {
@@ -80,12 +80,12 @@ function fullMockLiveForTests(): boolean {
 }
 
 /**
- * Release switch for the Teacher view (docs/teacher-plan.md). Off by default; the owner turns it on with `TEACHER_LIVE=true`
- * in Vercel once parent consent for under-18s is recorded (plan section 7). Off: every real teacher page and API, and the
- * student's Join / Share / Leave, answer 404. Mock mode (`?mock=1`, the demo teacher and class DEMO42) works either way.
- * Not a preview flag: `?flags=off` leaves it alone.
+ * Release switch for the Teacher view (docs/teacher-plan.md). ON: teachers sign themselves up and their students join
+ * with a class code, with nothing for the owner to approve. The owner can still turn it off with `TEACHER_LIVE=false`
+ * in Vercel, and then every real teacher page and API, and the student's Join / Share / Leave, answer 404. Mock mode
+ * (`?mock=1`, the demo teacher and class DEMO42) works either way. Not a preview flag: `?flags=off` leaves it alone.
  */
-export const TEACHER_LIVE = envSwitch(process.env.TEACHER_LIVE, false) || teacherLiveForTests();
+export const TEACHER_LIVE = envSwitch(process.env.TEACHER_LIVE, true) || teacherLiveForTests();
 
 /**
  * The test-only Teacher switch: a test server (`next dev` on a developer machine or CI, started by

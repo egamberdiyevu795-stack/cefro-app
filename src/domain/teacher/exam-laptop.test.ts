@@ -100,20 +100,20 @@ describe("the PIN", () => {
 });
 
 describe("the list", () => {
-  it("is Not started, In progress (Room 2) or Done; a finished mock wins over an open pass", () => {
+  it("is Boshlanmagan, In progress (Room 2) or Done; a finished mock wins over an open pass", () => {
     expect(rosterState({ finished: false, activeRoom: null })).toBe("not_started");
     expect(rosterState({ finished: false, activeRoom: "Room 2" })).toBe("in_progress");
     expect(rosterState({ finished: true, activeRoom: "Room 2" })).toBe("done");
-    expect(rosterStateLabel("in_progress", "Room 2")).toBe("In progress (Room 2)");
-    expect(rosterStateLabel("done", null)).toBe("Done");
-    expect(rosterStateLabel("not_started", null)).toBe("Not started");
+    expect(rosterStateLabel("in_progress", "Room 2")).toBe("Davom etmoqda (Room 2)");
+    expect(rosterStateLabel("done", null)).toBe("Tayyor");
+    expect(rosterStateLabel("not_started", null)).toBe("Boshlanmagan");
   });
 
   it("a student in progress on the other laptop can't be picked; on this laptop (a reload) they can; done and no-PIN can't", () => {
     const base = { finished: false, activeRoom: null, hasPin: true, laptopId: L1, activeLaptopId: null };
     expect(pickable(base)).toBe(true);
     expect(pickable({ ...base, activeRoom: "Room 2", activeLaptopId: L2 })).toBe(false);
-    expect(pickable({ ...base, activeRoom: "Room 1", activeLaptopId: L1 })).toBe(true);
+    expect(pickable({ ...base, activeRoom: "1-xona", activeLaptopId: L1 })).toBe(true);
     expect(pickable({ ...base, finished: true })).toBe(false);
     expect(pickable({ ...base, hasPin: false })).toBe(false);
     expect(pickable({ ...base, lockedHere: true })).toBe(false); // locked on this laptop: the name is text until the teacher unlocks
@@ -161,9 +161,9 @@ describe("the same-paper suggestion", () => {
 
 describe("In class / At home, and titles", () => {
   it("a mock taken on the laptop is In class, any other At home", () => {
-    expect(placeLabel(placeOfMock("cm-1"))).toBe("In class");
-    expect(placeLabel(placeOfMock(null))).toBe("At home");
-    expect(placeLabel(placeOfMock(undefined))).toBe("At home");
+    expect(placeLabel(placeOfMock("cm-1"))).toBe("Sinfda");
+    expect(placeLabel(placeOfMock(null))).toBe("Uyda");
+    expect(placeLabel(placeOfMock(undefined))).toBe("Uyda");
   });
   it("class mocks are numbered from the earlier ones", () => {
     expect(classMockTitle(0)).toBe("Mock 1");

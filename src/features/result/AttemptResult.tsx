@@ -22,7 +22,7 @@ import { resultPageState, type BandLabel } from "./view-model";
  * result page, the "couldn't score" or failure screen, and the retry comparison. The server already checked that the
  * caller owns the attempt and passes it in; this component keeps it up to date.
  *
- * Processing that failed for a temporary reason is restarted once by itself, as before; "Try again" restarts it on
+ * Processing that failed for a temporary reason is restarted once by itself, as before; "Qayta urinish" restarts it on
  * request. Retry and record again go back to the practice page (a retry carries this attempt: ?retry=<id>).
  */
 export function AttemptResult({
@@ -85,7 +85,7 @@ export function AttemptResult({
       setAttempt(restarted);
       setPollKey((k) => k + 1);
     } catch (error) {
-      setRestartError(error instanceof ApiError ? error.userMessage : "Please try again in a moment.");
+      setRestartError(error instanceof ApiError ? error.userMessage : "Birozdan keyin qayta urinib ko’ring.");
     } finally {
       setIsRestarting(false);
     }
@@ -114,9 +114,8 @@ export function AttemptResult({
 
   if (polling.lost) {
     return (
-      <NoticeCard title="We couldn't find this answer" action={{ label: "Record a new answer", onClick: () => router.push(recordAgain) }}>
-        Your recording was sent, but we can no longer find it on our side, so its result can&apos;t be shown. This can happen if you signed in
-        or out in another tab. Please record your answer again.
+      <NoticeCard title="Bu javob topilmadi" action={{ label: "Yangi javob yozib olish", onClick: () => router.push(recordAgain) }}>
+        Yozuvingiz yuborilgan, lekin biz uni endi topa olmayapmiz, shuning uchun natijasini ko’rsatib bo’lmaydi. Bu boshqa oynada hisobga kirib-chiqqaningizda bo’lishi mumkin. Javobingizni qayta yozib oling.
       </NoticeCard>
     );
   }
@@ -142,8 +141,8 @@ export function AttemptResult({
   const source = resultSourceFromAttempt(attempt, { task, bandLabels, previous });
   if (!source) {
     return (
-      <NoticeCard title="This attempt was scored with an older method" action={{ label: "Practise this task", onClick: () => router.push(practiceHref(task.id)) }}>
-        It has no Part {task.part} band, so it can&apos;t be shown on the new result page. Record a new answer to get one.
+      <NoticeCard title="Bu urinish eski usulda baholangan" action={{ label: "Bu topshiriqni mashq qilish", onClick: () => router.push(practiceHref(task.id)) }}>
+        Unda Part {task.part} balli yo’q, shuning uchun uni yangi natija sahifasida ko’rsatib bo’lmaydi. Ball olish uchun yangi javob yozib oling.
       </NoticeCard>
     );
   }
@@ -163,9 +162,9 @@ export function AttemptResult({
         <ScoringResult
           notice={
             polling.connectionError
-              ? "We're having trouble checking on your answer. We'll keep trying."
+              ? "Javobingizni tekshirishda muammo bor. Urinishda davom etamiz."
               : polling.isSlow
-                ? "This is taking longer than usual. Your recording is saved."
+                ? "Bu odatdagidan uzoqroq davom etyapti. Yozuvingiz saqlangan."
                 : null
           }
           state={{ ...view, step: live.status === "evaluating" ? "scoring" : live.status === "transcribing" ? "transcribing" : "saved", transcript: live.transcript?.text ?? view.transcript, goal }}
@@ -207,7 +206,7 @@ export function AttemptResult({
     case "not_scored":
       return <NotScoredResult state={view} audio={audio} recordHref={recordAgain} />;
     case "failed":
-      // After 30 days the recording is deleted: nothing is left to score again, so only "Record again".
+      // After 30 days the recording is deleted: nothing is left to score again, so only "Qayta yozib olish".
       return (
         <FailedResult
           state={view}

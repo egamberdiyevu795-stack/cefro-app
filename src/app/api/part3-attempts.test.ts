@@ -63,7 +63,7 @@ import { GET as getTaskAttempts } from "./speaking/tasks/[taskId]/attempts/route
 
 /*
  * Part 3 through the real route handlers and pages (mock providers only, no model call): cross-user access like
- * cross-user.test.ts, the consent lock like Part 2's, "AI score not ready yet", History, the dashboard and the pages.
+ * cross-user.test.ts, the consent lock like Part 2's, "AI bahosi hali tayyor emas", History, the dashboard and the pages.
  */
 const CARS = "c1-part3-cars-in-city-centres";
 let db: Db;
@@ -206,7 +206,7 @@ describe("pilot consent: the Part 3 lock is exactly Part 2's (CONSENT_REQUIRED)"
     expect(response.status).toBe(201);
     expect((await getAttemptViewStatus(body.attempt.id))).toBe("failed");
 
-    // Consent withdrawn: the saved recording is not sent to the scoring provider again.
+    // Rozilik bekor qilindi: the saved recording is not sent to the scoring provider again.
     await setConsent("alice@example.com", "withdrawn");
     const again = await postProcess(new Request("http://localhost/x", { method: "POST" }), ctx({ attemptId: body.attempt.id }));
     expect(again.status).toBe(403);
@@ -278,7 +278,7 @@ describe("History, dashboard and the task list show Part 3 attempts like Part 2"
     expect((await view()).total).toBe(0);
   });
 
-  it("the dashboard: Recent attempts, the Part 3 tile's latest band, and a Part 3 biggest fix with its real retry link", async () => {
+  it("the dashboard: Oxirgi urinishlar, the Part 3 tile's latest band, and a Part 3 biggest fix with its real retry link", async () => {
     as(browsers.alice);
     const { body } = await upload();
     const attempts = await listAttemptHistory(await userId("alice"));
@@ -297,7 +297,7 @@ describe("History, dashboard and the task list show Part 3 attempts like Part 2"
     expect(scoredAttempts(attempts)).toHaveLength(1);
   });
 
-  it("the task list offers the real Part 3 topics when live (no mock links) and 'Coming soon' when not", async () => {
+  it("the task list offers the real Part 3 topics when live (no mock links) and 'Tez kunda' when not", async () => {
     const hrefs = async () => {
       const page = (await PracticePage({ searchParams: Promise.resolve({}) } as never)) as React.ReactElement<{ children: React.ReactElement<{ parts: { part: string; status: string; tasks: { href: string }[] }[] }> }>;
       return page.props.children.props.parts.find((p) => p.part === "3")!;

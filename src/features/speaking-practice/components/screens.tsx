@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card, CardHeader, Icon, PillAction, PillButton, ProgressBar, ScoringLabel, cx, styles } from "@/components/ds";
 import { introBody } from "@/content/speaking/part-intro-audio";
 import { RECORDING_LOCKED_MESSAGE, type RecordingLock } from "@/domain/consent";
+import { SUPPORT_HREF } from "@/domain/access";
 import type { AttemptSummary } from "@/domain/speaking/attempt";
 import type { PublicSpeakingTask } from "@/domain/speaking/task";
 import type { RecorderErrorKind } from "../hooks/useAudioRecorder";
@@ -13,8 +14,8 @@ import { MicCheck } from "./MicCheck";
 /*
  * The Part 2 practice screens on the design system: brief, preparation, recording, and the microphone states.
  * Presentational only: PracticeExperience owns the recorder, timers, upload and evaluation and passes values in.
- * One black (primary) button per screen: "Start preparation" (brief), none while preparing ("Start speaking now" is
- * quiet), "Finish" (recording), "Keep speaking" while the early-finish warning is open, "Try again" for a microphone
+ * One black (primary) button per screen: "Tayyorlanishni boshlash" (brief), none while preparing ("Hozir gapirishni boshlash" is
+ * quiet), "Tugatish" (recording), "Gapirishda davom eting" while the early-finish warning is open, "Qayta urinish" for a microphone
  * problem.
  *
  * Phone: the step card first (title or timer, goal, the action), then the questions and the picture.
@@ -44,7 +45,7 @@ export function PracticeLayout({ task, step, below }: { task: React.ReactNode; s
 export function TaskCard({ task, questionsFirst = false }: { task: PublicSpeakingTask; questionsFirst?: boolean }) {
   return (
     <Card aria-labelledby="questions-title" className="@container">
-      <CardHeader id="questions-title" title={`Answer all ${task.prompts.length} questions`} />
+      <CardHeader id="questions-title" title={`Barcha ${task.prompts.length} ta savolga javob bering`} />
       <div data-testid="task-picture-layout" className="flex flex-col gap-5 @xl:flex-row @xl:items-start">
         <ol className={cx("min-w-0 flex-1 space-y-4 @xl:order-2", questionsFirst ? "order-1" : "order-2")}>
           {task.prompts.map((prompt, i) => (
@@ -53,7 +54,7 @@ export function TaskCard({ task, questionsFirst = false }: { task: PublicSpeakin
                 {i + 1}
               </span>
               <span className="pt-0.5 text-body text-fg">
-                <span className="sr-only">Question {i + 1}: </span>
+                <span className="sr-only">{i + 1}-savol: </span>
                 {prompt}
               </span>
             </li>
@@ -69,7 +70,7 @@ export function TaskCard({ task, questionsFirst = false }: { task: PublicSpeakin
               priority
               className="h-auto w-full rounded-tile bg-well"
             />
-            <figcaption className="mt-2 text-caption text-fg-muted">You don&apos;t need to describe the picture</figcaption>
+            <figcaption className="mt-2 text-caption text-fg-muted">Rasmni tasvirlashingiz shart emas</figcaption>
           </figure>
         )}
       </div>
@@ -101,11 +102,11 @@ export function QuestionsHiddenCard({ title, body }: { title: string; body: stri
 /** "Your goal: …" on every screen of a retry. `withCheck` adds how the student will know it worked (brief only). */
 export function GoalCard({ goal, withCheck = false, className }: { goal: RetryGoal; withCheck?: boolean; className?: string }) {
   return (
-    <div role="note" aria-label="Your goal" data-testid="goal-card" className={cx("rounded-tile bg-well p-3", className)}>
+    <div role="note" aria-label="Maqsadingiz" data-testid="goal-card" className={cx("rounded-tile bg-well p-3", className)}>
       <p className="text-body text-fg">
-        <span className="font-semibold">Your goal:</span> {goal.objective}
+        <span className="font-semibold">Maqsadingiz:</span> {goal.objective}
       </p>
-      {withCheck && goal.check && <p className="mt-1 text-label text-fg-muted">You&rsquo;ll know it worked: {goal.check}</p>}
+      {withCheck && goal.check && <p className="mt-1 text-label text-fg-muted">Natija berganini shundan bilasiz: {goal.check}</p>}
     </div>
   );
 }
@@ -113,8 +114,8 @@ export function GoalCard({ goal, withCheck = false, className }: { goal: RetryGo
 /* ------------------------------------------------------------------------------------------------------------ brief */
 
 /**
- * Brief: the task, its timings, the goal of a retry, the grey "Check microphone" (3 s, played back, never uploaded), and
- * the black "Start preparation" (or a microphone state).
+ * Brief: the task, its timings, the goal of a retry, the grey "Mikrofonni tekshirish" (3 s, played back, never uploaded), and
+ * the black "Tayyorlanishni boshlash" (or a microphone state).
  */
 export function BriefCard({
   task,
@@ -140,7 +141,7 @@ export function BriefCard({
   return (
     <Card aria-labelledby="task-title">
       <p className="text-caption text-fg-muted">
-        Speaking · Part {task.part} · {goal ? "Retry" : "Practice"}
+        Speaking · Part {task.part} · {goal ? "Qayta urinish" : "Mashq"}
       </p>
       <h1 id="task-title" className="mt-1 text-stat font-light tracking-[-0.03em] text-fg">
         {task.title}
@@ -148,8 +149,8 @@ export function BriefCard({
       <p className="mt-3 text-body text-fg">{task.question}</p>
 
       <dl className="mt-5 grid grid-cols-2 gap-2">
-        <Timing label="Prepare" seconds={task.preparationSeconds} />
-        <Timing label="Speak" seconds={task.speakingSeconds} />
+        <Timing label="Tayyorlaning" seconds={task.preparationSeconds} />
+        <Timing label="Gapiring" seconds={task.speakingSeconds} />
       </dl>
       {goal && <GoalCard goal={goal} withCheck className="mt-2" />}
 
@@ -160,10 +161,10 @@ export function BriefCard({
               <MicCheck ready={ready} />
             </div>
             <PillAction size="lg" icon="mic" onClick={onStart} disabled={!ready} className="w-full sm:w-auto disabled:cursor-wait">
-              Start preparation
+              Tayyorlanishni boshlash
             </PillAction>
             <p className="mt-3 text-label text-fg-muted">
-              We&rsquo;ll ask to use your microphone first. Recording starts by itself when preparation ends.
+              Avval mikrofondan foydalanishga ruxsat so’raymiz. Tayyorlanish tugagach, yozib olish o’zi boshlanadi.
             </p>
             {onDropGoal && (
               <button
@@ -172,7 +173,7 @@ export function BriefCard({
                 disabled={!ready}
                 className={cx("mt-3 inline-flex min-h-11 items-center text-label text-fg-muted underline hover:text-fg disabled:cursor-wait", styles.FOCUS_RING)}
               >
-                Practise without the goal
+                Maqsadsiz mashq qilish
               </button>
             )}
           </>
@@ -194,19 +195,27 @@ function Timing({ label, seconds }: { label: string; seconds: number }) {
 /* ------------------------------------------------------------------------------------------------ recording lock */
 
 const LOCK_TITLE: Record<RecordingLock, string> = {
-  guest: "Sign in to record your answer",
-  waiting: "Recording is locked for now",
-  withdrawn: "Recording is locked",
+  guest: "Javob yozib olish uchun kiring",
+  waiting: "Yozib olish hozircha yopiq",
+  withdrawn: "Yozib olish yopiq",
+  no_mocks: "Mock uchun ruxsat kerak",
+  mock_needs_account: "Mock uchun hisob kerak",
+  practice_limit: "Bugungi mashq tugadi",
 };
 
-/** The demo result of mock mode (always mock data; the mock home page's "See a demo result"). */
+/** The access locks (domain/access.ts) ask for access on Telegram; the others are pilot consent. */
+const ACCESS_LOCKS: readonly RecordingLock[] = ["no_mocks", "practice_limit"];
+
+/** The demo result of mock mode (always mock data; the mock home page's "Namuna natijani ko’rish"). */
 export const LOCKED_DEMO_HREF = "/result?demo=demo-5&mock=1";
+/** Mock mode reads no settings: /support?mock=1 opens the default support Telegram. */
+const SUPPORT_DEMO_HREF = `${SUPPORT_HREF}?mock=1`;
 
 /**
  * Pilot consent (docs/consent-design.md, "Pilot route"): shown in the brief instead of Check microphone and Start
- * preparation while the caller may not record. Kind and plain, no blame. One black action: "Create account" for a
- * guest, otherwise "Read a lesson" (the approved lessons, real content, while they wait). Normal use never offers demo
- * data; mock mode (`?mock=1`) shows "See a demo result" there instead. Nothing here can unlock recording:
+ * preparation while the caller may not record. Kind and plain, no blame. One black action: "Hisob ochish" for a
+ * guest, otherwise "Dars o’qish" (the approved lessons, real content, while they wait). Normal use never offers demo
+ * data; mock mode (`?mock=1`) shows "Namuna natijani ko’rish" there instead. Nothing here can unlock recording:
  * only the owner can, with scripts/set-consent.mjs.
  */
 export function RecordingLockedState({ lock, signInNext, mock = false }: { lock: RecordingLock; signInNext: string; mock?: boolean }) {
@@ -222,29 +231,40 @@ export function RecordingLockedState({ lock, signInNext, mock = false }: { lock:
       </p>
       <p className="mt-3 text-body text-fg">{RECORDING_LOCKED_MESSAGE[lock]}</p>
       <p className="mt-2 text-label text-fg-muted">
-        {lock === "guest"
-          ? "You can read the task now. Once recording is unlocked, your answers are saved in your account."
+        {ACCESS_LOCKS.includes(lock) || lock === "mock_needs_account"
+          ? "Darslar bepul va cheklovsiz: kutayotganingizda ularni o’qishingiz mumkin."
+          : lock === "guest"
+          ? "Topshiriqni hozir o’qishingiz mumkin. Yozib olish ochilgach, javoblaringiz hisobingizda saqlanadi."
           : mock
-            ? "You can read the task and see what feedback looks like while you wait. Testing as an adult? Ask the person who invited you."
-            : "You can read the task and a short lesson while you wait. Testing as an adult? Ask the person who invited you."}
+            ? "Kutayotganingizda topshiriqni o’qib, fikr qanday ko’rinishini ko’rishingiz mumkin. Kattalar sifatida sinayapsizmi? Sizni taklif qilgan odamdan so’rang."
+            : "Kutayotganingizda topshiriqni va qisqa darsni o’qishingiz mumkin. Kattalar sifatida sinayapsizmi? Sizni taklif qilgan odamdan so’rang."}
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        {lock === "guest" ? (
+        {ACCESS_LOCKS.includes(lock) ? (
+          <>
+            <PillButton href={mock ? SUPPORT_DEMO_HREF : SUPPORT_HREF} size="lg" className="w-full sm:w-auto">
+              Telegram orqali yozish
+            </PillButton>
+            <PillButton href={keep("/lessons")} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+              Dars o’qish
+            </PillButton>
+          </>
+        ) : lock === "guest" || lock === "mock_needs_account" ? (
           <>
             <PillButton href={keep(mock ? "/register" : `/register?next=${next}`)} size="lg" className="w-full sm:w-auto">
-              Create account
+              Hisob ochish
             </PillButton>
             <PillButton href={keep(mock ? "/login" : `/login?next=${next}`)} variant="quiet" size="lg" className="w-full sm:w-auto">
-              Sign in
+              Kirish
             </PillButton>
           </>
         ) : mock ? (
           <PillButton href={LOCKED_DEMO_HREF} size="lg" icon="play" className="w-full sm:w-auto">
-            See a demo result
+            Namuna natijani ko’rish
           </PillButton>
         ) : (
           <PillButton href="/lessons" size="lg" icon="book" className="w-full sm:w-auto">
-            Read a lesson
+            Dars o’qish
           </PillButton>
         )}
       </div>
@@ -267,7 +287,7 @@ export function Countdown({ remainingMs, label }: { remainingMs: number; label: 
   );
 }
 
-/** Preparation: one-minute countdown; "Start speaking now" (quiet) skips the rest. No black button. */
+/** Preparation: one-minute countdown; "Hozir gapirishni boshlash" (quiet) skips the rest. No black button. */
 export function PreparationCard({
   task,
   remainingMs,
@@ -283,17 +303,17 @@ export function PreparationCard({
   return (
     <Card aria-labelledby="step-title">
       <h1 id="step-title" className="text-label font-semibold text-fg">
-        Preparation
+        Tayyorlanish
       </h1>
-      <Countdown remainingMs={remainingMs} label="to prepare" />
-      <ProgressBar value={1 - remainingMs / totalMs} label="Preparation time used" className="mt-3" />
+      <Countdown remainingMs={remainingMs} label="tayyorlanish" />
+      <ProgressBar value={1 - remainingMs / totalMs} label="Tayyorlanish vaqti" className="mt-3" />
       <p className="mt-4 text-body text-fg">
-        Plan a short answer with a reason for each question. Recording starts by itself at 0:00.
+        Har bir savolga sabab bilan qisqa javob rejalashtiring. Yozib olish 0:00 da o’zi boshlanadi.
       </p>
       {goal && <GoalCard goal={goal} className="mt-4" />}
       <div className="mt-5">
         <PillAction size="lg" variant="quiet" icon="mic" onClick={onSkip} className="w-full sm:w-auto">
-          Start speaking now
+          Hozir gapirishni boshlash
         </PillAction>
       </div>
     </Card>
@@ -310,13 +330,13 @@ export function QuestionsReadingCard({ goal }: { goal: RetryGoal | null }) {
     <Card aria-labelledby="step-title" data-testid="part2-questions">
       <p className="flex items-center gap-2 text-label font-semibold text-fg" aria-live="polite">
         <Icon name="play" size={16} className="text-fg-subtle" />
-        Listen
+        Tinglash
       </p>
       <h1 id="step-title" className="mt-3 text-label font-semibold text-fg">
-        The questions
+        Savollar
       </h1>
-      <p className="mt-3 text-body text-fg">Listen to the questions. You can read them on the screen too.</p>
-      <p className="mt-4 text-label text-fg-muted">The minute of preparation starts by itself when the reading ends.</p>
+      <p className="mt-3 text-body text-fg">Savollarni tinglang. Ularni ekranda o’qishingiz ham mumkin.</p>
+      <p className="mt-4 text-label text-fg-muted">Bir daqiqalik tayyorlanish o’qish tugagach o’zi boshlanadi.</p>
       {goal && <GoalCard goal={goal} className="mt-4" />}
     </Card>
   );
@@ -324,7 +344,7 @@ export function QuestionsReadingCard({ goal }: { goal: RetryGoal | null }) {
 
 /**
  * Recording: two-minute countdown, a recording indicator (dot, word and live microphone level, never colour alone),
- * the black "Finish". Finishing very early opens a warning in the card first; the recording keeps running meanwhile.
+ * the black "Tugatish". Finishing very early opens a warning in the card first; the recording keeps running meanwhile.
  */
 export function RecordingCard({
   task,
@@ -357,10 +377,10 @@ export function RecordingCard({
             <span className="absolute inset-0 rounded-full bg-fg opacity-40 motion-safe:animate-ping" />
             <span className="relative size-2.5 rounded-full bg-fg" />
           </span>
-          Recording
+          Yozib olinmoqda
           {elapsedMs < SPEAK_NOW_MS && (
             <span data-testid="speak-now" className="rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-fg">
-              Speak now
+              Hozir gapiring
             </span>
           )}
         </h1>
@@ -368,35 +388,33 @@ export function RecordingCard({
       </div>
       {/* Announced once when recording starts (after the chime), whether preparation ran out or was skipped. */}
       <p role="status" className="sr-only">
-        Recording started. Speak now.
+        Yozib olish boshlandi. Gapiring.
       </p>
-      <Countdown remainingMs={remainingMs} label="left" />
-      <ProgressBar value={elapsedMs / totalMs} label="Speaking time used" className="mt-3" />
+      <Countdown remainingMs={remainingMs} label="qoldi" />
+      <ProgressBar value={elapsedMs / totalMs} label="Gapirish vaqti" className="mt-3" />
       <p className="mt-3 text-label text-fg-muted">
-        You&rsquo;ve spoken for <span className="font-semibold text-fg tabular-nums">{formatClock(elapsedMs)}</span>. Answer all{" "}
-        {task.prompts.length} questions and try to use most of the time.
+        Siz gapirdingiz: <span className="font-semibold text-fg tabular-nums">{formatClock(elapsedMs)}</span>. Barcha{" "} {task.prompts.length} ta savolga javob bering va vaqtning ko’p qismidan foydalaning.
       </p>
       {goal && <GoalCard goal={goal} className="mt-4" />}
       <div className="mt-5">
         {earlyWarning ? (
           <div role="alert" className="rounded-tile bg-well p-4">
-            <p className="text-body font-semibold text-fg">Finish already? You&rsquo;ve spoken for {formatClock(elapsedMs)}.</p>
+            <p className="text-body font-semibold text-fg">Tugatasizmi? Siz {formatClock(elapsedMs)} gapirdingiz.</p>
             <p className="mt-1 text-body text-fg">
-              Part {task.part} answers take about {formatDuration(task.speakingSeconds)}. An answer this short may be too short to
-              score. The recording is still running.
+              Part {task.part} javobi taxminan {formatDuration(task.speakingSeconds)} davom etadi. Bunday qisqa javobni baholab bo’lmasligi mumkin. Yozib olish davom etmoqda.
             </p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
               <PillAction size="lg" icon="mic" onClick={onKeepSpeaking} autoFocus className="w-full sm:w-auto">
-                Keep speaking
+                Gapirishda davom eting
               </PillAction>
               <PillAction size="lg" variant="light" icon="stop" onClick={onFinishAnyway} className="w-full sm:w-auto">
-                Finish anyway
+                Baribir tugatish
               </PillAction>
             </div>
           </div>
         ) : (
           <PillAction size="lg" icon="stop" onClick={onFinish} className="w-full sm:w-auto">
-            Finish
+            Tugatish
           </PillAction>
         )}
       </div>
@@ -404,7 +422,7 @@ export function RecordingCard({
   );
 }
 
-/** How long "Speak now" stays beside "Recording" after it starts. */
+/** How long "Hozir gapiring" stays beside "Yozib olinmoqda" after it starts. */
 export const SPEAK_NOW_MS = 4000;
 
 /** Five bars that follow the microphone input, so the student sees it hears them. */
@@ -418,7 +436,7 @@ export function LevelMeter({ level }: { level: number }) {
           <span key={h} className={cx("w-1 rounded-full", i < lit ? "bg-accent" : "bg-well")} style={{ height: `${h * 100}%` }} />
         ))}
       </span>
-      <span className="sr-only">Microphone on</span>
+      <span className="sr-only">Mikrofon yoqilgan</span>
     </span>
   );
 }
@@ -430,14 +448,14 @@ export function LevelMeter({ level }: { level: number }) {
 export function RetryGoalLoading() {
   return (
     <p role="status" data-testid="retry-goal-loading" className="text-body text-fg-muted">
-      Loading your goal&hellip;
+      Maqsadingiz yuklanmoqda&hellip;
     </p>
   );
 }
 
 /**
  * In the brief's action area when a retry's goal could not be loaded (`failed`) or is taking more than about 10
- * seconds (`slow`). Black "Try again" (loads it again); quiet "Start without the goal" (practises the same task
+ * seconds (`slow`). Black "Qayta urinish" (loads it again); quiet "Maqsadsiz boshlash" (practises the same task
  * without it, starting preparation at once). Never a dead end.
  */
 export function RetryGoalUnavailable({
@@ -452,15 +470,15 @@ export function RetryGoalUnavailable({
   return (
     <div role="alert" data-testid="retry-goal-unavailable" data-reason={reason}>
       <p className="text-body font-semibold text-fg">
-        {reason === "failed" ? "We couldn\u2019t load your goal." : "Your goal is taking too long to load."}
+        {reason === "failed" ? "Maqsadingizni yuklab bo’lmadi." : "Maqsadingiz yuklanishi juda uzoq davom etyapti."}
       </p>
-      <p className="mt-1 text-body text-fg">Try again, or practise this task without the goal.</p>
+      <p className="mt-1 text-body text-fg">Qayta urinib ko’ring yoki bu topshiriqni maqsadsiz mashq qiling.</p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <PillAction size="lg" icon="retry" onClick={onTryAgain} className="w-full sm:w-auto">
-          Try again
+          Qayta urinish
         </PillAction>
         <PillAction size="lg" variant="quiet" icon="mic" onClick={onStartWithoutGoal} className="w-full sm:w-auto">
-          Start without the goal
+          Maqsadsiz boshlash
         </PillAction>
       </div>
     </div>
@@ -473,12 +491,12 @@ export type MicrophoneStateKind = "asking" | RecorderErrorKind;
 
 /**
  * The microphone states. Asking: the browser's permission prompt is open, nothing to press here. Denied: how to turn
- * it back on (computer, iPhone, Android), then the black "Try again". No microphone: connect one, then "Try again".
+ * it back on (computer, iPhone, Android), then the black "Qayta urinish". No microphone: connect one, then "Qayta urinish".
  */
 export function MicrophoneState({ kind, onRetry }: { kind: MicrophoneStateKind; onRetry: () => void }) {
   const retry = (
     <PillAction size="lg" icon="retry" onClick={onRetry} className="mt-5 w-full sm:w-auto">
-      Try again
+      Qayta urinish
     </PillAction>
   );
   const head = (title: string, icon: "mic" | "micOff") => (
@@ -494,29 +512,28 @@ export function MicrophoneState({ kind, onRetry }: { kind: MicrophoneStateKind; 
     case "asking":
       return (
         <div role="status" data-testid="microphone-state" data-state="asking">
-          {head("Allow microphone access", "mic")}
+          {head("Mikrofonga ruxsat bering", "mic")}
           <p className="mt-3 text-body text-fg">
-            Your browser is asking to use the microphone. Choose <span className="font-semibold">Allow</span>. Preparation starts as
-            soon as it&rsquo;s on.
+            Brauzeringiz mikrofondan foydalanishga ruxsat so’rayapti. Tanlang: <span className="font-semibold">Ruxsat berish</span>. Yoqilishi bilan tayyorlanish boshlanadi.
           </p>
-          <p className="mt-2 text-label text-fg-muted">Don&rsquo;t see the question? Look for a microphone icon in the address bar.</p>
+          <p className="mt-2 text-label text-fg-muted">So’rov ko’rinmayaptimi? Manzil satridan mikrofon belgisini qidiring.</p>
         </div>
       );
     case "permission_denied":
       return (
         <div role="alert" data-testid="microphone-state" data-state="denied">
-          {head("Microphone access is blocked", "micOff")}
-          <p className="mt-3 text-body text-fg">CEFRO needs your microphone to record your answer. Turn it on, then try again.</p>
+          {head("Mikrofonga ruxsat bloklangan", "micOff")}
+          <p className="mt-3 text-body text-fg">Javobingizni yozib olish uchun CEFRO’ga mikrofon kerak. Uni yoqib, qayta urinib ko’ring.</p>
           <dl className="mt-4 divide-y divide-line border-y border-line">
-            <FixRow device="On a computer">
-              Select the lock or settings icon at the left of the address bar, set <span className="font-semibold">Microphone</span> to{" "}
-              <span className="font-semibold">Allow</span>, then reload the page if asked.
+            <FixRow device="Kompyuterda">
+              Manzil satrining chap tomonidagi qulf yoki sozlamalar belgisini tanlang, o’rnating: <span className="font-semibold">Mikrofon</span> to{" "}
+              <span className="font-semibold">Ruxsat berish</span>, so’ralsa sahifani yangilang.
             </FixRow>
             <FixRow device="iPhone or iPad (Safari)">
-              Tap <span className="font-semibold">aA</span> in the address bar › Website Settings › Microphone › Allow.
+              Bosing: <span className="font-semibold">aA</span> belgisini manzil satrida bosing › Veb-sayt sozlamalari › Mikrofon › Ruxsat berish.
             </FixRow>
             <FixRow device="Android (Chrome)">
-              Tap the settings icon at the left of the address bar › Permissions › Microphone › Allow.
+              Manzil satrining chap tomonidagi sozlamalar belgisini bosing › Ruxsatlar › Mikrofon › Ruxsat berish.
             </FixRow>
           </dl>
           {retry}
@@ -525,10 +542,9 @@ export function MicrophoneState({ kind, onRetry }: { kind: MicrophoneStateKind; 
     case "no_microphone":
       return (
         <div role="alert" data-testid="microphone-state" data-state="none">
-          {head("No microphone found", "micOff")}
+          {head("Mikrofon topilmadi", "micOff")}
           <p className="mt-3 text-body text-fg">
-            Connect a headset or a microphone, or open CEFRO on your phone. If one is connected, check that it isn&rsquo;t muted or in
-            use by another app.
+            Quloqchin yoki mikrofon ulang yoki CEFRO’ni telefoningizda oching. Ulangan bo’lsa, ovozi o’chirilmagani va boshqa ilova ishlatmayotganini tekshiring.
           </p>
           {retry}
         </div>
@@ -536,15 +552,15 @@ export function MicrophoneState({ kind, onRetry }: { kind: MicrophoneStateKind; 
     case "unsupported":
       return (
         <div role="alert" data-testid="microphone-state" data-state="unsupported">
-          {head("This browser can’t record", "micOff")}
-          <p className="mt-3 text-body text-fg">Open CEFRO in a recent version of Chrome, Edge, Firefox or Safari.</p>
+          {head("Bu brauzer yozib ololmaydi", "micOff")}
+          <p className="mt-3 text-body text-fg">CEFRO’ni Chrome, Edge, Firefox yoki Safari’ning yangi versiyasida oching.</p>
         </div>
       );
     case "recorder_failed":
       return (
         <div role="alert" data-testid="microphone-state" data-state="failed">
-          {head("Recording stopped unexpectedly", "micOff")}
-          <p className="mt-3 text-body text-fg">Something went wrong with the microphone. Check it, then try again.</p>
+          {head("Yozib olish kutilmaganda to’xtadi", "micOff")}
+          <p className="mt-3 text-body text-fg">Mikrofonda xato yuz berdi. Tekshirib, qayta urinib ko’ring.</p>
           {retry}
         </div>
       );
@@ -574,11 +590,11 @@ export function NothingRecordedCard({ onRecordAgain }: { onRecordAgain: () => vo
   return (
     <Card aria-labelledby="step-title">
       <h1 id="step-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-        Your recording didn&rsquo;t save
+        Yozuvingiz saqlanmadi
       </h1>
-      <p className="mt-2 text-body text-fg">The browser didn&rsquo;t return any audio. Check your microphone and record again.</p>
+      <p className="mt-2 text-body text-fg">Brauzer hech qanday audio qaytarmadi. Mikrofonni tekshirib, qayta yozib oling.</p>
       <PillAction size="lg" icon="mic" onClick={onRecordAgain} className="mt-5 w-full sm:w-auto">
-        Record again
+        Qayta yozib olish
       </PillAction>
     </Card>
   );
@@ -591,7 +607,7 @@ export function AttemptsCard({ attempts }: { attempts: AttemptSummary[] }) {
   if (attempts.length === 0) return null;
   return (
     <Card aria-labelledby="attempts-title">
-      <CardHeader id="attempts-title" title="Your attempts" />
+      <CardHeader id="attempts-title" title="Urinishlaringiz" />
       <ul className="-my-1 divide-y divide-line">
         {attempts.map((attempt) => (
           <li key={attempt.id}>
@@ -600,15 +616,15 @@ export function AttemptsCard({ attempts }: { attempts: AttemptSummary[] }) {
               className={cx("flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left hover:bg-well/50", styles.FOCUS_RING)}
             >
               <span>
-                <span className="block text-body font-semibold text-fg">Attempt {attempt.attemptNumber}</span>
+                <span className="block text-body font-semibold text-fg">{attempt.attemptNumber}-urinish</span>
                 <span className="block text-caption text-fg-muted">{formatDateTime(attempt.createdAt)}</span>
               </span>
               {attempt.band ? (
                 <span className="text-label font-semibold text-fg">
-                  Band {attempt.band.band} · {attempt.band.label}
+                  Ball {attempt.band.band} · {attempt.band.label}
                 </span>
               ) : attempt.status === "failed" ? (
-                <span className="text-label text-fg-muted">Not scored</span>
+                <span className="text-label text-fg-muted">Baholanmagan</span>
               ) : (
                 <ScoringLabel />
               )}
@@ -623,8 +639,8 @@ export function AttemptsCard({ attempts }: { attempts: AttemptSummary[] }) {
 /* ---------------------------------------------------------------------------------------------------------- errors */
 
 /**
- * The upload failed: the recording is still in this tab. Black "Try sending again"; quiet "Download a copy" and
- * "Record again". (Sent again by itself when the device comes back online.)
+ * The upload failed: the recording is still in this tab. Black "Qayta yuborib ko’rish"; quiet "Nusxasini yuklab olish" and
+ * "Qayta yozib olish". (Sent again by itself when the device comes back online.)
  */
 export function UploadFailedCard({
   message,
@@ -642,26 +658,25 @@ export function UploadFailedCard({
     <div className="mx-auto max-w-2xl">
       <Card aria-labelledby="step-title">
         <h1 id="step-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-          Your recording wasn&apos;t sent
+          Yozuvingiz yuborilmadi
         </h1>
         <p role="alert" className="mt-2 text-body text-fg">
           {message}
         </p>
         <p className="mt-2 text-body text-fg-muted">
-          Your answer is still saved in this browser tab. Don&rsquo;t close it until it&rsquo;s sent; we&rsquo;ll also send it as soon as
-          you&rsquo;re back online.
+          Javobingiz hali shu brauzer oynasida saqlanib turibdi. Yuborilguncha uni yopmang; internet qaytishi bilan uni o’zimiz ham yuboramiz.
         </p>
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <PillAction size="lg" icon="retry" onClick={onRetry} disabled={!recording} className="w-full sm:w-auto">
-            Try sending again
+            Qayta yuborib ko’rish
           </PillAction>
           {recording && (
             <a href={recording.url} download={`cefro-answer.${extension}`} className={cx(styles.PILL_QUIET, "h-11 w-full sm:w-auto")}>
-              Download a copy
+              Nusxasini yuklab olish
             </a>
           )}
           <PillAction size="lg" variant="quiet" icon="mic" onClick={onReRecord} className="w-full sm:w-auto">
-            Record again
+            Qayta yozib olish
           </PillAction>
         </div>
       </Card>
@@ -706,7 +721,7 @@ export function InlineNotice({ title, children }: { title: string; children: Rea
 }
 
 /**
- * The spoken introduction of a part (Part 2, Part 3), on its own screen as in the exam: "Listen", the part, what
+ * The spoken introduction of a part (Part 2, Part 3), on its own screen as in the exam: "Tinglash", the part, what
  * happens in it and the timings. Read aloud, then the chime, then the task with its one-minute countdown. The text is on
  * screen too, so a student without sound misses nothing. No button.
  */
@@ -715,7 +730,7 @@ export function PartIntroCard({
   text,
   goal,
   testId,
-  note = "The minute of preparation starts by itself after the chime.",
+  note = "Bir daqiqalik tayyorlanish signaldan keyin o’zi boshlanadi.",
 }: {
   part: string;
   text: string;
@@ -728,7 +743,7 @@ export function PartIntroCard({
     <Card aria-labelledby="step-title" data-testid={testId ?? "part-intro"} className="mx-auto w-full max-w-2xl">
       <p className="flex items-center gap-2 text-label font-semibold text-fg" aria-live="polite">
         <Icon name="play" size={16} className="text-fg-subtle" />
-        Listen
+        Tinglash
       </p>
       <h1 id="step-title" className="mt-3 text-stat font-light tracking-[-0.03em] text-fg">
         {part}

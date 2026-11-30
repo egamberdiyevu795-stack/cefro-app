@@ -13,10 +13,10 @@ import { PinPad } from "./PinPad";
 /*
  * T7 Exam laptop (docs/v1-plan.md sections 5 and 6): the teacher's laptop, running on its own DEVICE SESSION (the teacher's login was
  * signed out of this browser when the exam started), shows ONE thing to the
- * students: the class name, "Tap your name", and who is Not started / In progress (Room 2) / Done. A name opens the PIN pad,
+ * students: the class name, "Ismingizni bosing", and who is Not started / In progress (Room 2) / Done. A name opens the PIN pad,
  * a correct PIN gives this laptop a pass for that student only, and the full mock runs exactly as at home. At the end:
  * "Done. Your results will be on your phone." and back to the list. No result, level or band is ever shown here, and the
- * only way out to the teacher's pages is "Teacher options", which needs the teacher's password.
+ * only way out to the teacher's pages is "Ustoz sozlamalari", which needs the teacher's password.
  */
 
 export interface RosterEntryView {
@@ -43,10 +43,10 @@ export interface ExamLaptopProps {
   title: string;
   /** This laptop's name ("Room 2"). */
   room: string;
-  /** Where "End exam laptop" goes (the class page), and where closing the class mock goes (T8). */
+  /** Where "Imtihon noutbukini tugatish" goes (the class page), and where closing the class mock goes (T8). */
   endHref: string;
   resultsHref: string;
-  /** "Start exam laptop" again (the page unlocking leads to: unlocking hands the teacher's own session back). */
+  /** "Imtihon noutbukini boshlash" again (the page unlocking leads to: unlocking hands the teacher's own session back). */
   startHref: string;
   /** Mock mode: the list and the plans come from here, nothing is sent, the PIN is `demoPin`. */
   demo?: { roster: RosterEntryView[]; plans: MockPartPlan[]; pin: string } | null;
@@ -68,16 +68,16 @@ async function call<T>(url: string, method: "GET" | "POST", body?: unknown): Pro
     const data = response.status === 204 ? null : await response.json().catch(() => null);
     if (response.ok) return { ok: true, data: data as T };
     const error = (data as { error?: { code?: string; message?: string } } | null)?.error;
-    return { ok: false, code: error?.code ?? "http_error", message: error?.message ?? "That didn't work. Please try again." };
+    return { ok: false, code: error?.code ?? "http_error", message: error?.message ?? "Bo’lmadi. Qayta urinib ko’ring." };
   } catch {
-    return { ok: false, code: "network", message: "We couldn't reach CEFRO. Check the connection and try again." };
+    return { ok: false, code: "network", message: "CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring." };
   }
 }
 
 const SECTIONS: { state: RosterState; title: string }[] = [
-  { state: "not_started", title: "Not started" },
-  { state: "in_progress", title: "In progress" },
-  { state: "done", title: "Done" },
+  { state: "not_started", title: "Boshlanmagan" },
+  { state: "in_progress", title: "Davom etmoqda" },
+  { state: "done", title: "Tayyor" },
 ];
 
 export function ExamLaptop({ classId, classMockId, className, title, room, endHref, resultsHref, startHref, demo = null, timeScale = 1 }: ExamLaptopProps) {
@@ -103,8 +103,8 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
     else if (result.code === "not_found") {
       setEntries([]);
       setLoaded(true);
-      setProblem("This laptop is no longer in exam mode (the class mock was closed or ended). Ask your teacher.");
-    } else setProblem("This list could not be loaded. Ask your teacher.");
+      setProblem("Bu noutbuk endi imtihon rejimida emas (sinf mocki yopilgan yoki tugagan). Ustozingizdan so’rang.");
+    } else setProblem("Ro’yxatni yuklab bo’lmadi. Ustozingizdan so’rang.");
   }, [base, demo]);
 
   // The list follows the other laptop: a student in progress there can't be picked here.
@@ -126,7 +126,7 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
   );
 
   const submitPin = async (entry: RosterEntryView, pin: string): Promise<string | null> => {
-    if (!isPin(pin)) return "Use exactly 4 digits.";
+    if (!isPin(pin)) return "Aynan 4 ta raqam kiriting.";
     if (demo) {
       if (pin !== demo.pin) {
         const count = (demoFailures[entry.memberId] ?? 0) + 1;
@@ -136,7 +136,7 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
           return null;
         }
         const left = MAX_PIN_FAILURES - count;
-        return `That PIN isn't right. ${left} ${left === 1 ? "try" : "tries"} left.`;
+        return `PIN noto’g’ri. ${left} ta urinish qoldi.`;
       }
       setView({ kind: "run", entry, passId: "demo-pass", plans: demo.plans, finished: [] });
       return null;
@@ -174,7 +174,7 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
   const runLaptop = useMemo(
     () =>
       view.kind === "run"
-        ? { passId: view.passId, greeting: `Hi ${view.entry.name}, this mock is saved to your account`, onDone: () => finished(view.entry.name, view.entry.memberId) }
+        ? { passId: view.passId, greeting: `Salom, ${view.entry.name}, bu mock hisobingizga saqlanadi`, onDone: () => finished(view.entry.name, view.entry.memberId) }
         : null,
     [view, finished],
   );
@@ -194,7 +194,7 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
         <>
           <Card aria-labelledby="tap-title" data-testid="roster">
             <h1 id="tap-title" className="text-heading font-medium tracking-[-0.02em] text-fg">
-              Tap your name
+              Ismingizni bosing
             </h1>
             <p className="mt-1 text-body text-fg-muted">{className}</p>
             {problem && (
@@ -204,7 +204,7 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
             )}
             {!loaded ? (
               <p className="mt-5 text-body text-fg-muted" aria-live="polite">
-                Loading…
+                Yuklanmoqda…
               </p>
             ) : (
               SECTIONS.map(({ state, title: sectionTitle }) => {
@@ -246,25 +246,25 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
                 );
               })
             )}
-            {loaded && shown.length === 0 && <p className="mt-5 text-body text-fg-muted">No students share with this class yet.</p>}
+            {loaded && shown.length === 0 && <p className="mt-5 text-body text-fg-muted">Bu sinf bilan hali hech bir o’quvchi ulashmagan.</p>}
           </Card>
           <TeacherOptions classId={classId} classMockId={classMockId} demo={Boolean(demo)} entries={shown} endHref={endHref} resultsHref={resultsHref} startHref={startHref} onUnlockedDemo={(id) => setDemoFailures((f) => ({ ...f, [id]: 0 }))} />
         </>
       )}
 
-      {view.kind === "pin" && <PinPad name={view.entry.name} onSubmit={(pin) => submitPin(view.entry, pin)} onCancel={() => setView({ kind: "list" })} hint={demo ? `Demo mode: the PIN is ${demo.pin}.` : null} />}
+      {view.kind === "pin" && <PinPad name={view.entry.name} onSubmit={(pin) => submitPin(view.entry, pin)} onCancel={() => setView({ kind: "list" })} hint={demo ? `Namuna rejimi: PIN — ${demo.pin}.` : null} />}
 
       {view.kind === "run" && runLaptop && <FullMockRunner mock={Boolean(demo)} plans={view.plans} finished={view.finished} lock={null} timeScale={timeScale} laptop={runLaptop} />}
 
       {view.kind === "done" && (
         <Card aria-labelledby="done-title" className="mx-auto w-full max-w-xl text-center" data-testid="laptop-done">
           <h1 id="done-title" className="text-heading font-medium tracking-[-0.02em] text-fg">
-            Done.
+            Tayyor.
           </h1>
-          <p className="mt-2 text-lead text-fg">Your results will be on your phone.</p>
+          <p className="mt-2 text-lead text-fg">Natijalaringiz telefoningizda bo’ladi.</p>
           <div className="mt-6">
             <PillAction size="lg" onClick={() => { setView({ kind: "list" }); void reload(); }} disabled={!ready}>
-              Back to the list
+              Ro’yxatga qaytish
             </PillAction>
           </div>
         </Card>
@@ -274,17 +274,17 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
 }
 
 function fixedCaption(e: RosterEntryView): string {
-  if (e.state === "done") return "Done";
+  if (e.state === "done") return "Tayyor";
   if (e.state === "in_progress") return rosterStateLabel("in_progress", e.room);
-  if (!e.hasPin) return "No PIN yet. Set one on your phone.";
-  if (e.lockedHere) return "Locked. Ask your teacher.";
+  if (!e.hasPin) return "Hali PIN yo’q. Telefoningizda o’rnating.";
+  if (e.lockedHere) return "Bloklangan. Ustozingizdan so’rang.";
   return rosterStateLabel(e.state, e.room);
 }
 
 /**
- * "Teacher options": unlock a locked student, End exam laptop, and closing the class mock. Every one asks for the teacher's EMAIL and
+ * "Ustoz sozlamalari": unlock a locked student, End exam laptop, and closing the class mock. Every one asks for the teacher's EMAIL and
  * PASSWORD, and every one hands the browser a normal teacher session back (the device session ends): End goes to the class page,
- * End and close to the results, Unlock to "Start exam laptop" (which joins the open class mock again). Quiet and small: the
+ * End and close to the results, Unlock to "Imtihon noutbukini boshlash" (which joins the open class mock again). Quiet and small: the
  * students' screen has one thing to do, tap a name.
  */
 function TeacherOptions({
@@ -318,7 +318,7 @@ function TeacherOptions({
   void classId;
 
   const run = async (action: () => Promise<ApiResult<unknown>>, then: () => void) => {
-    if (!email.trim() || !password) return setMessage("Enter your email and password.");
+    if (!email.trim() || !password) return setMessage("Email va parolingizni kiriting.");
     setBusy(true);
     setMessage(null);
     const result = demo ? ({ ok: true, data: null } as const) : await action();
@@ -333,7 +333,7 @@ function TeacherOptions({
     return (
       <div className="flex justify-end">
         <button type="button" onClick={() => setOpen(true)} disabled={!ready} className={cx(styles.SMALL_ACTION, "min-h-9 px-2 disabled:opacity-60")} data-testid="teacher-options-open">
-          Teacher options
+          Ustoz sozlamalari
         </button>
       </div>
     );
@@ -342,22 +342,22 @@ function TeacherOptions({
   return (
     <Card aria-labelledby="teacher-options-title" data-testid="teacher-options">
       <h2 id="teacher-options-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-        Teacher options
+        Ustoz sozlamalari
       </h2>
-      <p className="mt-1 text-body text-fg-muted">This laptop is signed out of your account while it runs the exam. Enter your email and password to unlock a student or end the exam laptop: you are signed back in.</p>
+      <p className="mt-1 text-body text-fg-muted">Imtihon davomida bu noutbuk hisobingizdan chiqqan bo’ladi. O’quvchi blokini ochish yoki imtihon noutbukini tugatish uchun email va parolingizni kiriting: hisobingizga qayta kirasiz.</p>
       <label htmlFor="teacher-email" className="mt-4 block text-caption font-semibold text-fg">
-        Your email
+        Emailingiz
       </label>
       <input id="teacher-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} data-testid="teacher-email" />
       <label htmlFor="teacher-password" className="mt-3 block text-caption font-semibold text-fg">
-        Your password
+        Parolingiz
       </label>
       <input id="teacher-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} data-testid="teacher-password" />
       {locked.length > 0 && (
-        <ul className="mt-4 flex flex-col gap-2" aria-label="Locked students">
+        <ul className="mt-4 flex flex-col gap-2" aria-label="Bloklangan o’quvchilar">
           {locked.map((e) => (
             <li key={e.memberId} className="flex flex-wrap items-center gap-3">
-              <span className="text-body text-fg">{e.name} is locked.</span>
+              <span className="text-body text-fg">{e.name} bloklangan.</span>
               <PillAction
                 variant="quiet"
                 size="md"
@@ -365,11 +365,11 @@ function TeacherOptions({
                 onClick={() =>
                   void run(
                     () => call(`${base}/unlock`, "POST", { memberId: e.memberId, email, password }),
-                    demo ? () => { onUnlockedDemo(e.memberId); setMessage(`${e.name} is unlocked.`); } : () => router.push(startHref),
+                    demo ? () => { onUnlockedDemo(e.memberId); setMessage(`${e.name} bloki ochildi.`); } : () => router.push(startHref),
                   )
                 }
               >
-                Unlock {e.name}
+                {e.name} blokini ochish
               </PillAction>
             </li>
           ))}
@@ -377,16 +377,16 @@ function TeacherOptions({
       )}
       <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
         <PillAction variant="quiet" disabled={!ready || busy} onClick={() => void run(() => call(`${base}/end`, "POST", { email, password, close: false }), () => router.push(endHref))} testId="end-laptop">
-          End exam laptop
+          Imtihon noutbukini tugatish
         </PillAction>
         <PillAction variant="quiet" disabled={!ready || busy} onClick={() => void run(() => call(`${base}/end`, "POST", { email, password, close: true }), () => router.push(resultsHref))} testId="end-class-mock">
-          End and close the class mock
+          Sinf mockini tugatish va yopish
         </PillAction>
         <button type="button" onClick={() => { setOpen(false); setPassword(""); setMessage(null); }} className={cx(styles.SMALL_ACTION, "min-h-9 px-2")}>
-          Cancel
+          Bekor qilish
         </button>
       </div>
-      <p className="mt-2 text-label text-fg-muted">&ldquo;End and close&rdquo; also stops the other laptop from starting new mocks.{demo && " Demo mode: nothing is sent."}</p>
+      <p className="mt-2 text-label text-fg-muted">&ldquo;Tugatish va yopish&rdquo; boshqa noutbukda ham yangi mock boshlanishini to’xtatadi.{demo && " Namuna rejimi: hech narsa yuborilmaydi."}</p>
       {message && (
         <p role="alert" className="mt-2 text-label text-fg" data-testid="teacher-options-message">
           {message}

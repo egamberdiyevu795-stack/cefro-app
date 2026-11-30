@@ -69,7 +69,7 @@ import { GET as getMyClasses, POST as postShare } from "../classes/route";
 import { POST as postLeave } from "../classes/[memberId]/leave/route";
 
 /*
- * Profile and Settings through the real route handlers and pages: the name, Change password and Delete my account.
+ * Profile and Settings through the real route handlers and pages: the name, Parolni o’zgartirish and Hisobimni o’chirish.
  * Each "browser" is a cookie jar. Deletion is checked table by table and on the audio storage itself (files on disk
  * for `local`, rows of `recording_blobs` for `database`), and another account's data must survive it untouched.
  */
@@ -177,7 +177,7 @@ describe("name (Profile)", () => {
   });
 });
 
-describe("Change password (Settings)", () => {
+describe("Parolni o’zgartirish (Settings)", () => {
   setUp(() => new LocalAudioStorage(dir));
 
   it("needs the current password; then the new one signs in, the old one does not, and other devices are signed out", async () => {
@@ -190,7 +190,7 @@ describe("Change password (Settings)", () => {
     use(alice);
     const wrong = await postPassword(req("/api/account/password", json({ currentPassword: "not my password", newPassword: "a brand new password" })));
     expect(wrong.status).toBe(400);
-    expect(((await wrong.json()) as { error: { message: string } }).error.message).toBe("Your current password is not right.");
+    expect(((await wrong.json()) as { error: { message: string } }).error.message).toBe("Hozirgi parol noto’g’ri.");
 
     const ok = await postPassword(req("/api/account/password", json({ currentPassword: PASSWORD, newPassword: "a brand new password" })));
     expect(ok.status).toBe(204);
@@ -233,7 +233,7 @@ describe("Change password (Settings)", () => {
 describe.each([
   ["local (files on disk)", () => new LocalAudioStorage(dir)],
   ["database (recording_blobs)", () => new DatabaseAudioStorage()],
-] as const)("Delete my account, audio stored as %s", (_name, storage) => {
+] as const)("Hisobimni o’chirish, audio stored as %s", (_name, storage) => {
   setUp(storage);
 
   async function audioExists(key: string): Promise<boolean> {
@@ -272,13 +272,13 @@ describe.each([
     const bobKey = (await db.select().from(recordings).where(eq(recordings.attemptId, bobAttempt)).get())!.storageKey;
 
     // Anything but DELETE, a missing or wrong password, or a cross-site request deletes nothing.
-    for (const confirm of [undefined, "", "delete", "Delete", "DELET"]) {
+    for (const confirm of [undefined, "", "delete", "O’chirish", "DELET"]) {
       expect((await postDelete(req("/x", json({ password: PASSWORD, confirm })))).status, String(confirm)).toBe(400);
     }
     expect((await postDelete(req("/x", json({ confirm: "DELETE" })))).status).toBe(400);
     const wrong = await postDelete(req("/x", json({ password: "not my password", confirm: "DELETE" })));
     expect(wrong.status).toBe(400);
-    expect(((await wrong.json()) as { error: { message: string } }).error.message).toBe("Your password is not right.");
+    expect(((await wrong.json()) as { error: { message: string } }).error.message).toBe("Parol noto’g’ri.");
     expect((await postDelete(req("/x", json({ password: PASSWORD, confirm: "DELETE" }, { headers: { origin: "https://evil.example" } })))).status).toBe(403);
     expect((await rowsOf([aliceId], attemptIds)).attempts).toHaveLength(2);
 
@@ -307,10 +307,10 @@ describe.each([
 
   it("the Settings list names exactly what the deletion covers", () => {
     expect(DELETED_ITEMS).toEqual([
-      "Your practice attempts and their results",
-      "Your recordings and transcripts",
-      "Your exam date",
-      "Your account: name, email and password",
+      "Mashq urinishlaringiz va natijalari",
+      "Yozuvlaringiz va matnlari",
+      "Imtihon sanangiz",
+      "Hisobingiz: ism, email va parol",
     ]);
   });
 
@@ -335,40 +335,40 @@ describe("Account page (real data, the caller's own only)", () => {
     const markup = await page(ProfilePage(props));
     expect(markup).toMatch(/data-testid="profile-name"[^>]*>Alice Test</);
     expect(markup).toMatch(/data-testid="profile-email"[^>]*>alice@example.com</);
-    expect(markup).toMatch(/data-testid="profile-member-since"[^>]*>Member since \d\d\.\d\d\.\d\d</);
-    expect(markup).toMatch(/data-testid="profile-attempts"[^>]*>1 practice attempt</);
+    expect(markup).toMatch(/data-testid="profile-member-since"[^>]*>A’zo bo’lgan sana: \d\d\.\d\d\.\d\d</);
+    expect(markup).toMatch(/data-testid="profile-attempts"[^>]*>1 ta mashq urinishi</);
     expect(markup).toMatch(/data-testid="profile-level"[^>]*>(Below B1|B1|B2|Above B2)</);
     expect(markup).not.toContain("Demo mode");
 
     use(bob);
     const ofBob = await page(ProfilePage(props));
     expect(ofBob).not.toContain("alice");
-    expect(ofBob).toMatch(/data-testid="profile-attempts"[^>]*>No practice attempts yet</);
-    expect(ofBob).toMatch(/data-testid="profile-level"[^>]*>No level yet</);
-    expect(ofBob).toContain("Not set"); // no exam date: "Not set · Add exam date"
+    expect(ofBob).toMatch(/data-testid="profile-attempts"[^>]*>Hali mashq urinishlari yo’q</);
+    expect(ofBob).toMatch(/data-testid="profile-level"[^>]*>Hali daraja yo’q</);
+    expect(ofBob).toContain("Kiritilmagan"); // no exam date: "Not set · Imtihon sanasini qo’shish"
     expect(ofBob).toContain('data-testid="exam-add"');
   });
 
-  it("a browser without an account: no name or email; Sign in / Create account; no password, sign-out or delete sections", async () => {
+  it("a browser without an account: no name or email; Sign in / Hisob ochish; no password, sign-out or delete sections", async () => {
     jar.clear();
     const markup = await page(ProfilePage(props));
-    expect(markup).toContain("Practising without an account");
+    expect(markup).toContain("Hisobsiz mashq qilyapsiz");
     expect(markup).not.toContain('data-testid="profile-email"');
     expect(markup).toContain('href="/login?next=/profile"');
-    for (const absent of ["Current password", ">Sign out<", "Delete my account"]) expect(markup).not.toContain(absent);
+    for (const absent of ["Hozirgi parol", ">Chiqish<", "Hisobimni o’chirish"]) expect(markup).not.toContain(absent);
   });
 
-  it("for an account: password and sign-out, then Delete my account last; no demo label", async () => {
+  it("for an account: password and sign-out, then Hisobimni o’chirish last; no demo label", async () => {
     use(await register("alice"));
     const markup = await page(ProfilePage(props));
-    const at = [">Change password<", ">Sign out<", ">Delete my account<"].map((t) => markup.indexOf(t));
+    const at = [">Parolni o’zgartirish<", ">Chiqish<", ">Hisobimni o’chirish<"].map((t) => markup.indexOf(t));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(markup).not.toContain("Demo mode");
   });
 });
 
-describe("Delete my account: the Teacher view's rows (class links and ratings), table by table", () => {
+describe("Hisobimni o’chirish: the Teacher view's rows (class links and ratings), table by table", () => {
   setUp(() => new LocalAudioStorage(dir));
   beforeEach(() => setTeacherLiveForTesting(true));
   afterEach(() => setTeacherLiveForTesting(undefined));
@@ -387,12 +387,12 @@ describe("Delete my account: the Teacher view's rows (class links and ratings), 
     };
     const alice = await shareAndPractise("alice");
     const carol = await shareAndPractise("carol");
-    // Exam laptop rows (migration 0010): a class mock of Bob's class, a pass for each student, a PIN on each membership.
+    // Imtihon noutbuki rows (migration 0010): a class mock of Bob's class, a pass for each student, a PIN on each membership.
     const now = new Date().toISOString();
     const bobId = await userIdOf("bob@example.com");
     await db.insert(classMocks).values({ id: "cm-1", classId: cls.id, teacherUserId: bobId, title: "Mock 1", openedAt: now }).run();
     for (const name of ["alice", "carol"]) {
-      await db.insert(examPasses).values({ id: `pass-${name}`, classMockId: "cm-1", studentUserId: await userIdOf(`${name}@example.com`), deviceLabel: "Room 1", laptopId: "laptop-aaaaaaaaaaaaaaaa", createdAt: now, expiresAt: now }).run();
+      await db.insert(examPasses).values({ id: `pass-${name}`, classMockId: "cm-1", studentUserId: await userIdOf(`${name}@example.com`), deviceLabel: "1-xona", laptopId: "laptop-aaaaaaaaaaaaaaaa", createdAt: now, expiresAt: now }).run();
     }
     await db.update(classMembers).set({ pinHash: "scrypt$aa$bb" }).run();
     jar.clear();
@@ -416,7 +416,7 @@ describe("Delete my account: the Teacher view's rows (class links and ratings), 
     expect(await db.select().from(classes).where(eq(classes.id, classId)).all()).toHaveLength(1);
     expect(await db.select().from(classMembers).all()).toHaveLength(1); // Carol's
     expect(await db.select().from(teacherRatings).where(eq(teacherRatings.attemptId, carol.attempt)).all()).toHaveLength(1);
-    // Exam laptop: Alice's pass and her PIN are gone (the PIN is on her membership row); Carol's pass and the class mock stay.
+    // Imtihon noutbuki: Alice's pass and her PIN are gone (the PIN is on her membership row); Carol's pass and the class mock stay.
     expect((await db.select().from(examPasses).all()).map((p) => p.id)).toEqual(["pass-carol"]);
     expect(await db.select().from(classMocks).all()).toHaveLength(1);
   });
@@ -434,7 +434,7 @@ describe("Delete my account: the Teacher view's rows (class links and ratings), 
     expect(await db.select().from(classes).all()).toEqual([]);
     expect(await db.select().from(classMembers).all()).toEqual([]);
     expect(await db.select().from(teacherRatings).all()).toEqual([]);
-    // Exam laptop: the class mocks of the deleted teacher's class and every pass made in it go; the students stay.
+    // Imtihon noutbuki: the class mocks of the deleted teacher's class and every pass made in it go; the students stay.
     expect(await db.select().from(classMocks).all()).toEqual([]);
     expect(await db.select().from(examPasses).all()).toEqual([]);
     expect(await db.select().from(ratingPairs).all()).toHaveLength(1);
@@ -446,12 +446,12 @@ describe("Delete my account: the Teacher view's rows (class links and ratings), 
   });
 });
 
-describe("the Delete my account list follows the Teacher view switch", () => {
+describe("the Hisobimni o’chirish list follows the Teacher view switch", () => {
   setUp(() => new LocalAudioStorage(dir));
   afterEach(() => setTeacherLiveForTesting(undefined));
   const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) } as never;
 
-  /** The `items` the Account page hands to Delete my account (the list itself opens only on a tap). */
+  /** The `items` the Account page hands to Hisobimni o’chirish (the list itself opens only on a tap). */
   function deleteCardItems(node: unknown): readonly string[] | null {
     if (!node || typeof node !== "object") return null;
     if (Array.isArray(node)) return node.map(deleteCardItems).find((x) => x) ?? null;
@@ -462,7 +462,7 @@ describe("the Delete my account list follows the Teacher view switch", () => {
 
   it.each([
     [false, DELETED_ITEMS],
-    [true, ["Your practice attempts and their results", "Your recordings and transcripts", "Your exam date", DELETED_TEACHER_ITEM, "Your account: name, email and password"]],
+    [true, ["Mashq urinishlaringiz va natijalari", "Yozuvlaringiz va matnlari", "Imtihon sanangiz", DELETED_TEACHER_ITEM, "Hisobingiz: ism, email va parol"]],
   ] as const)("TEACHER_LIVE %s: the Account page lists exactly what is deleted", async (live, expected) => {
     setTeacherLiveForTesting(live);
     use(await register("alice"));

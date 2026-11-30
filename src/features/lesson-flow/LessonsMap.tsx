@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import type { LessonProgress } from "@/domain/lessons/progress";
 import { DemoLabel, Icon, ProgressBar, cx } from "@/components/ds";
 import { PART2_MAP, mapStates, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
-import { PROGRESS_EVENT, readStore } from "./progress";
+import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
 
 /** This browser's progress as a string (stable between renders, so `useSyncExternalStore` only updates on a change). */
 function useProgressRaw(owner: string): string {
@@ -27,7 +28,9 @@ function useProgressRaw(owner: string): string {
 }
 
 /** Lessons done (and which unfinished ones were started), from this browser; null while the page is not yet in the browser. */
-export function useLessonProgress(owner: string): { done: Record<string, number>; started: Set<string> } | null {
+export function useLessonProgress(owner: string, server?: LessonProgress): { done: Record<string, number>; started: Set<string> } | null {
+  // The server's copy (it follows the student to any device) joins this browser's once the page is here.
+  useEffect(() => seedFromServer(owner, server), [owner, server]);
   const raw = useProgressRaw(owner);
   if (!raw) return null;
   const v = JSON.parse(raw) as { done: Record<string, number>; resume: string[] };
@@ -40,8 +43,8 @@ const STATE_TEXT: Record<MapState, string> = { done: "Tugallangan", current: "Ho
  * "Darslar": Part 2 lessons 0–8 as done / current / next. Finished lessons open again at any time; the current one opens
  * where it was left; the next ones are listed, in order, but open once the ones before them are done.
  */
-export function LessonsMap({ owner, demo, backHref }: { owner: string; demo: boolean; backHref: string }) {
-  const progress = useLessonProgress(owner);
+export function LessonsMap({ owner, demo, backHref, server }: { owner: string; demo: boolean; backHref: string; server?: LessonProgress }) {
+  const progress = useLessonProgress(owner, server);
   const states = mapStates(progress?.done ?? {});
   const doneCount = states.filter((s) => s === "done").length;
   const href = (step: string) => mockLink(`/learn/${step}`, demo);

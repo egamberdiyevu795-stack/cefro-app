@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "618fd8f6-804f-4417-9e14-9a6ab545e329",
-  "prevId": "e5e3e365-9609-4be2-b408-4a92b2e4db55",
+  "id": "6f0c2a52-6c55-4b8e-9d39-2a7d1e5b13a1",
+  "prevId": "59947d01-db6c-4f19-9311-bde1654a6777",
   "tables": {
     "analytics_events": {
       "name": "analytics_events",
@@ -2045,20 +2045,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "lesson_intro_seen_at": {
-          "name": "lesson_intro_seen_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "part2_start": {
-          "name": "part2_start",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "role": {
           "name": "role",
           "type": "text",
@@ -2103,6 +2089,27 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "teacher_terms_version": {
+          "name": "teacher_terms_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "teacher_terms_at": {
+          "name": "teacher_terms_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lesson_intro_seen_at": {
+          "name": "lesson_intro_seen_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {

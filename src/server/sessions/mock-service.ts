@@ -1,4 +1,5 @@
 import "server-only";
+import { assertCanStartMock } from "@/server/access/access-store";
 import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { getAnySpeakingTask, listAllSpeakingTasks } from "@/content/speaking";
 import { listArgumentTasks, part3TopicWeight } from "@/content/speaking/part3";
@@ -53,7 +54,7 @@ export interface MockView {
   nextPart: ExamPartId | null;
   /** When an in-progress mock runs out of time. */
   expiresAt: string;
-  /** Set when the mock was taken on a teacher's exam laptop ("In class"); null = at home. */
+  /** Set when the mock was taken on a teacher's exam laptop ("Sinfda"); null = at home. */
   classMockId: string | null;
 }
 
@@ -79,8 +80,8 @@ export async function expireStaleMocks(userId: string, now = Date.now()): Promis
 async function loadMockSession(userId: string, mockId: string): Promise<SessionRow> {
   const db = await getDb();
   const row = UUID_PATTERN.test(mockId) ? await db.select().from(practiceSessions).where(eq(practiceSessions.id, mockId)).get() : undefined;
-  const owned = assertOwnedOrNotFound(userId, row, () => new HttpError(404, "mock_not_found", "This mock exam could not be found."));
-  if (owned.kind !== "full_mock") throw new HttpError(404, "mock_not_found", "This mock exam could not be found.");
+  const owned = assertOwnedOrNotFound(userId, row, () => new HttpError(404, "mock_not_found", "Bu mock imtihon topilmadi."));
+  if (owned.kind !== "full_mock") throw new HttpError(404, "mock_not_found", "Bu mock imtihon topilmadi.");
   return owned;
 }
 
@@ -150,12 +151,14 @@ export async function findInProgressMock(userId: string, now = Date.now()): Prom
 }
 
 /**
- * Start a mock, or return the one already in progress ("Continue your mock"). A student has at most one mock in progress:
+ * Start a mock, or return the one already in progress ("Mockingizni davom ettiring"). A student has at most one mock in progress:
  * a second tab or a double tap gets the same session, never a second one.
  */
 export async function startOrResumeMock(userId: string, now = Date.now()): Promise<{ mock: MockView; resumed: boolean }> {
   const existing = await findInProgressMock(userId, now);
   if (existing) return { mock: existing, resumed: true };
+  // Access (domain/access.ts): a new mock needs one left; the one in progress above is resumed without it.
+  await assertCanStartMock(userId, new Date(now));
   const id = newId();
   const db = await getDb();
   await db
@@ -169,9 +172,9 @@ export async function startOrResumeMock(userId: string, now = Date.now()): Promi
 export async function finishMock(userId: string, mockId: string, now = Date.now()): Promise<MockView> {
   const view = await getMock(userId, mockId, now);
   if (view.status === "finished") return view;
-  if (view.status !== "in_progress") throw new HttpError(409, "mock_not_in_progress", "This mock exam has ended.");
+  if (view.status !== "in_progress") throw new HttpError(409, "mock_not_in_progress", "Bu mock imtihon tugagan.");
   if (!isMockComplete(view.parts.filter((p) => p.attemptId).map((p) => ({ part: p.part })))) {
-    throw new HttpError(409, "mock_incomplete", "Not every part of this mock exam has been sent yet.");
+    throw new HttpError(409, "mock_incomplete", "Bu mock imtihonning hamma qismi hali yuborilmagan.");
   }
   const db = await getDb();
   await db
@@ -183,14 +186,14 @@ export async function finishMock(userId: string, mockId: string, now = Date.now(
 }
 
 const REFUSALS: Record<MockRefusal, HttpError> = {
-  not_in_progress: new HttpError(409, "mock_not_in_progress", "This mock exam has ended."),
+  not_in_progress: new HttpError(409, "mock_not_in_progress", "Bu mock imtihon tugagan."),
   expired: new HttpError(
     409,
     "mock_expired",
-    "This mock exam took more than 24 hours, so it is closed. The parts you finished keep their results. Start a new mock when you are ready.",
+    "Bu mock imtihon 24 soatdan ko’p davom etgani uchun yopildi. Tugatgan qismlaringiz natijasi saqlanadi. Tayyor bo’lganingizda yangi mock boshlang.",
   ),
-  part_done: new HttpError(409, "mock_part_done", "This part of the mock exam was already sent."),
-  not_a_mock_part: new HttpError(400, "invalid_fields", "The upload was missing information."),
+  part_done: new HttpError(409, "mock_part_done", "Mock imtihonning bu qismi allaqachon yuborilgan."),
+  not_a_mock_part: new HttpError(400, "invalid_fields", "Yuborilgan faylda ma’lumot yetishmadi."),
 };
 
 /** The session as a mock the caller owns, or null when it is no session, someone else's, or a single-task session. */

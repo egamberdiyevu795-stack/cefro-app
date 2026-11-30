@@ -12,7 +12,7 @@ import { HttpError } from "@/server/errors";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { getMockResult } from "@/server/sessions/mock-result";
 
-export const metadata: Metadata = { title: "Mock result" };
+export const metadata: Metadata = { title: "Mock natijasi" };
 
 async function ownMockResult(userId: string, id: string): Promise<MockResultSource | null> {
   try {
@@ -26,7 +26,7 @@ async function ownMockResult(userId: string, id: string): Promise<MockResultSour
 /*
  * The mock result (docs/v1-plan.md, step 4): the speaking-only estimate with its line, one row per part (each fills in as it is
  * scored), and the biggest fix across the mock. Owner only: a missing, malformed or someone else's mock is a 404, the same
- * answer as the API. A mock still in progress goes back to the runner; one that ran out of its 24 hours says "Not finished"
+ * answer as the API. A mock still in progress goes back to the runner; one that ran out of its 24 hours says "Tugallanmagan"
  * and keeps its parts' results.
  *
  *   ?mock=1   a demo mock result with demo answers (server/demo/demo-mock.ts): no account, no database, no API call. Only

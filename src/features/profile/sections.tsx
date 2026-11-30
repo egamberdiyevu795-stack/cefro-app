@@ -11,7 +11,7 @@ import { attemptCountText, memberSinceText, type ProfileLevel } from "./view-mod
 
 /**
  * (a) Name (editable), email (shown only), current level, member since and the number of practice attempts. A visitor
- * without an account: "Practising without an account" instead of name and email.
+ * without an account: "Hisobsiz mashq qilyapsiz" instead of name and email.
  */
 export function AccountCard({
   account,
@@ -29,7 +29,7 @@ export function AccountCard({
 }) {
   return (
     <Card aria-labelledby="account-you">
-      <CardHeader title="Your account" id="account-you" />
+      <CardHeader title="Hisobingiz" id="account-you" />
       <div className="flex flex-col gap-5">
         {account.kind === "registered" ? (
           <div className="flex flex-col gap-4">
@@ -43,8 +43,8 @@ export function AccountCard({
           </div>
         ) : (
           <div>
-            <p className="text-body font-semibold text-fg">Practising without an account</p>
-            <p className="mt-0.5 text-body text-fg-muted">Your answers are kept in this browser. Create an account to keep them on any device.</p>
+            <p className="text-body font-semibold text-fg">Hisobsiz mashq qilyapsiz</p>
+            <p className="mt-0.5 text-body text-fg-muted">Javoblaringiz shu brauzerda saqlanadi. Istalgan qurilmada saqlash uchun hisob oching.</p>
           </div>
         )}
         {showLevel && (
@@ -55,13 +55,13 @@ export function AccountCard({
         <dl className="flex flex-col gap-1 border-t border-line pt-4 text-label text-fg-muted">
           {account.kind === "registered" && (
             <div>
-              <dt className="sr-only">Member since</dt>
+              <dt className="sr-only">A’zo bo’lgan sana</dt>
               <dd data-testid="profile-member-since">{memberSinceText(account.memberSince)}</dd>
             </div>
           )}
           {showLevel && (
             <div>
-              <dt className="sr-only">Practice attempts</dt>
+              <dt className="sr-only">Mashq urinishlari</dt>
               <dd data-testid="profile-attempts">{attemptCountText(attempts)}</dd>
             </div>
           )}
@@ -79,7 +79,7 @@ export function AccountCard({
 function LevelBlock({ level, mock }: { level: ProfileLevel; mock: boolean }) {
   return level.kind === "level" ? (
     <div>
-      <p className="text-caption text-fg-muted">Current level</p>
+      <p className="text-caption text-fg-muted">Hozirgi daraja</p>
       <p className="flex items-baseline gap-2">
         <span className="text-stat font-light tracking-[-0.02em] text-fg" data-testid="profile-level">
           {level.level}
@@ -90,14 +90,14 @@ function LevelBlock({ level, mock }: { level: ProfileLevel; mock: boolean }) {
     </div>
   ) : (
     <div>
-      <p className="text-caption text-fg-muted">Current level</p>
+      <p className="text-caption text-fg-muted">Hozirgi daraja</p>
       <p className="mt-0.5 text-title font-medium tracking-[-0.01em] text-fg" data-testid="profile-level">
-        No level yet
+        Hali daraja yo’q
       </p>
       <p className="mt-0.5 text-body text-fg-muted">
-        Answer a Part 2 task and your level appears here.{" "}
+        Part 2 topshirig’iga javob bering, darajangiz shu yerda chiqadi.{" "}
         <Link href={mockLink("/dashboard", mock)} className={cx("font-medium text-fg underline underline-offset-2", styles.FOCUS_RING)}>
-          Find your level on Home
+          Darajangizni Bosh sahifada aniqlang
         </Link>
       </p>
     </div>
@@ -113,7 +113,7 @@ export function ConsentCard({ record }: { record: ConsentRecord }) {
   const lines = consentLines(record);
   return (
     <Card aria-labelledby="account-consent">
-      <CardHeader title="Recording consent" id="account-consent" />
+      <CardHeader title="Yozib olishga rozilik" id="account-consent" />
       <div className="flex flex-col gap-2" data-testid="consent-status" data-status={record.status ?? "waiting"}>
         <p className="text-body font-semibold text-fg">{lines.title}</p>
         <p className="text-body text-fg">{lines.body}</p>
@@ -127,27 +127,27 @@ export function ConsentCard({ record }: { record: ConsentRecord }) {
 export function SignInCard({ signedIn, mock }: { signedIn: boolean; mock: boolean }) {
   return (
     <Card aria-labelledby="account-sign-in">
-      <CardHeader title={signedIn ? "Password and sign-in" : "Sign in"} id="account-sign-in" />
+      <CardHeader title={signedIn ? "Parol va kirish" : "Kirish"} id="account-sign-in" />
       {signedIn ? (
         <div className="flex flex-col gap-5">
           <div>
-            <h3 className="mb-3 text-body font-semibold text-fg">Change password</h3>
+            <h3 className="mb-3 text-body font-semibold text-fg">Parolni o’zgartirish</h3>
             <ChangePassword demo={mock} />
           </div>
           <div className="border-t border-line pt-4">
-            <h3 className="mb-3 text-body font-semibold text-fg">Sign out</h3>
+            <h3 className="mb-3 text-body font-semibold text-fg">Chiqish</h3>
             <SignOut demo={mock} />
           </div>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-body text-fg-muted">Sign in to keep your practice on any device, change your password or delete your account.</p>
+          <p className="text-body text-fg-muted">Mashqlaringizni istalgan qurilmada saqlash, parolni o’zgartirish yoki hisobni o’chirish uchun kiring.</p>
           <div className="flex flex-wrap gap-2">
             <PillButton href="/login?next=/profile" variant="quiet">
-              Sign in
+              Kirish
             </PillButton>
             <PillButton href="/register?next=/profile" variant="quiet">
-              Create account
+              Hisob ochish
             </PillButton>
           </div>
         </div>
@@ -160,7 +160,7 @@ export function SignInCard({ signedIn, mock }: { signedIn: boolean; mock: boolea
 export function DeleteCard({ mock, items }: { mock: boolean; items: readonly string[] }) {
   return (
     <Card aria-labelledby="account-delete">
-      <CardHeader title="Delete my account" id="account-delete" />
+      <CardHeader title="Hisobimni o’chirish" id="account-delete" />
       <DeleteAccount demo={mock} items={items} />
     </Card>
   );

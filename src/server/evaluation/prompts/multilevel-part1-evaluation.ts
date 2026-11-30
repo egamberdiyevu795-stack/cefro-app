@@ -3,7 +3,7 @@ import { FEATURE_LABELS, LEVEL_LABELS, type Feature, type QuestionStatus } from 
 import { questionNumber } from "@/domain/speaking/task";
 import type { EvaluationInput, EvaluationPrompt } from "../types";
 import { escapeUntrusted } from "./multilevel-evaluation";
-import { adviceRules, transcriptFluencyRule } from "./feedback-rules";
+import { adviceRules, studentLanguageRule, transcriptFluencyRule } from "./feedback-rules";
 import { sentenceFixesRules } from "./sentence-fixes";
 
 /**
@@ -129,7 +129,9 @@ If <previous_attempt> is provided, judge the new answer on its own, then fill re
 - Never write level codes such as "${top}" or "${bottom}" or any field name in student text: write "${LEVEL_LABELS[top]}" or "${LEVEL_LABELS[bottom]}".
 - Write to the student as "you", in short, simple sentences a ${lower}–${target} learner understands. No flattery.
 
-${adviceRules(`${task.topic} (${task.prompts.join(" / ")})`)}`;
+${adviceRules(`${task.topic} (${task.prompts.join(" / ")})`)}
+
+${studentLanguageRule("the CEFR level names exactly as written above")}`;
 }
 
 function buildUser(input: EvaluationInput): string {

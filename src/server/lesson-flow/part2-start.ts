@@ -70,9 +70,9 @@ export async function savePart2Extras(userId: string, input: unknown): Promise<v
 
 /** Mark (or clear) a chunk for extra review (the START unless `chunk` says otherwise). Needs saved details: there is nothing to review before them. */
 export async function savePart2Review(userId: string, review: boolean, chunk: ReviewChunk = "start"): Promise<void> {
-  if (!(REVIEW_CHUNKS as readonly string[]).includes(chunk)) throw new HttpError(400, "invalid_body", "Unknown part.");
+  if (!(REVIEW_CHUNKS as readonly string[]).includes(chunk)) throw new HttpError(400, "invalid_body", "Noma’lum qism.");
   const current = await readPart2Start(userId);
-  if (!current.details) throw new HttpError(400, "no_details", "Enter your details first.");
+  if (!current.details) throw new HttpError(400, "no_details", "Avval ma’lumotlaringizni kiriting.");
   if (chunk === "start") await write(userId, { ...current, review });
   else await write(userId, { ...current, reviewMore: { ...current.reviewMore, [chunk]: review } });
 }

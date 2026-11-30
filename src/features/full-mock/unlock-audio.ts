@@ -1,5 +1,5 @@
 /**
- * Phones only play sound that a tap unlocked, and the mock's later parts start by themselves. So the "Start mock" tap
+ * Phones only play sound that a tap unlocked, and the mock's later parts start by themselves. So the "Mockni boshlash" tap
  * makes the mock's one audio element and plays a moment of silence on it, right there in the tap; every part then plays its
  * spoken introduction and questions on that same element. (A blob: URL, because the page's security policy allows no data: media.)
  */

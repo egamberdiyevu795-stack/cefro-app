@@ -3,6 +3,7 @@ import { Card, CardHeader, Icon, PillButton, StatRow, Thumb, cx, styles } from "
 import { NO_LONGER_IN_CLASS } from "@/domain/teacher/rules";
 import { AttemptRow } from "@/features/history/sections";
 import { formatDate } from "@/features/history/view-model";
+import { RoleSwitch } from "@/features/profile/RoleSwitch";
 import { ClassPinControl, ConfirmAction, JoinCodeCard, ShareMoreCard } from "./actions";
 import { ClassMocksCard, type ClassMockSummary } from "@/features/exam-laptop/ClassMocksCard";
 import { countText, studentCountText, type ClassSummary, type CommonProblem, type StudentDetail, type StudentRow } from "./view-model";
@@ -16,13 +17,13 @@ type Href = (path: string) => string;
 
 /* ------------------------------------------------------------------------------------------------ T1 Your classes */
 
-/** At the top of a teacher's Home: one row per class, and the page's one black button, "Create class". */
+/** At the top of a teacher's Home: one row per class, and the page's one black button, "Sinf ochish". */
 export function YourClassesCard({ classes, newClassHref, classHref, className }: { classes: readonly ClassSummary[]; newClassHref: string; classHref: (id: string) => string; className?: string }) {
   return (
     <Card aria-labelledby="classes-title" className={className} data-testid="your-classes">
-      <CardHeader id="classes-title" title="Your classes" action={<PillButton href={newClassHref} icon="plus">Create class</PillButton>} />
+      <CardHeader id="classes-title" title="Sinflaringiz" action={<PillButton href={newClassHref} icon="plus">Sinf ochish</PillButton>} />
       {classes.length === 0 ? (
-        <p className="text-body text-fg-muted">No classes yet</p>
+        <p className="text-body text-fg-muted">Hali sinflar yo’q</p>
       ) : (
         <ul className="-my-1">
           {classes.map((c, i) => (
@@ -34,7 +35,7 @@ export function YourClassesCard({ classes, newClassHref, classHref, className }:
                 <span className="min-w-0 flex-1">
                   <span className="block text-body font-semibold text-fg sm:truncate">{c.name}</span>
                   <span className="block text-caption text-fg-muted">
-                    {studentCountText(c.students)} · Last activity {c.lastActivity}
+                    {studentCountText(c.students)} · Oxirgi faollik: {c.lastActivity}
                   </span>
                 </span>
                 <Icon name="chevronDown" size={16} className="-rotate-90 text-fg-subtle" />
@@ -75,10 +76,10 @@ export function ClassOverview({
         <h1 className="text-title font-medium tracking-[-0.01em] text-fg">{name}</h1>
         {/* The page's one black button (docs/v1-plan.md section 5, T3): Copy join code is grey now. */}
         <PillButton href={href.examStart} icon="mic" size="lg" className="w-full sm:w-auto">
-          Start exam laptop
+          Imtihon noutbukini boshlash
         </PillButton>
       </div>
-      <Card aria-label="Join code" className="lg:col-start-2 lg:row-start-2">
+      <Card aria-label="Qo’shilish kodi" className="lg:col-start-2 lg:row-start-2">
         <JoinCodeCard code={joinCode} classId={classId} demo={demo} primary={false} />
       </Card>
       <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-2 lg:row-span-2">
@@ -89,19 +90,19 @@ export function ClassOverview({
         <div className="px-1 pt-2">
           <ConfirmAction
             testId="close-class"
-            label="Close class"
+            label="Sinfni yopish"
             title={`Close ${name}?`}
             text={
               <>
-                <p>Every student leaves the class and you lose access to their attempts. The code stops working.</p>
-                <p className="mt-1">Your levels are kept only as anonymous number pairs.</p>
+                <p>Barcha o’quvchilar sinfdan chiqadi va siz ularning urinishlariga kira olmaysiz. Kod ishlamay qoladi.</p>
+                <p className="mt-1">Baholaringiz faqat anonim raqamlar juftligi sifatida saqlanadi.</p>
               </>
             }
-            confirmLabel="Close class"
+            confirmLabel="Sinfni yopish"
             request={{ url: `/api/teacher/classes/${encodeURIComponent(classId)}/close`, method: "POST" }}
             then={href.afterClose}
             demo={demo}
-            demoDone="Demo mode: the class would now be closed. Nothing was changed."
+            demoDone="Namuna rejimi: sinf endi yopilgan bo’lardi. Hech narsa o’zgarmadi."
           />
         </div>
       </div>
@@ -112,9 +113,9 @@ export function ClassOverview({
 export function CommonProblemsCard({ problems, lessonHref }: { problems: readonly CommonProblem[]; lessonHref: (slug: string) => string }) {
   return (
     <Card aria-labelledby="problems-title" data-testid="common-problems">
-      <CardHeader id="problems-title" title="Most common problems" />
+      <CardHeader id="problems-title" title="Eng ko’p uchraydigan muammolar" />
       {problems.length === 0 ? (
-        <p className="text-body text-fg-muted">Problems appear here once a student&rsquo;s shared answer is scored.</p>
+        <p className="text-body text-fg-muted">O’quvchining ulashilgan javobi baholangach, muammolar shu yerda chiqadi.</p>
       ) : (
         <ol className="-my-1 divide-y divide-line">
           {problems.map((p) => (
@@ -125,7 +126,7 @@ export function CommonProblemsCard({ problems, lessonHref }: { problems: readonl
               </span>
               {p.lesson && (
                 <PillButton href={lessonHref(p.lesson.slug)} variant="quiet" size="sm" icon="book" label={`Lesson: ${p.lesson.title}`}>
-                  Lesson
+                  Dars
                 </PillButton>
               )}
             </li>
@@ -142,18 +143,18 @@ const STUDENT_COLUMNS = "md:grid-cols-[minmax(0,1.6fr)_3.5rem_minmax(0,1fr)_minm
 function StudentsCard({ students, studentHref }: { students: readonly StudentRow[]; studentHref: (memberId: string) => string }) {
   return (
     <Card aria-labelledby="students-title" data-testid="students">
-      <CardHeader id="students-title" title="Students" action={<span className="text-label text-fg-muted">{studentCountText(students.length)}</span>} />
+      <CardHeader id="students-title" title="O’quvchilar" action={<span className="text-label text-fg-muted">{studentCountText(students.length)}</span>} />
       {students.length === 0 ? (
-        <p className="text-body text-fg-muted">No students yet. They appear here once they share with this class.</p>
+        <p className="text-body text-fg-muted">Hali o’quvchilar yo’q. Ular bu sinf bilan ulashgach, shu yerda chiqadi.</p>
       ) : (
         <>
           {/* Wide screens: one line per student under column titles, so a class of 10+ scans at a glance. Phones: the
               same cells stacked, each with its own label. */}
           <div aria-hidden="true" className={cx("hidden px-2 pb-2 text-caption text-fg-muted md:grid", STUDENT_COLUMNS)}>
-            <span>Student</span>
-            <span>Level</span>
-            <span>Last mock</span>
-            <span>Biggest fix</span>
+            <span>O’quvchi</span>
+            <span>Daraja</span>
+            <span>Oxirgi mock</span>
+            <span>Asosiy tuzatish</span>
           </div>
           <ul className="-my-1 divide-y divide-line">
             {students.map((s, i) => (
@@ -174,7 +175,7 @@ function StudentsCard({ students, studentHref }: { students: readonly StudentRow
                           <span className="shrink-0 text-body font-medium text-fg md:hidden">{s.level}</span>
                         </span>
                         <span className="block text-label text-fg-muted">
-                          {s.attempts} {s.attempts === 1 ? "attempt" : "attempts"} · Last practice {s.lastPractice}
+                          {s.attempts} ta urinish · Oxirgi mashq: {s.lastPractice}
                         </span>
                         {s.scopeNote && (
                           <span className="block text-label text-fg-muted" data-testid="scope-note">
@@ -185,11 +186,11 @@ function StudentsCard({ students, studentHref }: { students: readonly StudentRow
                     </span>
                     <span className="hidden text-body font-medium text-fg md:block">{s.level}</span>
                     <span className="mt-0.5 block text-label text-fg md:mt-0" data-testid="last-mock">
-                      <span className="text-fg-muted md:sr-only">Last mock: </span>
+                      <span className="text-fg-muted md:sr-only">Oxirgi mock: </span>
                       {s.lastMock}
                     </span>
                     <span className="mt-0.5 block text-label text-fg md:mt-0">
-                      <span className="text-fg-muted md:sr-only">Biggest fix: </span>
+                      <span className="text-fg-muted md:sr-only">Asosiy tuzatish: </span>
                       {s.biggestFix}
                       {/* Only when there is one: a row of "Retry goal: —" for every student who never retried is noise. */}
                       {s.retryGoal !== "—" && <span className="block text-fg-muted">Retry goal: {s.retryGoal}</span>}
@@ -222,7 +223,7 @@ export function StudentView({
   classId: string;
   memberId: string;
   latestHref: string | null;
-  /** "Open latest mock" when the student has a mock, else "Open latest attempt". */
+  /** "Oxirgi mockni ochish" when the student has a mock, else "Oxirgi urinishni ochish". */
   latestLabel: string;
   attemptHref: Href;
   mockHref: Href;
@@ -232,15 +233,15 @@ export function StudentView({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)] lg:items-start">
       <Card aria-labelledby="student-title" className="lg:col-span-2">
-        <p className="text-caption text-fg-muted">Student in this class</p>
+        <p className="text-caption text-fg-muted">Shu sinf o’quvchisi</p>
         <h1 id="student-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
           {detail.name}
         </h1>
-        <p className="mt-3 text-caption text-fg-muted">Their current level</p>
+        <p className="mt-3 text-caption text-fg-muted">Hozirgi darajasi</p>
         <p className="text-stat font-light tracking-[-0.02em] text-fg" data-testid="student-level">
           {detail.level}
         </p>
-        <p className="mt-1 text-caption text-fg-muted">From shared answers only</p>
+        <p className="mt-1 text-caption text-fg-muted">Faqat ulashilgan javoblardan</p>
         {detail.scopeNote && (
           <p className="mt-1 text-caption text-fg-muted" data-testid="scope-note">
             {detail.scopeNote}
@@ -255,7 +256,7 @@ export function StudentView({
         )}
       </Card>
       <Card aria-labelledby="skills-title" className="lg:col-start-2">
-        <CardHeader id="skills-title" title="Skills" />
+        <CardHeader id="skills-title" title="Ko’nikmalar" />
         {detail.skills.length ? (
           <dl className="flex flex-col gap-2">
             {detail.skills.map((s) => (
@@ -263,12 +264,12 @@ export function StudentView({
             ))}
           </dl>
         ) : (
-          <p className="text-body text-fg-muted">Skills appear once a shared answer is scored.</p>
+          <p className="text-body text-fg-muted">Ulashilgan javob baholangach, ko’nikmalar chiqadi.</p>
         )}
       </Card>
       {detail.mockRows.length > 0 && (
         <Card aria-labelledby="mocks-title" className="lg:col-start-1 lg:row-start-2" data-testid="student-mocks">
-          <CardHeader id="mocks-title" title="Mocks" action={<span className="text-label text-fg-muted">{detail.mockRows.length}</span>} />
+          <CardHeader id="mocks-title" title="Mocklar" action={<span className="text-label text-fg-muted">{detail.mockRows.length}</span>} />
           <ul className="-my-1">
             {detail.mockRows.map((row, i) => (
               <AttemptRow key={row.id} row={{ ...row, href: mockHref(row.id) }} tone={(((i % 4) + 1) as 1 | 2 | 3 | 4)} />
@@ -277,7 +278,7 @@ export function StudentView({
         </Card>
       )}
       <Card aria-labelledby="attempts-title" className={cx("lg:col-start-1", detail.mockRows.length > 0 ? "lg:row-start-3" : "lg:row-start-2")} data-testid="student-attempts">
-        <CardHeader id="attempts-title" title="Single attempts" action={<span className="text-label text-fg-muted">{detail.rows.length}</span>} />
+        <CardHeader id="attempts-title" title="Alohida urinishlar" action={<span className="text-label text-fg-muted">{detail.rows.length}</span>} />
         {detail.rows.length ? (
           <ul className="-my-1">
             {detail.rows.map((row, i) => (
@@ -285,25 +286,25 @@ export function StudentView({
             ))}
           </ul>
         ) : (
-          <p className="text-body text-fg-muted">No single attempts yet. Only answers made after joining are shared.</p>
+          <p className="text-body text-fg-muted">Hali alohida urinishlar yo’q. Faqat qo’shilgandan keyingi javoblar ulashiladi.</p>
         )}
         {/* Under their attempts, inside the card, not a loose red link below the page. */}
         <div className="mt-4 border-t border-line pt-3">
           <ConfirmAction
           testId="remove-student"
-          label="Remove from class"
+          label="Sinfdan chiqarish"
           title={`Remove ${detail.name}?`}
           text={
             <>
-              <p>You lose access to their attempts. They see &ldquo;{NO_LONGER_IN_CLASS}&rdquo; on their Account page.</p>
-              <p className="mt-1">Your levels are kept only as anonymous number pairs.</p>
+              <p>Ularning urinishlariga kira olmaysiz. Ular Hisob sahifasida &ldquo;{NO_LONGER_IN_CLASS}&rdquo; deb ko’radi.</p>
+              <p className="mt-1">Baholaringiz faqat anonim raqamlar juftligi sifatida saqlanadi.</p>
             </>
           }
-          confirmLabel="Remove"
+          confirmLabel="Olib tashlash"
           request={{ url: `/api/teacher/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(memberId)}`, method: "DELETE" }}
           then={afterRemove}
           demo={demo}
-          demoDone={`Demo mode: ${detail.name} would now be removed. Nothing was changed.`}
+          demoDone={`Namuna rejimi: ${detail.name} endi chiqarilgan bo’lardi. Hech narsa o’zgarmadi.`}
           />
         </div>
       </Card>
@@ -320,7 +321,7 @@ export interface MembershipView {
   shownName: string;
   sharedAt: string;
   ended: boolean;
-  /** An old Share wording, not upgraded or declined: one "Share recordings too?" card. */
+  /** An old Share wording, not upgraded or declined: one "Yozuvlarni ham ulashasizmi?" card. */
   needsUpgrade?: boolean;
   /** The student has set a class PIN for the exam laptop. */
   hasPin?: boolean;
@@ -328,15 +329,15 @@ export interface MembershipView {
 
 /**
  * The student's classes on the Account page: teacher, class, the name shown, "Sharing since 07.11.26", a quiet Leave
- * class (confirm card). Closed or removed: "You're no longer in this class." "Join a class" is grey: the Account page
+ * class (confirm card). Closed or removed: "Siz endi bu sinfda emassiz." "Sinfga qo’shilish" is grey: the Account page
  * keeps its own black button.
  */
 export function MyClassesCard({ memberships, joinHref, accountHref, demo }: { memberships: readonly MembershipView[]; joinHref: string; accountHref: string; demo: boolean }) {
   return (
     <Card aria-labelledby="my-classes-title" data-testid="my-classes">
-      <CardHeader id="my-classes-title" title="Your classes" />
+      <CardHeader id="my-classes-title" title="Sinflaringiz" />
       {memberships.length === 0 ? (
-        <p className="text-body text-fg-muted">Share your practice with a teacher: enter the code they give you.</p>
+        <p className="text-body text-fg-muted">Mashqlaringizni ustoz bilan ulashing: u bergan kodni kiriting.</p>
       ) : (
         <ul className="-my-1 divide-y divide-line">
           {memberships.map((m) => (
@@ -349,26 +350,26 @@ export function MyClassesCard({ memberships, joinHref, accountHref, demo }: { me
               ) : (
                 <>
                   <p className="mt-0.5 text-label text-fg-muted">
-                    Name shown: <span className="text-fg">{m.shownName}</span> · Sharing since {formatDate(m.sharedAt)}
+                    Ko’rsatiladigan ism: <span className="text-fg">{m.shownName}</span> · Ulashilgan sana: {formatDate(m.sharedAt)}
                   </p>
                   <ClassPinControl memberId={m.id} hasPin={Boolean(m.hasPin)} demo={demo} />
                   {m.needsUpgrade && <ShareMoreCard memberId={m.id} teacherName={m.teacherName} className="min-h-9" demo={demo} />}
-                  <div className="mt-2">
+                  <div className="mt-1">
                     <ConfirmAction
                       testId="leave-class"
-                      label="Leave class"
+                      label="Sinfdan chiqish"
                       title={`Leave ${m.className}?`}
                       text={
                         <>
-                          <p>Your teacher loses access to everything.</p>
-                          <p className="mt-1">We keep your teacher&rsquo;s level and ours as an anonymous number pair to improve scoring. It can&rsquo;t be linked to you.</p>
+                          <p>Ustozingiz hamma narsaga kirish huquqini yo’qotadi.</p>
+                          <p className="mt-1">Baholashni yaxshilash uchun ustozingiz va bizning bahomizni anonim raqamlar juftligi sifatida saqlaymiz. U sizga bog’lanmaydi.</p>
                         </>
                       }
-                      confirmLabel="Leave class"
+                      confirmLabel="Sinfdan chiqish"
                       request={{ url: `/api/classes/${encodeURIComponent(m.id)}/leave`, method: "POST" }}
                       then={accountHref}
                       demo={demo}
-                      demoDone={`Demo mode: you would now have left ${m.className}. Nothing was changed.`}
+                      demoDone={`Namuna rejimi: siz endi ${m.className} sinfidan chiqqan bo’lardingiz. Hech narsa o’zgarmadi.`}
                     />
                   </div>
                 </>
@@ -379,7 +380,7 @@ export function MyClassesCard({ memberships, joinHref, accountHref, demo }: { me
       )}
       <div className="mt-4 border-t border-line pt-4">
         <PillButton href={joinHref} variant="quiet" icon="plus">
-          Join a class
+          Sinfga qo’shilish
         </PillButton>
       </div>
     </Card>
@@ -387,14 +388,27 @@ export function MyClassesCard({ memberships, joinHref, accountHref, demo }: { me
 }
 
 /** A teacher's quiet link to Your classes on the Account page. */
-export function TeacherLinkCard({ href }: { href: string }) {
+export function TeacherLinkCard({ href, mock }: { href: string; mock: boolean }) {
   return (
     <Card aria-labelledby="teacher-title">
-      <CardHeader id="teacher-title" title="Teaching" />
+      <CardHeader id="teacher-title" title="O’qitish" />
       <Link href={href} className={cx(styles.SMALL_ACTION, "min-h-9")} data-testid="your-classes-link">
         <Icon name="layers" size={14} />
-        Your classes
+        Sinflaringiz
       </Link>
+      <div className="mt-4 border-t border-line pt-3">
+        <RoleSwitch role="teacher" mock={mock} />
+      </div>
+    </Card>
+  );
+}
+
+/** The student's way in: this account can become a teacher account, with no approval. */
+export function BecomeTeacherCard({ mock }: { mock: boolean }) {
+  return (
+    <Card aria-labelledby="become-teacher-title" data-testid="become-teacher-card">
+      <CardHeader id="become-teacher-title" title="O’qitish" />
+      <RoleSwitch role="student" mock={mock} />
     </Card>
   );
 }

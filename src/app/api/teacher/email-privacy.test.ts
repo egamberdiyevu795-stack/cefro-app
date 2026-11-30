@@ -59,9 +59,9 @@ import { GET as getClasses, POST as postClass } from "./classes/route";
 
 /*
  * Privacy: no part of a student's email ever reaches a teacher (every teacher API response and page) or the Share
- * screen's "Name your teacher sees". A name is never built from the email: an account created by the old sign-up form
+ * screen's "Ustozingiz ko’radigan ism". A name is never built from the email: an account created by the old sign-up form
  * (named after the email's local part) counts as having no name, and a shown name that is (part of) the email is
- * refused at Share, or shown to the teacher as "Student" if one was stored before this rule.
+ * refused at Share, or shown to the teacher as "O’quvchi" if one was stored before this rule.
  */
 
 /** A student email whose every part is unusual enough to be searched for in any page or response. */
@@ -112,7 +112,7 @@ async function practise(): Promise<string> {
 }
 
 /**
- * The Share screen (S2, "Name your teacher sees") as the join page builds it for the signed-in student: the name it
+ * The Share screen (S2, "Ustozingiz ko’radigan ism") as the join page builds it for the signed-in student: the name it
  * prefills comes from `suggestedShownName(readAccount(...).name)`, exactly as in src/app/profile/classes/join/page.tsx.
  */
 async function shareScreen(): Promise<{ markup: string; prefilled: string }> {
@@ -183,7 +183,7 @@ describe("a student's email never reaches a teacher or the Share screen", () => 
     for (const shownName of [EMAIL, "qx7handle.wq9", "QX7HANDLE.WQ9", "qx7handle.wq9 A", "mailhost-example.com"]) {
       const response = await postShare(req("/x", "POST", { code: cls.joinCode, shownName }), ctx({}));
       expect(response.status, shownName).toBe(400);
-      expect(((await response.json()) as { error: { message: string } }).error.message, shownName).toMatch(/email address/);
+      expect(((await response.json()) as { error: { message: string } }).error.message, shownName).toMatch(/Email emas|Emailingizning bir qismini emas/);
     }
     expect((await db.select().from(classMembers).all())).toEqual([]);
     expect((await postLookup(req("/x", "POST", { code: cls.joinCode }), ctx({}))).status).toBe(200);
@@ -213,7 +213,7 @@ describe("a student's email never reaches a teacher or the Share screen", () => 
     ];
     const classBody = texts[1][1];
     expect(classBody).toContain("Dilnoza");
-    expect(classBody).toContain('"name":"Student"'); // the legacy share, shown without the email's part
+    expect(classBody).toContain('"name":"O’quvchi"'); // the legacy share, shown without the email's part
     for (const [where, text] of texts) {
       expectNoPart(text, PARTS, where);
       expectNoPart(text, LEGACY_PARTS, where);
@@ -228,9 +228,9 @@ describe("server-side name rules: sign-up, Account page, Share", () => {
     expect((await signUp("two@example.com", PASSWORD, { ip: "10.31.0.2", name: "  Nodira   Rahimova " })).status).toBe(200);
     expect((await db.select({ name: users.name }).from(users).where(eq(users.email, "two@example.com")).get())!.name).toBe("Nodira Rahimova");
     for (const [name, message] of [
-      ["x".repeat(51), "Use at most 50 characters."],
-      ["three@example.com", "Use your name, not an email address."],
-      ["gmail.com", "Use your name, not an email address."],
+      ["x".repeat(51), "Ko’pi bilan 50 ta belgi ishlating."],
+      ["three@example.com", "Email emas, ismingizni yozing."],
+      ["gmail.com", "Email emas, ismingizni yozing."],
     ] as const) {
       jar.clear();
       const response = await signUp(`n${++ip}@example.com`, PASSWORD, { ip: `10.31.1.${ip}`, name });

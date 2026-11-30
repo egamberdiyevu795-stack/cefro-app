@@ -14,6 +14,7 @@ import { HttpError } from "@/server/errors";
 import { assertOwnedOrNotFound, ownsResource } from "@/server/identity/authorization";
 import { newId } from "@/server/ids";
 import { assertCanSubmitAttempt } from "@/server/limits/usage-limits";
+import { assertPracticeAllowance } from "@/server/access/access-store";
 import { logger } from "@/server/logging/logger";
 import { assertMockAcceptsPart, findOwnedMockSession } from "@/server/sessions/mock-service";
 import { createPracticeSession, resolveOwnedSessionId } from "@/server/sessions/session-service";
@@ -59,7 +60,7 @@ async function findResubmittedAttempt(userId: string, clientAttemptId: string | 
   if (!clientAttemptId) return undefined;
   const existing = await repo.findAttempt(clientAttemptId);
   if (existing && !ownsResource(userId, existing)) {
-    throw new HttpError(409, "attempt_conflict", "This recording could not be sent. Please record your answer again.");
+    throw new HttpError(409, "attempt_conflict", "Bu yozuvni yuborib bo’lmadi. Javobingizni qayta yozib oling.");
   }
   return existing;
 }
@@ -71,14 +72,14 @@ async function findResubmittedAttempt(userId: string, clientAttemptId: string | 
  */
 export async function createAttempt(input: CreateAttemptInput, options: { isLive?: PartLiveRule; fullMockLive?: boolean } = {}): Promise<AttemptView> {
   const task = getAnySpeakingTask(input.taskId);
-  if (!task) throw new HttpError(404, "task_not_found", "This task does not exist.");
+  if (!task) throw new HttpError(404, "task_not_found", "Bunday topshiriq yo’q.");
   // A recording that belongs to one of the caller's full mocks needs the mock to be open (all four parts live), not
   // each part on its own; every other recording needs its own part to be live.
   const mockSession = await findOwnedMockSession(input.userId, input.sessionId);
   const taskLive = (options.isLive ?? isTaskLive)(task);
-  if (!taskLive && !(mockSession && (options.fullMockLive ?? fullMockLive()))) throw new HttpError(404, "task_not_found", "This task does not exist.");
+  if (!taskLive && !(mockSession && (options.fullMockLive ?? fullMockLive()))) throw new HttpError(404, "task_not_found", "Bunday topshiriq yo’q.");
   if (input.clientAttemptId && !UUID_PATTERN.test(input.clientAttemptId)) {
-    throw new HttpError(400, "invalid_fields", "The upload was missing information.");
+    throw new HttpError(400, "invalid_fields", "Yuborilgan faylda ma’lumot yetishmadi.");
   }
 
   // A resend of a recording that already arrived (the first response was lost): no second attempt, no limit hit.
@@ -87,16 +88,16 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
 
   const baseMime = input.mimeType.split(";")[0].trim().toLowerCase();
   if (!ACCEPTED_AUDIO_TYPES.includes(baseMime)) {
-    throw new HttpError(415, "unsupported_audio", "This audio format is not supported.");
+    throw new HttpError(415, "unsupported_audio", "Bu audio format qo’llab-quvvatlanmaydi.");
   }
   if (input.audio.byteLength === 0) {
-    throw new HttpError(400, "empty_audio", "The recording is empty.");
+    throw new HttpError(400, "empty_audio", "Yozuv bo’sh.");
   }
   if (input.audio.byteLength > MAX_AUDIO_BYTES) {
-    throw new HttpError(413, "audio_too_large", "The recording is too large.");
+    throw new HttpError(413, "audio_too_large", "Yozuv juda katta.");
   }
   if (sniffAudioContainer(input.audio) !== containerForMime(baseMime)) {
-    throw new HttpError(415, "unsupported_audio", "This file doesn't look like a valid recording.");
+    throw new HttpError(415, "unsupported_audio", "Bu fayl haqiqiy yozuvga o’xshamaydi.");
   }
 
   // A mock that ended, ran out of its 24 hours, or already has this part takes nothing more.
@@ -104,13 +105,15 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
 
   // Cost protection comes before anything is stored or any provider is called.
   await assertCanSubmitAttempt(input.userId, Date.now(), { fullMock: mockSession !== null });
+  // Access (domain/access.ts): a practice answer needs one left today; a mock's parts were paid for when it started.
+  if (!mockSession) await assertPracticeAllowance(input.userId);
 
   // Retry: the previous attempt must be the user's own, for the same task, and evaluated.
   let retryFocus: RetryFocusItem[] | null = null;
   if (input.previousAttemptId) {
     const previous = await repo.findAttempt(input.previousAttemptId);
     if (!previous || !ownsResource(input.userId, previous) || previous.taskId !== task.id) {
-      throw new HttpError(400, "invalid_previous_attempt", "The previous attempt could not be found.");
+      throw new HttpError(400, "invalid_previous_attempt", "Oldingi urinish topilmadi.");
     }
     const previousEvaluation = await repo.findLatestEvaluation(previous.id);
     retryFocus = previousEvaluation
@@ -135,7 +138,7 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
     await storage.save(storageKey, input.audio, baseMime);
   } catch (error) {
     logger.error("Failed to store recording", { error, attemptId });
-    throw new HttpError(503, "storage_failed", "We could not save your recording. Please try again.");
+    throw new HttpError(503, "storage_failed", "Yozuvingizni saqlab bo’lmadi. Qayta urinib ko’ring.");
   }
 
   let attempt: repo.AttemptRow;
@@ -191,7 +194,7 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
 export async function getOwnedAttempt(userId: string, attemptId: string): Promise<repo.AttemptRow> {
   // Only a genuinely missing (or foreign) row is a 404; a database failure propagates and is reported as one.
   const attempt = UUID_PATTERN.test(attemptId) ? await repo.findAttempt(attemptId) : undefined;
-  return assertOwnedOrNotFound(userId, attempt, () => new HttpError(404, "attempt_not_found", "This attempt could not be found."));
+  return assertOwnedOrNotFound(userId, attempt, () => new HttpError(404, "attempt_not_found", "Bu urinish topilmadi."));
 }
 
 export async function getAttemptViewForUser(userId: string, attemptId: string): Promise<AttemptView> {
@@ -205,14 +208,14 @@ export async function getAttemptViewForUser(userId: string, attemptId: string): 
 }
 
 /**
- * The student's answer to "Was this feedback helpful?" for their own scored attempt. One answer per attempt: the
+ * The student's answer to "Bu fikr foydali bo’ldimi?" for their own scored attempt. One answer per attempt: the
  * first is kept and returned; a later, different answer is ignored (not an error), so the page always shows what is
  * stored. Only a completed (scored) attempt has feedback to rate.
  */
 export async function saveFeedbackHelpful(userId: string, attemptId: string, helpful: unknown): Promise<{ helpful: boolean }> {
-  if (typeof helpful !== "boolean") throw new HttpError(400, "invalid_body", "Answer Yes or No.");
+  if (typeof helpful !== "boolean") throw new HttpError(400, "invalid_body", "Ha yoki Yo’q deb javob bering.");
   const attempt = await getOwnedAttempt(userId, attemptId);
-  if (attempt.status !== "completed") throw new HttpError(409, "attempt_not_scored", "This answer has no feedback to rate yet.");
+  if (attempt.status !== "completed") throw new HttpError(409, "attempt_not_scored", "Bu javobda hali baholanadigan fikr yo’q.");
   const stored = await repo.saveFeedbackHelpfulOnce(attempt.id, helpful);
   return { helpful: stored ?? helpful };
 }
@@ -239,7 +242,7 @@ export async function getRecordingAudio(
 ): Promise<{ data: Buffer; mimeType: string }> {
   await getOwnedAttempt(userId, attemptId);
   const recording = await repo.findRecording(attemptId);
-  if (!recording) throw new HttpError(404, "recording_not_found", "Recording not found.");
+  if (!recording) throw new HttpError(404, "recording_not_found", "Yozuv topilmadi.");
   const data = await getAudioStorage().read(recording.storageKey);
   return { data, mimeType: recording.mimeType };
 }

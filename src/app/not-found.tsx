@@ -11,15 +11,15 @@ export default function NotFound() {
         <p className="mb-4 text-body font-semibold tracking-[0.08em] text-fg">CEFRO</p>
         <Card aria-labelledby="not-found-title">
           <h1 id="not-found-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-            We can&rsquo;t find this page
+            Bu sahifa topilmadi
           </h1>
           <p className="mt-2 text-body text-fg">
-            The link may be wrong, or this result belongs to another account or browser. Results can only be opened by the person who
-            recorded them.
+            Havola noto’g’ri bo’lishi mumkin yoki bu natija boshqa hisob yoki brauzerga tegishli. Natijani faqat uni
+            yozib olgan odam ocha oladi.
           </p>
           <div className="mt-6">
             <PillButton href="/dashboard" size="lg" className="w-full sm:w-auto">
-              Go to the dashboard
+              Bosh sahifaga o’tish
             </PillButton>
           </div>
         </Card>

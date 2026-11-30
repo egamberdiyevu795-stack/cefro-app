@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { DemoLabel } from "@/components/ds";
+import { Card, DemoLabel, PillButton } from "@/components/ds";
+import { adminRoleOf, type AdminRole } from "@/server/access/admin";
 import { deletedItems } from "@/domain/account";
 import { FEATURE_FLAGS } from "@/config/features";
 import { addDays, examDateState, MAX_DAYS_AHEAD, todayIn, type ExamDateState } from "@/domain/exam-date";
@@ -11,7 +12,7 @@ import { AccountCard, ConsentCard, DeleteCard, SignInCard } from "@/features/pro
 import { parseConsentPreview, type ConsentRecord } from "@/domain/consent";
 import { readOwnConsent } from "@/server/consent/consent";
 import { asDemoTeacher, isDemoTeacherQuery, studentLinks } from "@/features/teacher/links";
-import { MyClassesCard, TeacherLinkCard, type MembershipView } from "@/features/teacher/sections";
+import { BecomeTeacherCard, MyClassesCard, TeacherLinkCard, type MembershipView } from "@/features/teacher/sections";
 import { mockLink } from "@/features/demo/demo-mode";
 import { DEMO_CLASS, DEMO_TEACHER } from "@/server/demo/demo-teacher";
 import { teacherLive } from "@/server/teacher/release";
@@ -28,7 +29,7 @@ import { demoAccount, demoAttempts, demoExamDate } from "@/server/demo/demo-data
 import { readExamDate } from "@/server/exam-date/exam-date-store";
 import { findCurrentUserId } from "@/server/identity/current-user";
 
-export const metadata: Metadata = { title: "Account" };
+export const metadata: Metadata = { title: "Hisob" };
 
 /*
  * The Account page, opened directly by the Account tab (Profile and Settings merged, approved by Asadbek on
@@ -42,13 +43,13 @@ export const metadata: Metadata = { title: "Account" };
  * attempts, level and exam date, then Sign in / Create account; no password or delete sections.
  *
  * `?mock=1`: the demo student (server/demo/demo-data.ts) through the same code. No configuration check, no cookie, no
- * database, no API call: nothing is saved or changed. "Demo mode. Changes are not saved."
+ * database, no API call: nothing is saved or changed. "Namuna rejimi. O’zgarishlar saqlanmaydi."
  *
- * Teacher view (docs/teacher-plan.md): a student's "Your classes" (S3, grey "Join a class"); a teacher's quiet link to
+ * Teacher view (docs/teacher-plan.md): a student's "Sinflaringiz" (S3, grey "Sinfga qo’shilish"); a teacher's quiet link to
  * Your classes on Home. Real accounts only once the Teacher view is on (parent consent); in mock mode always:
  * `&joined=DEMO42` shows the demo class after Share, `&as=teacher` is the demo teacher.
  *
- * Pilot consent (CONSENT_REQUIRED on): a read-only "Recording consent" section for a signed-in account, after the
+ * Pilot consent (CONSENT_REQUIRED on): a read-only "Yozib olishga rozilik" section for a signed-in account, after the
  * account. Mock mode shows it only with `&consent=waiting|granted|withdrawn` (a made-up record).
  */
 export default async function AccountPage(props: PageProps<"/profile">) {
@@ -60,9 +61,11 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   let account: AccountInfo;
   let attempts;
   let stored;
-  // Teacher view: null = not shown (the Teacher view is off for real accounts until parent consent exists).
+  // Teacher view: null = not shown (the owner turned the Teacher view off with TEACHER_LIVE=false).
   let classes: { role: "teacher" } | { role: "student"; memberships: MembershipView[] } | null = null;
   let consent: ConsentRecord | null = null;
+  // The admin panel's link, for the owner and the access managers (server/access/admin.ts).
+  let adminRole: AdminRole | null = null;
   const demoTeacher = mock && isDemoTeacherQuery(query);
   if (mock) {
     account = demoTeacher ? { ...demoAccount(now), name: DEMO_TEACHER.name, email: "teacher@example.com" } : demoAccount(now);
@@ -75,7 +78,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           role: "student",
           memberships:
             query.joined === DEMO_CLASS.joinCode
-              ? [{ id: "demo-member", className: DEMO_CLASS.name, teacherName: DEMO_TEACHER.name, shownName: "Student", sharedAt: now.toISOString(), ended: false, needsUpgrade: query.legacy === "1", hasPin: false }]
+              ? [{ id: "demo-member", className: DEMO_CLASS.name, teacherName: DEMO_TEACHER.name, shownName: "O’quvchi", sharedAt: now.toISOString(), ended: false, needsUpgrade: query.legacy === "1", hasPin: false }]
               : [],
         };
   } else {
@@ -87,6 +90,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
     attempts = userId ? await listAttemptHistory(userId) : [];
     stored = userId ? await readExamDate(userId) : { examDate: null, examDateSkippedAt: null };
     consent = account.kind === "registered" ? await readOwnConsent(userId) : null;
+    adminRole = userId && account.kind === "registered" ? await adminRoleOf(userId) : null;
     if (userId && account.kind === "registered" && teacherLive()) {
       classes =
         (await userRole(userId)) === "teacher"
@@ -100,7 +104,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/profile" demoTeacher={demoTeacher}>
       {mock && <DemoLabel variant="changes" className="mb-4 bg-card" />}
-      <h1 className="mb-4 text-title font-medium tracking-[-0.01em] text-fg">Account</h1>
+      <h1 className="mb-4 text-title font-medium tracking-[-0.01em] text-fg">Hisob</h1>
       <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:mx-0">
         <AccountCard
           account={account}
@@ -109,12 +113,26 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           mock={mock}
           showLevel={classes?.role !== "teacher"}
         />
+        {adminRole && (
+          <Card className="flex items-center justify-between gap-4" data-testid="admin-link">
+            <div className="min-w-0">
+              <p className="text-body font-semibold text-fg">Admin panel</p>
+              <p className="text-label text-fg-muted">O’quvchilarga mock va mashq berish{adminRole === "owner" ? ", bepul miqdorni o’zgartirish" : ""}.</p>
+            </div>
+            <PillButton href="/admin" variant="quiet" className="shrink-0">
+              Ochish
+            </PillButton>
+          </Card>
+        )}
         {consent && <ConsentCard record={consent} />}
         <ExamDate state={accountExamState(examDateState(stored, now))} today={today} max={addDays(today, MAX_DAYS_AHEAD)} variant="card" demo={mock} />
-        {classes?.role === "teacher" && <TeacherLinkCard href={demoTeacher ? asDemoTeacher("/dashboard") : "/dashboard"} />}
+        {classes?.role === "teacher" && <TeacherLinkCard href={demoTeacher ? asDemoTeacher("/dashboard") : "/dashboard"} mock={mock} />}
         {classes?.role === "student" && (
           <MyClassesCard memberships={classes.memberships} joinHref={mockLink(studentLinks.join, mock)} accountHref={mockLink(studentLinks.account, mock)} demo={mock} />
         )}
+        {/* A student with an account can become a teacher here: nobody approves it (the role opens no student's work). It
+            comes after the student's own classes: most people here are students. */}
+        {classes?.role === "student" && signedIn && <BecomeTeacherCard mock={mock} />}
         <SignInCard signedIn={signedIn} mock={mock} />
         {signedIn && <DeleteCard mock={mock} items={deletedItems(teacherLive())} />}
       </div>
@@ -123,7 +141,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
 }
 
 /**
- * The Account page never asks "When is your exam?" unprompted (that question belongs to the dashboard): no date reads
+ * The Account page never asks "Imtihoningiz qachon?" unprompted (that question belongs to the dashboard): no date reads
  * "Not set · Add exam date", as after Skip. A passed date still asks for the next one; a set date has Edit and, inside
  * it, Remove date.
  */

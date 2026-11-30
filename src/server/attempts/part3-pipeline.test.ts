@@ -26,7 +26,7 @@ import { createAttempt, getAttemptViewForUser, getRecordingAudio } from "./attem
 /*
  * Part 3 through the real pipeline, with the mock providers only (no model is called): create attempt, upload audio,
  * process (transcribe + score), stored result. Part 3 is not live (`PART_LIVE["3"]` is off), so these tests pass their
- * own release rule, and one test checks the real rule refuses. The "AI score not ready yet" tests run for Parts 1, 2
+ * own release rule, and one test checks the real rule refuses. The "AI bahosi hali tayyor emas" tests run for Parts 1, 2
  * and 3: scoring fails, the recording and transcript stay.
  */
 const USER = "33333333-3333-4333-8333-333333333333";
@@ -93,7 +93,7 @@ describe("Part 3 attempts: create, upload, process, stored result", () => {
     // Normalised to list order, feedback only.
     expect(result.chosen_points).toEqual(["F1", "F2", "A1", "A2"]);
     expect(result.scoring.band_max).toBe(6);
-    expect(view.evaluation!.meta).toMatchObject({ schemaVersion: 4, evaluatorVersion: "argument-evaluator/0.4.0", isDevelopmentProvider: true });
+    expect(view.evaluation!.meta).toMatchObject({ schemaVersion: 4, evaluatorVersion: "argument-evaluator/0.5.0", isDevelopmentProvider: true });
 
     const stored = await rows(created.id);
     expect(stored.evaluation).toMatchObject({ schemaVersion: 4, promptHash: expect.stringMatching(/^h2:[a-f0-9]{64}$/), overallLevel: `band:${result.scoring.band}` });
@@ -142,7 +142,7 @@ const failing = (code: ConstructorParameters<typeof ProviderError>[0]) => ({
   },
 });
 
-describe("AI score not ready yet: scoring can't run, the recording and transcript stay (Parts 1, 2 and 3)", () => {
+describe("AI bahosi hali tayyor emas: scoring can't run, the recording and transcript stay (Parts 1, 2 and 3)", () => {
   const cases = [
     { part: "Part 3", taskId: CARS, answer: ANSWER, install: (m: object) => setArgumentEvaluationModelForTesting(m as ArgumentEvaluationModel), extra: { chosenPoints: ["F1", "A1"] } },
     { part: "Part 2", taskId: "b2-part2-advice-from-someone", answer: PART2_ANSWER, install: (m: object) => setEvaluationModelForTesting(m as EvaluationModel), extra: {} },
@@ -152,7 +152,7 @@ describe("AI score not ready yet: scoring can't run, the recording and transcrip
 
   for (const { part, taskId, answer, install, extra } of cases) {
     for (const code of ["provider_not_configured", "provider_rate_limited", "evaluation_failed"] as const) {
-      it(`${part}: ${code} keeps the recording and transcript; the page says "AI score not ready yet"; scoring runs later from the saved recording`, async () => {
+      it(`${part}: ${code} keeps the recording and transcript; the page says "AI bahosi hali tayyor emas"; scoring runs later from the saved recording`, async () => {
         transcript = answer;
         install(failing(code));
         const created = await submit(taskId, extra);
@@ -167,7 +167,7 @@ describe("AI score not ready yet: scoring can't run, the recording and transcrip
         expect(stored.recording.audioDeletedAt).toBeNull();
         expect((await getRecordingAudio(USER, created.id)).data.byteLength).toBeGreaterThan(0);
 
-        // The result page's state: not an error screen but "AI score not ready yet" (aiPending), with the transcript.
+        // The result page's state: not an error screen but "AI bahosi hali tayyor emas" (aiPending), with the transcript.
         const source = resultSourceFromAttempt(view, { task: { id: taskId, title: "t", part: 2, prompts: [] }, bandLabels: [] });
         expect(resultPageState(source!)).toMatchObject({ kind: "failed", aiPending: true, transcript: answer });
 
@@ -180,7 +180,7 @@ describe("AI score not ready yet: scoring can't run, the recording and transcrip
     }
   }
 
-  it("a failure before the transcript exists is not 'AI score not ready yet'", async () => {
+  it("a failure before the transcript exists is not 'AI bahosi hali tayyor emas'", async () => {
     setTranscriptionProviderForTesting({ name: "broken", model: "m", transcribe: async () => { throw new ProviderError("transcription_failed", "down"); } });
     const created = await submit();
     await processAttempt(created.id);
@@ -222,7 +222,7 @@ describe("Part 3 recordings: the 30-day audio deletion and account deletion", ()
     expect(fs.existsSync(path.join(dir, recording.storageKey))).toBe(false);
   });
 
-  it("Delete my account removes Part 3 attempts, results, transcripts, recordings and the audio file", async () => {
+  it("Hisobimni o’chirish removes Part 3 attempts, results, transcripts, recordings and the audio file", async () => {
     const scored = await submit(CARS, { chosenPoints: ["F1", "A1"] });
     await processAttempt(scored.id);
     setArgumentEvaluationModelForTesting(failing("evaluation_failed") as ArgumentEvaluationModel);

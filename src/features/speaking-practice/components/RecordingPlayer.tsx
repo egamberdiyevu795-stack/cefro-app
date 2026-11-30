@@ -32,11 +32,10 @@ export function RecordingPlayer({ src, durationMs, label }: { src: string; durat
   if (failed) {
     return (
       <p className="rounded-tile bg-well p-3 text-body text-fg">
-        This browser can&apos;t play the recording here.{" "}
+        Bu brauzer yozuvni bu yerda ijro eta olmaydi.{" "}
         <a className="font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href={src} download>
-          Download it
-        </a>{" "}
-        to listen.
+          Yuklab olish
+        </a>{" "} va tinglang.
       </p>
     );
   }

@@ -11,11 +11,11 @@ import { DEMO_CLASS, demoClassStudents } from "@/server/demo/demo-teacher";
 import { orNotFound, teacherPage } from "@/server/teacher/page-context";
 import { studentInClass } from "@/server/teacher/teacher-service";
 
-export const metadata: Metadata = { title: "Student" };
+export const metadata: Metadata = { title: "O’quvchi" };
 
 /**
  * T4 Student: the shown name, current level and skills (shared attempts only), mocks first, then single attempts, the
- * black "Open latest mock" ("Open latest attempt" with no mock), and a quiet Remove from class (confirm card). Its
+ * black "Oxirgi mockni ochish" ("Oxirgi urinishni ochish" with no mock), and a quiet Remove from class (confirm card). Its
  * class's teacher only.
  */
 export default async function StudentPage(props: PageProps<"/teacher/classes/[classId]/students/[memberId]">) {
@@ -35,7 +35,7 @@ export default async function StudentPage(props: PageProps<"/teacher/classes/[cl
   const detail = studentDetail(student);
   const classHref = page.href(teacherLinks.cls(classId));
   return (
-    <AppShell flags={FEATURE_FLAGS} account={page.mock ? "mock" : "real"} activeHref="/dashboard" demoTeacher={page.mock} back={{ href: classHref, label: "Class" }}>
+    <AppShell flags={FEATURE_FLAGS} account={page.mock ? "mock" : "real"} activeHref="/dashboard" demoTeacher={page.mock} back={{ href: classHref, label: "Sinf" }}>
       {page.mock && <DemoLabel variant="class" className="mb-4 bg-card" />}
       <StudentView
         detail={detail}
@@ -48,7 +48,7 @@ export default async function StudentPage(props: PageProps<"/teacher/classes/[cl
               ? page.href(teacherLinks.attempt(classId, detail.latestId))
               : null
         }
-        latestLabel={detail.latestMockId ? "Open latest mock" : "Open latest attempt"}
+        latestLabel={detail.latestMockId ? "Oxirgi mockni ochish" : "Oxirgi urinishni ochish"}
         attemptHref={(id) => page.href(teacherLinks.attempt(classId, id))}
         mockHref={(id) => page.href(teacherLinks.mock(classId, id))}
         afterRemove={classHref}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countFeedback, feedbackSummary } from "../scripts/lib/feedback-summary.mjs";
 
-/** The owner's "Was this feedback helpful?" counts (npm run stats:feedback). */
+/** The owner's "Bu fikr foydali bo’ldimi?" counts (npm run stats:feedback). */
 describe("feedback summary", () => {
   const rows = [
     { part: 2, helpful: 1, provider: "gemini" },

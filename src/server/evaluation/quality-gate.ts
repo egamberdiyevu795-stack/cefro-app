@@ -326,6 +326,12 @@ const GENERIC_PATTERNS = [
   /\b(give|add|provide) (more )?details?\b/i,
   /\bpracti[cs]e more\b/i,
   /\bmake fewer (grammar )?mistakes\b/i,
+  // The same empty advice in Uzbek (feedback is written in Uzbek from evaluator 3.9.0).
+  /(grammatika(ngiz)?ni|so’z boyligi(ngiz)?ni|lug’at(ingiz)?ni|nutq(ingiz)?ni) (yaxshilang|oshiring|kengaytiring|boyiting)/i,
+  /ko’proq mashq qiling/i,
+  /ravon(roq)? gapiring/i,
+  /ko’proq (tafsilot|batafsil|detal)/i,
+  /kamroq xato qiling/i,
 ];
 
 export function isGeneric(text: string): boolean {

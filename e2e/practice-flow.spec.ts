@@ -8,18 +8,18 @@ test.beforeEach(async ({ context }) => {
 });
 
 const TASK_URL = "/practice/speaking/b2-part2-advice-from-someone";
-const DEMO_TEXT = "Demo result. Your answer was not scored.";
-const DEMO_MODE_TEXT = "Demo mode. Your answer won't be scored.";
+const DEMO_TEXT = "Namuna natija. Javobingiz baholanmagan.";
+const DEMO_MODE_TEXT = "Namuna rejimi. Javobingiz baholanmaydi.";
 
-/** Brief → preparation → recording → Finish. A short test answer opens the early-finish warning: "Finish anyway". */
+/** Brief → preparation → recording → Finish. A short test answer opens the early-finish warning: "Baribir tugatish". */
 async function recordAndSubmit(page: Page, speakMs = 2500) {
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Start speaking now" }).click();
-  await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
   await page.waitForTimeout(speakMs);
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
 }
 
 /**
@@ -34,12 +34,12 @@ async function expectPlayableAudio(page: Page, minMs: number) {
   expect(await audio.evaluate((el: HTMLAudioElement) => el.error)).toBeNull();
   // Audio retention: the real deletion date, 30 days after scoring (dd.mm.yy, Uzbekistan time).
   await expect(page.getByTestId("audio-retention").first()).toHaveText(
-    /^Your recording will be deleted on \d\d\.\d\d\.\d\d, 30 days after scoring\. The transcript and feedback are kept\.$/,
+    /^Yozuvingiz \d\d\.\d\d\.\d\d da, baholangandan 30 kun keyin o’chiriladi\. Matn va fikrlar saqlanadi\.$/,
   );
 }
 
-/** The new result page's headline, e.g. "Part 2 · Band 2 · Higher B1" (built from the stored attempt). */
-const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Band [0-5] · (Above B2|Higher B2|Lower B2|Higher B1|Lower B1|Below B1)$/ });
+/** The new result page's headline, e.g. "Part 2 · Ball 2 · Higher B1" (built from the stored attempt). */
+const resultHeading = (page: Page) => page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · (Above B2|Higher B2|Lower B2|Higher B1|Lower B1|Below B1)$/ });
 
 test("full loop on real attempts: record, upload, evaluate (mock providers), new result page, retry with goal, comparison, history", async ({ page }) => {
   const errors: string[] = [];
@@ -53,48 +53,48 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
 
   // Attempt 1: record → upload → Scoring… → the new result page at the attempt's own address, from the stored attempt.
   await recordAndSubmit(page);
-  await expect(page.getByRole("heading", { name: "Scoring…" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
   await expect(page).toHaveURL(/\/result\/[0-9a-f-]{36}$/);
   await expect(page.getByTestId("development-evaluator")).toContainText("Development evaluator");
   await expect(page.getByTestId("demo-label")).toHaveCount(0); // a real result is never labelled as a demo
   // The new page's cards, and nothing from the old report.
-  for (const title of ["Questions", /^(Biggest fix|Tuzatish)$/, "Skills", "Your answer"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
+  for (const title of ["Savollar", /^(Asosiy tuzatish|Sizga tavsiya)$/, "Ko’nikmalar", "Javobingiz"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
   await expect(page.getByText("The biggest thing to fix")).toHaveCount(0);
   await expect(page.getByText(/estimated level|\/10\b|Scores by criterion/)).toHaveCount(0);
-  await expect(page.getByText(/^Question [123]$/)).toHaveCount(3);
-  await expect(page.getByText("Pronunciation wasn’t checked in this attempt.")).toBeVisible();
+  await expect(page.getByText(/^[123]-savol$/)).toHaveCount(3);
+  await expect(page.getByText("Bu urinishda Pronunciation tekshirilmadi.").first()).toBeVisible();
   await expectPlayableAudio(page, 2500); // the stored recording, from the API
-  await expect(page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ })).toHaveClass(/bg-primary/);
+  await expect(page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveClass(/bg-primary/);
 
   // Attempt 2: the retry carries the goal through every screen, and its result says whether it was met.
-  await page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ }).click();
-  await expect(page.getByTestId("goal-card")).toContainText("Your goal:");
+  await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await recordAndSubmit(page, 3000);
   await expect(page.getByTestId("goal-card")).toBeVisible(); // on Scoring…
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
   const retryUrl = page.url();
-  await expect(page.getByText(/^Band [0-5] → [0-5]$/)).toBeVisible();
-  await expect(page.getByText(/^·?(Goal met|Not yet)/).first()).toBeVisible();
+  await expect(page.getByText(/^Ball [0-5] → [0-5]$/)).toBeVisible();
+  await expect(page.getByText(/^·?(Maqsadga erishildi|Hali yo’q)/).first()).toBeVisible();
 
   // Comparison: identical mock answers must not be shown as progress.
-  await page.getByRole("button", { name: "Compare with your last attempt" }).click();
-  await expect(page.getByRole("heading", { name: "Attempt 1 vs Attempt 2" })).toBeVisible();
-  await expect(page.getByText(/About the same|Slightly/)).toBeVisible();
+  await page.getByRole("button", { name: "Oxirgi urinishingiz bilan solishtirish" }).click();
+  await expect(page.getByRole("heading", { name: "1-urinish vs 2-urinish" })).toBeVisible();
+  await expect(page.getByText(/O’tgan safardagidek|Biroz/)).toBeVisible();
   await expect(page.getByText("clearly better")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Practise next" })).toBeVisible();
-  await page.getByRole("button", { name: "Back to attempt 2 result" }).click();
+  await expect(page.getByRole("heading", { name: "Keyingi mashq" })).toBeVisible();
+  await page.getByRole("button", { name: "2-urinish natijasiga qaytish" }).click();
   await expect(resultHeading(page)).toBeVisible();
 
   // Reload: the result reopens at its own address, still compared with attempt 1.
   await page.goto(retryUrl);
   await expect(resultHeading(page)).toBeVisible();
-  await expect(page.getByText(/^Band [0-5] → [0-5]$/)).toBeVisible();
+  await expect(page.getByText(/^Ball [0-5] → [0-5]$/)).toBeVisible();
 
   // History: attempts persist and each links to its result.
   await page.goto(TASK_URL);
-  await expect(page.getByRole("link", { name: /Attempt 2/ })).toHaveAttribute("href", new URL(retryUrl).pathname);
-  await page.getByRole("link", { name: /Attempt 1/ }).click();
+  await expect(page.getByRole("link", { name: /2-urinish/ })).toHaveAttribute("href", new URL(retryUrl).pathname);
+  await page.getByRole("link", { name: /1-urinish/ }).click();
   await expect(page).toHaveURL(/\/result\/[0-9a-f-]{36}$/);
   await expect(resultHeading(page)).toBeVisible();
 
@@ -117,16 +117,16 @@ test("a result has its own address: a reload reopens it; another browser, or an 
   const other = await stranger.newPage();
   const foreign = await other.goto(url);
   expect(foreign!.status()).toBe(404);
-  await expect(other.getByRole("heading", { name: "We can’t find this page" })).toBeVisible();
+  await expect(other.getByRole("heading", { name: "Bu sahifa topilmadi" })).toBeVisible();
   await expect(other.getByText(/Part 2 · Band/)).toHaveCount(0);
   const missing = await other.goto("/result/11111111-1111-4111-8111-111111111111");
   expect(missing!.status()).toBe(404);
-  await expect(other.getByRole("heading", { name: "We can’t find this page" })).toBeVisible();
+  await expect(other.getByRole("heading", { name: "Bu sahifa topilmadi" })).toBeVisible();
   expect((await other.goto("/result/not-an-id"))!.status()).toBe(404);
   await stranger.close();
 });
 
-test("after the spoken introduction and its chime, the questions are read aloud, then the minute of preparation; when it ends, the two-tone chime plays (made in code), then recording starts by itself, with 'Speak now'", async ({ page }) => {
+test("after the spoken introduction and its chime, the questions are read aloud, then the minute of preparation; when it ends, the two-tone chime plays (made in code), then recording starts by itself, with 'Hozir gapiring'", async ({ page }) => {
   // Log the audio context, each chime tone (a Web Audio oscillator) and the recorder, in the order they happen.
   await page.addInitScript(() => {
     const w = window as unknown as { __events: string[] };
@@ -171,18 +171,18 @@ test("after the spoken introduction and its chime, the questions are read aloud,
   await page.clock.install();
   await page.goto(`${TASK_URL}?mock=1`);
   // Nothing sounds, and no audio context exists, before the student presses a button.
-  await expect(page.getByRole("button", { name: "Start preparation" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Tayyorlanishni boshlash" })).toBeEnabled();
   await page.clock.fastForward(5_000);
   expect(await events()).toEqual([]);
-  await page.getByRole("button", { name: "Start preparation" }).click();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
   // The click unlocks audio and plays the spoken introduction (its own screen; a short silent file here), then the chime
   // ("Start speaking when you hear this sound"), then the minute starts. The chime's watchdog runs on the fake clock.
   await expect(page.getByTestId("part2-intro")).toBeVisible();
-  await expect(page.getByTestId("part2-intro")).toContainText("After the chime, you will hear the questions.");
+  await expect(page.getByTestId("part2-intro")).toContainText("Signaldan keyin savollarni eshitasiz.");
   await expect
     .poll(async () => {
       await page.clock.fastForward(500);
-      return page.getByRole("heading", { name: "Preparation" }).isVisible();
+      return page.getByRole("heading", { name: "Tayyorlanish" }).isVisible();
     })
     .toBe(true);
   const afterIntro = await events();
@@ -194,7 +194,7 @@ test("after the spoken introduction and its chime, the questions are read aloud,
   const startTones = (log: string[]) => tones(log).slice(2);
 
   await page.clock.fastForward(58_000);
-  await expect(page.getByRole("heading", { name: "Preparation" })).toBeVisible(); // not yet
+  await expect(page.getByRole("heading", { name: "Tayyorlanish" })).toBeVisible(); // not yet
   expect(startTones(await events())).toEqual([]);
   await page.clock.fastForward(2_500);
   // Two tones, low then high; only then does the recorder start (the chime's end, or its watchdog on the fake clock).
@@ -203,9 +203,9 @@ test("after the spoken introduction and its chime, the questions are read aloud,
   if (during.filter((e) => e === "tone-ended").length < 4) expect(during).not.toContain("recorder");
   await page.clock.fastForward(1_000);
 
-  await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeVisible();
-  await expect(page.getByTestId("speak-now")).toHaveText("Speak now");
-  await expect(page.getByRole("status").filter({ hasText: "Recording started. Speak now." })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
+  await expect(page.getByTestId("speak-now")).toHaveText("Hozir gapiring");
+  await expect(page.getByRole("status").filter({ hasText: "Yozib olish boshlandi. Gapiring." })).toHaveCount(1);
   const log = await events();
   expect(startTones(log)).toEqual(["tone:659Hz", "tone:880Hz"]);
   // The hum ran through preparation and is still running while recording (for the time-up chime).
@@ -230,7 +230,7 @@ test("after the spoken introduction and its chime, the questions are read aloud,
 async function expectPicture(page: Page, layout: "beside" | "above" | "below") {
   const figure = page.getByTestId("task-picture");
   await expect(figure).toBeVisible();
-  await expect(figure.getByText("You don't need to describe the picture")).toBeVisible();
+  await expect(figure.getByText("Rasmni tasvirlashingiz shart emas")).toBeVisible();
   const img = figure.getByRole("img", { name: /older man .* teenage girl/ });
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   const pictureBox = (await img.boundingBox())!;
@@ -256,20 +256,20 @@ test("the task picture loads beside the questions on every screen after the brie
   await expect(page.getByTestId("questions-hidden")).toBeVisible();
   await expect(page.getByTestId("task-picture")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await expectPicture(page, "beside");
   expect(imageResponses).toContain(200);
 
-  await page.getByRole("button", { name: "Start speaking now" }).click();
-  await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
   await expectPicture(page, "beside");
   await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
 
-  await page.getByRole("button", { name: /Retry with this goal|Qayta urinish/ }).click();
+  await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toBeVisible();
   await expectPicture(page, "beside");
 });
@@ -280,8 +280,8 @@ test("on a phone the brief hides the questions, and the picture is below them wh
   const page = await context.newPage();
   await page.goto(TASK_URL);
   await expect(page.getByTestId("questions-hidden")).toBeVisible();
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await expectPicture(page, "below");
   await context.close();
 });
@@ -293,10 +293,10 @@ test("microphone permission denied shows guidance", async ({ browser }) => {
   });
   const page = await context.newPage();
   await page.goto(TASK_URL);
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await expect(page.getByText("Microphone access is blocked")).toBeVisible();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await expect(page.getByText("Mikrofonga ruxsat bloklangan")).toBeVisible();
   await expect(page.getByText("iPhone or iPad (Safari)")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Qayta urinish" })).toBeVisible();
   await context.close();
 });
 
@@ -307,8 +307,8 @@ test("no microphone found, and the permission prompt state while the browser ask
   });
   let page = await none.newPage();
   await page.goto(`${TASK_URL}?mock=1`);
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await expect(page.getByText("No microphone found")).toBeVisible();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await expect(page.getByText("Mikrofon topilmadi")).toBeVisible();
   await none.close();
 
   const asking = await browser.newContext();
@@ -317,24 +317,24 @@ test("no microphone found, and the permission prompt state while the browser ask
   });
   page = await asking.newPage();
   await page.goto(`${TASK_URL}?mock=1`);
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await expect(page.getByText("Allow microphone access")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start preparation" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await expect(page.getByText("Mikrofonga ruxsat bering")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tayyorlanishni boshlash" })).toHaveCount(0);
   await asking.close();
 });
 
-test("finishing very early asks first; Keep speaking goes on recording", async ({ page }) => {
+test("finishing very early asks first; Gapirishda davom eting goes on recording", async ({ page }) => {
   await page.goto(`${TASK_URL}?mock=1`);
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await page.getByRole("button", { name: "Start speaking now" }).click();
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await expect(page.getByText(/^Finish already\?/)).toBeVisible();
-  await page.getByRole("button", { name: "Keep speaking" }).click();
-  await expect(page.getByText("Recording", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await expect(page.getByText(/^Tugatasizmi\?/)).toBeVisible();
+  await page.getByRole("button", { name: "Gapirishda davom eting" }).click();
+  await expect(page.getByText("Yozib olinmoqda", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
 });
 
-test("mock mode: the whole loop without API calls, the practised task's own demo result, and a retry's goal on every screen to 'Goal met'", async ({ page }) => {
+test("mock mode: the whole loop without API calls, the practised task's own demo result, and a retry's goal on every screen to 'Maqsadga erishildi'", async ({ page }) => {
   const apiCalls: string[] = [];
   page.on("request", (r) => {
     if (new URL(r.url()).pathname.startsWith("/api/")) apiCalls.push(r.url());
@@ -345,9 +345,9 @@ test("mock mode: the whole loop without API calls, the practised task's own demo
   await expect(demo).toHaveText(DEMO_MODE_TEXT); // the mock brief
   await recordAndSubmit(page, 1000);
   await expect(page).toHaveURL(/\/result\?demo=answer\.b2-part2-a-tradition&state=scoring&next=1&mock=1$/);
-  await expect(page.getByRole("heading", { name: "Scoring…" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
   await expect(demo).toHaveText(DEMO_TEXT); // mock Scoring…
-  await expect(page.getByRole("heading", { name: /^Part 2 · Band 3 · / })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: /^Part 2 · Ball 3 · / })).toBeVisible({ timeout: 15_000 });
   // The result is for the task practised: its title and its own question 3, missed.
   await expect(page.getByText("A tradition").first()).toBeVisible();
   await expect(page.getByText("Should young people keep old traditions in the modern world? Why?").first()).toBeVisible();
@@ -359,21 +359,21 @@ test("mock mode: the whole loop without API calls, the practised task's own demo
   await expect(demo).toHaveJSProperty("tagName", "P");
   expect(await demo.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(11);
 
-  // "Retry with this goal" carries the goal through brief, preparation, recording and Scoring… to the result.
-  await page.getByRole("link", { name: /Retry with this goal|Qayta urinish/ }).click();
+  // "Shu maqsad bilan qayta urinish" carries the goal through brief, preparation, recording and Scoring… to the result.
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   const goal = page.getByTestId("goal-card");
-  await expect(goal).toContainText('Your goal: Answer question 3: "Should young people keep old traditions');
+  await expect(goal).toContainText('Maqsadingiz: 3-savolga javob bering: "Should young people keep old traditions');
   await expect(demo).toHaveText(DEMO_MODE_TEXT); // the mock retry brief
-  await page.getByRole("button", { name: "Start preparation" }).click();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
   await expect(goal).toBeVisible();
   await expect(demo).toHaveText(DEMO_MODE_TEXT); // mock preparation
-  await page.getByRole("button", { name: "Start speaking now" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
   await expect(goal).toBeVisible();
   await page.waitForTimeout(1000);
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
   await expect(page.getByTestId("goal-card")).toBeVisible();
-  await expect(page.getByText("Goal met")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Maqsadga erishildi")).toBeVisible({ timeout: 15_000 });
   await expect(demo).toHaveText(DEMO_TEXT); // the mock retry result
   expect(apiCalls).toEqual([]);
 });
@@ -385,15 +385,15 @@ test("upload failure keeps the recording and it can be resent", async ({ page })
   );
   await page.goto(TASK_URL);
   await recordAndSubmit(page, 1500);
-  await expect(page.getByText("Your recording wasn't sent")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Download a copy" })).toBeVisible();
+  await expect(page.getByText("Yozuvingiz yuborilmadi")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Nusxasini yuklab olish" })).toBeVisible();
   blockUpload = false;
-  await page.getByRole("button", { name: "Try sending again" }).click();
+  await page.getByRole("button", { name: "Qayta yuborib ko’rish" }).click();
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
 });
 
 test("a failed evaluation shows a friendly message and can be retried without re-recording", async ({ page }) => {
-  // Every status read reports an evaluation failure, as the server would, until the student presses "Try again".
+  // Every status read reports an evaluation failure, as the server would, until the student presses "Qayta urinish".
   // (Not just the first: in development React runs the result page's first read twice and drops one.)
   let failing = true;
   await page.route(/\/api\/speaking\/attempts\/[0-9a-f-]+\/process$/, (route) => {
@@ -409,9 +409,9 @@ test("a failed evaluation shows a friendly message and can be retried without re
   });
   await page.goto(TASK_URL);
   await recordAndSubmit(page, 1500);
-  await expect(page.getByText("We couldn't prepare your feedback")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Fikringizni tayyorlab bo’lmadi")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/quality|rejected|Error/i)).toHaveCount(0); // no technical details
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Qayta urinish" }).click();
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
 });
 
@@ -421,23 +421,23 @@ test("an attempt the server can no longer find stops polling and offers a new re
   await page.route(/\/api\/speaking\/attempts\/[0-9a-f-]+$/, (route) => {
     if (route.request().method() !== "GET") return route.continue();
     polls++;
-    return route.fulfill({ status: 404, json: { error: { code: "attempt_not_found", message: "This attempt could not be found." } } });
+    return route.fulfill({ status: 404, json: { error: { code: "attempt_not_found", message: "Bu urinish topilmadi." } } });
   });
   await page.goto(TASK_URL);
   await recordAndSubmit(page, 1500);
-  await expect(page.getByText("We couldn't find this answer")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Bu javob topilmadi")).toBeVisible({ timeout: 30_000 });
   const pollsWhenShown = polls;
   await page.waitForTimeout(3000);
   expect(polls).toBe(pollsWhenShown); // polling has stopped
-  await page.getByRole("button", { name: "Record a new answer" }).click();
-  await expect(page.getByRole("button", { name: "Start preparation" })).toBeVisible();
+  await page.getByRole("button", { name: "Yangi javob yozib olish" }).click();
+  await expect(page.getByRole("button", { name: "Tayyorlanishni boshlash" })).toBeVisible();
 });
 
 for (const [name, url] of [
   ["brief", `${TASK_URL}?mock=1`],
   ["retry brief", `${TASK_URL}?mock=1&retry=A2-b1-all-three&run=1`],
 ] as const) {
-  test(`slow connection: the ${name}'s Start preparation is disabled until the page is ready, then works`, async ({ page }) => {
+  test(`slow connection: the ${name}'s Tayyorlanishni boshlash is disabled until the page is ready, then works`, async ({ page }) => {
     await page.goto(url); // compiled once, so only the delay below is slow
     // The page's scripts are held back until the checks below are done (a fixed delay raced them on a slow machine).
     let delayed = 0;
@@ -452,17 +452,17 @@ for (const [name, url] of [
     await page.goto(url, { waitUntil: "commit" });
 
     // Before the scripts run, a tap did nothing at all (no microphone prompt, no sign): now the button says so.
-    const start = page.getByRole("button", { name: "Start preparation" });
+    const start = page.getByRole("button", { name: "Tayyorlanishni boshlash" });
     await expect(start).toBeVisible();
     await expect(start).toBeDisabled();
-    if (name === "retry brief") await expect(page.getByRole("button", { name: "Practise without the goal" })).toBeDisabled();
+    if (name === "retry brief") await expect(page.getByRole("button", { name: "Maqsadsiz mashq qilish" })).toBeDisabled();
     expect(delayed).toBeGreaterThan(0);
     releaseScripts();
 
     await expect(start).toBeEnabled({ timeout: 30_000 });
     await page.unroute("**/_next/static/chunks/**");
     await start.click();
-    await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
+    await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   });
 }
 
@@ -557,14 +557,14 @@ test("a missed question: the new result page shows it as not answered, with the 
   await recordAndSubmit(page, 1500);
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
 
-  await expect(page.getByText("Question 3 · Not answered")).toBeVisible();
-  await expect(page.getByText("You didn't answer")).toBeVisible();
+  await expect(page.getByText("3-savol · Javob berilmadi")).toBeVisible();
+  await expect(page.getByText("Javob bermadingiz")).toBeVisible();
   await expect(page.getByText("As for young people, I think they should listen to older people")).toBeVisible();
   await expect(page.getByText("You did not say whether young people should always follow advice.")).toBeVisible();
   await page.screenshot({ path: "test-results/missed-question-result.png", fullPage: true });
 });
 
-test("a retry opened by its link offers Start preparation only once its goal has loaded, and a late load never resets preparation", async ({ page }) => {
+test("a retry opened by its link offers Tayyorlanishni boshlash only once its goal has loaded, and a late load never resets preparation", async ({ page }) => {
   await page.goto(TASK_URL);
   await recordAndSubmit(page);
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
@@ -577,15 +577,15 @@ test("a retry opened by its link offers Start preparation only once its goal has
     await route.continue();
   });
   await page.goto(`${TASK_URL}?retry=${attemptId}`);
-  await expect(page.getByTestId("retry-goal-loading")).toHaveText("Loading your goal…");
-  await expect(page.getByRole("button", { name: "Start preparation" })).toHaveCount(0);
+  await expect(page.getByTestId("retry-goal-loading")).toHaveText("Maqsadingiz yuklanmoqda…");
+  await expect(page.getByRole("button", { name: "Tayyorlanishni boshlash" })).toHaveCount(0);
 
-  await expect(page.getByTestId("goal-card")).toContainText("Your goal:");
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await page.waitForTimeout(1000); // nothing may reset the screen after preparation has started
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start speaking now" })).toBeVisible();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hozir gapirishni boshlash" })).toBeVisible();
 });
 
 /** A real scored attempt to retry; returns its id. */
@@ -598,7 +598,7 @@ async function scoredAttempt(page: Page): Promise<string> {
 
 const blacksInMain = (page: Page) => page.getByRole("main").locator(":is(a, button).bg-primary.text-on-primary");
 
-test("retry goal fails to load: a message with Try again (which can load it) and Start without the goal", async ({ page }) => {
+test("retry goal fails to load: a message with Qayta urinish (which can load it) and Maqsadsiz boshlash", async ({ page }) => {
   const id = await scoredAttempt(page);
   let failNext = true;
   await page.route(`**/api/speaking/attempts/${id}`, async (route) => {
@@ -606,28 +606,28 @@ test("retry goal fails to load: a message with Try again (which can load it) and
     return route.continue();
   });
 
-  // Failed load → the message, one black button, no Start preparation.
+  // Failed load → the message, one black button, no Tayyorlanishni boshlash.
   await page.goto(`${TASK_URL}?retry=${id}`);
   const unavailable = page.getByTestId("retry-goal-unavailable");
-  await expect(unavailable).toContainText("We couldn’t load your goal.");
-  await expect(page.getByRole("button", { name: "Start preparation" })).toHaveCount(0);
+  await expect(unavailable).toContainText("Maqsadingizni yuklab bo’lmadi.");
+  await expect(page.getByRole("button", { name: "Tayyorlanishni boshlash" })).toHaveCount(0);
   await expect(blacksInMain(page)).toHaveCount(1);
-  await expect(blacksInMain(page)).toHaveText("Try again");
+  await expect(blacksInMain(page)).toHaveText("Qayta urinish");
 
-  // Try again, this time it loads: the retry brief with its goal.
+  // Qayta urinish, this time it loads: the retry brief with its goal.
   failNext = false;
-  await unavailable.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByTestId("goal-card")).toContainText("Your goal:");
+  await unavailable.getByRole("button", { name: "Qayta urinish" }).click();
+  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await expect(unavailable).toHaveCount(0);
 
-  // Fails again → Start without the goal: preparation starts at once, without a goal.
+  // Fails again → Maqsadsiz boshlash: preparation starts at once, without a goal.
   failNext = true;
   await page.goto(`${TASK_URL}?retry=${id}`);
   await expect(unavailable).toBeVisible();
-  await unavailable.getByRole("button", { name: "Start without the goal" }).click();
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
+  await unavailable.getByRole("button", { name: "Maqsadsiz boshlash" }).click();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await expect(page.getByTestId("goal-card")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Start speaking now" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hozir gapirishni boshlash" })).toBeVisible();
 });
 
 test("retry goal loads slowly: after 10 s a message; a late answer is still used, unless the student started without it", async ({ page }) => {
@@ -645,7 +645,7 @@ test("retry goal loads slowly: after 10 s a message; a late answer is still used
   await expect(page.getByTestId("retry-goal-loading")).toBeVisible();
   await page.clock.fastForward(1_500);
   const unavailable = page.getByTestId("retry-goal-unavailable");
-  await expect(unavailable).toContainText("Your goal is taking too long to load.");
+  await expect(unavailable).toContainText("Maqsadingiz yuklanishi juda uzoq davom etyapti.");
   await expect(blacksInMain(page)).toHaveCount(1);
 
   // The slow answer arrives after all: the goal is shown. (In development React runs effects twice, so there can be
@@ -655,18 +655,18 @@ test("retry goal loads slowly: after 10 s a message; a late answer is still used
   };
   await expect.poll(() => held.length).toBeGreaterThan(0);
   await releaseAll();
-  await expect(page.getByTestId("goal-card")).toContainText("Your goal:");
+  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await expect(unavailable).toHaveCount(0);
 
-  // Slow again → Start without the goal; the late answer is then ignored.
+  // Slow again → Maqsadsiz boshlash; the late answer is then ignored.
   await page.goto(`${TASK_URL}?retry=${id}`);
   await page.clock.fastForward(10_500);
   await expect(unavailable).toBeVisible();
-  await unavailable.getByRole("button", { name: "Start without the goal" }).click();
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
+  await unavailable.getByRole("button", { name: "Maqsadsiz boshlash" }).click();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await expect.poll(() => held.length).toBeGreaterThan(0);
   await releaseAll();
   await page.waitForTimeout(500);
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await expect(page.getByTestId("goal-card")).toHaveCount(0);
 });

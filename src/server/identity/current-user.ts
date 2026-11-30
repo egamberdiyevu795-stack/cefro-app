@@ -93,7 +93,7 @@ export async function getCurrentUserId(): Promise<string> {
 /** For account-only operations: the authenticated caller, or a 401. */
 export async function requireAuthenticated(): Promise<Extract<CurrentUser, { kind: "authenticated" }>> {
   const user = await getCurrentUser();
-  if (user.kind !== "authenticated") throw new HttpError(401, "not_authenticated", "Please sign in to do that.");
+  if (user.kind !== "authenticated") throw new HttpError(401, "not_authenticated", "Buning uchun tizimga kiring.");
   return user;
 }
 

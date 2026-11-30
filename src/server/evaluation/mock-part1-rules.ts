@@ -214,7 +214,7 @@ export function mockPart1Output(input: EvaluationInput): MultilevelModelOutput {
 }
 
 function reviewPart1Objective(objective: string, input: EvaluationInput, questions: MultilevelModelOutput["questions"]) {
-  const match = /^Answer question (\d+)/.exec(objective);
+  const match = /^(?:Answer question |)(\d+)(?:-savolga|\b)/.exec(objective);
   if (match) {
     const id = Number(match[1]) - (input.task.delivery?.firstQuestionNumber ?? 1) + 1;
     const status = questions.find((q) => q.id === id)?.status;

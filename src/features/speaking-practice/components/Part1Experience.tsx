@@ -32,7 +32,7 @@ function newClientAttemptId(): string {
  * (?retry=<id>) shows its goal on every screen and is sent with the previous attempt's id.
  *
  * Mock mode (`mock`, ?mock=1): the real player and recorder run, nothing is sent (no session, analytics or upload);
- * after the last question the demo "Scoring…" opens, then this task's demo result (a retry is judged against its goal).
+ * after the last question the demo "Baholanmoqda…" opens, then this task's demo result (a retry is judged against its goal).
  */
 export function Part1Experience({
   task,
@@ -62,7 +62,7 @@ export function Part1Experience({
   const isMock = mock !== null;
   const sendsNothing = isMock || Boolean(embedded?.mock);
 
-  // Opened from "Retry with this goal": load that attempt's goal (a failed load starts without it, never stuck).
+  // Opened from "Shu maqsad bilan qayta urinish": load that attempt's goal (a failed load starts without it, never stuck).
   useEffect(() => {
     if (!retryAttemptId || initialRetryOf) return;
     let cancelled = false;
@@ -102,7 +102,7 @@ export function Part1Experience({
     <div className="space-y-4">
       {isMock && <DemoLabel variant="mode" className="bg-card" />}
       <Part1Run
-        // "Try again" after a microphone problem, and "Practise without the goal", start a fresh run.
+        // "Qayta urinish" after a microphone problem, and "Maqsadsiz mashq qilish", start a fresh run.
         key={run}
         task={task}
         sequence={sequence}
@@ -163,7 +163,7 @@ function Part1Run({
   const track: typeof trackEvent = useCallback((...args) => (sendsNothing ? undefined : trackEvent(...args)), [sendsNothing]);
   const [upload, setUpload] = useState<{ kind: "sending" } | { kind: "failed"; message: string } | null>(null);
   const resultRef = useRef<(QuestionSequenceResult & { url: string; key: string }) | null>(null);
-  // The same recording, for rendering "Download a copy" after a failed upload.
+  // The same recording, for rendering "Nusxasini yuklab olish" after a failed upload.
   const [saved, setSaved] = useState<{ url: string; mimeType: string } | null>(null);
 
   const send = useCallback(async () => {
@@ -182,7 +182,7 @@ function Part1Run({
       });
       router.push(`/result/${encodeURIComponent(attempt.id)}`);
     } catch (error) {
-      const message = error instanceof ApiError ? error.userMessage : "Something went wrong while sending your answer.";
+      const message = error instanceof ApiError ? error.userMessage : "Javobingizni yuborishda xato yuz berdi.";
       track("upload_failed", { taskId: task.id, properties: { code: error instanceof ApiError ? error.code : "unknown" } });
       setUpload({ kind: "failed", message });
     }
@@ -202,7 +202,7 @@ function Part1Run({
         return;
       }
       if (mock) {
-        // Mock mode: nothing is uploaded; the demo "Scoring…" takes over.
+        // Mock mode: nothing is uploaded; the demo "Baholanmoqda…" takes over.
         router.push(demoScoringHref(task.id, retryOfId && mock.demoRetry ? mock.demoRetry : null));
         return;
       }
@@ -286,7 +286,7 @@ function Part1Run({
     if (upload?.kind === "failed" && saved) {
       return (
         <div className="space-y-4">
-          <InlineNotice title="Your answer wasn't sent.">Your recording is still here.</InlineNotice>
+          <InlineNotice title="Javobingiz yuborilmadi.">Yozuvingiz saqlanib turibdi.</InlineNotice>
           <UploadFailedCard
             message={upload.message}
             recording={saved}

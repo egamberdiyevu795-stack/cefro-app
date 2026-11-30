@@ -27,7 +27,7 @@ export function FixCardCard({
 }) {
   return (
     <Card aria-labelledby="fixcard-title" className={className} data-testid="fix-card" data-fix={card.id}>
-      <CardHeader id="fixcard-title" title="Tuzatish" />
+      <CardHeader id="fixcard-title" title="Sizga tavsiya" />
       <p className="text-body font-semibold text-fg">{card.title}</p>
       <p className="mt-3 text-caption text-fg-muted">{card.saw.label}</p>
       <blockquote className="mt-1 border-l-2 border-accent pl-3 text-body text-fg" lang="en">
@@ -51,8 +51,8 @@ export function FixCardCard({
           Darsni ko’rish
         </PillButton>
         {moreLesson && (
-          <PillButton href={moreLesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Learn how: ${moreLesson.title}`}>
-            Learn how
+          <PillButton href={moreLesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Qanday qilishni o’rganing: ${moreLesson.title}`}>
+            Qanday qilishni o’rganing
           </PillButton>
         )}
       </div>

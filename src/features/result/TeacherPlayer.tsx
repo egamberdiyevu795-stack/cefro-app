@@ -18,7 +18,7 @@ export function TeacherPlayer({ listen, who, className }: { listen: TeacherListe
   if (listen.state === "deleted") {
     return (
       <p data-testid="teacher-audio-deleted" className={cx("text-label text-fg-muted", className)}>
-        Recording deleted on {shortDate(listen.deletedAt)}, {AUDIO_RETENTION_DAYS} days after scoring. The transcript and feedback are kept.
+        Yozuv {shortDate(listen.deletedAt)} da, baholangandan {AUDIO_RETENTION_DAYS} kun keyin o’chirildi. Matn va fikrlar saqlanadi.
       </p>
     );
   }
@@ -54,7 +54,7 @@ function Player({ src, durationMs, who, className }: { src: string; durationMs: 
   if (failed) {
     return (
       <p className={cx("rounded-tile bg-well p-3 text-body text-fg", className)} data-testid="teacher-audio-failed">
-        This browser can&apos;t play the recording here. Try another browser.
+        Bu brauzer yozuvni bu yerda ijro eta olmaydi. Boshqa brauzerni sinab ko’ring.
       </p>
     );
   }
@@ -75,7 +75,7 @@ function Player({ src, durationMs, who, className }: { src: string; durationMs: 
         onContextMenu={(e) => e.preventDefault()}
         onError={() => setFailed(true)}
       />
-      <div role="group" aria-label="Playback speed" className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Ijro tezligi" className="flex flex-wrap items-center gap-2">
         {PLAYBACK_SPEEDS.map((value) => (
           <button
             key={value}

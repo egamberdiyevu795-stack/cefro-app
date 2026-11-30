@@ -36,7 +36,7 @@ export function shortDate(iso: string): string {
  */
 export function audioRetentionNote(audio: { deletedAt: string | null; deletesAt: string | null } | null | undefined): string | null {
   if (!audio) return null;
-  if (audio.deletedAt) return `Recording deleted on ${shortDate(audio.deletedAt)}, ${AUDIO_RETENTION_DAYS} days after scoring. The transcript and feedback are kept.`;
-  if (audio.deletesAt) return `Your recording will be deleted on ${shortDate(audio.deletesAt)}, ${AUDIO_RETENTION_DAYS} days after scoring. The transcript and feedback are kept.`;
+  if (audio.deletedAt) return `Yozuv ${shortDate(audio.deletedAt)} da, baholangandan ${AUDIO_RETENTION_DAYS} kun keyin o’chirildi. Matn va fikrlar saqlanadi.`;
+  if (audio.deletesAt) return `Yozuvingiz ${shortDate(audio.deletesAt)} da, baholangandan ${AUDIO_RETENTION_DAYS} kun keyin o’chiriladi. Matn va fikrlar saqlanadi.`;
   return null;
 }

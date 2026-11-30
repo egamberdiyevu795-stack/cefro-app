@@ -48,7 +48,7 @@ function newClientAttemptId(): string {
 /**
  * The Part 3 practice loop in mock mode, in the exam's order: brief → the spoken introduction on its own screen (what
  * the part is and the timings, read by the same offline voice as Part 1) → chime → the task with the one-minute
- * countdown (choose two points per side) → chime → two minutes of recording → chime when time is up → the demo result's "Scoring…" for the
+ * countdown (choose two points per side) → chime → two minutes of recording → chime when time is up → the demo result's "Baholanmoqda…" for the
  * points chosen. The chimes and the introduction are never recorded. The real recorder runs (so the microphone states
  * are real), but nothing is uploaded, no session or analytics is started, and no API is called.
  *
@@ -114,7 +114,7 @@ export function Part3Practice({
     };
   }, []);
 
-  // The "Start" tap: unlock sound (the introduction's audio element and the chime) and ask for the microphone at once.
+  // The "Boshlash" tap: unlock sound (the introduction's audio element and the chime) and ask for the microphone at once.
   const startPart = useCallback(async () => {
     if (lock) return; // locked: the button is not shown, and nothing may start the microphone
     setPageError(null);
@@ -181,7 +181,7 @@ export function Part3Practice({
         recorder.releaseStream();
         router.push(`/result/${encodeURIComponent(attempt.id)}`);
       } catch (error) {
-        setPhase({ kind: "uploadFailed", message: error instanceof ApiError ? error.userMessage : "Something went wrong while sending your answer." });
+        setPhase({ kind: "uploadFailed", message: error instanceof ApiError ? error.userMessage : "Javobingizni yuborishda xato yuz berdi." });
       } finally {
         submittingRef.current = false;
       }
@@ -202,7 +202,7 @@ export function Part3Practice({
     if (embedded) {
       recorder.releaseStream();
       if (!recording) {
-        setPageError("Your recording didn't save. Check your microphone and try again.");
+        setPageError("Yozuvingiz saqlanmadi. Mikrofonni tekshirib, qayta urinib ko’ring.");
         recorder.discard();
         setPhase({ kind: "brief" });
         return;
@@ -212,7 +212,7 @@ export function Part3Practice({
     }
     if (isReal) {
       if (!recording) {
-        setPageError("Your recording didn't save. Check your microphone and try again.");
+        setPageError("Yozuvingiz saqlanmadi. Mikrofonni tekshirib, qayta urinib ko’ring.");
         recorder.discard();
         setPhase({ kind: "brief" });
         return;
@@ -220,7 +220,7 @@ export function Part3Practice({
       void submit(recording);
       return;
     }
-    // Mock mode: nothing is uploaded. The microphone goes off and the demo "Scoring…" takes over.
+    // Mock mode: nothing is uploaded. The microphone goes off and the demo "Baholanmoqda…" takes over.
     recorder.discard();
     recorder.releaseStream();
     router.push(part3ResultHref(nextPart3Key(task.id, chosen, retryOf), { scoring: true }));
@@ -286,8 +286,8 @@ export function Part3Practice({
             <StatementCard task={task} chosen={chosen} />
           ) : (
             <QuestionsHiddenCard
-              title="The statement appears when you start"
-              body="As in the exam: you see the statement with its Pros and Cons, then you have one minute to prepare. Start when you are ready."
+              title="Fikr boshlaganingizda chiqadi"
+              body="Imtihondagidek: fikrni Pros va Cons bilan ko’rasiz, keyin tayyorlanish uchun bir daqiqa bor. Tayyor bo’lganingizda boshlang."
             />
           )
         }
@@ -345,7 +345,7 @@ export function Part3Practice({
   return (
     <div className="space-y-4">
       {!isReal && !embedded && <DemoLabel variant="mode" className="bg-card" />}
-      {pageError && <InlineNotice title="Something went wrong.">{pageError}</InlineNotice>}
+      {pageError && <InlineNotice title="Nimadir xato ketdi.">{pageError}</InlineNotice>}
       {content}
     </div>
   );

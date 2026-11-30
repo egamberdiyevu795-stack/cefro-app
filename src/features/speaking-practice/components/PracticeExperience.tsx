@@ -60,7 +60,7 @@ function newClientAttemptId(): string {
  * (screens.tsx, on the design system).
  *
  * Mock mode (`mock`, from ?mock=1): the real recorder runs, but nothing is sent: no session, history or analytics,
- * and Finish opens the result page's mock "Scoring…" (then the mock result) instead of uploading.
+ * and Finish opens the result page's mock "Baholanmoqda…" (then the mock result) instead of uploading.
  */
 export function PracticeExperience({
   task,
@@ -89,7 +89,7 @@ export function PracticeExperience({
   mock?: { retry: MockAttemptKey | null; demoRetry?: string | null } | null;
   /** Open as a retry of this attempt (mock mode builds it from a saved run). */
   initialRetryOf?: AttemptView | null;
-  /** Open as a retry of this attempt, loaded from the API (?retry=<id>, from "Retry with this goal"). */
+  /** Open as a retry of this attempt, loaded from the API (?retry=<id>, from "Shu maqsad bilan qayta urinish"). */
   retryAttemptId?: string | null;
 }) {
   const [state, dispatch] = useReducer(
@@ -114,9 +114,9 @@ export function PracticeExperience({
   const [pageError, setPageError] = useState<string | null>(null);
   const [earlyWarning, setEarlyWarning] = useState(false);
   // A retry opened by id (?retry=<id>) has no goal until its attempt has loaded. Until then the brief offers no
-  // "Start preparation": starting early would begin a practice without the goal, and the late load used to reset the
+  // "Tayyorlanishni boshlash": starting early would begin a practice without the goal, and the late load used to reset the
   // screen back to the brief in the middle of preparation.
-  // It must never stay loading: a failed or slow load offers "Try again" and "Start without the goal" (retry-goal-load.ts).
+  // It must never stay loading: a failed or slow load offers "Qayta urinish" and "Maqsadsiz boshlash" (retry-goal-load.ts).
   const [goalLoad, dispatchGoalLoad] = useReducer(retryGoalLoadReducer, Boolean(retryAttemptId) && !initialRetryOf, initialRetryGoalLoad);
   const goalRequest = pendingRequest(goalLoad);
 
@@ -168,7 +168,7 @@ export function PracticeExperience({
     };
   }, [taskId, sendsNothing, embedded, track]);
 
-  // Opened from "Retry with this goal" (?retry=<id>): load that attempt, then show the brief with its goal. Each
+  // Opened from "Shu maqsad bilan qayta urinish" (?retry=<id>): load that attempt, then show the brief with its goal. Each
   // request has a number; when the student tries again or starts without the goal, the older request is ignored
   // (this effect's cleanup). A slow request keeps the same number, so it is not cancelled when the message shows.
   useEffect(() => {
@@ -270,7 +270,7 @@ export function PracticeExperience({
     [recorder, task.speakingSeconds, taskId, retryOfId, track],
   );
 
-  // Finish sends the answer straight away (no listen-back step): the next screen is "Scoring…".
+  // Finish sends the answer straight away (no listen-back step): the next screen is "Baholanmoqda…".
   const submitRef = useRef<(recording?: Recording) => Promise<void>>(async () => undefined);
   const finishingRef = useRef(false);
   const finishRecording = useCallback(
@@ -295,7 +295,7 @@ export function PracticeExperience({
         return;
       }
       if (mock) {
-        // Mock mode: nothing is uploaded. The microphone goes off and the mock "Scoring…" takes over.
+        // Mock mode: nothing is uploaded. The microphone goes off and the mock "Baholanmoqda…" takes over.
         recorder.discard();
         recorder.releaseStream();
         // A retry of a saved run (the /result prototype) gets the saved runs' retry result; everything else this task's
@@ -311,7 +311,7 @@ export function PracticeExperience({
     [recorder, taskId, track, mock, router, state.retryOf, embedded, lesson],
   );
 
-  // "Finish" very early asks first; the recording keeps running while the warning is open.
+  // "Tugatish" very early asks first; the recording keeps running while the warning is open.
   const requestFinish = useCallback(
     (remaining: number) => {
       if (isEarlyFinish(task.speakingSeconds * 1000 - remaining, task.speakingSeconds)) setEarlyWarning(true);
@@ -341,7 +341,7 @@ export function PracticeExperience({
   });
 
   // ── Submission ───────────────────────────────────────────────────
-  // One idempotency key per recording: resending the same audio (automatic retries, "Try sending again")
+  // One idempotency key per recording: resending the same audio (automatic retries, "Qayta yuborib ko’rish")
   // can never create a second attempt or count against the limits twice.
   const uploadKeyRef = useRef<{ blob: Blob; id: string } | null>(null);
   const submittingRef = useRef(false);
@@ -369,7 +369,7 @@ export function PracticeExperience({
       // Scoring…, then the result, at the attempt's own address: a reload or a link reopens it.
       router.push(`/result/${encodeURIComponent(attempt.id)}${lesson ? `?lesson=${lesson}` : ""}`);
     } catch (error) {
-      const message = error instanceof ApiError ? error.userMessage : "Something went wrong while sending your answer.";
+      const message = error instanceof ApiError ? error.userMessage : "Javobingizni yuborishda xato yuz berdi.";
       track("upload_failed", { taskId, properties: { code: error instanceof ApiError ? error.code : "unknown" } });
       dispatch({ type: "uploadFailed", message });
     } finally {
@@ -418,7 +418,7 @@ export function PracticeExperience({
     else backToBrief();
   };
 
-  // A microphone problem after the brief replaces the step card (its "Try again" goes back to the brief).
+  // A microphone problem after the brief replaces the step card (its "Qayta urinish" goes back to the brief).
   if (micError && ["intro", "questions", "preparing", "recording", "review"].includes(phase.kind)) {
     return (
       <PracticeLayout task={taskCard(true)} step={<MicrophoneCard kind={micError} onRetry={retryMicrophone} />} />
@@ -468,8 +468,8 @@ export function PracticeExperience({
               taskCard(false)
             ) : (
               <QuestionsHiddenCard
-                title={`Your ${task.prompts.length} questions appear when you start`}
-                body="As in the exam: you hear the questions and see the picture, then you have one minute to prepare. Start when you are ready."
+                title={`${task.prompts.length} ta savolingiz boshlaganingizda chiqadi`}
+                body="Imtihondagidek: savollarni eshitasiz va rasmni ko’rasiz, keyin tayyorlanish uchun bir daqiqa bor. Tayyor bo’lganingizda boshlang."
               />
             )
           }
@@ -497,7 +497,7 @@ export function PracticeExperience({
           text={PART2_INTRO.text}
           goal={goal}
           testId="part2-intro"
-          note="After the chime, you will hear the questions. Then the minute of preparation starts by itself."
+          note="Signaldan keyin savollarni eshitasiz. Keyin bir daqiqalik tayyorlanish o’zi boshlanadi."
         />
       );
       break;
@@ -559,7 +559,7 @@ export function PracticeExperience({
     <div className="space-y-4">
       {/* Mock mode scores nothing (Finish opens the demo result); a mock retry's goal comes from a saved demo run. */}
       {isMock && <DemoLabel variant="mode" className="bg-card" />}
-      {pageError && <InlineNotice title="Something went wrong.">{pageError}</InlineNotice>}
+      {pageError && <InlineNotice title="Nimadir xato ketdi.">{pageError}</InlineNotice>}
       {content}
     </div>
   );

@@ -6,7 +6,7 @@ import type { FeatureLevel } from "@/domain/evaluation/multilevel/levels";
 import { progress } from "@/features/dashboard/progress";
 import { formatDate } from "@/features/history/view-model";
 
-/** Where "No level yet" and the level card's button go: the Part 2 tasks on the task list. */
+/** Where "Hali daraja yo’q" and the level card's button go: the Part 2 tasks on the task list. */
 export const PART2_HREF = "/practice#part-2";
 
 export type ProfileLevel =
@@ -32,13 +32,13 @@ export function currentLevel(attempts: readonly HistoryAttempt[], options: { tar
   return { kind: "level", level: summary.levelLabel, target: summary.targetLabel, basis: summary.basis };
 }
 
-/** "6 practice attempts" / "1 practice attempt" / "No practice attempts yet": every attempt, scored or not. */
+/** "6 practice attempts" / "1 practice attempt" / "Hali mashq urinishlari yo’q": every attempt, scored or not. */
 export function attemptCountText(count: number): string {
-  if (count === 0) return "No practice attempts yet";
-  return `${count} practice attempt${count === 1 ? "" : "s"}`;
+  if (count === 0) return "Hali mashq urinishlari yo’q";
+  return `${count} ta mashq urinishi`;
 }
 
 /** "Member since 08.10.26" (the day in Uzbekistan, as everywhere in the app). */
 export function memberSinceText(iso: string): string {
-  return `Member since ${formatDate(iso)}`;
+  return `A’zo bo’lgan sana: ${formatDate(iso)}`;
 }

@@ -14,7 +14,7 @@ import { POST as forgotPost } from "./forgot-password/route";
 afterEach(() => setDbForTesting(undefined));
 beforeEach(() => resetAuthLimitersForTesting());
 
-describe("Forgot password on a server that cannot send email", () => {
+describe("Parolni unutdingizmi on a server that cannot send email", () => {
   it("says so (503) and makes no token", async () => {
     const db = await openDatabase(":memory:");
     setDbForTesting(db);
@@ -29,7 +29,7 @@ describe("Forgot password on a server that cannot send email", () => {
     expect(response.status).toBe(503);
     expect((await response.json()).error).toEqual({
       code: "password_reset_unavailable",
-      message: "Password reset by email is not switched on yet. Ask your teacher for help.",
+      message: "Parolni email orqali tiklash hali yoqilmagan. Ustozingizdan yordam so’rang.",
     });
     expect(await db.select().from(authVerifications).all()).toHaveLength(0);
   });

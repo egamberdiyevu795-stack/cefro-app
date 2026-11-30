@@ -16,7 +16,7 @@ import { GOAL_LABEL, GOAL_NOTE, formatDuration, type QuestionVerdict, type Resul
 
 /*
  * Result page sections. Built only from components/ds and the design-system tokens; values come from the view model.
- * One black (primary) action per screen: "Retry with this goal" on a result, "Record again" when it couldn't be scored,
+ * One black (primary) action per screen: "Shu maqsad bilan qayta urinish" on a result, "Qayta yozib olish" when it couldn't be scored,
  * none while scoring.
  */
 
@@ -94,22 +94,22 @@ export function ScoredResult({
    * a link that marks Part 2 finished. `onCompareEntry` is null when there is no entry test to compare with.
    */
   retest?: { onCompareEntry: ActionTarget | null; homeHref: string } | null;
-  /** "Was this feedback helpful?" under the Biggest fix: the student's own attempt, or a demo. Never on the teacher's view. */
+  /** "Bu fikr foydali bo’ldimi?" under the Biggest fix: the student's own attempt, or a demo. Never on the teacher's view. */
   helpful?: FeedbackHelpfulTarget | null;
   /**
    * A teacher's read-only view of a student's shared attempt (Teacher view T5): the student's name instead of "Your",
-   * no player, no Retry, no Learn how, no comparison. `children` goes under the result card ("Your view").
+   * no player, no Retry, no Learn how, no comparison. `children` goes under the result card ("Sizning fikringiz").
    */
   teacher?: { studentName: string; /** The recording the teacher may play, or the "deleted" note. */ listen?: TeacherListen | null } | null;
   /** The student's own page: the level their teacher gave ("B2"), next to CEFRO's band, never instead of it. */
   yourTeacher?: string | null;
   children?: React.ReactNode;
   task: Task;
-  /** The approved lesson for the biggest fix ("Learn how"); null when no approved lesson matches (then no link). */
+  /** The approved lesson for the biggest fix ("Qanday qilishni o’rganing"); null when no approved lesson matches (then no link). */
   lesson?: FixLesson | null;
   /** Mock data (the /result prototype): the "Demo result" label at the top of the result card. Never for a real attempt. */
   demo?: boolean;
-  /** "Retry with this goal": a link (default: the practice page) or a callback. */
+  /** "Shu maqsad bilan qayta urinish": a link (default: the practice page) or a callback. */
   retryHref?: ActionTarget;
   /** A retry: open the side-by-side comparison with the previous attempt. */
   onCompare?: ActionTarget | null;
@@ -136,7 +136,7 @@ export function ScoredResult({
         {view.patterns.length > 0 && <PatternsCard patterns={view.patterns} className="order-4 lg:order-none" />}
         {helpful && !teacher && <FeedbackHelpful target={helpful} className="order-4 lg:order-none" />}
         <AnswerCard
-          title={teacher ? "Answer" : undefined}
+          title={teacher ? "Javob" : undefined}
           transcript={view.transcript}
           fixes={view.transcriptFixes}
           durationMs={view.durationMs}
@@ -155,11 +155,11 @@ export function ScoredResult({
 }
 
 const ZERO_TEXT: Partial<Record<NonNullable<ResultView["zeroReason"]>, string>> = {
-  below_B1: "Band 0 because the language is below B1, even with every question answered.",
-  below_A2: "Band 0 because the language is below A2, even with every question answered.",
-  below_A1: "Band 0 because there is no meaningful language to rate yet.",
-  memorized_or_irrelevant: "Band 0 because the answer doesn't answer these questions: it sounds prepared or is about something else.",
-  no_question_on_topic: "Band 0 because no question was answered.",
+  below_B1: "Ball 0, chunki barcha savollarga javob berilgan bo’lsa ham, til darajasi B1 dan past.",
+  below_A2: "Ball 0, chunki barcha savollarga javob berilgan bo’lsa ham, til darajasi A2 dan past.",
+  below_A1: "Ball 0, chunki hali baholanadigan mazmunli nutq yo’q.",
+  memorized_or_irrelevant: "Ball 0, chunki javob bu savollarga javob bermaydi: u tayyorlab kelingandek yoki boshqa narsa haqida.",
+  no_question_on_topic: "Ball 0, chunki hech bir savolga javob berilmadi.",
 };
 
 function ResultCard({
@@ -183,14 +183,14 @@ function ResultCard({
     <Card aria-labelledby="result-title" className={className}>
       {demo && <DemoLabel className="mb-3" />}
       <p className="text-caption text-fg-muted">
-        {teacher ? teacher.studentName : "Your result"} · {view.taskTitle}
+        {teacher ? teacher.studentName : "Natijangiz"} · {view.taskTitle}
       </p>
       {retry && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-label font-semibold text-fg">
-            Band {retry.previousBand} → {retry.band}
+            Ball {retry.previousBand} → {retry.band}
           </span>
-          {change > 0 && <DeltaLabel label={`Up ${change} ${change === 1 ? "band" : "bands"} from your last attempt`}>+{change} {change === 1 ? "band" : "bands"}</DeltaLabel>}
+          {change > 0 && <DeltaLabel label={`Oxirgi urinishingizdan ${change} ball yuqori`}>+{change} ball</DeltaLabel>}
           {retry.goal && (
             <span className="inline-flex items-center gap-1 text-label text-fg">
               <span aria-hidden="true" className="text-fg-muted">·</span>
@@ -203,23 +203,23 @@ function ResultCard({
       )}
       <h1 id="result-title" className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1" aria-label={view.headline}>
         <span className="text-lead font-medium text-fg-muted">{view.partLabel} ·</span>
-        <span className="text-stat font-light tracking-[-0.03em] text-fg">Band {view.band}</span>
+        <span className="text-stat font-light tracking-[-0.03em] text-fg">Ball {view.band}</span>
         <span className="text-lead font-medium text-fg">· {view.bandLabel}</span>
       </h1>
       {yourTeacher && (
         <p className="mt-1 text-body text-fg" data-testid="your-teacher">
           <span className="text-fg-muted">CEFRO: {view.bandLabel} · </span>
-          Your teacher: <span className="font-semibold">{yourTeacher}</span>
+          Ustozingiz: <span className="font-semibold">{yourTeacher}</span>
         </p>
       )}
 
       <BandMeter band={view.band} bandMax={view.bandMax} target={view.target.band} className="mt-5" />
       {view.target.above ? (
         <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-fg">
-          <DeltaLabel>Above your target</DeltaLabel>
+          <DeltaLabel>Maqsadingizdan yuqori</DeltaLabel>
           {view.target.above.next && (
             <span>
-              <span aria-hidden="true" className="text-fg-muted">· </span>Next: {view.target.above.next}
+              <span aria-hidden="true" className="text-fg-muted">· </span>Keyingisi: {view.target.above.next}
             </span>
           )}
         </p>
@@ -227,21 +227,21 @@ function ResultCard({
         <p className="mt-3 text-body text-fg">{view.target.text}</p>
       )}
       {view.zeroReason && ZERO_TEXT[view.zeroReason] && <p className="mt-1 text-label text-fg-muted">{ZERO_TEXT[view.zeroReason]}</p>}
-      {view.provisional && <p className="mt-1 text-label text-fg-muted">Pronunciation wasn&rsquo;t checked in this attempt.</p>}
+      {view.provisional && <p className="mt-1 text-label text-fg-muted">Bu urinishda Pronunciation tekshirilmadi.</p>}
       {retry?.goalText && (
         <p className="mt-4 border-t border-line pt-3 text-label text-fg-muted">
-          {teacher ? "Goal" : "Your goal"}: <span className="text-fg">{retry.goalText}</span>
+          {teacher ? "Maqsad" : "Maqsadingiz"}: <span className="text-fg">{retry.goalText}</span>
         </p>
       )}
       {retry && onCompare && (
         <Action target={onCompare} variant="quiet" size="sm" icon="layers" className="mt-3">
-          Compare with your last attempt
+          Oxirgi urinishingiz bilan solishtirish
         </Action>
       )}
       {view.developmentEvaluator && (
         <p data-testid="development-evaluator" className="mt-4 rounded-tile bg-well p-3 text-label text-fg">
-          <span className="font-semibold">Development evaluator.</span> This result comes from the local test evaluator, not a real
-          assessment.
+          <span className="font-semibold">Development evaluator.</span> Bu natija lokal test baholovchisidan, haqiqiy
+          baholash emas.
         </p>
       )}
     </Card>
@@ -253,7 +253,7 @@ export function BandMeter({ band, bandMax, target, className }: { band: number; 
   const segments = Array.from({ length: bandMax + 1 }, (_, i) => i);
   const columns = { gridTemplateColumns: `repeat(${bandMax + 1}, minmax(0, 1fr))` };
   return (
-    <div className={className} role="img" aria-label={`Band ${band} on a scale of 0 to ${bandMax}. Target: Band ${target}.`}>
+    <div className={className} role="img" aria-label={`0 dan ${bandMax} gacha shkalada ${band} ball. Maqsad: ${target} ball.`}>
       <div className="grid gap-1" style={columns}>
         {segments.map((n) => (
           <div key={n} className={cx("h-1.5 rounded-full", n <= band ? "bg-accent" : "bg-well")} />
@@ -263,7 +263,7 @@ export function BandMeter({ band, bandMax, target, className }: { band: number; 
         {segments.map((n) => (
           <span key={n} className={cx("text-caption", n === target ? "font-semibold text-fg" : "text-fg-muted")}>
             {n}
-            {n === target && <span className="block">Target</span>}
+            {n === target && <span className="block">Maqsad</span>}
           </span>
         ))}
       </div>
@@ -277,7 +277,7 @@ function QuestionsCard({ view, className }: { view: ResultView; className?: stri
   const counted = view.questions.filter((q) => q.verdict !== "not_counted").length;
   return (
     <Card aria-labelledby="questions-title" className={className}>
-      <CardHeader id="questions-title" title="Questions" action={<span className="text-label text-fg-muted">{counted} of {view.questions.length} counted</span>} />
+      <CardHeader id="questions-title" title="Savollar" action={<span className="text-label text-fg-muted">{view.questions.length} tadan {counted} tasi hisoblandi</span>} />
       <ol className="-my-1 divide-y divide-line">
         {view.questions.map((q) => (
           <li key={q.id} className="flex gap-3 py-3">
@@ -286,7 +286,7 @@ function QuestionsCard({ view, className }: { view: ResultView; className?: stri
             </span>
             <div className="min-w-0 flex-1">
               <p className="flex items-baseline justify-between gap-3">
-                <span className="text-body font-semibold text-fg">Question {q.number}</span>
+                <span className="text-body font-semibold text-fg">{q.number}-savol</span>
                 <span className="shrink-0 text-label font-medium text-fg">{q.verdictLabel}</span>
               </p>
               <p className="text-label text-fg-muted">{q.prompt}</p>
@@ -308,14 +308,14 @@ function QuestionsCard({ view, className }: { view: ResultView; className?: stri
 export type FixLesson = { href: string; title: string };
 
 /**
- * "Retry with this goal" opens the practice page as a retry of this attempt (`retryHref`), which carries the goal.
- * "Learn how" (quiet) opens the approved lesson for this fix, when there is one.
+ * "Shu maqsad bilan qayta urinish" opens the practice page as a retry of this attempt (`retryHref`), which carries the goal.
+ * "Qanday qilishni o’rganing" (quiet) opens the approved lesson for this fix, when there is one.
  */
 function BiggestFixCard({ view, retryHref, lesson, className }: { view: ResultView; retryHref: ActionTarget | null; lesson: FixLesson | null; className?: string }) {
   const { fix } = view;
   return (
     <Card aria-labelledby="fix-title" className={className}>
-      <CardHeader id="fix-title" title="Biggest fix" />
+      <CardHeader id="fix-title" title="Asosiy tuzatish" />
       <p className="text-caption text-fg-muted">{fix.label}</p>
       <p className="mt-3 text-caption text-fg-muted">{fix.quoteLabel}</p>
       {fix.quoteKind === "student" ? (
@@ -329,21 +329,21 @@ function BiggestFixCard({ view, retryHref, lesson, className }: { view: ResultVi
         <div className="mt-5 rounded-tile bg-well p-3">
           {fix.goal && (
             <>
-              <p className="text-caption font-semibold text-fg">{retryHref ? "Goal for your retry" : "Goal for the retry"}</p>
+              <p className="text-caption font-semibold text-fg">{retryHref ? "Qayta urinish uchun maqsad" : "Qayta urinish uchun maqsad"}</p>
               <p className="mt-1 text-body text-fg">{fix.goal}</p>
             </>
           )}
-          {fix.check && <p className={cx("text-label text-fg-muted", fix.goal && "mt-2")}>You&rsquo;ll know it worked: {fix.check}</p>}
+          {fix.check && <p className={cx("text-label text-fg-muted", fix.goal && "mt-2")}>Natija berganini shundan bilasiz: {fix.check}</p>}
         </div>
       )}
       {retryHref && (
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           <Action target={retryHref} icon="retry" className="w-full sm:w-auto">
-            Retry with this goal
+            Shu maqsad bilan qayta urinish
           </Action>
           {lesson && (
-            <PillButton href={lesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Learn how: ${lesson.title}`}>
-              Learn how
+            <PillButton href={lesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Qanday qilishni o’rganing: ${lesson.title}`}>
+              Qanday qilishni o’rganing
             </PillButton>
           )}
         </div>
@@ -356,13 +356,13 @@ function BiggestFixCard({ view, retryHref, lesson, className }: { view: ResultVi
 function PatternsCard({ patterns, className }: { patterns: ResultView["patterns"]; className?: string }) {
   return (
     <Card aria-labelledby="patterns-title" className={className} data-testid="patterns">
-      <CardHeader id="patterns-title" title="Patterns in this answer" />
+      <CardHeader id="patterns-title" title="Bu javobdagi takrorlanuvchi xatolar" />
       <ul className="-my-1 divide-y divide-line">
         {patterns.map((p) => (
           <li key={p.name} className="py-3">
             <p className="flex items-baseline justify-between gap-3">
               <span className="text-body font-semibold text-fg">{p.name}</span>
-              <span className="shrink-0 text-label text-fg-muted">{p.count === 1 ? "once" : `${p.count} times`}</span>
+              <span className="shrink-0 text-label text-fg-muted">{p.count === 1 ? "bir marta" : `${p.count} marta`}</span>
             </p>
             <blockquote className="mt-1.5 border-l-2 border-accent pl-3 text-body text-fg">&ldquo;{p.quote}&rdquo;</blockquote>
           </li>
@@ -376,7 +376,7 @@ function PatternsCard({ patterns, className }: { patterns: ResultView["patterns"
 function SkillsCard({ view, className }: { view: ResultView; className?: string }) {
   return (
     <Card aria-labelledby="skills-title" className={className}>
-      <CardHeader id="skills-title" title="Skills" />
+      <CardHeader id="skills-title" title="Ko’nikmalar" />
       <ul className="-my-1 divide-y divide-line">
         {view.skills.map((s) => (
           <li key={s.feature}>
@@ -391,7 +391,7 @@ function SkillsCard({ view, className }: { view: ResultView; className?: string 
                 <span className={cx("text-body", s.level ? "font-medium text-fg" : "text-fg-muted")}>
                   {s.previousLevelLabel && (
                     <>
-                      <span className="sr-only">was </span>
+                      <span className="sr-only">avval </span>
                       <span className="text-fg-muted">{s.previousLevelLabel}</span>
                       <span aria-hidden="true"> → </span>
                       <span className="sr-only">, now </span>
@@ -403,7 +403,7 @@ function SkillsCard({ view, className }: { view: ResultView; className?: string 
               </summary>
               <div className="pb-4 pr-7">
                 {s.level === null ? (
-                  <p className="text-body text-fg-muted">{view.pronunciationNote ?? "Pronunciation wasn't checked in this attempt."}</p>
+                  <p className="text-body text-fg-muted">{view.pronunciationNote ?? "Bu urinishda Pronunciation tekshirilmadi."}</p>
                 ) : (
                   <>
                     {s.quote && (
@@ -425,7 +425,7 @@ function SkillsCard({ view, className }: { view: ResultView; className?: string 
 }
 
 function AnswerCard({
-  title = "Your answer",
+  title = "Javobingiz",
   transcript,
   durationMs,
   empty,
@@ -465,7 +465,7 @@ function AnswerCard({
       {listen && <TeacherPlayer listen={listen} who={who} className="mb-4" />}
       {audio ? (
         <div className="mb-4">
-          {!audio.deletedAt && <RecordingPlayer src={audio.src} durationMs={audio.durationMs} label="Your recorded answer" />}
+          {!audio.deletedAt && <RecordingPlayer src={audio.src} durationMs={audio.durationMs} label="Yozib olingan javobingiz" />}
           {retentionNote && (
             <p data-testid="audio-retention" className={cx("text-label text-fg-muted", !audio.deletedAt && "mt-2")}>
               {retentionNote}
@@ -477,7 +477,7 @@ function AnswerCard({
         <TranscriptWithFixes view={fixes} />
       ) : (
         <>
-          <p className="text-caption text-fg-muted">Transcript</p>
+          <p className="text-caption text-fg-muted">Matn</p>
           {transcript ? <p className="mt-1 text-body text-fg">{transcript}</p> : <p className="mt-1 text-body text-fg-muted">{empty}</p>}
         </>
       )}
@@ -488,9 +488,9 @@ function AnswerCard({
 /* ---------------------------------------------------------------------------------------------------- other states */
 
 const STEPS = [
-  { key: "saved", label: "Recording saved" },
-  { key: "transcribing", label: "Writing down what you said" },
-  { key: "scoring", label: "Scoring your answer" },
+  { key: "saved", label: "Yozuv saqlandi" },
+  { key: "transcribing", label: "Aytganlaringiz yozib olinmoqda" },
+  { key: "scoring", label: "Javobingiz baholanmoqda" },
 ] as const;
 
 /**
@@ -512,12 +512,12 @@ export function ScoringResult({
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4">
       <Card aria-labelledby="result-title">
         {demo && <DemoLabel className="mb-3" />}
-        <p className="text-caption text-fg-muted">Your result · {state.task.title}</p>
+        <p className="text-caption text-fg-muted">Natijangiz · {state.task.title}</p>
         <h1 id="result-title" className="mt-2 text-stat font-light tracking-[-0.03em] text-fg">
-          Scoring…
+          Baholanmoqda…
         </h1>
         <p className="mt-3 text-body text-fg-muted">
-          We score carefully, so this can take a few minutes. You don&rsquo;t have to wait here: your result is saved and will be in History when it&rsquo;s ready.
+          Biz sinchiklab baholaymiz, shuning uchun bu bir necha daqiqa olishi mumkin. Bu yerda kutishingiz shart emas: natijangiz saqlangan va tayyor bo’lgach, Tarix sahifasida bo’ladi.
         </p>
         <p className="mt-1 flex flex-wrap gap-x-4">
           <Link
@@ -525,14 +525,14 @@ export function ScoringResult({
             data-testid="scoring-home"
             className={cx("inline-flex min-h-11 items-center text-label text-fg-muted underline underline-offset-2 hover:text-fg", styles.FOCUS_RING)}
           >
-            Back to Home
+            Bosh sahifaga qaytish
           </Link>
           <Link
             href={mockLink("/history", demo)}
             data-testid="scoring-history"
             className={cx("inline-flex min-h-11 items-center text-label text-fg-muted underline underline-offset-2 hover:text-fg", styles.FOCUS_RING)}
           >
-            Open History
+            Tarixni ochish
           </Link>
         </p>
         {notice && (
@@ -541,8 +541,8 @@ export function ScoringResult({
           </p>
         )}
         {state.goal && (
-          <p role="note" aria-label="Your goal" data-testid="goal-card" className="mt-4 rounded-tile bg-well p-3 text-body text-fg">
-            <span className="font-semibold">Your goal:</span> {state.goal}
+          <p role="note" aria-label="Maqsadingiz" data-testid="goal-card" className="mt-4 rounded-tile bg-well p-3 text-body text-fg">
+            <span className="font-semibold">Maqsadingiz:</span> {state.goal}
           </p>
         )}
         <ol className="mt-5 divide-y divide-line border-t border-line">
@@ -552,23 +552,23 @@ export function ScoringResult({
               {i < current ? (
                 <span className="inline-flex items-center gap-1.5 text-label text-fg">
                   <Icon name="check" size={14} className="text-fg-subtle" />
-                  Done
+                  Tayyor
                 </span>
               ) : i === current ? (
                 <ScoringLabel />
               ) : (
-                <span className="text-label text-fg-muted">Next</span>
+                <span className="text-label text-fg-muted">Keyingisi</span>
               )}
             </li>
           ))}
         </ol>
       </Card>
-      <AnswerCard transcript={state.transcript} durationMs={state.durationMs} empty="Your transcript will appear here in a moment." />
+      <AnswerCard transcript={state.transcript} durationMs={state.durationMs} empty="Matningiz birozdan keyin shu yerda chiqadi." />
     </div>
   );
 }
 
-/** Couldn't score: too short to rate, or no speech found. "Record again" is the black button. */
+/** Couldn't score: too short to rate, or no speech found. "Qayta yozib olish" is the black button. */
 export function NotScoredResult({
   state,
   recordHref,
@@ -586,18 +586,18 @@ export function NotScoredResult({
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4">
       <Card aria-labelledby="result-title">
         {demo && <DemoLabel className="mb-3" />}
-        <p className="text-caption text-fg-muted">Your result · {state.task.title}</p>
+        <p className="text-caption text-fg-muted">Natijangiz · {state.task.title}</p>
         <h1 id="result-title" className="mt-2 text-title font-medium tracking-[-0.01em] text-fg">
-          We couldn&rsquo;t score this answer
+          Bu javobni baholab bo’lmadi
         </h1>
         <p className="mt-2 text-body text-fg">
           {tooShort
             ? state.task.part === 1
-              ? `It was too short to rate${state.wordCount !== null ? ` (${state.wordCount} words)` : ""}. Answer every question when you hear the chime, with a reason or a detail.`
-              : `It was too short to rate${state.wordCount !== null ? ` (${state.wordCount} words)` : ""}. Part ${state.task.part} needs about two minutes: answer every question, each with a reason or an example.`
-            : "We couldn't hear enough speech in the recording. Check that the right microphone is selected, then record again."}
+              ? `Baholash uchun juda qisqa edi${state.wordCount !== null ? ` (${state.wordCount} ta so’z)` : ""}. Signal chalinganda har bir savolga sabab yoki tafsilot bilan javob bering.`
+              : `Baholash uchun juda qisqa edi${state.wordCount !== null ? ` (${state.wordCount} ta so’z)` : ""}. Part ${state.task.part} uchun taxminan ikki daqiqa kerak: har bir savolga sabab yoki misol bilan javob bering.`
+            : "Yozuvda yetarli nutq eshitilmadi. To’g’ri mikrofon tanlanganini tekshirib, qayta yozib oling."}
         </p>
-        <p className="mt-5 text-caption font-semibold text-fg">Answer all {state.task.prompts.length} questions</p>
+        <p className="mt-5 text-caption font-semibold text-fg">Barcha {state.task.prompts.length} ta savolga javob bering</p>
         <ol className="mt-2 space-y-2">
           {state.task.prompts.map((prompt, i) => (
             <li key={prompt} className="flex gap-3 text-body text-fg">
@@ -608,7 +608,7 @@ export function NotScoredResult({
         </ol>
         <div className="mt-6">
           <Action target={recordHref ?? practiceHref(state.task)} icon="mic" className="w-full sm:w-auto">
-            Record again
+            Qayta yozib olish
           </Action>
         </div>
       </Card>
@@ -616,7 +616,7 @@ export function NotScoredResult({
         transcript={state.transcript}
         durationMs={state.durationMs}
         audio={audio}
-        empty={tooShort ? "No transcript." : "No speech was found in the recording."}
+        empty={tooShort ? "Matn yo’q." : "Yozuvda nutq topilmadi."}
       />
     </div>
   );
@@ -624,7 +624,7 @@ export function NotScoredResult({
 
 /**
  * Any other failure: the app's existing student-facing copy. When processing can run again on the saved recording,
- * "Try again" (`onTryAgain`) is the black button unless the copy says to record again; the other action is quiet.
+ * "Qayta urinish" (`onTryAgain`) is the black button unless the copy says to record again; the other action is quiet.
  */
 export function FailedResult({
   state,
@@ -655,14 +655,14 @@ export function FailedResult({
     <div className="mx-auto max-w-2xl">
       <Card aria-labelledby="result-title">
         {demo && <DemoLabel className="mb-3" />}
-        <p className="text-caption text-fg-muted">Your result · {state.task.title}</p>
+        <p className="text-caption text-fg-muted">Natijangiz · {state.task.title}</p>
         <h1 id="result-title" className="mt-2 text-title font-medium tracking-[-0.01em] text-fg">
           {copy.title}
         </h1>
         <p className="mt-2 text-body text-fg">{copy.message}</p>
         {retryError && (
           <p role="alert" className="mt-3 rounded-tile bg-well p-3 text-body text-fg">
-            <span className="font-semibold">That didn&rsquo;t work.</span> {retryError}
+            <span className="font-semibold">Bo’lmadi.</span> {retryError}
           </p>
         )}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
@@ -674,20 +674,20 @@ export function FailedResult({
               disabled={isRetrying}
               className="w-full sm:w-auto"
             >
-              {isRetrying ? "Trying again…" : "Try again"}
+              {isRetrying ? "Qayta urinilmoqda…" : "Qayta urinish"}
             </PillAction>
           )}
           <Action target={recordHref ?? practiceHref(state.task)} variant={tryAgainFirst ? "quiet" : "primary"} icon="mic" className="w-full sm:w-auto">
-            Record again
+            Qayta yozib olish
           </Action>
         </div>
-        {canTryAgain && <p className="mt-3 text-label text-fg-muted">Your recording is saved, so &ldquo;Try again&rdquo; doesn&rsquo;t need a new answer.</p>}
+        {canTryAgain && <p className="mt-3 text-label text-fg-muted">Yozuvingiz saqlangan, shuning uchun &ldquo;Qayta urinish&rdquo; uchun yangi javob kerak emas.</p>}
       </Card>
     </div>
   );
 }
 
-export function BackLink({ mock = false, href, label = "Dashboard" }: { mock?: boolean; href?: string; label?: string }) {
+export function BackLink({ mock = false, href, label = "Bosh sahifa" }: { mock?: boolean; href?: string; label?: string }) {
   return (
     <Link href={href ?? mockLink("/dashboard", mock)} className={cx("inline-flex min-h-11 items-center gap-1 text-label text-fg-muted hover:text-fg", styles.FOCUS_RING)}>
       <Icon name="chevronDown" size={14} className="rotate-90" />
@@ -699,7 +699,7 @@ export function BackLink({ mock = false, href, label = "Dashboard" }: { mock?: b
 
 /**
  * AI scoring could not run (no key, no credit, a provider error) but the recording and transcript are saved. Not an
- * error screen: "AI score not ready yet", the transcript and the recording, and "Check again" (the saved recording is
+ * error screen: "AI bahosi hali tayyor emas", the transcript and the recording, and "Qayta tekshirish" (the saved recording is
  * scored when the AI scorer is available). Docs: v1-plan.md, "AI scoring and teacher marking are built side by side".
  */
 function AiPendingResult({
@@ -724,37 +724,37 @@ function AiPendingResult({
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4">
       <Card aria-labelledby="result-title" data-testid="ai-not-ready">
         {demo && <DemoLabel className="mb-3" />}
-        <p className="text-caption text-fg-muted">Your result · {state.task.title}</p>
+        <p className="text-caption text-fg-muted">Natijangiz · {state.task.title}</p>
         <h1 id="result-title" className="mt-2 text-title font-medium tracking-[-0.01em] text-fg">
-          AI score not ready yet
+          AI bahosi hali tayyor emas
         </h1>
         <p className="mt-2 text-body text-fg">
-          Your recording and what you said are saved. The AI score isn&rsquo;t available right now, so there is no band yet.
-          {canCheck ? " Check again in a little while: your recording is scored without recording a new answer." : ""}
+          Yozuvingiz va aytganlaringiz saqlangan. AI bahosi hozir mavjud emas, shuning uchun hali ball yo’q.
+          {canCheck ? " Birozdan keyin qayta tekshiring: yozuvingiz yangi javobsiz baholanadi." : ""}
         </p>
         {retryError && (
           <p role="alert" className="mt-3 rounded-tile bg-well p-3 text-body text-fg">
-            <span className="font-semibold">That didn&rsquo;t work.</span> {retryError}
+            <span className="font-semibold">Bo’lmadi.</span> {retryError}
           </p>
         )}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           {canCheck ? (
             <>
               <PillAction onClick={onTryAgain!} icon="retry" disabled={isRetrying} className="w-full sm:w-auto">
-                {isRetrying ? "Checking…" : "Check again"}
+                {isRetrying ? "Tekshirilmoqda…" : "Qayta tekshirish"}
               </PillAction>
               <Action target={recordHref ?? practiceHref(state.task)} variant="quiet" icon="mic" className="w-full sm:w-auto">
-                Record again
+                Qayta yozib olish
               </Action>
             </>
           ) : (
             <Action target={recordHref ?? practiceHref(state.task)} icon="mic" className="w-full sm:w-auto">
-              Record again
+              Qayta yozib olish
             </Action>
           )}
         </div>
       </Card>
-      <AnswerCard transcript={state.transcript} durationMs={state.durationMs} audio={audio} empty="No transcript." />
+      <AnswerCard transcript={state.transcript} durationMs={state.durationMs} audio={audio} empty="Matn yo’q." />
     </div>
   );
 }

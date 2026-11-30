@@ -18,10 +18,17 @@ export interface ConsentSubject {
  * Why recording is locked: `guest` (no account: a guest never records), `waiting` (an account with no consent yet),
  * `withdrawn` (consent was taken back).
  */
-export type RecordingLock = "guest" | "waiting" | "withdrawn";
+/** Locked by pilot consent. */
+export type ConsentLock = "guest" | "waiting" | "withdrawn";
+/**
+ * Locked by access (domain/access.ts): no mock left, a mock needs an account (mocks are given to accounts), or today's
+ * practice answers are used up. Shown on the same locked screen as consent.
+ */
+export type AccessLock = "no_mocks" | "mock_needs_account" | "practice_limit";
+export type RecordingLock = ConsentLock | AccessLock;
 
 /** Null when the caller may record. `required` is the CONSENT_REQUIRED switch: off, nobody is locked. */
-export function recordingLock(required: boolean, subject: ConsentSubject | null): RecordingLock | null {
+export function recordingLock(required: boolean, subject: ConsentSubject | null): ConsentLock | null {
   if (!required) return null;
   if (!subject || subject.kind !== "registered") return "guest";
   if (subject.consentStatus === "granted") return null;
@@ -35,14 +42,18 @@ export function canShareWithTeacher(required: boolean, subject: ConsentSubject |
 }
 
 export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
-  guest: "Recording needs an account. Create one or sign in, then ask your parent or guardian to confirm, and we will unlock recording.",
-  waiting: "Ask your parent or guardian to confirm, then we will unlock recording.",
-  withdrawn: "Consent for recording was withdrawn. Ask your parent or guardian to confirm again, then we will unlock recording.",
+  guest: "Yozib olish uchun hisob kerak. Hisob oching yoki kiring, keyin ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang va biz yozib olishni ochamiz.",
+  waiting: "Ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang, keyin yozib olishni ochamiz.",
+  withdrawn: "Yozib olishga rozilik bekor qilindi. Ota-onangiz yoki vasiyingizdan qayta tasdiqlashini so’rang, keyin yozib olishni ochamiz.",
+  no_mocks: "Mock imtihon uchun ruxsat kerak. Ruxsat olish uchun Telegram orqali yozing: hisobingiz emailini ham yuboring.",
+  mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
+  practice_limit: "Bugungi bepul mashq javoblaringiz tugadi. Ertaga yana mashq qila olasiz. Ko’proq kerak bo’lsa, Telegram orqali yozing.",
 };
 
 /** The `?consent=` preview switch of the practice page's mock mode (shows a locked screen; nothing is read). */
 export function parseLockPreview(value: string | undefined): RecordingLock | null {
-  return value === "guest" || value === "waiting" || value === "withdrawn" ? value : null;
+  const locks: readonly RecordingLock[] = ["guest", "waiting", "withdrawn", "no_mocks", "mock_needs_account", "practice_limit"];
+  return locks.find((lock) => lock === value) ?? null;
 }
 
 /** What the Account page shows about an account's own consent (pilot: set by the owner's script). */
@@ -62,27 +73,27 @@ export function parseConsentPreview(value: string | undefined, now: Date): Conse
   return null;
 }
 
-/** The Account page's "Recording consent" lines: a heading, what it means, and the audio rule. Plain, no blame. */
+/** The Account page's "Yozib olishga rozilik" lines: a heading, what it means, and the audio rule. Plain, no blame. */
 export function consentLines(record: ConsentRecord): { title: string; body: string; retention: string } {
-  const retention = `Recordings are deleted ${AUDIO_RETENTION_DAYS} days after scoring. Transcripts and feedback are kept until you delete your account.`;
+  const retention = `Yozuvlar baholangandan ${AUDIO_RETENTION_DAYS} kun keyin o’chiriladi. Matnlar va fikrlar hisobingizni o’chirmaguningizcha saqlanadi.`;
   if (record.status === "granted") {
     return {
-      title: record.at ? `Consent recorded on ${shortDate(record.at)}` : "Consent recorded",
-      body: `Recording is unlocked. Sharing with a teacher: ${record.teacherSharing ? "agreed" : "not agreed"}.`,
+      title: record.at ? `Rozilik ${shortDate(record.at)} da qayd etildi` : "Rozilik qayd etildi",
+      body: `Yozib olish ochiq. Ustoz bilan ulashish: ${record.teacherSharing ? "rozilik berilgan" : "rozilik berilmagan"}.`,
       retention,
     };
   }
   if (record.status === "withdrawn") {
     return {
-      title: record.at ? `Consent withdrawn on ${shortDate(record.at)}` : "Consent withdrawn",
-      body: "Recording is locked. Your past answers stay until you delete your account below.",
+      title: record.at ? `Rozilik ${shortDate(record.at)} da bekor qilindi` : "Rozilik bekor qilindi",
+      body: "Yozib olish yopiq. Oldingi javoblaringiz hisobingizni pastda o’chirmaguningizcha saqlanadi.",
       retention,
     };
   }
   return {
-    title: "Waiting for consent",
+    title: "Rozilik kutilmoqda",
     body:
-      "Recording unlocks once a parent or guardian has agreed (or you, if you are 18 or older) and the person who invited you has recorded it.",
+      "Ota-onangiz yoki vasiyingiz rozi bo’lgach (18 yoshdan katta bo’lsangiz, o’zingiz) va sizni taklif qilgan odam buni qayd etgach, yozib olish ochiladi.",
     retention,
   };
 }

@@ -10,7 +10,7 @@ import type { EmbeddedRecording } from "@/features/speaking-practice/lib/mock-em
  * a second attempt. A recording stays in memory until it is sent. Failures are sorted by what can help:
  *   - the server is busy with the student's earlier answers (429 `too_many_in_progress`): wait as long as it says, send again;
  *   - no connection, a timeout, a temporary server error: the API client already retried; the part stays "failed" and is
- *     sent again by `retry()` (the "Send again" button) or when the browser comes back online;
+ *     sent again by `retry()` (the "Qayta yuborish" button) or when the browser comes back online;
  *   - anything else (consent withdrawn, the mock closed, a refused recording): "failed" with `final` true, no retry helps.
  */
 export type UploadState =
@@ -126,7 +126,7 @@ export class MockUploads {
           await this.wait(Math.min(error.retryAfterSeconds ?? 30, MAX_BUSY_WAIT_SECONDS) * 1000);
           continue;
         }
-        const message = error instanceof ApiError ? error.userMessage : "Something went wrong while sending this part.";
+        const message = error instanceof ApiError ? error.userMessage : "Bu qismni yuborishda xato yuz berdi.";
         this.set(job.part, { kind: "failed", message, final: error instanceof ApiError && FINAL_CODES.has(error.code) });
         return;
       }

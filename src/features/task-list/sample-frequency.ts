@@ -4,23 +4,23 @@
  * in mock mode with `?freq=1` (`showSampleFrequency`), each card saying they are samples. Remove this file, or replace it
  * with real data from student reports, before the feature is used for real.
  */
-export type SampleFrequency = "Often asked" | "Sometimes asked" | "Rarely asked";
+export type SampleFrequency = "Ko’p so’raladi" | "Ba’zan so’raladi" | "Kam so’raladi";
 
-const ORDER: readonly SampleFrequency[] = ["Often asked", "Sometimes asked", "Rarely asked"];
+const ORDER: readonly SampleFrequency[] = ["Ko’p so’raladi", "Ba’zan so’raladi", "Kam so’raladi"];
 
 const SAMPLE: Record<string, SampleFrequency> = {
-  "a2-part1-1-questions": "Often asked",
-  "b1-part1-2-shopping": "Sometimes asked",
-  "b2-part2-advice-from-someone": "Often asked",
-  "b2-part2-important-decision": "Often asked",
-  "b2-part2-goal-you-set": "Sometimes asked",
-  "b2-part2-working-in-a-team": "Sometimes asked",
-  "b2-part2-trying-and-failing": "Rarely asked",
-  "b2-part2-a-tradition": "Often asked",
-  "b2-part2-happy-day": "Sometimes asked",
-  "c1-part3-cars-in-city-centres": "Sometimes asked",
-  "c1-part3-smartphones-under-14": "Often asked",
-  "c1-part3-sugar-tax": "Rarely asked",
+  "a2-part1-1-questions": "Ko’p so’raladi",
+  "b1-part1-2-shopping": "Ba’zan so’raladi",
+  "b2-part2-advice-from-someone": "Ko’p so’raladi",
+  "b2-part2-important-decision": "Ko’p so’raladi",
+  "b2-part2-goal-you-set": "Ba’zan so’raladi",
+  "b2-part2-working-in-a-team": "Ba’zan so’raladi",
+  "b2-part2-trying-and-failing": "Kam so’raladi",
+  "b2-part2-a-tradition": "Ko’p so’raladi",
+  "b2-part2-happy-day": "Ba’zan so’raladi",
+  "c1-part3-cars-in-city-centres": "Ba’zan so’raladi",
+  "c1-part3-smartphones-under-14": "Ko’p so’raladi",
+  "c1-part3-sugar-tax": "Kam so’raladi",
 };
 
 /** Only mock mode with `?freq=1`: never the real site, never the plain demo. */

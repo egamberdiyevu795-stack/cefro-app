@@ -36,7 +36,7 @@ export function examDeviceAllows(pathname: string): boolean {
 export function proxy(request: NextRequest) {
   if (request.cookies.get(EXAM_DEVICE_COOKIE) && !examDeviceAllows(request.nextUrl.pathname)) {
     if (request.nextUrl.pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: { code: "not_found", message: "Not found." } }, { status: 404, headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ error: { code: "not_found", message: "Topilmadi." } }, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
     // A path no page answers: the standard not-found page, with its 404 status.
     return NextResponse.rewrite(new URL("/exam-laptop-refused", request.url), { status: 404 });

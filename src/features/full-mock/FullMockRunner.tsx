@@ -96,7 +96,7 @@ export function FullMockRunner({
         if (!laptop) setAnalyticsSession(session.id);
         dispatch({ type: "started", finished: session.parts.filter((p) => p.attemptId).map((p) => p.part) });
       })
-      .catch((error) => dispatch({ type: "startFailed", message: error instanceof ApiError ? error.userMessage : "The mock could not be started. Please try again." }));
+      .catch((error) => dispatch({ type: "startFailed", message: error instanceof ApiError ? error.userMessage : "Mockni boshlab bo’lmadi. Qayta urinib ko’ring." }));
   };
 
   // A part ended: hand its recording on and play the next part at once.
@@ -146,7 +146,7 @@ export function FullMockRunner({
         if (laptop) laptop.onDone();
         else router.push(`/practice/mock/${encodeURIComponent(mockId)}`);
       })
-      .catch((error) => !cancelled && setFinishError(error instanceof ApiError ? error.userMessage : "The mock could not be closed. Please try again."));
+      .catch((error) => !cancelled && setFinishError(error instanceof ApiError ? error.userMessage : "Mockni yopib bo’lmadi. Qayta urinib ko’ring."));
     return () => {
       cancelled = true;
     };
@@ -196,9 +196,9 @@ export function FullMockRunner({
       </div>
     );
   } else if (state.phase === "playing") {
-    content = <InlineNotice title="This part isn't available.">Please go back to Practice and try again.</InlineNotice>;
+    content = <InlineNotice title="Bu qism mavjud emas.">Mashq sahifasiga qaytib, qayta urinib ko’ring.</InlineNotice>;
   } else if (state.phase === "done" && mock) {
-    content = <InlineNotice title="Mock finished">Opening the demo mock result…</InlineNotice>;
+    content = <InlineNotice title="Mock tugadi">Namuna mock natijasi ochilmoqda…</InlineNotice>;
   } else {
     content = (
       <MockSendingCard

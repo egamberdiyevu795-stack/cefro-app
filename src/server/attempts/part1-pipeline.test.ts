@@ -16,7 +16,7 @@ import { processAttempt } from "./attempt-processing";
 import { createAttempt, getAttemptViewForUser } from "./attempt-service";
 
 /*
- * Part 1 through the real pipeline (docs/part1-plan.md §1, "Recording"): one recording per part, the question
+ * Part 1 through the real pipeline (docs/part1-plan.md §1, "Yozib olinmoqda"): one recording per part, the question
  * offsets sent with the upload, kept with the attempt, turned into time per question and given to the evaluator.
  * Mock providers only. Part 1 is not live (`PART_LIVE`), so these tests pass their own release rule.
  */
@@ -120,6 +120,6 @@ describe("Part 1 attempts", () => {
     expect(result.assessment.questions[0].status).toBe("partial");
     expect(result.assessment.questions[0].note).toContain("talk about both pictures");
     expect(result.assessment.questions[2].status).toBe("missing");
-    expect(result.retry_focus.some((f) => /^Answer question 6: /.test(f.objective))).toBe(true);
+    expect(result.retry_focus.some((f) => /^6-savolga javob bering: /.test(f.objective))).toBe(true);
   });
 });

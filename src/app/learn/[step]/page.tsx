@@ -10,6 +10,7 @@ import { listAttemptsForUser } from "@/server/attempts/attempt-repository";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
 import { assertServerConfigured } from "@/server/config/boot-check";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
 
@@ -27,7 +28,7 @@ type Query = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 /**
- * What the intro fills in: the student's saved exam date (the dashboard's "When is your exam?"). The intro says nothing
+ * What the intro fills in: the student's saved exam date (the dashboard's "Imtihoningiz qachon?"). The intro says nothing
  * about a part or a score, so nothing else is read.
  *
  * Demo mode (`?mock=1`) shows a made-up date: `?days=7|1|0|none|past` (default: not set, the 14-day plan; any other whole number of days works).
@@ -112,6 +113,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     }
   }
   const prev = previousLesson(flow.step);
+  const serverProgress = userId ? await readLessonProgress(userId) : undefined;
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {
@@ -127,6 +129,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     <LessonPlayer
       step={flow.step}
       owner={mock ? "demo" : (userId ?? "anon")}
+      serverProgress={serverProgress}
       intro={await introContext(query, mock)}
       tasks={tasks}
       nextHref={flow.step === "part-2-lesson-8" ? await retestHref(mock) : mockLink(flow.next.href, mock)}

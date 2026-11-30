@@ -11,7 +11,7 @@ export function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = Math.round(seconds % 60);
   if (m === 0) return `${s} s`;
-  return s === 0 ? `${m} min` : `${m} min ${s} s`;
+  return s === 0 ? `${m} daqiqa` : `${m} daqiqa ${s} soniya`;
 }
 
 export function formatDateTime(iso: string): string {

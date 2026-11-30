@@ -10,14 +10,14 @@ import { ACCOUNT_DELETED, ACCOUNT_DELETED_HREF, isAccountDeletedQuery } from "./
 const home = async (query: Record<string, string>) =>
   renderToStaticMarkup((await HomePage({ params: Promise.resolve({}), searchParams: Promise.resolve(query) } as never)) as React.ReactElement);
 
-describe("after Delete my account", () => {
+describe("after Hisobimni o’chirish", () => {
   it("lands on the home page with the message", async () => {
     expect(ACCOUNT_DELETED_HREF).toBe("/?deleted=1");
     expect(isAccountDeletedQuery({ deleted: "1" })).toBe(true);
     const markup = await home({ deleted: "1" });
     expect(markup).toContain('role="status"');
     expect(markup).toContain(ACCOUNT_DELETED);
-    expect(ACCOUNT_DELETED).toBe("Your account and all your data were deleted.");
+    expect(ACCOUNT_DELETED).toBe("Hisobingiz va barcha ma’lumotlaringiz o’chirildi.");
   });
 
   it("no message otherwise, and never in mock mode (nothing is deleted there)", async () => {

@@ -35,7 +35,7 @@ export function effectiveMockStatus(session: MockSession, now: number): MockStat
   return now - Date.parse(session.createdAt) >= MOCK_EXPIRES_AFTER_MS ? "not_finished" : "in_progress";
 }
 
-/** The parts still to do, in exam order. After a break these are what "Continue your mock" plays, nothing else. */
+/** The parts still to do, in exam order. After a break these are what "Mockingizni davom ettiring" plays, nothing else. */
 export function remainingParts(finished: readonly Pick<FinishedPart, "part">[]): ExamPartId[] {
   const done = new Set(finished.map((p) => p.part));
   return MOCK_PARTS.filter((part) => !done.has(part));
@@ -52,7 +52,7 @@ export function isMockComplete(finished: readonly Pick<FinishedPart, "part">[]):
 
 /** The thin progress line above a part: "Part 2 of 4" (the position in the mock, not the part's own number). */
 export function mockProgressLabel(part: ExamPartId): string {
-  return `Part ${MOCK_PARTS.indexOf(part) + 1} of ${MOCK_PARTS.length}`;
+  return `${MOCK_PARTS.length} tadan ${MOCK_PARTS.indexOf(part) + 1}-qism`;
 }
 
 /** Why a recording may not join a mock (null: it may). */

@@ -5,7 +5,7 @@
  * `lessonKeyFor` follows the whole plan (it may name a lesson that is not written yet); `lessonForResult` returns
  * the lesson only when it exists AND is approved, else null, so the result page shows no link. Pure and browser-safe.
  */
-import { ALL_LESSONS, shownLessons, type Lesson } from "@/content/lessons";
+import { shownLessons, type Lesson } from "@/content/lessons";
 import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
 
 export interface LessonKey {
@@ -47,8 +47,14 @@ export function lessonKeyFor(result: MultilevelResult): LessonKey | null {
   }
 }
 
+/**
+ * The lessons a result may link to ("Learn how"). None since 30 Nov: the old single lessons are retired, and a Part 2
+ * result points to the Part 2 lessons through its fix card ("Sizga tavsiya", result/fix-cards.ts) instead.
+ */
+export const OFFERED_LESSONS: readonly Lesson[] = [];
+
 /** The approved lesson for this result's biggest fix, or null (no lesson in the plan, not written, or not approved). */
-export function lessonForResult(result: MultilevelResult, lessons: readonly Lesson[] = ALL_LESSONS): Lesson | null {
+export function lessonForResult(result: MultilevelResult, lessons: readonly Lesson[] = OFFERED_LESSONS): Lesson | null {
   const key = lessonKeyFor(result);
   if (!key) return null;
   return (

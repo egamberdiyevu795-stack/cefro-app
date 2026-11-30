@@ -4,9 +4,9 @@
  * it has finished playing, and the recorder starts after that.
  *
  * It never plays before the student presses a button. Browsers only allow sound after an interaction anyway, and the
- * audio context is created only by `primeChime()`, which is called from the "Start preparation" click; `playChime()`
+ * audio context is created only by `primeChime()`, which is called from the "Tayyorlanishni boshlash" click; `playChime()`
  * without that does nothing. Sound failures (no Web Audio, a suspended output) are ignored: `playChime()` resolves and
- * the visible "Speak now" and "Recording" indicators carry the same information.
+ * the visible "Hozir gapiring" and "Yozib olinmoqda" indicators carry the same information.
  *
  * Keeping the sound output awake: after a minute of silence (preparation) or two (speaking), many outputs go to sleep
  * (Bluetooth headphones, some laptop and Windows sound drivers) and take about half a second to wake, which swallowed
@@ -82,7 +82,7 @@ function settleWithin(promise: Promise<unknown>, ms: number): Promise<void> {
   });
 }
 
-/** Called from the "Start preparation" click: creates and unlocks the audio context, so the chime may play later. */
+/** Called from the "Tayyorlanishni boshlash" click: creates and unlocks the audio context, so the chime may play later. */
 export function primeChime(): void {
   try {
     if (typeof AudioContext === "undefined") return;

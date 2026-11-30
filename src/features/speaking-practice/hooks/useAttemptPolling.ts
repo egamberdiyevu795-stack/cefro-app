@@ -85,8 +85,8 @@ export function useAttemptPolling(
         if (visible && Date.now() - lastContactAt >= CONNECTION_WARNING_AFTER_MS) {
           setConnectionError(
             typeof navigator !== "undefined" && navigator.onLine === false
-              ? "Your device seems to be offline."
-              : "We're having trouble reaching CEFRO.",
+              ? "Qurilmangiz internetga ulanmaganga o’xshaydi."
+              : "CEFRO’ga ulanishda muammo bor.",
           );
         }
       } finally {

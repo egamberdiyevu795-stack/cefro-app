@@ -18,7 +18,7 @@ import { PART2_QUESTION_AUDIO_FILES, PART2_QUESTION_AUDIO_VOICE, part2QuestionAu
 
 // The task list page asks for a request (`connection()`) before its configuration check; rendered here without one.
 vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<object>()), connection: async () => undefined }));
-// The real task list reads the caller's own attempts for its "Start here" / "Try next" tag; here, a visitor with none.
+// The real task list reads the caller's own attempts for its "Shu yerdan boshlang" / "Try next" tag; here, a visitor with none.
 const caller = vi.hoisted(() => ({ attempts: [] as unknown[] }));
 vi.mock("@/server/identity/current-user", () => ({ findCurrentUserId: async () => (caller.attempts.length ? "user-1" : null) }));
 vi.mock("@/server/attempts/attempt-service", async (importOriginal) => ({
@@ -216,15 +216,15 @@ describe("task list page (/practice)", () => {
     const ids = [...html.matchAll(/<section [^>]*id="(part-[^"]+)"/g)].map((m) => m[1]);
     expect(ids).toEqual(["part-1-1", "part-1-2", "part-2", "part-3"]);
     const section = sectionOf(html, "part-2");
-    expect(section).toContain("Part 2 · Long turn");
+    expect(section).toContain("Part 2 · Uzun javob");
     expect(section!.match(/href="\/practice\/speaking\//g)).toHaveLength(7);
   });
 
   it("the timing is said once per part, in its header, never on each row", async () => {
     const html = await homePage();
-    expect(html.match(/1 min to prepare · 2 min to speak/g)).toHaveLength(2); // Part 2 and Part 3
-    expect(sectionOf(html, "part-1-1")).toContain("3 questions · 30 s each");
-    expect(sectionOf(html, "part-1-2")).toContain("3 questions · 45 s for the first, 30 s for the others");
+    expect(html.match(/1 daqiqa tayyorlanish · 2 daqiqa gapirish/g)).toHaveLength(2); // Part 2 and Part 3
+    expect(sectionOf(html, "part-1-1")).toContain("3 ta savol · har biriga 30 soniya");
+    expect(sectionOf(html, "part-1-2")).toContain("3 ta savol · birinchisiga 45 soniya, qolganlariga 30 soniya");
     expect(html).not.toContain("preparation · ");
   });
 
@@ -232,10 +232,10 @@ describe("task list page (/practice)", () => {
     const html = await homePage();
     for (const id of ["part-1-1", "part-1-2", "part-3"]) {
       const section = sectionOf(html, id)!;
-      expect(section).toContain("Coming soon.");
+      expect(section).toContain("Tez kunda.");
       expect(section).not.toContain("<a ");
     }
-    expect(sectionOf(html, "part-2")).not.toContain("Coming soon");
+    expect(sectionOf(html, "part-2")).not.toContain("Tez kunda");
   });
 
   it("mock mode: the parts that are not live list their tasks too, opening their mock pages, under Coming soon", async () => {
@@ -243,59 +243,59 @@ describe("task list page (/practice)", () => {
     expect(sectionOf(html, "part-1-1")).toContain('href="/practice/speaking/a2-part1-1-questions?mock=1"');
     expect(sectionOf(html, "part-1-2")).toContain('href="/practice/speaking/b1-part1-2-shopping?mock=1"');
     expect(sectionOf(html, "part-3")).toMatch(/href="\/practice\/part3\/c1-part3-[^"?]+\?mock=1"/);
-    for (const id of ["part-1-1", "part-1-2", "part-3"]) expect(sectionOf(html, id)).toContain("You can try the demo below; it is not scored.");
+    for (const id of ["part-1-1", "part-1-2", "part-3"]) expect(sectionOf(html, id)).toContain("Pastdagi namunani sinab ko’rishingiz mumkin; u baholanmaydi.");
   });
 
   it("first visit: one tag, 'Start here', on the recommended first task; nothing claims exam frequency", async () => {
     const html = await homePage();
     expect(html.match(/data-testid="task-tag"/g)).toHaveLength(1);
     expect(sectionOf(html, "part-2")!.split('data-testid="task-tag"')[0]).toContain("Advice from someone");
-    expect(html).toMatch(/data-testid="task-tag"[^>]*>Start here</);
+    expect(html).toMatch(/data-testid="task-tag"[^>]*>Shu yerdan boshlang</);
     expect(html).not.toMatch(/frequent|common|popular|often/i);
   });
 
   it("mock mode (the demo student has practised): 'Try next' on Practise next's task, and 'Practised dd.mm.yy' on practised tasks", async () => {
     const html = await homePage({ mock: "1" });
-    expect(html.match(/data-testid="task-tag"[^>]*>Try next</g)).toHaveLength(1);
-    expect(html).not.toContain("Start here");
-    expect(html).toMatch(/Practised \d\d\.\d\d\.\d\d/);
+    expect(html.match(/data-testid="task-tag"[^>]*>Keyingisini sinang</g)).toHaveLength(1);
+    expect(html).not.toContain("Shu yerdan boshlang");
+    expect(html).toMatch(/Mashq qilingan: \d\d\.\d\d\.\d\d/);
   });
 
   it("SAMPLE frequency labels: only with ?mock=1&freq=1, marked as made up, sorted often → rarely; never on the real site", async () => {
     for (const html of [await homePage(), await homePage({ freq: "1" }), await homePage({ mock: "1" })]) {
-      expect(html).not.toMatch(/Often asked|Sometimes asked|Rarely asked|sample-frequency-note/);
+      expect(html).not.toMatch(/Ko’p so’raladi|Ba’zan so’raladi|Kam so’raladi|sample-frequency-note/);
     }
     const html = await homePage({ mock: "1", freq: "1" });
     expect(html.match(/data-testid="sample-frequency-note"/g)).toHaveLength(4);
-    expect(html).toContain("Made up to preview the idea, not real exam data.");
-    const labels = [...sectionOf(html, "part-2")!.matchAll(/(Often|Sometimes|Rarely) asked/g)].map((m) => m[1]);
+    expect(html).toContain("G’oyani ko’rsatish uchun o’ylab topilgan, haqiqiy imtihon ma’lumoti emas.");
+    const labels = [...sectionOf(html, "part-2")!.matchAll(/(Ko’p|Ba’zan|Kam) so’raladi(?![a-z])/g)].map((m) => m[1]);
     expect(labels).toHaveLength(7);
-    expect(labels).toEqual([...labels].sort((a, b) => ["Often", "Sometimes", "Rarely"].indexOf(a) - ["Often", "Sometimes", "Rarely"].indexOf(b)));
+    expect(labels).toEqual([...labels].sort((a, b) => ["Ko’p", "Ba’zan", "Kam"].indexOf(a) - ["Ko’p", "Ba’zan", "Kam"].indexOf(b)));
   });
 
-  it("each open part starts with a topic picked for the student, as in the exam, then 'Or choose a topic' with progress", async () => {
+  it("each open part starts with a topic picked for the student, as in the exam, then 'Yoki mavzu tanlang' with progress", async () => {
     const part2 = sectionOf(await homePage(), "part-2")!;
     const random = part2.indexOf('data-testid="random-link"');
     expect(random).toBeGreaterThan(-1);
     expect(random).toBeLessThan(part2.indexOf('data-testid="task-link"')); // first, above the list
     expect(part2).toContain('href="/practice/random/2"');
-    expect(part2).toContain(">Random topic<");
-    expect(part2).toContain("Or choose a topic");
-    expect(part2).toContain("0 of 7 practised");
-    // Exactly one random row per open part; none on a part that is Coming soon.
+    expect(part2).toContain(">Tasodifiy mavzu<");
+    expect(part2).toContain("Yoki mavzu tanlang");
+    expect(part2).toContain("7 tadan 0 tasi mashq qilindi");
+    // Exactly one random row per open part; none on a part that is Tez kunda.
     expect(sectionOf(await homePage(), "part-3")).not.toContain("random-link");
 
     const mock = await homePage({ mock: "1" });
     // Part 1.1 is random by itself (a new question set each time): its one row, no list to choose from.
     const part11 = sectionOf(mock, "part-1-1")!;
-    expect(part11).toContain(">Random questions<");
+    expect(part11).toContain(">Tasodifiy savollar<");
     expect(part11).toContain('href="/practice/speaking/a2-part1-1-questions?mock=1"');
     expect(part11).not.toContain('data-testid="task-link"');
-    expect(part11).not.toContain("Or choose a topic");
+    expect(part11).not.toContain("Yoki mavzu tanlang");
     expect(sectionOf(mock, "part-1-2")).toContain('href="/practice/random/1.2?mock=1"');
     expect(sectionOf(mock, "part-3")).toContain('href="/practice/random/3?mock=1"');
     // The demo student has practised Part 2: the count says how many of its topics.
-    expect(sectionOf(mock, "part-2")).toMatch(/[1-7] of 7 practised/);
+    expect(sectionOf(mock, "part-2")).toMatch(/7 tadan [1-7] tasi mashq qilindi/);
   });
 
   it("no demo label on the real list; in mock mode (?mock=1) the label, and every task opens its brief in mock mode", async () => {
@@ -337,14 +337,14 @@ describe("Part 2 listening screens", () => {
   it("the questions screen says to listen, has no countdown and no black button; the intro says the questions come next", () => {
     const goal = { objective: "Answer all three questions.", check: null };
     const markup = renderToStaticMarkup(createElement(QuestionsReadingCard, { goal }));
-    expect(markup).toContain("Listen");
-    expect(markup).toContain("The minute of preparation starts by itself when the reading ends.");
-    expect(markup).toContain("Your goal:");
-    expect(markup).not.toMatch(/<button|bg-primary text-on-primary|to prepare/);
+    expect(markup).toContain("Tinglash");
+    expect(markup).toContain("Bir daqiqalik tayyorlanish o’qish tugagach o’zi boshlanadi.");
+    expect(markup).toContain("Maqsadingiz:");
+    expect(markup).not.toMatch(/<button|bg-primary text-on-primary/);
     const intro = renderToStaticMarkup(
-      createElement(PartIntroCard, { part: "Part 2", text: "Part 2. Hello.", goal: null, note: "After the chime, you will hear the questions." }),
+      createElement(PartIntroCard, { part: "Part 2", text: "Part 2. Hello.", goal: null, note: "Signaldan keyin savollarni eshitasiz." }),
     );
-    expect(intro).toContain("After the chime, you will hear the questions.");
-    expect(intro).not.toContain("starts by itself after the chime");
+    expect(intro).toContain("Signaldan keyin savollarni eshitasiz.");
+    expect(intro).not.toContain("signaldan keyin o’zi boshlanadi");
   });
 });

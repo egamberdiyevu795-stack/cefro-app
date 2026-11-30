@@ -109,7 +109,7 @@ describe("a class of 30 on one address", () => {
     expect((await signIn("nobody-else@example.com", "wrong", { ip: "198.51.100.2" })).status).toBe(401);
   });
 
-  it("Change password, Delete my account and sign-in share one counter per account (and per account + address)", async () => {
+  it("Parolni o’zgartirish, Hisobimni o’chirish and sign-in share one counter per account (and per account + address)", async () => {
     await signUp("pat@example.com", PASSWORD, { ip: "10.4.0.1" });
     const session = new Map(jar);
     const post = (url: string, body: unknown, ip: string) =>
@@ -125,7 +125,7 @@ describe("a class of 30 on one address", () => {
       for (const [k, v] of session) jar.set(k, v);
     };
 
-    // From one address: 2 wrong on Change password, 1 on Delete, 2 at sign-in = 5: that address waits on all three.
+    // From one address: 2 wrong on Parolni o’zgartirish, 1 on Delete, 2 at sign-in = 5: that address waits on all three.
     const home = "10.4.0.2";
     for (let i = 0; i < 2; i++) expect((await change(`wrong ${i}`, home)).status).toBe(400);
     expect((await remove("wrong", home)).status).toBe(400);

@@ -103,7 +103,7 @@ describe("anonymous → account conversion at sign-up", () => {
 
     // The anonymous identity is a tombstone and has no access any more.
     expect(await db.select().from(users).where(eq(users.id, ANON_1)).get()).toMatchObject({ kind: "anonymous", mergedIntoUserId: accountId });
-    await expect(getAttemptViewForUser(ANON_1, first)).rejects.toThrow(/could not be found/);
+    await expect(getAttemptViewForUser(ANON_1, first)).rejects.toThrow(/topilmadi/);
     await expect(getRecordingAudio(ANON_1, first)).rejects.toThrow();
     expect(await listAttemptSummaries(ANON_1, TASK_ID)).toEqual([]);
 
@@ -199,7 +199,7 @@ describe("a presented anonymous cookie cannot be used to take someone else's dat
       const attackerId = await userId();
       expect(attackerId).not.toBe(victimId);
       expect((await getAttemptViewForUser(victimId, victimAttempt)).status).toBe("completed"); // still the victim's
-      await expect(getAttemptViewForUser(attackerId, victimAttempt)).rejects.toThrow(/could not be found/);
+      await expect(getAttemptViewForUser(attackerId, victimAttempt)).rejects.toThrow(/topilmadi/);
       await signOut();
     }
     expect((await db.select().from(speakingAttempts).where(eq(speakingAttempts.id, victimAttempt)).get())?.userId).toBe(victimId);
@@ -228,6 +228,6 @@ describe("a presented anonymous cookie cannot be used to take someone else's dat
     expect(caller.kind).toBe("anonymous");
     expect(caller.userId).not.toBe(accountId);
     expect(caller.userId).not.toBe(ANON_1);
-    await expect(getAttemptViewForUser(caller.userId, attemptId)).rejects.toThrow(/could not be found/);
+    await expect(getAttemptViewForUser(caller.userId, attemptId)).rejects.toThrow(/topilmadi/);
   });
 });

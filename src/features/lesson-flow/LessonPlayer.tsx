@@ -23,7 +23,8 @@ import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula, WarmUp } from "./LessonChunks";
 import { CheatSheet, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
-import { markDone, readStore, saveReliably, saveResume, saveTyped, watchPending } from "./progress";
+import type { LessonProgress } from "@/domain/lessons/progress";
+import { markDone, readStore, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
 import { MUTE_KEY, playSound } from "./sounds";
 
 /** The questions of a pinned card, passed from the server (the speaking tasks are not loaded in the browser). */
@@ -105,6 +106,7 @@ export function LessonPlayer({
   initialDetails,
   initialExtras,
   initialReview,
+  serverProgress,
   demo = false,
 }: {
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
@@ -129,6 +131,8 @@ export function LessonPlayer({
   initialExtras?: ExtraDetails;
   /** The parts marked for extra review earlier (the warm-up asks for them first). */
   initialReview?: ReviewMarks;
+  /** Real mode: the student's progress as kept on the server (merged with this browser's when the lesson opens). */
+  serverProgress?: LessonProgress;
   /** Mock mode: the demo label is shown on every screen (nothing here is sent or logged). */
   demo?: boolean;
 }) {
@@ -205,6 +209,7 @@ export function LessonPlayer({
   // and where this lesson was left (✕ or a closed tab) — or, from the next lesson's ‹, its last screen.
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- runs once after mount: the server render cannot know this browser's progress */
+    seedFromServer(owner, serverProgress);
     const store = readStore(owner);
     const typedDetails = store.details;
     const typedExtras = store.extras;

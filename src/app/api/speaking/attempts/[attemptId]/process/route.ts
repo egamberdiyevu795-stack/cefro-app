@@ -28,7 +28,7 @@ export const POST = withErrorHandling(
       assertCanRestart(attempt);
       // After 30 days the recording is gone (audio retention): there is nothing left to score.
       if ((await findRecording(attemptId))?.audioDeletedAt) {
-        throw new HttpError(409, "audio_deleted", "This recording was deleted after 30 days, so it can't be scored again. Please record a new answer.");
+        throw new HttpError(409, "audio_deleted", "Bu yozuv 30 kundan keyin o’chirildi, shuning uchun uni qayta baholab bo’lmaydi. Yangi javob yozib oling.");
       }
     }
 

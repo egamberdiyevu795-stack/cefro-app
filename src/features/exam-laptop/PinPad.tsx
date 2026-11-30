@@ -10,7 +10,7 @@ const KEY = cx("flex h-14 items-center justify-center rounded-tile bg-well text-
 
 /**
  * The PIN pad: the student's name, four dots, a 3 x 4 key pad (big enough for a finger on a laptop touch screen or a mouse)
- * and the page's one black button, "Continue". A real password field underneath takes the keyboard, so typing works too;
+ * and the page's one black button, "Davom etish". A real password field underneath takes the keyboard, so typing works too;
  * the digits are never shown. `onSubmit` returns a message to show (a wrong PIN) or null (it moved on). The PIN is kept
  * only in this component's state and is cleared after every try.
  */
@@ -35,11 +35,11 @@ export function PinPad({ name, onSubmit, onCancel, hint }: { name: string; onSub
 
   return (
     <Card aria-labelledby="pin-title" className="mx-auto w-full max-w-md" data-testid="pin-pad">
-      <p className="text-caption text-fg-muted">Class PIN</p>
+      <p className="text-caption text-fg-muted">Sinf PIN’i</p>
       <h1 id="pin-title" className="mt-1 text-heading font-medium tracking-[-0.02em] text-fg">
         {name}
       </h1>
-      <p className="mt-1 text-body text-fg-muted">Type your 4-digit PIN.</p>
+      <p className="mt-1 text-body text-fg-muted">4 xonali PIN’ingizni yozing.</p>
       <form method="post" onSubmit={(e) => void submit(e)} noValidate className="mt-5">
         <div className="flex justify-center gap-3" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
@@ -47,7 +47,7 @@ export function PinPad({ name, onSubmit, onCancel, hint }: { name: string; onSub
           ))}
         </div>
         <label htmlFor="pin-field" className="sr-only">
-          PIN, 4 digits
+          PIN, 4 ta raqam
         </label>
         <input
           id="pin-field"
@@ -71,28 +71,28 @@ export function PinPad({ name, onSubmit, onCancel, hint }: { name: string; onSub
           </p>
         )}
         {hint && <p className="mt-3 text-center text-label text-fg-muted">{hint}</p>}
-        <div className="mx-auto mt-5 grid max-w-xs grid-cols-3 gap-2" role="group" aria-label="Number pad">
+        <div className="mx-auto mt-5 grid max-w-xs grid-cols-3 gap-2" role="group" aria-label="Raqamlar paneli">
           {KEYS.map((k) => (
             <button key={k} type="button" className={KEY} onClick={() => add(k)} disabled={!ready || busy} aria-label={k}>
               {k}
             </button>
           ))}
           <button type="button" className={cx(KEY, "text-body")} onClick={() => setPin("")} disabled={!ready || busy}>
-            Clear
+            Tozalash
           </button>
           <button type="button" className={KEY} onClick={() => add("0")} disabled={!ready || busy} aria-label="0">
             0
           </button>
           <button type="button" className={cx(KEY, "text-body")} onClick={() => setPin((p) => p.slice(0, -1))} disabled={!ready || busy}>
-            Delete
+            O’chirish
           </button>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           <PillAction type="submit" size="lg" disabled={!ready || busy || !isPin(pin)} testId="pin-continue">
-            Continue
+            Davom etish
           </PillAction>
           <button type="button" onClick={onCancel} className={cx(styles.SMALL_ACTION, "min-h-9")}>
-            Back to the list
+            Ro’yxatga qaytish
           </button>
         </div>
       </form>

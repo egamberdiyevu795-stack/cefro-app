@@ -16,10 +16,10 @@ import { mockTasksForPart } from "@/server/sessions/mock-service";
 import { orNotFound, teacherPage } from "@/server/teacher/page-context";
 import { ownOpenClass } from "@/server/teacher/teacher-store";
 
-export const metadata: Metadata = { title: "Start exam laptop" };
+export const metadata: Metadata = { title: "Imtihon noutbukini boshlash" };
 
 /**
- * "Start exam laptop": choose the paper, name this laptop, then T7. If another laptop already opened the class's mock, this one
+ * "Imtihon noutbukini boshlash": choose the paper, name this laptop, then T7. If another laptop already opened the class's mock, this one
  * joins it. Its own teacher only. `?mock=1`: the demo class; nothing is stored.
  */
 export default async function StartExamPage(props: PageProps<"/teacher/classes/[classId]/exam">) {
@@ -49,7 +49,7 @@ export default async function StartExamPage(props: PageProps<"/teacher/classes/[
     <AppShell flags={FEATURE_FLAGS} account={page.mock ? "mock" : "real"} activeHref="/dashboard" demoTeacher={page.mock} back={{ href: page.href(teacherLinks.cls(classId)), label: className }}>
       {page.mock && <DemoLabel variant="class" className="mb-4 bg-card" />}
       {!page.mock && !fullMockLive() ? (
-        <InlineNotice title="The exam laptop isn't switched on yet.">{EXAM_MESSAGES.mockNotLive}</InlineNotice>
+        <InlineNotice title="Imtihon noutbuki hali yoqilmagan.">{EXAM_MESSAGES.mockNotLive}</InlineNotice>
       ) : (
         <StartExam
           classId={classId}

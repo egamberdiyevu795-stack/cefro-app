@@ -51,9 +51,9 @@ async function audit(page: Page, blacks = 1) {
 }
 
 for (const [lock, black, text] of [
-  ["waiting", "See a demo result", "Ask your parent or guardian to confirm, then we will unlock recording."],
-  ["withdrawn", "See a demo result", "Consent for recording was withdrawn."],
-  ["guest", "Create account", "Recording needs an account."],
+  ["waiting", "Namuna natijani ko’rish", "Ota-onangiz yoki vasiyingizdan tasdiqlashini so’rang, keyin yozib olishni ochamiz."],
+  ["withdrawn", "Namuna natijani ko’rish", "Yozib olishga rozilik bekor qilindi."],
+  ["guest", "Hisob ochish", "Yozib olish uchun hisob kerak."],
 ] as const) {
   test(`locked practice brief (?consent=${lock}): kind message, no recording controls, one black button, AA at 390 px`, async ({ page }) => {
     const apiCalls: string[] = [];
@@ -64,8 +64,8 @@ for (const [lock, black, text] of [
     const locked = page.getByTestId("recording-locked");
     await expect(locked).toBeVisible();
     await expect(locked).toContainText(text);
-    await expect(page.getByRole("button", { name: "Start preparation" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Check microphone" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Tayyorlanishni boshlash" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toHaveCount(0);
     await expect(page.getByTestId("questions-hidden")).toBeVisible();
     await expect(page.locator(BLACK)).toHaveText(black);
     await audit(page);
@@ -75,23 +75,23 @@ for (const [lock, black, text] of [
 
 test("mock mode without ?consent= is not locked", async ({ page }) => {
   await page.goto(`${TASK}?mock=1`);
-  await expect(page.getByRole("button", { name: "Start preparation" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tayyorlanishni boshlash" })).toBeVisible();
   await expect(page.getByTestId("recording-locked")).toHaveCount(0);
 });
 
 test("Part 1 practice brief is locked too (?consent=waiting): no Start, one black button, AA at 390 px", async ({ page }) => {
   await page.goto("/practice/speaking/a2-part1-1-daily-life?mock=1&consent=waiting");
   await expect(page.getByTestId("recording-locked")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Boshlash", exact: true })).toHaveCount(0);
   await audit(page);
 });
 
 for (const status of ["waiting", "granted", "withdrawn"] as const) {
-  test(`Account page, Recording consent (?consent=${status}): read-only, the 30-day rule, no black button, AA at 390 px`, async ({ page }) => {
+  test(`Account page, Yozib olishga rozilik (?consent=${status}): read-only, the 30-day rule, no black button, AA at 390 px`, async ({ page }) => {
     await page.goto(`/profile?mock=1&consent=${status}`);
     const section = page.getByTestId("consent-status");
     await expect(section).toHaveAttribute("data-status", status);
-    await expect(section).toContainText("Recordings are deleted 30 days after scoring.");
+    await expect(section).toContainText("Yozuvlar baholangandan 30 kun keyin o’chiriladi.");
     await expect(section.locator("a, button")).toHaveCount(0);
     await audit(page, 0); // Account is settings: no black button at all
   });

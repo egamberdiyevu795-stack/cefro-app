@@ -34,7 +34,7 @@ describe("the intro reads the exam date saved on the dashboard", () => {
     expect(await introExamFor(A, NOW)).toEqual({ kind: "today" });
   });
 
-  it("Skip and Remove date: not set; a saved date that has passed: already passed", async () => {
+  it("Skip and Sanani o’chirish: not set; a saved date that has passed: already passed", async () => {
     await skipExamDate(A);
     expect(await introExamFor(A, NOW)).toEqual({ kind: "none" });
     await saveExamDate(A, addDays(today, 3), NOW);

@@ -9,61 +9,61 @@ import { mockLink } from "@/features/demo/demo-mode";
 
 export const HOME = {
   eyebrow: "UZBMB multilevel speaking",
-  heading: "Know exactly what to fix before your speaking exam",
-  line: "Answer exam-style questions out loud, see your own words quoted, fix one thing and try again.",
-  start: "Start practising",
-  demo: "See a demo result",
-  signIn: "Sign in",
+  heading: "Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling",
+  line: "Imtihondagidek savollarga ovoz chiqarib javob bering, o’z so’zlaringizni ko’ring, bitta narsani tuzatib, qayta urinib ko’ring.",
+  start: "Mashqni boshlash",
+  demo: "Namuna natijani ko’rish",
+  signIn: "Kirish",
   steps: [
-    { icon: "mic", title: "Speak like in the exam", detail: "Exam-style questions, pictures and timing." },
-    { icon: "quote", title: "See your own words quoted", detail: "What worked and what to improve." },
-    { icon: "retry", title: "Fix one thing, then retry", detail: "See whether it worked." },
+    { icon: "mic", title: "Imtihondagidek gapiring", detail: "Imtihondagidek savollar, rasmlar va vaqt." },
+    { icon: "quote", title: "O’z so’zlaringizni ko’ring", detail: "Nima yaxshi chiqdi va nimani yaxshilash kerak." },
+    { icon: "retry", title: "Bitta narsani tuzating, keyin qayta urining", detail: "Natija berdimi, ko’ring." },
   ],
   /** The last line of the page, small and grey, under the status list (Asadbek, 2026-11-08). No other claim. */
-  builtBy: "Built by a student in Tashkent for UZBMB candidates.",
+  builtBy: "Toshkentlik o’quvchi tomonidan UZBMB nomzodlari uchun yaratilgan.",
 } as const;
 
-export const SIGN_IN = { heading: "Welcome back", switchText: "New here?", switchLink: "Create account", forgot: "Forgot password?" } as const;
+export const SIGN_IN = { heading: "Xush kelibsiz", switchText: "Yangimisiz?", switchLink: "Hisob ochish", forgot: "Parolni unutdingizmi?" } as const;
 
-/** "Forgot password?" (docs/password-reset.md): ask for the link, then choose a new password from it. */
+/** "Parolni unutdingizmi?" (docs/password-reset.md): ask for the link, then choose a new password from it. */
 export const FORGOT = {
-  heading: "Forgot your password?",
-  line: "Type the email you signed up with. We will send you a link to choose a new password.",
-  submit: "Send link",
-  sent: "If an account uses this email, we have sent it a link. The link works for 60 minutes. Check your spam folder too.",
-  unavailable: "Password reset by email is not switched on yet. Ask your teacher for help.",
-  switchText: "Remembered it?",
-  switchLink: "Sign in",
+  heading: "Parolingizni unutdingizmi?",
+  line: "Ro’yxatdan o’tgan emailingizni yozing. Yangi parol tanlash uchun havola yuboramiz.",
+  submit: "Havola yuborish",
+  sent: "Bu email bilan hisob bo’lsa, unga havola yubordik. Havola 60 daqiqa ishlaydi. Spam papkasini ham tekshiring.",
+  unavailable: "Parolni email orqali tiklash hali yoqilmagan. Ustozingizdan yordam so’rang.",
+  switchText: "Esladingizmi?",
+  switchLink: "Kirish",
 } as const;
 
 export const RESET = {
-  heading: "Choose a new password",
-  line: "After this, you are signed out on every device. Sign in again with the new password.",
-  submit: "Save new password",
-  done: "Your password is changed. Sign in with your new password.",
-  signIn: "Sign in",
-  expired: "This link has expired or was already used. Ask for a new one.",
-  askAgain: "Send a new link",
+  heading: "Yangi parol tanlang",
+  line: "Shundan keyin barcha qurilmalarda hisobdan chiqasiz. Yangi parol bilan qayta kiring.",
+  submit: "Yangi parolni saqlash",
+  done: "Parolingiz o’zgartirildi. Yangi parol bilan kiring.",
+  signIn: "Kirish",
+  expired: "Bu havolaning muddati tugagan yoki u allaqachon ishlatilgan. Yangisini so’rang.",
+  askAgain: "Yangi havola yuborish",
 } as const;
 
 export const REGISTER = {
-  heading: "Save your results",
-  line: "Your answers, feedback and progress stay in your account, so you can see if you improve.",
-  switchText: "Have an account?",
-  switchLink: "Sign in",
+  heading: "Natijalaringizni saqlang",
+  line: "Javoblaringiz, fikrlar va rivojingiz hisobingizda saqlanadi, shunda yaxshilanayotganingizni ko’rasiz.",
+  switchText: "Hisobingiz bormi?",
+  switchLink: "Kirish",
 } as const;
 
 /**
- * "See a demo result": a real demo result page in mock mode (the demo student's first answer on "A tradition", scored
+ * "Namuna natijani ko’rish": a real demo result page in mock mode (the demo student's first answer on "A tradition", scored
  * by the existing mock evaluator through the real `evaluateSpeaking`). Always mock: nothing is read or saved.
  */
 export const DEMO_HREF = "/result?demo=demo-5&mock=1";
 
 /* ── Which exam parts are open ───────────────────────────────────────────────────────────────────────────────── */
 
-export const ALL_PARTS_OPEN = "All three parts are open.";
-export const OPEN = "Open";
-export const COMING_SOON = "Coming soon";
+export const ALL_PARTS_OPEN = "Uchala qism ham ochiq.";
+export const OPEN = "Ochiq";
+export const COMING_SOON = "Tez kunda";
 
 /** The exam's three parts as the home page names them, and the release switches each one needs. */
 const STATUS_PARTS: readonly { label: string; needs: readonly ExamPartId[] }[] = [
@@ -79,7 +79,7 @@ export type ExamStatus =
 /**
  * The home page's status list, from the same switches as the dashboard's part tiles (`PART_LIVE`), so it can never
  * be wrong. Part 1 is open only when both halves (1.1 and 1.2) are live. When every part is open: one line, and no
- * "Coming soon" anywhere.
+ * "Tez kunda" anywhere.
  */
 export function examStatus(live: Readonly<Record<ExamPartId, boolean>> = PART_LIVE): ExamStatus {
   const rows = STATUS_PARTS.map(({ label, needs }) => {

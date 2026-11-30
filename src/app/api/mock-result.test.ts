@@ -128,7 +128,7 @@ describe("the mock result route", () => {
     for (const p of result.parts) expect(p.band, p.part).toMatchObject({ band: expect.any(Number), label: expect.any(String) });
     const view = buildMockResultView(result);
     expect(view.headline.kind).toBe("level");
-    expect(view.line).toBe("Speaking only. An estimate from this mock, not an official UZBMB score.");
+    expect(view.line).toBe("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
     expect(view.scoring).toBe(false);
     expect(view.fix?.retryHref).toMatch(/^\/(practice\/speaking|practice\/part3)\//);
     expect(view.fix?.retryHref).toContain("retry=");
@@ -149,9 +149,9 @@ describe("the mock result route", () => {
     const result = await resultOf(mock.id);
     expect(result.parts.map((p) => p.state)).toEqual(["scored", "scored", "scoring", "scoring"]);
     const view = buildMockResultView(result);
-    expect(view.headline).toMatchObject({ kind: "not_ready", title: "Estimate not ready yet" });
+    expect(view.headline).toMatchObject({ kind: "not_ready", title: "Taxminiy baho hali tayyor emas" });
     expect(view.levels).toEqual([{ name: "CEFRO", value: null, score: null }]);
-    expect(view.rows.map((r) => r.status)).toEqual([null, null, "Scoring Part 2…", "Scoring Part 3…"]);
+    expect(view.rows.map((r) => r.status)).toEqual([null, null, "Part 2 baholanmoqda…", "Part 3 baholanmoqda…"]);
     expect(view.fix).toBeNull();
     // The rows fill in when ready.
     await drain();
@@ -171,17 +171,17 @@ describe("the mock result route", () => {
     expect(result.parts.map((p) => p.state)).toEqual(["scored", "not_done", "scored", "not_done"]);
     expect(result.parts[0].detailHref).toBe(`/result/${part11}`);
     const view = buildMockResultView(result);
-    expect(view.notFinishedNote).toMatch(/^Not finished/);
-    expect(view.headline).toMatchObject({ kind: "not_ready", reason: "Part 1.2 was not done · Part 3 was not done." });
-    expect(view.rows.map((r) => r.status)).toEqual([null, "Not done", null, "Not done"]);
+    expect(view.notFinishedNote).toMatch(/^Tugallanmagan/);
+    expect(view.headline).toMatchObject({ kind: "not_ready", reason: "Part 1.2: bajarilmagan · Part 3: bajarilmagan." });
+    expect(view.rows.map((r) => r.status)).toEqual([null, "Bajarilmagan", null, "Bajarilmagan"]);
   });
 
-  it("when scoring cannot run, the part says 'AI score not ready yet' and the estimate waits", async () => {
+  it("when scoring cannot run, the part says 'AI bahosi hali tayyor emas' and the estimate waits", async () => {
     const { id, ids } = await finishedMock("alice");
     await db.update(speakingAttempts).set({ status: "failed", failureStage: "evaluation", failureCode: "evaluation_failed" }).where(eq(speakingAttempts.id, ids["3"])).run();
     const view = buildMockResultView(await resultOf(id));
-    expect(view.rows[3]).toMatchObject({ state: "not_scored", status: "AI score not ready yet" });
-    expect(view.headline).toMatchObject({ kind: "not_ready", reason: "Part 3 has no AI score yet." });
+    expect(view.rows[3]).toMatchObject({ state: "not_scored", status: "AI bahosi hali tayyor emas" });
+    expect(view.headline).toMatchObject({ kind: "not_ready", reason: "Part 3: hali AI bahosi yo’q." });
     expect(view.fix).not.toBeNull(); // nothing is still scoring: the other parts' fix shows
   });
 
@@ -215,11 +215,11 @@ describe("the mock result route", () => {
     const partial = buildMockResultView(await resultOf(id));
     expect(partial.rows[2].teacherLevel).toBe("B2");
     expect(partial.levels.map((l) => l.name)).toEqual(["CEFRO"]);
-    // 1.2 and 3 rated too: "Your teacher" appears next to "CEFRO", never instead of it.
+    // 1.2 and 3 rated too: "Ustozingiz" appears next to "CEFRO", never instead of it.
     await rate(ids["1.2"], 3);
     await rate(ids["3"], 4);
     const full = buildMockResultView(await resultOf(id));
-    expect(full.levels.map((l) => l.name)).toEqual(["CEFRO", "Your teacher"]);
+    expect(full.levels.map((l) => l.name)).toEqual(["CEFRO", "Ustozingiz"]);
     expect(full.levels[1].value).toBe("B2");
     expect(full.rows.map((r) => r.teacherLevel)).toEqual([null, "B1", "B2", "B2"]);
   });
@@ -309,10 +309,10 @@ describe("History for mocks", () => {
     const all = buildHistoryView(attempts, { filter: "all", show: 20 }, mocks);
     expect(all.rows).toHaveLength(1);
     expect(all.rows[0]).toMatchObject({ href: `/practice/mock/${alice.id}`, mock: { status: "finished" } });
-    expect(all.rows[0].title).toMatch(/^Mock exam · (B1|B2|C1|Below B1) · \d\d\.\d\d\.\d\d$/);
-    expect(all.filters.map((f) => f.label)).toEqual(["All", "Mock exams", "Part 1.1", "Part 1.2", "Part 2", "Part 3"]);
+    expect(all.rows[0].title).toMatch(/^Mock imtihon · (B1|B2|C1|Below B1) · \d\d\.\d\d\.\d\d$/);
+    expect(all.filters.map((f) => f.label)).toEqual(["Hammasi", "Mock imtihonlar", "Part 1.1", "Part 1.2", "Part 2", "Part 3"]);
     const part2 = buildHistoryView(attempts, { filter: "2", show: 20 }, mocks);
-    expect(part2.rows.map((r) => [r.href, r.partLabel])).toEqual([[`/result/${alice.ids["2"]}`, "Part 2 · Mock exam"]]);
+    expect(part2.rows.map((r) => [r.href, r.partLabel])).toEqual([[`/result/${alice.ids["2"]}`, "Part 2 · Mock imtihon"]]);
     expect(buildHistoryView(attempts, { filter: "mocks", show: 20 }, mocks).rows).toHaveLength(1);
 
     // Bob's mock is not in Alice's History, and a mock left open for 24 hours reads as not finished.
@@ -320,7 +320,7 @@ describe("History for mocks", () => {
     const expired = await listMockHistory(aliceId);
     expect(expired).toMatchObject([{ id: alice.id, status: "not_finished" }]);
     const row = buildHistoryView(attempts, { filter: "all", show: 20 }, expired).rows[0];
-    expect(row.title).toMatch(/^Mock exam · Not finished · /);
-    expect(row.mock?.caption).toBe("Finished: Part 1.1, Part 1.2, Part 2, Part 3 · At home");
+    expect(row.title).toMatch(/^Mock imtihon · Tugallanmagan · /);
+    expect(row.mock?.caption).toBe("Tugatilgan: Part 1.1, Part 1.2, Part 2, Part 3 · Uyda");
   });
 });

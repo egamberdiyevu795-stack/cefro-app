@@ -5,12 +5,12 @@ import { isMockQuery } from "@/features/demo/demo-mode";
 import { RESET, entryHref } from "@/features/entry/content";
 import { EntryFrame, EntryHeading } from "@/features/entry/EntryFrame";
 
-export const metadata: Metadata = { title: "Choose a new password", referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Yangi parol tanlang", referrer: "no-referrer" };
 
 /**
- * The page the reset email links to (`/reset-password?token=…`): the new password, the black "Save new password".
- * The token is checked only when the form is sent (an expired or used link says so then, with "Send a new link"); no
- * token at all says so at once. Done: "Sign in". No referrer is sent from this page, so the token never leaves it.
+ * The page the reset email links to (`/reset-password?token=…`): the new password, the black "Yangi parolni saqlash".
+ * The token is checked only when the form is sent (an expired or used link says so then, with "Yangi havola yuborish"); no
+ * token at all says so at once. Done: "Kirish". No referrer is sent from this page, so the token never leaves it.
  */
 export default async function Page(props: PageProps<"/reset-password">) {
   const query = await props.searchParams;

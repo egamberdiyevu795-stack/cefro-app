@@ -32,7 +32,7 @@ export const b2Part2AdviceFromSomeone: SpeakingTask = {
     licence: "© 2026 CEFRO. All rights reserved.",
   },
   instructions: [
-    "You will have 1 minute to prepare. You may make notes on paper.",
+    "You will have 1 minute to prepare.",
     "Then speak for up to 2 minutes. Try to use most of the time.",
     "Answer all three questions. Each one you leave out lowers your band.",
     "Questions 1 and 2 are about your own story; question 3 asks for your general opinion.",

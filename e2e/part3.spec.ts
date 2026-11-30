@@ -3,10 +3,10 @@ import { shortPartIntros } from "./short-intro";
 
 /*
  * Part 3 in mock mode (Part 3 is not live), at 390 px: topic list → brief → preparation, where the student ticks two
- * points per side → recording → Scoring… → result (band 4, the rebuttal goal) → Retry with this goal → the retry
- * result (band 5, "Goal met"). No API call, every page a ?mock=1 address, one black button at most per screen, no
+ * points per side → recording → Scoring… → result (band 4, the rebuttal goal) → Shu maqsad bilan qayta urinish → the retry
+ * result (band 5, "Maqsadga erishildi"). No API call, every page a ?mock=1 address, one black button at most per screen, no
  * text under 11 px, every text at WCAG AA contrast, no horizontal scroll. Without ?mock=1 the pages are a 404, and
- * the dashboard and home page keep "Coming soon" for Part 3. Also runs on a Preview-like production build.
+ * the dashboard and home page keep "Tez kunda" for Part 3. Also runs on a Preview-like production build.
  */
 
 const BLACK = ":is(a, button).bg-primary.text-on-primary";
@@ -69,19 +69,19 @@ async function audit(page: Page, blacks: number) {
   expect(report.low).toEqual([]);
 }
 
-test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with the rebuttal goal, retry, Goal met", async ({ page }) => {
+test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with the rebuttal goal, retry, Maqsadga erishildi", async ({ page }) => {
   const seen = watch(page);
   await shortPartIntros(page);
 
   await page.goto("/practice/part3?mock=1");
-  await expect(page.getByRole("heading", { name: "Balanced argument" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ikki tomonlama fikr" })).toBeVisible();
   await audit(page, 0);
-  await page.getByRole("link", { name: "Start: Cars in city centres" }).click();
+  await page.getByRole("link", { name: "Boshlash: Cars in city centres" }).click();
 
-  // Brief: 1 min / 2 min, one black "Start"; as in the exam, the statement and lists appear only when the part starts.
+  // Brief: 1 min / 2 min, one black "Boshlash"; as in the exam, the statement and lists appear only when the part starts.
   await expect(page.getByTestId("questions-hidden")).toBeVisible();
   await expect(page.getByText("Cities should ban private cars from their centres.")).toHaveCount(0);
-  const start = page.getByRole("button", { name: "Start", exact: true });
+  const start = page.getByRole("button", { name: "Boshlash", exact: true });
   await expect(start).toBeEnabled();
   await audit(page, 1);
   await start.click();
@@ -93,45 +93,45 @@ test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with
   await audit(page, 0);
 
   // Preparation: the statement with its Pros / Cons lists, as in the real exam: nothing to tick. No black button.
-  await expect(page.getByRole("button", { name: "Start speaking now" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hozir gapirishni boshlash" })).toBeVisible();
   await expect(page.getByTestId("list-for")).toContainText("Pros");
   await expect(page.getByTestId("list-against")).toContainText("Cons");
   await expect(page.getByText("F1 Cleaner air and less noise")).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   await audit(page, 0);
-  await page.getByRole("button", { name: "Start speaking now" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
 
-  // Recording: one black "Finish"; finishing early asks first.
-  const finish = page.getByRole("button", { name: "Finish", exact: true });
+  // Recording: one black "Tugatish"; finishing early asks first.
+  const finish = page.getByRole("button", { name: "Tugatish", exact: true });
   await expect(finish).toBeVisible();
   await audit(page, 1);
   await page.waitForTimeout(800);
   await finish.click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
 
   // Scoring… then the result (no points ticked: the demo answer argues F1, F2, A1, A2).
   await expect(page).toHaveURL(new RegExp(`/result/part3\\?demo=p3\\.${CARS}\\.&state=scoring&next=1&mock=1$`));
-  await expect(page.getByRole("heading", { name: "Scoring…" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
   await audit(page, 0);
-  await expect(page.getByRole("heading", { name: "Part 3 · Band 4 · Higher B2" })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId("point-A1")).toContainText("Stated, then argued against");
+  await expect(page.getByRole("heading", { name: "Part 3 · Ball 4 · Higher B2" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("point-A1")).toContainText("Aytilgan, keyin rad etilgan");
   await expect(page.getByText("Before you argue against a point, give one real reason that supports it.").first()).toBeVisible();
   await audit(page, 1);
 
-  // Retry with this goal: the goal on every screen.
-  await page.getByRole("link", { name: "Retry with this goal" }).click();
+  // Shu maqsad bilan qayta urinish: the goal on every screen.
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Support A1");
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   await expect(page.getByTestId("part3-intro")).toBeVisible();
   await expect(page.getByTestId("goal-card")).toBeVisible();
   await expect(page.getByTestId("goal-card")).toBeVisible();
-  await page.getByRole("button", { name: "Start speaking now" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
   await expect(page.getByTestId("goal-card")).toBeVisible();
   await page.waitForTimeout(800);
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
-  await expect(page.getByRole("heading", { name: "Part 3 · Band 5 · C1" })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId("goal-outcome")).toContainText("Goal met");
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
+  await expect(page.getByRole("heading", { name: "Part 3 · Ball 5 · C1" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("goal-outcome")).toContainText("Maqsadga erishildi");
   await audit(page, 1);
 
   expect(seen.apiCalls).toEqual([]);
@@ -144,11 +144,11 @@ test("the real introduction plays, then preparation and recording start by thems
   const intro = page.waitForResponse((r) => r.url().endsWith("/audio/speaking/part3/intro/v1/intro.wav") && r.ok());
   // 60 s / 120 s at 0.05: 3 s of preparation and 6 s of speaking. The introduction is the real file (about 21 s).
   await page.goto(`/practice/part3/${CARS}?mock=1&timeScale=0.05`);
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   await intro;
   await expect(page.getByTestId("part3-intro")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start speaking now" })).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Hozir gapirishni boshlash" })).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible({ timeout: 15_000 });
   // Time is up: recording stops by itself, the chime sounds, then the demo Scoring….
   await expect(page).toHaveURL(/\/result\/part3\?demo=p3\.c1-part3-cars-in-city-centres\.[^&]*&state=scoring&next=1&mock=1$/, { timeout: 20_000 });
   expect(seen.apiCalls).toEqual([]);
@@ -163,7 +163,7 @@ test("Part 2 (mock mode): the real introduction plays on its own screen, then th
     { timeout: 45_000 },
   );
   await page.goto("/practice/speaking/b2-part2-advice-from-someone?mock=1");
-  await page.getByRole("button", { name: "Start preparation" }).click();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
   await intro;
   await expect(page.getByTestId("part2-intro")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Part 2", exact: true })).toBeVisible();
@@ -174,23 +174,23 @@ test("Part 2 (mock mode): the real introduction plays on its own screen, then th
   await questions;
   await expect(page.getByTestId("part2-intro")).toHaveCount(0);
   await expect(page.getByText("Who gave you the advice, and what situation were you in?")).toBeVisible();
-  await expect(page.getByText("to prepare", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Start speaking now" })).toHaveCount(0);
+  await expect(page.getByText("tayyorlanish", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Hozir gapirishni boshlash" })).toHaveCount(0);
   await audit(page, 0);
   // About 19 s of reading, then the one-minute countdown starts (no chime between them).
-  await expect(page.getByRole("button", { name: "Start speaking now" })).toBeVisible({ timeout: 40_000 });
-  await expect(page.getByText("to prepare", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hozir gapirishni boshlash" })).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await expect(page.getByTestId("part2-questions")).toHaveCount(0);
   expect(seen.apiCalls).toEqual([]);
 });
 
-test("without ?mock=1 Part 3 is a 404, and the home page and dashboard keep 'Coming soon'", async ({ page }) => {
+test("without ?mock=1 Part 3 is a 404, and the home page and dashboard keep 'Tez kunda'", async ({ page }) => {
   for (const path of ["/practice/part3", `/practice/part3/${CARS}`, `/result/part3?demo=p3.${CARS}.F1F2A1A2`]) {
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(404);
   }
   await page.goto("/?mock=1");
-  await expect(page.getByText(/Part 3 · C1/).locator("..")).toContainText("Coming soon");
+  await expect(page.getByText(/Part 3 · C1/).locator("..")).toContainText("Tez kunda");
   await page.goto("/dashboard?mock=1");
-  await expect(page.getByText("Coming soon").first()).toBeVisible();
+  await expect(page.getByText("Tez kunda").first()).toBeVisible();
 });

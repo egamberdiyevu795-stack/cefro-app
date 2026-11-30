@@ -94,7 +94,7 @@ export interface AttemptView {
   createdAt: string;
   completedAt: string | null;
   /**
-   * The student's answer to "Was this feedback helpful?" (true = Yes, false = No; null = not answered yet). Only the
+   * The student's answer to "Bu fikr foydali bo’ldimi?" (true = Yes, false = No; null = not answered yet). Only the
    * student's own attempt from the database carries it; absent elsewhere (demo data, the teacher's view).
    */
   feedbackHelpful?: boolean | null;

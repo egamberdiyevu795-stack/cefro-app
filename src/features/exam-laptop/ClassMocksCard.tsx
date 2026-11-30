@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card, CardHeader, Icon, cx, styles } from "@/components/ds";
 
-/** One row of T3's "Class mocks" list: "Mock 3 · 10.11.26 · 8 of 9 finished". */
+/** One row of T3's "Sinf mocklari" list: "Mock 3 · 10.11.26 · 8 of 9 finished". */
 export interface ClassMockSummary {
   id: string;
   title: string;
@@ -13,15 +13,15 @@ export interface ClassMockSummary {
 }
 
 export const classMockLine = (m: Pick<ClassMockSummary, "date" | "finished" | "total" | "closed">) =>
-  `${m.date} · ${m.finished} of ${m.total} finished${m.closed ? " · Closed" : ""}`;
+  `${m.date} · ${m.total} tadan ${m.finished} tasi tugatdi${m.closed ? " · Yopilgan" : ""}`;
 
-/** T3's "Class mocks": each opens T8 (that mock's results). No black button. */
+/** T3's "Sinf mocklari": each opens T8 (that mock's results). No black button. */
 export function ClassMocksCard({ mocks, resultsHref }: { mocks: readonly ClassMockSummary[]; resultsHref: (classMockId: string) => string }) {
   return (
     <Card aria-labelledby="class-mocks-title" data-testid="class-mocks">
-      <CardHeader id="class-mocks-title" title="Class mocks" />
+      <CardHeader id="class-mocks-title" title="Sinf mocklari" />
       {mocks.length === 0 ? (
-        <p className="text-body text-fg-muted">No class mock yet. Start the exam laptop to run one in class.</p>
+        <p className="text-body text-fg-muted">Hali sinf mocki yo’q. Sinfda o’tkazish uchun imtihon noutbukini boshlang.</p>
       ) : (
         <ul className="-my-1">
           {mocks.map((m) => (

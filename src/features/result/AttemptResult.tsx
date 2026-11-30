@@ -22,7 +22,7 @@ import { resultPageState, type BandLabel } from "./view-model";
  * result page, the "couldn't score" or failure screen, and the retry comparison. The server already checked that the
  * caller owns the attempt and passes it in; this component keeps it up to date.
  *
- * Processing that failed for a temporary reason is restarted once by itself, as before; "Try again" restarts it on
+ * Processing that failed for a temporary reason is restarted once by itself, as before; "Qayta urinish" restarts it on
  * request. Retry and record again go back to the practice page (a retry carries this attempt: ?retry=<id>).
  */
 export function AttemptResult({
@@ -31,7 +31,13 @@ export function AttemptResult({
   task,
   bandLabels,
   yourTeacher = null,
+  retest = null,
 }: {
+  /**
+   * Coming from lesson 8 (?lesson=8): the student's first (entry) Part 2 test, to compare with; null when there is none
+   * (then the page shows no comparison link). Absent when the page was not opened from lesson 8.
+   */
+  retest?: { entry: AttemptView | null } | null;
   /** The level the student's teacher gave this answer ("B2"), shown beside CEFRO's band; null when not rated. */
   yourTeacher?: string | null;
   initial: AttemptView;
@@ -42,7 +48,7 @@ export function AttemptResult({
 }) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(initial);
-  const [comparing, setComparing] = useState(false);
+  const [comparing, setComparing] = useState<"previous" | "entry" | null>(null);
   const [isRestarting, setIsRestarting] = useState(false);
   const [restartError, setRestartError] = useState<string | null>(null);
   const [pollKey, setPollKey] = useState(0);
@@ -79,7 +85,7 @@ export function AttemptResult({
       setAttempt(restarted);
       setPollKey((k) => k + 1);
     } catch (error) {
-      setRestartError(error instanceof ApiError ? error.userMessage : "Please try again in a moment.");
+      setRestartError(error instanceof ApiError ? error.userMessage : "Birozdan keyin qayta urinib ko’ring.");
     } finally {
       setIsRestarting(false);
     }
@@ -108,26 +114,35 @@ export function AttemptResult({
 
   if (polling.lost) {
     return (
-      <NoticeCard title="We couldn't find this answer" action={{ label: "Record a new answer", onClick: () => router.push(recordAgain) }}>
-        Your recording was sent, but we can no longer find it on our side, so its result can&apos;t be shown. This can happen if you signed in
-        or out in another tab. Please record your answer again.
+      <NoticeCard title="Bu javob topilmadi" action={{ label: "Yangi javob yozib olish", onClick: () => router.push(recordAgain) }}>
+        Yozuvingiz yuborilgan, lekin biz uni endi topa olmayapmiz, shuning uchun natijasini ko’rsatib bo’lmaydi. Bu boshqa oynada hisobga kirib-chiqqaningizda bo’lishi mumkin. Javobingizni qayta yozib oling.
       </NoticeCard>
     );
   }
 
-  if (comparing && previous && isEvaluated(previous) && isEvaluated(attempt)) {
-    const before = compared(previous);
+  const comparedWith = comparing === "entry" ? retest?.entry : previous;
+  if (comparing && comparedWith && isEvaluated(comparedWith) && isEvaluated(attempt)) {
+    const before = compared(comparedWith);
     const after = compared(attempt);
     if (before && after) {
-      return <ComparisonResult before={before} after={after} taskTitle={task.title} onRetry={retryWithGoal} onBack={() => setComparing(false)} />;
+      return (
+        <ComparisonResult
+          before={before}
+          after={after}
+          taskTitle={task.title}
+          onRetry={retryWithGoal}
+          onBack={() => setComparing(null)}
+          labels={comparing === "entry" ? { before: "Birinchi test", after: "Qayta test", heading: "Darslardan oldin va keyin" } : undefined}
+        />
+      );
     }
   }
 
   const source = resultSourceFromAttempt(attempt, { task, bandLabels, previous });
   if (!source) {
     return (
-      <NoticeCard title="This attempt was scored with an older method" action={{ label: "Practise this task", onClick: () => router.push(practiceHref(task.id)) }}>
-        It has no Part {task.part} band, so it can&apos;t be shown on the new result page. Record a new answer to get one.
+      <NoticeCard title="Bu urinish eski usulda baholangan" action={{ label: "Bu topshiriqni mashq qilish", onClick: () => router.push(practiceHref(task.id)) }}>
+        Unda Part {task.part} balli yo’q, shuning uchun uni yangi natija sahifasida ko’rsatib bo’lmaydi. Ball olish uchun yangi javob yozib oling.
       </NoticeCard>
     );
   }
@@ -147,9 +162,9 @@ export function AttemptResult({
         <ScoringResult
           notice={
             polling.connectionError
-              ? "We're having trouble checking on your answer. We'll keep trying."
+              ? "Javobingizni tekshirishda muammo bor. Urinishda davom etamiz."
               : polling.isSlow
-                ? "This is taking longer than usual. Your recording is saved."
+                ? "Bu odatdagidan uzoqroq davom etyapti. Yozuvingiz saqlangan."
                 : null
           }
           state={{ ...view, step: live.status === "evaluating" ? "scoring" : live.status === "transcribing" ? "transcribing" : "saved", transcript: live.transcript?.text ?? view.transcript, goal }}
@@ -167,8 +182,22 @@ export function AttemptResult({
           retryHref={retryWithGoal}
           helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }}
           lesson={lesson ? { href: lessonHref(lesson, { attempt: attempt.id }), title: lesson.title } : null}
+          retest={
+            retest
+              ? {
+                  homeHref: "/dashboard",
+                  onCompareEntry:
+                    retest.entry && isEvaluated(retest.entry) && retest.entry.id !== attempt.id
+                      ? () => {
+                          setComparing("entry");
+                          track("comparison_viewed", { taskId: task.id, attemptId: attempt.id, properties: { previousAttemptId: retest.entry!.id, entry: true } });
+                        }
+                      : null,
+                }
+              : null
+          }
           onCompare={view.view.retry && previous && isEvaluated(previous) ? () => {
-            setComparing(true);
+            setComparing("previous");
             track("comparison_viewed", { taskId: task.id, attemptId: attempt.id, properties: { previousAttemptId: previous.id } });
           } : null}
         />
@@ -177,7 +206,7 @@ export function AttemptResult({
     case "not_scored":
       return <NotScoredResult state={view} audio={audio} recordHref={recordAgain} />;
     case "failed":
-      // After 30 days the recording is deleted: nothing is left to score again, so only "Record again".
+      // After 30 days the recording is deleted: nothing is left to score again, so only "Qayta yozib olish".
       return (
         <FailedResult
           state={view}

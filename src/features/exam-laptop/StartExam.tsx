@@ -30,14 +30,14 @@ async function post(url: string, body: unknown): Promise<{ ok: true; data: unkno
     const response = await fetch(url, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const data = await response.json().catch(() => null);
     if (response.ok) return { ok: true, data };
-    return { ok: false, message: (data as { error?: { message?: string } } | null)?.error?.message ?? "That didn't work. Please try again." };
+    return { ok: false, message: (data as { error?: { message?: string } } | null)?.error?.message ?? "Bo’lmadi. Qayta urinib ko’ring." };
   } catch {
-    return { ok: false, message: "We couldn't reach CEFRO. Check your connection and try again." };
+    return { ok: false, message: "CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring." };
   }
 }
 
 /**
- * "Start exam laptop": choose "same paper for everyone" (the app suggests 4 tasks nobody in the class has done) or "a different
+ * "Imtihon noutbukini boshlash": choose "same paper for everyone" (the app suggests 4 tasks nobody in the class has done) or "a different
  * paper for each student", name this laptop, and the laptop enters exam laptop mode (T7). When another laptop already opened
  * the class's mock, there is no choice to make: this laptop joins it with its own room label. The page's one black button.
  */
@@ -45,14 +45,14 @@ export function StartExam({ classId, className, open, suggestion, demo, demoClas
   const ready = useHydrated();
   const router = useRouter();
   const [mode, setMode] = useState<PaperMode>("same");
-  const [room, setRoom] = useState(open ? "Room 2" : DEFAULT_ROOM_LABEL);
+  const [room, setRoom] = useState(open ? "2-xona" : DEFAULT_ROOM_LABEL);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const start = async (event: React.FormEvent) => {
     event.preventDefault();
     const label = normaliseRoomLabel(room);
-    if (!label) return setMessage("Give this laptop a name, like Room 2.");
+    if (!label) return setMessage("Bu noutbukka nom bering, masalan: 2-xona.");
     setBusy(true);
     setMessage(null);
     let classMockId: string | null = null;
@@ -75,34 +75,34 @@ export function StartExam({ classId, className, open, suggestion, demo, demoClas
     <Card aria-labelledby="start-exam-title" data-testid="start-exam">
       <p className="text-caption text-fg-muted">{className}</p>
       <h1 id="start-exam-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
-        {open ? `Join ${open.title}` : "Start exam laptop"}
+        {open ? `Join ${open.title}` : "Imtihon noutbukini boshlash"}
       </h1>
       <p className="mt-2 text-body text-fg">
         {open
-          ? "Another laptop already started this class mock. This laptop joins it: students in progress on the other laptop can't be picked here."
-          : "One student at a time takes the full mock on this laptop."}
+          ? "Bu sinf mockini boshqa noutbuk allaqachon boshlagan. Bu noutbuk unga qo’shiladi: boshqa noutbukda topshirayotgan o’quvchilarni bu yerda tanlab bo’lmaydi."
+          : "Bu noutbukda bir vaqtda bitta o’quvchi to’liq mock topshiradi."}
       </p>
       <form method="post" onSubmit={(e) => void start(e)} noValidate className="mt-5">
         {!open && (
           <fieldset>
-            <legend className="text-caption font-semibold text-fg">Which paper?</legend>
+            <legend className="text-caption font-semibold text-fg">Qaysi variant?</legend>
             <div className="mt-2 space-y-2">
               <Segmented
                 name="mode"
                 options={[
-                  { value: "same", label: "Same paper" },
-                  { value: "different", label: "Different papers" },
+                  { value: "same", label: "Bir xil variant" },
+                  { value: "different", label: "Har xil variantlar" },
                 ]}
                 value={mode}
                 onChange={setMode}
                 disabled={!ready}
               />
               <p className="text-label text-fg-muted" aria-live="polite">
-                {mode === "same" ? "Everyone sits the same four tasks, none of which anyone in the class has done." : "Each student gets tasks they haven\u2019t done recently."}
+                {mode === "same" ? "Hamma bir xil to’rtta topshiriqni bajaradi, ularni sinfda hech kim qilmagan." : "Har bir o’quvchi yaqinda bajarmagan topshiriqlarni oladi."}
               </p>
             </div>
             {mode === "same" && (
-              <ol className="mt-3 divide-y divide-line rounded-tile bg-well px-3" data-testid="suggested-paper" aria-label="The suggested paper">
+              <ol className="mt-3 divide-y divide-line rounded-tile bg-well px-3" data-testid="suggested-paper" aria-label="Tavsiya etilgan variant">
                 {suggestion.map((s) => (
                   <li key={s.part} className="flex min-h-9 items-center gap-3 py-1.5 text-body text-fg">
                     <span className="w-14 shrink-0 text-label font-semibold">{examPartLabel(s.part)}</span>
@@ -114,7 +114,7 @@ export function StartExam({ classId, className, open, suggestion, demo, demoClas
           </fieldset>
         )}
         {open?.paper && (
-          <ol className="mt-1 divide-y divide-line rounded-tile bg-well px-3" aria-label="The paper">
+          <ol className="mt-1 divide-y divide-line rounded-tile bg-well px-3" aria-label="Variant">
             {open.paper.map((p) => (
               <li key={p.part} className="flex min-h-9 items-center gap-3 py-1.5 text-body text-fg">
                 <span className="w-14 shrink-0 text-label font-semibold">{examPartLabel(p.part)}</span>
@@ -124,11 +124,11 @@ export function StartExam({ classId, className, open, suggestion, demo, demoClas
           </ol>
         )}
         <label htmlFor="room-label" className="mt-5 block text-caption font-semibold text-fg">
-          Name of this laptop
+          Noutbuk nomi
         </label>
         <input id="room-label" value={room} onChange={(e) => setRoom(e.target.value)} maxLength={ROOM_LABEL_MAX_LENGTH} className={cx(FIELD, "mt-1 w-48")} disabled={!ready} aria-describedby="room-note" autoComplete="off" />
         <p id="room-note" className="mt-1 text-label text-fg-muted">
-          The other laptop&rsquo;s list shows it: &ldquo;In progress ({room.trim() || "Room 2"})&rdquo;.
+          Boshqa noutbuk ro’yxatida shunday ko’rinadi: &ldquo;Davom etmoqda ({room.trim() || "2-xona"})&rdquo;.
         </p>
         {message && (
           <p role="alert" className="mt-3 text-label text-fg">
@@ -137,21 +137,21 @@ export function StartExam({ classId, className, open, suggestion, demo, demoClas
         )}
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <PillAction type="submit" size="lg" icon="mic" disabled={!ready || busy}>
-            {open ? "Join and start exam laptop" : "Start exam laptop"}
+            {open ? "Qo’shilish va imtihon noutbukini boshlash" : "Imtihon noutbukini boshlash"}
           </PillAction>
           <Link href={teacherHref(teacherLinks.cls(classId), { mock: demo, demoTeacher: demo })} className={cx(styles.SMALL_ACTION, "min-h-9")}>
-            Cancel
+            Bekor qilish
           </Link>
         </div>
       </form>
     </Card>
     <Card aria-labelledby="how-title">
-      <CardHeader id="how-title" title="How it runs" />
+      <CardHeader id="how-title" title="Qanday o’tadi" />
       <ol className="flex list-decimal flex-col gap-2 pl-4 text-body text-fg-muted marker:text-fg-subtle">
-        <li>This laptop signs out of your account and shows the class list.</li>
-        <li>Each student taps their name and types their class PIN, so their mock is saved to their own account.</li>
-        <li>They take all four parts; the next student starts when they finish.</li>
-        <li>To end the exam you type your email and password on this laptop.</li>
+        <li>Bu noutbuk hisobingizdan chiqadi va sinf ro’yxatini ko’rsatadi.</li>
+        <li>Har bir o’quvchi ismini bosadi va sinf PIN’ini yozadi, shunda mocki o’z hisobiga saqlanadi.</li>
+        <li>O’quvchi to’rtala qismni topshiradi; u tugatgach, keyingi o’quvchi boshlaydi.</li>
+        <li>Imtihonni tugatish uchun shu noutbukda email va parolingizni yozasiz.</li>
       </ol>
     </Card>
     </div>

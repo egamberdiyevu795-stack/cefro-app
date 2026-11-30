@@ -162,9 +162,9 @@ const envSchema = z.object({
   CRON_SECRET: z.string().optional(),
 
   /**
-   * Email (only the "Forgot password" link today): server/email/email.ts and docs/password-reset.md. "auto" = SMTP
+   * Email (only the "Parolni unutdingizmi" link today): server/email/email.ts and docs/password-reset.md. "auto" = SMTP
    * when SMTP_HOST, SMTP_USER and SMTP_PASSWORD are set, otherwise the log in development and nothing in production
-   * (then "Forgot password?" is not shown).
+   * (then "Parolni unutdingizmi?" is not shown).
    */
   EMAIL_PROVIDER: z.enum(["auto", "smtp", "log", "off"]).default("auto"),
   SMTP_HOST: z.string().min(1).optional(),

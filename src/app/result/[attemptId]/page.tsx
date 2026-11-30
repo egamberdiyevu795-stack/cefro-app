@@ -12,7 +12,7 @@ import { Part3AttemptResult } from "@/features/part3/Part3AttemptResult";
 import { AttemptResult } from "@/features/result/AttemptResult";
 import { resultBack } from "@/features/result/back-link";
 import { AppShell } from "@/features/shell/AppShell";
-import { fullMockSessionIdOfAttempt } from "@/server/attempts/attempt-repository";
+import { fullMockSessionIdOfAttempt, listAttemptsForUser } from "@/server/attempts/attempt-repository";
 import { getAttemptViewForUser } from "@/server/attempts/attempt-service";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { HttpError } from "@/server/errors";
@@ -21,7 +21,7 @@ import { getArgumentRubric } from "@/server/evaluation/rubrics/q8";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { teacherLevelOfOwnAttempt } from "@/server/teacher/student-view";
 
-export const metadata: Metadata = { title: "Your result" };
+export const metadata: Metadata = { title: "Natijangiz" };
 
 /** The caller's own attempt, or null: missing, malformed and other people's attempts all look the same (404). */
 async function ownAttempt(userId: string, attemptId: string): Promise<AttemptView | null> {
@@ -41,7 +41,7 @@ async function ownAttempt(userId: string, attemptId: string): Promise<AttemptVie
 export default async function AttemptResultPage(props: PageProps<"/result/[attemptId]">) {
   await connection();
   assertServerConfigured();
-  const { attemptId } = await props.params;
+  const [{ attemptId }, query] = await Promise.all([props.params, props.searchParams]);
 
   const userId = await findCurrentUserId();
   const attempt = userId ? await ownAttempt(userId, attemptId) : null;
@@ -71,6 +71,8 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
 
   const speakingTask = getSpeakingTask(attempt.taskId);
   if (!speakingTask) notFound();
+  // Coming from lesson 8 (the retest): the student's first scored Part 2 attempt is the entry test to compare with.
+  const retest = query.lesson === "8" && speakingTask.part === 2 ? { entry: await entryAttempt(userId, attempt.id, attempt.createdAt) } : null;
   const labels = bandLabelsOf(getSpeakingRubric(speakingTask).config.bands);
   const teacher = await teacherLevelOfOwnAttempt(attempt.id, labels);
 
@@ -82,7 +84,17 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
         task={toPublicTask(speakingTask)}
         bandLabels={labels}
         yourTeacher={teacher?.level ?? null}
+        retest={retest}
       />
     </AppShell>
   );
+}
+
+/** The student's first scored Part 2 attempt (the entry test), other than `exceptId`; null when there is none. */
+async function entryAttempt(userId: string, exceptId: string, before: string): Promise<AttemptView | null> {
+  const rows = await listAttemptsForUser(userId); // newest first
+  const first = rows
+    .filter((r) => r.part === 2 && r.attempt.status === "completed" && r.attempt.id !== exceptId && r.attempt.createdAt < before)
+    .at(-1);
+  return first ? ownAttempt(userId, first.attempt.id) : null;
 }

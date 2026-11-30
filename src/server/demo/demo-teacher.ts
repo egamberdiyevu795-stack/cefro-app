@@ -1,6 +1,6 @@
 import "server-only";
 /**
- * The demo teacher of mock mode (`?mock=1`, docs/teacher-plan.md section 6): "Demo teacher" with one class ("Demo
+ * The demo teacher of mock mode (`?mock=1`, docs/teacher-plan.md section 6): "Namuna ustoz" with one class ("Demo
  * class", code DEMO42) and six made-up students. Built like the demo student (demo-data.ts): hand-written answers go
  * through the real evaluation with the mock evaluator, so every result is a real `SpeakingEvaluation` in the real
  * types. No database, cookies or identity; nothing is saved. Dates are relative to `now`.
@@ -20,8 +20,8 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import type { HistoryMock } from "@/domain/speaking/history";
 import type { TeacherListen } from "@/features/teacher/mock-view";
 
-export const DEMO_TEACHER = { name: "Demo teacher" } as const;
-export const DEMO_CLASS = { id: "demo-class", name: "Demo class", joinCode: "DEMO42" } as const;
+export const DEMO_TEACHER = { name: "Namuna ustoz" } as const;
+export const DEMO_CLASS = { id: "demo-class", name: "Namuna sinf", joinCode: "DEMO42" } as const;
 
 /** Is this what the student typed the demo class's code? (not case-sensitive, spaces and dashes ignored) */
 export function isDemoCode(value: unknown): boolean {
@@ -176,7 +176,7 @@ const EXTRA_ATTEMPTS: Record<string, { memberId: string; part: ExamPartId; daysA
 /** The demo mocks: who made them and how long ago (after they shared). */
 const MOCKS: Record<string, { memberId: string; daysAgo: number; inClass: boolean }> = {
   "aziza-mock": { memberId: "s1", daysAgo: 5, inClass: true },
-  // Bekzod did his at home: "At home" beside Aziza's and Jasur's "In class".
+  // Bekzod did his at home: "Uyda" beside Aziza's and Jasur's "Sinfda".
   "bekzod-mock": { memberId: "s2", daysAgo: 3, inClass: false },
   "jasur-mock": { memberId: "s4", daysAgo: 2, inClass: true },
 };
@@ -218,7 +218,7 @@ export async function demoClassStudents(now: Date): Promise<SharedStudent[]> {
         sharedAt: ago(now, s.sharedDaysAgo),
         attempts,
         mocks: mocks.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
-        // The newest member joined on the first Share wording and has not tapped "Share recordings too?": Part 2 only.
+        // The newest member joined on the first Share wording and has not tapped "Yozuvlarni ham ulashasizmi?": Part 2 only.
         partsShared: s.memberId !== "s6",
       };
     }),
@@ -285,8 +285,8 @@ export async function demoTeacherAttempt(attemptId: string, now: Date): Promise<
   };
 }
 
-/** The demo student's suggested name on the Share screen (the demo account is "Student"). */
-export const DEMO_STUDENT_ACCOUNT_NAME = "Student";
+/** The demo student's suggested name on the Share screen (the demo account is "O’quvchi"). */
+export const DEMO_STUDENT_ACCOUNT_NAME = "O’quvchi";
 
 
 /**
@@ -309,7 +309,7 @@ export function demoExamRoster(): DemoRosterEntry[] {
     memberId: s.memberId,
     name: s.shownName,
     state: done.has(s.memberId) ? "done" : s.memberId === "s3" ? "in_progress" : "not_started",
-    room: s.memberId === "s3" ? "Room 2" : null,
+    room: s.memberId === "s3" ? "2-xona" : null,
     hasPin: s.memberId !== "s6",
   }));
 }

@@ -6,10 +6,10 @@ import { FORGOT, entryHref } from "@/features/entry/content";
 import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFrame";
 import { emailAvailable } from "@/server/email/email";
 
-export const metadata: Metadata = { title: "Forgot password" };
+export const metadata: Metadata = { title: "Parolni unutdingizmi" };
 
 /**
- * "Forgot password?" (from Sign in): the email, the black "Send link". Afterwards the same words whether or not the
+ * "Parolni unutdingizmi?" (from Sign in): the email, the black "Havola yuborish". Afterwards the same words whether or not the
  * address has an account. When this server cannot send email (docs/password-reset.md) the page says so and shows no
  * form (Sign in does not link here then). Mock mode: the form works and sends nothing.
  */

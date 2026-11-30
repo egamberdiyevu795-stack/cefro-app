@@ -21,7 +21,7 @@ import { getAttemptViewForUser } from "@/server/attempts/attempt-service";
 export async function generateMetadata(props: PageProps<"/practice/part3/[taskId]">): Promise<Metadata> {
   const { taskId } = await props.params;
   const task = getArgumentTask(taskId);
-  return { title: task ? `C1 Speaking Part 3: ${task.title}` : "Task not found" };
+  return { title: task ? `C1 Speaking Part 3: ${task.title}` : "Topshiriq topilmadi" };
 }
 
 /*

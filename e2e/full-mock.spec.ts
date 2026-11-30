@@ -71,56 +71,56 @@ test("the whole mock in mock mode: four parts back to back, progress line, no re
   await page.goto("/practice?mock=1");
   await expect(page.getByTestId("mock-card")).toBeVisible();
   await audit(page, 1);
-  await expect(page.getByTestId("mock-card").getByRole("link", { name: "Try the demo mock" })).toHaveAttribute("href", "/practice/mock?mock=1");
+  await expect(page.getByTestId("mock-card").getByRole("link", { name: "Namuna mockni sinab ko’ring" })).toHaveAttribute("href", "/practice/mock?mock=1");
 
   await page.goto(`/practice/mock?mock=1&timeScale=${SCALE}`);
-  await expect(page.getByRole("heading", { name: "Full mock exam" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "To’liq mock imtihon" })).toBeVisible();
   await expect(page.getByTestId("mock-parts").getByRole("listitem")).toHaveCount(4);
-  await expect(page.getByText("You can’t pause between parts", { exact: false })).toBeVisible();
+  await expect(page.getByText("qismlar orasida to’xtab bo’lmaydi", { exact: false })).toBeVisible();
   await audit(page, 1);
-  const start = page.getByRole("button", { name: "Start mock" });
+  const start = page.getByRole("button", { name: "Mockni boshlash" });
   await expect(start).toBeEnabled();
   await start.click();
 
   // Part 1.1 and 1.2: the real question-by-question player, no brief, no result when they end.
   const progress = page.getByTestId("mock-progress");
-  await expect(progress).toContainText("Part 1 of 4");
+  await expect(progress).toContainText("4 tadan 1-qism");
   await expect(page.getByTestId("part1-intro")).toBeVisible();
   await audit(page, 0);
   await expect(page.getByTestId("question-counter")).toBeVisible({ timeout: 30_000 });
-  await expect(progress).toContainText("Part 2 of 4", { timeout: 60_000 });
+  await expect(progress).toContainText("4 tadan 2-qism", { timeout: 60_000 });
   await expect(page).toHaveURL(/\/practice\/mock\?/);
   await expect(page.getByTestId("part1-pictures")).toBeVisible({ timeout: 30_000 });
 
   // Part 2: introduction, questions read aloud, then the minute of preparation (no black button), then recording.
-  await expect(progress).toContainText("Part 3 of 4", { timeout: 60_000 });
+  await expect(progress).toContainText("4 tadan 3-qism", { timeout: 60_000 });
   await expect(page.getByTestId("part2-intro")).toBeVisible();
-  const skipPrep = page.getByRole("button", { name: "Start speaking now" });
+  const skipPrep = page.getByRole("button", { name: "Hozir gapirishni boshlash" });
   await expect(skipPrep).toBeVisible({ timeout: 30_000 });
   await audit(page, 0);
   await skipPrep.click();
-  const finish = page.getByRole("button", { name: "Finish", exact: true });
+  const finish = page.getByRole("button", { name: "Tugatish", exact: true });
   await expect(finish).toBeVisible();
   await expect(finish).toBeEnabled(); // a disabled button is dimmed on purpose
   await audit(page, 1);
   await page.waitForTimeout(400);
   await finish.click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
 
   // Part 3: the Pros / Cons table (nothing to tick), record.
-  await expect(progress).toContainText("Part 4 of 4");
+  await expect(progress).toContainText("4 tadan 4-qism");
   await expect(page.getByTestId("part3-intro")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start speaking now" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Hozir gapirishni boshlash" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("checkbox")).toHaveCount(0);
-  await page.getByRole("button", { name: "Start speaking now" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
   await expect(finish).toBeVisible();
   await page.waitForTimeout(800);
   await finish.click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
 
   // The end opens the demo mock result (demo answers): no scoring screen in between, one row per part, one black button.
   await expect(page).toHaveURL(/\/practice\/mock\/demo-mock\?mock=1/, { timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "Your estimated speaking level" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Taxminiy speaking darajangiz" })).toBeVisible();
   await expect(page.getByTestId("part-details")).toHaveCount(4);
   await audit(page, 1);
   const hrefs = await page.getByTestId("part-details").evaluateAll((els) => els.map((el) => el.getAttribute("href")));
@@ -137,19 +137,19 @@ test("the whole mock in mock mode: four parts back to back, progress line, no re
 test("at laptop width the start screen and the mock's first part fit and keep one black button", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/practice/mock?mock=1&timeScale=${SCALE}`);
-  await expect(page.getByRole("heading", { name: "Full mock exam" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "To’liq mock imtihon" })).toBeVisible();
   await expect(page.locator(BLACK)).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.getByRole("button", { name: "Start mock" }).click();
-  await expect(page.getByTestId("mock-progress")).toContainText("Part 1 of 4");
+  await page.getByRole("button", { name: "Mockni boshlash" }).click();
+  await expect(page.getByTestId("mock-progress")).toContainText("4 tadan 1-qism");
   await expect(page.getByTestId("question-counter")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(BLACK)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("without the real switch, /practice says Coming soon with no button, and the real mock page is a 404", async ({ page }) => {
+test("without the real switch, /practice says Tez kunda with no button, and the real mock page is a 404", async ({ page }) => {
   await page.goto("/practice");
-  await expect(page.getByTestId("mock-status")).toContainText("Coming soon.");
+  await expect(page.getByTestId("mock-status")).toContainText("Tez kunda.");
   await expect(page.getByTestId("mock-card").getByRole("link")).toHaveCount(0);
   await expect(page.locator(BLACK)).toHaveCount(0);
   expect((await page.goto("/practice/mock"))?.status()).toBe(404);

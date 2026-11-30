@@ -1,0 +1,143 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useSyncExternalStore } from "react";
+import type { LessonProgress } from "@/domain/lessons/progress";
+import { DemoLabel, Icon, ProgressBar, cx } from "@/components/ds";
+import { PART2_MAP, mapStates, type MapState } from "@/content/lesson-flow/map";
+import { mockLink } from "@/features/demo/demo-mode";
+import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
+
+/** This browser's progress as a string (stable between renders, so `useSyncExternalStore` only updates on a change). */
+function useProgressRaw(owner: string): string {
+  return useSyncExternalStore(
+    (on) => {
+      window.addEventListener(PROGRESS_EVENT, on);
+      window.addEventListener("storage", on);
+      return () => {
+        window.removeEventListener(PROGRESS_EVENT, on);
+        window.removeEventListener("storage", on);
+      };
+    },
+    () => {
+      const s = readStore(owner);
+      return JSON.stringify({ done: s.done, resume: Object.keys(s.resume) });
+    },
+    () => "",
+  );
+}
+
+/** Lessons done (and which unfinished ones were started), from this browser; null while the page is not yet in the browser. */
+export function useLessonProgress(owner: string, server?: LessonProgress): { done: Record<string, number>; started: Set<string> } | null {
+  // The server's copy (it follows the student to any device) joins this browser's once the page is here.
+  useEffect(() => seedFromServer(owner, server), [owner, server]);
+  const raw = useProgressRaw(owner);
+  if (!raw) return null;
+  const v = JSON.parse(raw) as { done: Record<string, number>; resume: string[] };
+  return { done: v.done, started: new Set(v.resume) };
+}
+
+const STATE_TEXT: Record<MapState, string> = { done: "Tugallangan", current: "Hozirgi dars", next: "Navbatda" };
+
+/**
+ * "Darslar": Part 2 lessons 0–8 as done / current / next. Finished lessons open again at any time; the current one opens
+ * where it was left; the next ones are listed, in order, but open once the ones before them are done.
+ */
+export function LessonsMap({ owner, demo, backHref, server }: { owner: string; demo: boolean; backHref: string; server?: LessonProgress }) {
+  const progress = useLessonProgress(owner, server);
+  const states = mapStates(progress?.done ?? {});
+  const doneCount = states.filter((s) => s === "done").length;
+  const href = (step: string) => mockLink(`/learn/${step}`, demo);
+  return (
+    <div className="min-h-dvh bg-page font-ui text-fg" data-testid="lessons-map">
+      <div className="mx-auto w-full max-w-xl px-4 pb-10">
+        <header className="flex h-14 items-center gap-1 pt-2">
+          <Link
+            href={backHref}
+            aria-label="Bosh sahifa"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Icon name="chevronLeft" size={22} />
+          </Link>
+          <h1 className="min-w-0 flex-1 text-title font-semibold tracking-[-0.01em]">Darslar</h1>
+        </header>
+        {demo && <DemoLabel variant="lesson" className="mb-3 bg-card" />}
+
+        <section className="rounded-tile bg-card p-4 shadow-card">
+          <p className="flex items-baseline justify-between text-body font-semibold">
+            <span>Part 2</span>
+            <span className="text-label font-medium text-fg-muted tabular-nums" data-testid="map-count">
+              {progress ? `${doneCount} / ${PART2_MAP.length} tugallandi` : " "}
+            </span>
+          </p>
+          <ProgressBar value={doneCount / PART2_MAP.length} label="Part 2 darslari" className="mt-2" />
+        </section>
+
+        <ol className="mt-4 space-y-2" aria-label="Part 2 darslari">
+          {PART2_MAP.map((lesson, i) => {
+            const state = states[i];
+            const started = progress?.started.has(lesson.step) ?? false;
+            const body = (
+              <>
+                <span
+                  className={cx(
+                    "flex size-9 shrink-0 items-center justify-center rounded-full text-label font-semibold",
+                    state === "done" ? "bg-good text-fg" : state === "current" ? "bg-primary text-on-primary" : "bg-well text-fg-muted",
+                  )}
+                  aria-hidden="true"
+                >
+                  {state === "done" ? <Icon name="check" size={16} /> : lesson.label.split("-")[0]}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-caption font-medium text-fg-muted">
+                    {lesson.label}
+                    {lesson.part && ` · ${lesson.part}`}
+                    {lesson.minutes !== undefined && ` · ${lesson.minutes} daqiqa`}
+                  </span>
+                  <span className={cx("block truncate text-body font-semibold", state === "next" && "text-fg-muted")}>{lesson.title}</span>
+                  <span className="sr-only">. {STATE_TEXT[state]}</span>
+                </span>
+                {state === "current" && (
+                  <span className="inline-flex h-9 shrink-0 items-center rounded-full bg-primary px-4 text-label font-medium text-on-primary">{started ? "Davom etish" : "Boshlash"}</span>
+                )}
+                {state === "done" && (
+                  <span className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-well px-3 text-label font-medium text-fg">
+                    <Icon name="retry" size={14} /> Qayta ochish
+                  </span>
+                )}
+                {state === "next" && <span className="shrink-0 text-caption text-fg-muted">Navbatda</span>}
+              </>
+            );
+            const row = "flex min-h-16 items-center gap-3 rounded-tile px-3 py-2.5";
+            return (
+              <li key={lesson.step} data-step={lesson.step} data-state={state}>
+                {state === "next" ? (
+                  <div className={cx(row, "bg-card/60")}>{body}</div>
+                ) : (
+                  <Link
+                    href={href(lesson.step)}
+                    className={cx(
+                      row,
+                      "bg-card shadow-card transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                      state === "current" && "ring-1 ring-fg",
+                    )}
+                    data-testid={`map-${lesson.step}`}
+                  >
+                    {body}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+
+        <Link
+          href={href("intro")}
+          className="mt-4 flex min-h-11 items-center justify-center gap-1.5 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg"
+        >
+          <Icon name="info" size={14} /> CEFRO qanday o’rgatadi
+        </Link>
+      </div>
+    </div>
+  );
+}

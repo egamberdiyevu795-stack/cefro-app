@@ -90,7 +90,7 @@ describe("estimateSpeakingLevel (docs/official-scale.md, section 5)", () => {
   });
 
   it("the wording is the official-scale doc's, word for word", () => {
-    expect(SPEAKING_ONLY_LINE).toBe("Speaking only. An estimate from this mock, not an official UZBMB score.");
-    expect(ESTIMATE_NOT_READY).toBe("Estimate not ready yet");
+    expect(SPEAKING_ONLY_LINE).toBe("Faqat speaking. Bu mock bo’yicha taxminiy baho, rasmiy UZBMB bahosi emas.");
+    expect(ESTIMATE_NOT_READY).toBe("Taxminiy baho hali tayyor emas");
   });
 });

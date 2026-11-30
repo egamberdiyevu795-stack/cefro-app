@@ -353,6 +353,30 @@ describe("teacher sign-up migration (0012)", () => {
   });
 });
 
+describe("lesson migrations (0013–0015)", () => {
+  it("are additive: one nullable text column each on users, nothing else", () => {
+    for (const [file, column] of [
+      ["0013_lesson_intro_seen.sql", "lesson_intro_seen_at"],
+      ["0014_part2_start.sql", "part2_start"],
+      ["0015_lesson_progress.sql", "lesson_progress"],
+    ]) {
+      const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), "utf8");
+      expect(sql.trim()).toBe(`ALTER TABLE \`users\` ADD \`${column}\` text;`);
+    }
+  });
+
+  it("a database at the teacher sign-up release (0012) upgrades with its users intact", async () => {
+    const old = await openRaw(path.join(tempDir(), "old.db"));
+    await migrateDatabase(old.db, migrationsUpTo(13));
+    await old.client.execute("INSERT INTO users (id, kind) VALUES ('u1', 'anonymous')");
+    await migrateDatabase(old.db, MIGRATIONS_DIR);
+    expect(await query(old.client, "SELECT id, lesson_intro_seen_at, part2_start, lesson_progress FROM users")).toEqual([
+      { id: "u1", lesson_intro_seen_at: null, part2_start: null, lesson_progress: null },
+    ]);
+    old.client.close();
+  });
+});
+
 describe("upgrading a database created by an earlier release", () => {
   /** Rows as the pre-Stage-3 application wrote them (migrations 0000 and 0001 only). */
   async function seedOldDatabase(file: string) {

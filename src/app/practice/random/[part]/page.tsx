@@ -15,7 +15,7 @@ import { demoAttempts } from "@/server/demo/demo-data";
 import { findCurrentUserId } from "@/server/identity/current-user";
 
 /*
- * `/practice/random/1.2`, `/practice/random/2` and `/practice/random/3`: the task list's "Random topic". Picks a topic of the part, as the exam
+ * `/practice/random/1.2`, `/practice/random/2` and `/practice/random/3`: the task list's "Tasodifiy mavzu". Picks a topic of the part, as the exam
  * would (features/task-list/random-task.ts: never practised first, then the least recent, never the last one twice), then
  * opens its brief. The brief hides the questions until the student starts, so the topic is a surprise there too.
  *

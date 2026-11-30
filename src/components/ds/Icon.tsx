@@ -85,10 +85,13 @@ const PATHS = {
     </>
   ),
   chevronDown: <path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />,
+  /** Lesson player: back (previous screen). */
+  chevronLeft: <path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
+  chevronRight: <path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
   retry: (
     <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
   ),
-  /** Signed-out home: "See your own words quoted". */
+  /** Signed-out home: "O’z so’zlaringizni ko’ring". */
   quote: (
     <path
       d="M4 11.5C4 8 6 5.6 9.2 5l.6 1.6C8 7.3 7.2 8.5 7 10h2.5a1.5 1.5 0 0 1 1.5 1.5v4A1.5 1.5 0 0 1 9.5 17h-4A1.5 1.5 0 0 1 4 15.5v-4ZM13 11.5C13 8 15 5.6 18.2 5l.6 1.6C17 7.3 16.2 8.5 16 10h2.5a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5v-4Z"
@@ -111,7 +114,7 @@ const PATHS = {
     </>
   ),
   cross: <path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />,
-  /** Task list: "Random topic", a topic picked for the student, as in the exam. */
+  /** Task list: "Tasodifiy mavzu", a topic picked for the student, as in the exam. */
   shuffle: (
     <path
       d="M4 7h3.2c1.6 0 3 .8 3.9 2.1l2.8 4.3c.9 1.3 2.3 2.1 3.9 2.1H20M4 17h3.2c1.2 0 2.3-.5 3.1-1.3M13.7 8.3c.8-.8 1.9-1.3 3.1-1.3H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"
@@ -133,7 +136,7 @@ const PATHS = {
   ),
   /** Teacher view: Create class, Join a class. */
   plus: <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />,
-  /** Practice: "Finish" (stop recording), and a microphone that is blocked or missing. */
+  /** Practice: "Tugatish" (stop recording), and a microphone that is blocked or missing. */
   stop: <rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" />,
   micOff: (
     <>
@@ -141,6 +144,27 @@ const PATHS = {
       <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       <path d="M4 4l16 16" stroke="var(--color-card)" strokeWidth="4" strokeLinecap="round" />
       <path d="M4 4l16 16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  ),
+  /** A mistake or warning beside its text ("!"), grey/amber line icon like the result page's. */
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M12 7.5v5.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="12" cy="16.6" r="1.3" fill="currentColor" />
+    </>
+  ),
+  /** Lesson top bar: sound on / muted. */
+  sound: (
+    <>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z" fill="currentColor" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  ),
+  soundOff: (
+    <>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5Z" fill="currentColor" />
+      <path d="m16 9.5 5 5M21 9.5l-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </>
   ),
 } as const;

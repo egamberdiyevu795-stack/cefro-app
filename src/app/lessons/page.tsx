@@ -1,31 +1,37 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { FEATURE_FLAGS } from "@/config/features";
-import { shownLessons } from "@/content/lessons";
+import type { LessonProgress } from "@/domain/lessons/progress";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
-import { LessonList } from "@/features/lessons/LessonList";
+import { SpeakingCourse } from "@/features/lessons/SpeakingCourse";
 import { AppShell } from "@/features/shell/AppShell";
 import { assertServerConfigured } from "@/server/config/boot-check";
+import { findCurrentUserId } from "@/server/identity/current-user";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 
-export const metadata: Metadata = { title: "Lessons" };
+export const metadata: Metadata = { title: "Darslar" };
 
 /*
- * The Lessons tab: every approved lesson (`shownLessons`; a draft is never listed). Each row opens its lesson without
- * a result (/lessons/<slug>): the lesson, its drill and "Go to Part 2". Lessons are static content: no database.
+ * The Darslar tab: the speaking course part by part (features/lessons/SpeakingCourse). Part 2 opens its lessons map
+ * (/learn) with the student's progress; the other parts are "Tez kunda".
  *
- * `?mock=1` (mock mode): the same list, every link keeps ?mock=1, no configuration check. Without it this is a real
- * page and checks the configuration like every other real page.
+ * `?mock=1` (mock mode): the same page, every link keeps ?mock=1, nothing read on the server.
  */
 export default async function LessonsPage(props: PageProps<"/lessons">) {
   const query = await props.searchParams;
   const mock = isMockQuery(query);
+  let owner = "demo";
+  let server: LessonProgress | undefined;
   if (!mock) {
     await connection();
     assertServerConfigured();
+    const userId = await findCurrentUserId();
+    owner = userId ?? "anon";
+    if (userId) server = await readLessonProgress(userId);
   }
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/lessons">
-      <LessonList lessons={shownLessons()} href={(lesson) => mockLink(`/lessons/${encodeURIComponent(lesson.slug)}`, mock)} />
+      <SpeakingCourse part2Href={mockLink("/learn", mock)} owner={owner} demo={mock} server={server} />
     </AppShell>
   );
 }

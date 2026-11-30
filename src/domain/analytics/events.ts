@@ -21,6 +21,10 @@ export const CLIENT_EVENT_NAMES = [
   "comparison_viewed",
   /** Part 1: a question's audio or the chime failed to load or play (the part went on without it). */
   "question_audio_failed",
+  /** Part 2 lessons: one memorising round passed (peeks, retries and time: see domain/part2/round-log.ts). */
+  "part2_round_done",
+  /** Part 2 lessons: a lesson finished (time on the lesson, total peeks and retries). */
+  "part2_lesson_done",
 ] as const;
 
 export const SERVER_EVENT_NAMES = [

@@ -33,7 +33,7 @@ import { SIGN_IN } from "@/features/entry/content";
  *
  * Mock mode (`mock`, the pages' `?mock=1`): the same form, but nothing is ever sent; submitting says so.
  *
- * `forgotHref` (sign in only): the "Forgot password?" link under the password, given only when this server can send the
+ * `forgotHref` (sign in only): the "Parolni unutdingizmi?" link under the password, given only when this server can send the
  * reset email (server/email/email.ts), so it is never a link to a dead end.
  */
 export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "login" | "register"; next: string; mock?: boolean; forgotHref?: string }) {
@@ -60,9 +60,9 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
     const password = String(form.get("password") ?? "");
     if (isRegister) {
       // Say what is wrong with the password instead of a generic failure (the server enforces the same limits).
-      if (password.length === 0) return setError("Enter a password.");
-      if (password.length < PASSWORD_MIN_LENGTH) return setError(`Your password is too short. Use at least ${PASSWORD_MIN_LENGTH} characters.`);
-      if (password.length > PASSWORD_MAX_LENGTH) return setError(`Your password is too long. Use at most ${PASSWORD_MAX_LENGTH} characters.`);
+      if (password.length === 0) return setError("Parol kiriting.");
+      if (password.length < PASSWORD_MIN_LENGTH) return setError(`Parol juda qisqa. Kamida ${PASSWORD_MIN_LENGTH} ta belgi ishlating.`);
+      if (password.length > PASSWORD_MAX_LENGTH) return setError(`Parol juda uzun. Ko’pi bilan ${PASSWORD_MAX_LENGTH} ta belgi ishlating.`);
     }
     setBusy(true);
     try {
@@ -89,13 +89,13 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
           body: JSON.stringify({ role: "teacher", acceptedTerms: true }),
         });
         if (!roleResponse.ok) {
-          setError("Your account was created, but we couldn't set it up as a teacher. Open Account to switch it.");
+          setError("Hisobingiz ochildi, lekin uni ustoz hisobi qilib bo’lmadi. O’zgartirish uchun Hisob sahifasini oching.");
           return;
         }
       }
       window.location.href = next; // full reload: every part of the page now reflects the signed-in account
     } catch {
-      setError("We couldn't reach CEFRO. Check your internet connection and try again.");
+      setError("CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
     } finally {
       setBusy(false);
     }
@@ -107,17 +107,17 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
       <TextField
         id="password"
         name="password"
-        label="Password"
+        label="Parol"
         type="password"
         autoComplete={isRegister ? "new-password" : "current-password"}
         required
         minLength={PASSWORD_MIN_LENGTH}
         maxLength={PASSWORD_MAX_LENGTH}
-        hint={isRegister ? "At least 8 characters." : undefined}
+        hint={isRegister ? "Kamida 8 ta belgi." : undefined}
       />
       {isRegister && (
         <fieldset className="space-y-3">
-          <legend className="text-caption font-semibold text-fg">I will use CEFRO as…</legend>
+          <legend className="text-caption font-semibold text-fg">CEFRO’dan foydalanaman…</legend>
           <RoleSegment current={role} onPick={setRole} ready={ready} />
           {role === "teacher" && (
             <label className="flex cursor-pointer items-start gap-3 text-body text-fg-muted">
@@ -142,17 +142,17 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
         </p>
       )}
       {error && <Notice tone="alert">{error}</Notice>}
-      {demoSent && <Notice>Demo mode: nothing was sent and no account was used.</Notice>}
+      {demoSent && <Notice>Namuna rejimi: hech narsa yuborilmadi va hisob ishlatilmadi.</Notice>}
       <PillAction type="submit" size="lg" disabled={busy || !ready || needsTerms} className="w-full">
-        {busy ? "One moment…" : isRegister ? "Create account" : "Sign in"}
+        {busy ? "Bir lahza…" : isRegister ? "Hisob ochish" : "Kirish"}
       </PillAction>
     </form>
   );
 }
 
 const ROLE_LINES = {
-  student: "Practise, get my level and see what to fix first.",
-  teacher: "Create a class and follow my students' speaking.",
+  student: "Mashq qilish, darajamni bilish va avval nimani tuzatishni ko’rish.",
+  teacher: "Sinf ochib, o’quvchilarim speakingini kuzatish.",
 } as const;
 
 /**
@@ -165,8 +165,8 @@ function RoleSegment({ current, onPick, ready }: { current: "student" | "teacher
       <Segmented
         name="role"
         options={[
-          { value: "student", label: "Student" },
-          { value: "teacher", label: "Teacher" },
+          { value: "student", label: "O’quvchi" },
+          { value: "teacher", label: "Ustoz" },
         ]}
         value={current}
         onChange={onPick}
@@ -180,10 +180,10 @@ function RoleSegment({ current, onPick, ready }: { current: "student" | "teacher
 }
 
 function friendlyMessage(status: number, serverMessage: string | undefined, isRegister: boolean): string {
-  if (status === 429) return serverMessage ?? "Too many attempts. Please wait a few minutes and try again.";
-  if (isRegister && /password.*too short/i.test(serverMessage ?? "")) return `Your password is too short. Use at least ${PASSWORD_MIN_LENGTH} characters.`;
-  if (isRegister && /password.*too long/i.test(serverMessage ?? "")) return `Your password is too long. Use at most ${PASSWORD_MAX_LENGTH} characters.`;
-  if (isRegister && status === 422) return "That email can't be used to create an account. If you already have one, sign in instead.";
-  if (!isRegister && (status === 401 || status === 400)) return "The email or password is not right.";
-  return "Something went wrong. Please try again.";
+  if (status === 429) return serverMessage ?? "Urinishlar juda ko’p. Bir necha daqiqa kutib, qayta urinib ko’ring.";
+  if (isRegister && /password.*too short/i.test(serverMessage ?? "")) return `Parol juda qisqa. Kamida ${PASSWORD_MIN_LENGTH} ta belgi ishlating.`;
+  if (isRegister && /password.*too long/i.test(serverMessage ?? "")) return `Parol juda uzun. Ko’pi bilan ${PASSWORD_MAX_LENGTH} ta belgi ishlating.`;
+  if (isRegister && status === 422) return "Bu email bilan hisob ochib bo’lmaydi. Hisobingiz bo’lsa, kiring.";
+  if (!isRegister && (status === 401 || status === 400)) return "Email yoki parol noto’g’ri.";
+  return "Nimadir xato ketdi. Qayta urinib ko’ring.";
 }

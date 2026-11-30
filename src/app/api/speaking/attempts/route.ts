@@ -36,12 +36,12 @@ const MAX_BODY_BYTES = MAX_AUDIO_BYTES + 64 * 1024;
 export const POST = withErrorHandling(async (request: Request) => {
   // Fail before buffering anything when the server cannot record and transcribe answers (the student keeps the
   // recording in the browser and can send it again once this is fixed). A missing AI SCORING key is not one: the
-  // recording and transcript are kept and the result page says "AI score not ready yet" (scoring: false).
+  // recording and transcript are kept and the result page says "AI bahosi hali tayyor emas" (scoring: false).
   if (validateProviderConfig(getEnv(), { scoring: false }).length > 0) {
     throw new HttpError(
       503,
       "service_not_configured",
-      "CEFRO can't check answers right now. Your recording is still here: please try sending it again in a little while.",
+      "CEFRO hozir javoblarni tekshira olmayapti. Yozuvingiz saqlanib turibdi: birozdan keyin qayta yuborib ko’ring.",
       300,
     );
   }
@@ -55,7 +55,7 @@ export const POST = withErrorHandling(async (request: Request) => {
   const form = await parseFormData(body, request.headers.get("content-type"));
 
   const audio = form.get("audio");
-  if (!(audio instanceof Blob)) throw new HttpError(400, "missing_audio", "No recording was received.");
+  if (!(audio instanceof Blob)) throw new HttpError(400, "missing_audio", "Yozuv kelmadi.");
 
   const fields = fieldsSchema.safeParse({
     taskId: form.get("taskId"),
@@ -66,11 +66,11 @@ export const POST = withErrorHandling(async (request: Request) => {
     questionOffsetsMs: form.get("questionOffsetsMs") || undefined,
     chosenPoints: form.get("chosenPoints") || undefined,
   });
-  if (!fields.success) throw new HttpError(400, "invalid_fields", "The upload was missing information.");
+  if (!fields.success) throw new HttpError(400, "invalid_fields", "Yuborilgan faylda ma’lumot yetishmadi.");
   // A pass records only into the mock it started, and never a retry of something else.
   if (pass) {
     assertPassSession(pass, fields.data.sessionId);
-    if (fields.data.previousAttemptId) throw new HttpError(403, "exam_pass_wrong_student", "This pass can only record the mock.");
+    if (fields.data.previousAttemptId) throw new HttpError(403, "exam_pass_wrong_student", "Bu ruxsat faqat mock imtihonni yozib olish uchun.");
   }
 
   const attempt = await createAttempt({

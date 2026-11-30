@@ -6,10 +6,10 @@ import { isMockQuery } from "@/features/demo/demo-mode";
 import { REGISTER, entryHref } from "@/features/entry/content";
 import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFrame";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = { title: "Hisob ochish" };
 
 /**
- * Create account ("Save your results"): email and password ("At least 8 characters."), the black "Create account". No
+ * Create account ("Natijalaringizni saqlang"): email and password ("Kamida 8 ta belgi."), the black "Hisob ochish". No
  * name here: it is set later on the Account page (the account starts with none). What the browser practised before
  * signing up is kept (the anonymous identity is merged into the account by the server).
  */

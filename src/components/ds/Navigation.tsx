@@ -36,7 +36,7 @@ export function Sidebar({
 }) {
   return (
     <nav
-      aria-label="Main"
+      aria-label="Asosiy"
       className={cx(
         "fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2",
         "md:static md:border-0 md:bg-transparent md:p-0",

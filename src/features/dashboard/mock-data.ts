@@ -9,10 +9,10 @@ import { mockLink } from "@/features/demo/demo-mode";
 
 /** Navigation: every item is a real link. Items with a `flag` are shown only when the flag is on (History). */
 export const NAV_ITEMS: ReadonlyArray<NavItem & { flag?: FeatureFlag }> = [
-  { href: "/dashboard", label: "Home", icon: "dashboard" },
-  { href: "/practice", label: "Practice", icon: "mic" },
-  { href: "/lessons", label: "Lessons", icon: "book" },
-  { href: "/history", label: "History", icon: "clock", flag: "history" },
+  { href: "/dashboard", label: "Bosh sahifa", icon: "dashboard" },
+  { href: "/practice", label: "Mashq", icon: "mic" },
+  { href: "/lessons", label: "Darslar", icon: "book" },
+  { href: "/history", label: "Tarix", icon: "clock", flag: "history" },
 ];
 // The fifth tab, Account, is `AccountTab` (always shown, whatever the flags): it also says whether the browser is signed in.
 
@@ -25,23 +25,23 @@ export function navItemsFor(flags: FeatureFlags, mock = false): NavItem[] {
 }
 
 /** The demo account of the Account page in mock mode (mock mode calls no API). */
-export const ACCOUNT = { name: "Student", email: "student@example.com" };
+export const ACCOUNT = { name: "O’quvchi", email: "student@example.com" };
 
-/** First visit: what the welcome card says. "Start your first practice" goes to the recommended part (Part 2). */
+/** First visit: what the welcome card says. "Birinchi mashqingizni boshlang" goes to the recommended part (Part 2). */
 export const FIRST_VISIT = {
-  welcome: "Welcome to CEFRO",
-  title: "Find your level",
-  text: "Answer one short speaking task. You will see your level for each skill and the one thing to fix first.",
+  welcome: "CEFRO’ga xush kelibsiz",
+  title: "Darajangizni aniqlang",
+  text: "Bitta qisqa speaking topshirig’iga javob bering. Har bir ko’nikma bo’yicha darajangizni va avval tuzatish kerak bo’lgan bitta narsani ko’rasiz.",
   minutes: 3,
   href: "/practice/speaking/b2-part2-advice-from-someone",
 };
 
 /** The same card for a student who has attempts but none scored yet (still scoring, failed, too short). */
 export const NOT_SCORED_YET = {
-  welcome: "Welcome back",
-  title: "Find your level",
-  text: "Your level and skills appear here once an answer is scored. Your attempts so far are in Recent attempts.",
+  welcome: "Xush kelibsiz",
+  title: "Darajangizni aniqlang",
+  text: "Javobingiz baholangach, darajangiz va ko’nikmalaringiz shu yerda chiqadi. Hozirgacha urinishlaringiz “Oxirgi urinishlar”da.",
 };
 
 /** Future actions in each attempt's row menu (flag `attemptMenu`). */
-export const ATTEMPT_MENU_ITEMS = ["Delete", "Report a wrong score"] as const;
+export const ATTEMPT_MENU_ITEMS = ["O’chirish", "Noto’g’ri baho haqida xabar berish"] as const;

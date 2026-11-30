@@ -1,0 +1,147 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
+import { LESSON_FLOWS, examFromDays, getLessonFlow, previousLesson, type IntroContext, type IntroExam } from "@/content/lesson-flow";
+import { introExamFor } from "@/server/lesson-flow/intro-exam";
+import { readPart2Start } from "@/server/lesson-flow/part2-start";
+import { getSpeakingTask } from "@/content/speaking";
+import { practiceHref } from "@/features/speaking-practice/lib/practice-flow";
+import { listAttemptsForUser } from "@/server/attempts/attempt-repository";
+import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
+import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
+import { assertServerConfigured } from "@/server/config/boot-check";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
+import { findCurrentUserId } from "@/server/identity/current-user";
+import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
+
+export function generateStaticParams() {
+  return LESSON_FLOWS.map((flow) => ({ step: flow.step }));
+}
+
+export async function generateMetadata(props: PageProps<"/learn/[step]">): Promise<Metadata> {
+  const { step } = await props.params;
+  const flow = getLessonFlow(step);
+  return { title: flow?.title ?? "CEFRO qanday o’rgatadi" };
+}
+
+type Query = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+/**
+ * What the intro fills in: the student's saved exam date (the dashboard's "Imtihoningiz qachon?"). The intro says nothing
+ * about a part or a score, so nothing else is read.
+ *
+ * Demo mode (`?mock=1`) shows a made-up date: `?days=7|1|0|none|past` (default: not set, the 14-day plan; any other whole number of days works).
+ */
+async function introContext(query: Query, mock: boolean): Promise<IntroContext> {
+  if (mock) {
+    const days = one(query.days);
+    // No `?days=`: the exam date is not set (the 14-day plan). Every other case only through `?days=`.
+    const exam: IntroExam =
+      days === undefined || days === "none"
+        ? { kind: "none" }
+        : days === "past"
+          ? { kind: "passed" }
+          : Number.isInteger(Number(days)) && Number(days) >= 0
+            ? examFromDays(Number(days))
+            : { kind: "none" };
+    return { exam };
+  }
+  return { exam: await introExamFor(await findCurrentUserId()) };
+}
+
+/** What lessons 2–4 saved for the student: the five START details, grade/hours/university and the extra-review marks. */
+async function savedPart2() {
+  const userId = await findCurrentUserId();
+  if (!userId) return undefined;
+  const saved = await readPart2Start(userId);
+  return { details: saved.details ?? undefined, extras: saved.extras, review: { ...(saved.review && { start: true }), ...saved.reviewMore } };
+}
+
+/** Lessons that read or save the student's details: 2 (the five START details), 3a and 4 (grade, hours, university), and every later one that needs them. */
+const PART2_SAVING = new Set(["part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5", "part-2-lesson-6"]);
+
+/** Cards for the retest: the ones the entry test is least likely to have used come first. */
+const RETEST_ORDER = [
+  "b2-part2-goal-you-set",
+  "b2-part2-important-decision",
+  "b2-part2-trying-and-failing",
+  "b2-part2-a-tradition",
+  "b2-part2-working-in-a-team",
+  "b2-part2-advice-from-someone",
+  "b2-part2-happy-day",
+];
+
+/**
+ * Lesson 8: “Testni boshlash” opens the existing Part 2 practice page with a card the student has not practised (Goal or
+ * Decision first), marked ?lesson=8 so its result page compares with the entry test. Mock mode (no account) starts with
+ * Goal. A failed lookup falls back to Goal: the retest never waits on it.
+ */
+async function retestHref(mock: boolean): Promise<string> {
+  let taskId = RETEST_ORDER[0];
+  if (!mock) {
+    try {
+      const userId = await findCurrentUserId();
+      const tried = new Set(userId ? (await listAttemptsForUser(userId)).filter((r) => r.part === 2).map((r) => r.attempt.taskId) : []);
+      taskId = RETEST_ORDER.find((id) => !tried.has(id)) ?? RETEST_ORDER[0];
+    } catch {
+      // Falls back to Goal.
+    }
+  }
+  return `${practiceHref(taskId, { mock })}${mock ? "&" : "?"}lesson=8`;
+}
+
+/*
+ * The lesson chat (Version 2 teaching mode), slice 1: /learn/intro (the one-time CEFRO intro), /learn/part-2-lesson-0,
+ * /learn/part-2-lesson-1, and slice 2: /learn/part-2-lesson-2 (BOSHI), and /learn/part-2-lesson-3a, -3b (O’RTASI), -4 (OXIRI) and -5 (3-SAVOL). Static lesson text. The only thing stored is "intro finished" (per student), which sends a
+ * student who has not seen the intro to it first. `?mock=1` keeps every link in mock mode and stores nothing.
+ */
+export default async function LearnPage(props: PageProps<"/learn/[step]">) {
+  const [{ step }, query] = await Promise.all([props.params, props.searchParams]);
+  const flow = getLessonFlow(step);
+  if (!flow) notFound();
+  const mock = isMockQuery(query);
+  let userId: string | null = null;
+  if (!mock) {
+    await connection();
+    assertServerConfigured();
+    userId = await findCurrentUserId();
+    // The one-time intro runs before the student's first lesson; once finished it never comes first again (the intro
+    // page itself stays open: "How CEFRO works"). Mock mode shows every page directly.
+    if (flow.step !== "intro") {
+      if (!userId || !(await hasSeenIntro(userId))) redirect("/learn/intro");
+    }
+  }
+  const prev = previousLesson(flow.step);
+  const serverProgress = userId ? await readLessonProgress(userId) : undefined;
+
+  const tasks: PinnedTasks = {};
+  for (const screen of flow.screens) {
+    const id = screen.pinned?.taskId;
+    const task = id ? getSpeakingTask(id) : undefined;
+    if (id && task) tasks[id] = { title: task.title, prompts: task.prompts };
+  }
+
+  // Lessons 2–5 open with what the student saved earlier (real mode); the demo starts empty.
+  const saved = !mock && PART2_SAVING.has(flow.step) ? await savedPart2() : undefined;
+
+  return (
+    <LessonPlayer
+      step={flow.step}
+      owner={mock ? "demo" : (userId ?? "anon")}
+      serverProgress={serverProgress}
+      intro={await introContext(query, mock)}
+      tasks={tasks}
+      nextHref={flow.step === "part-2-lesson-8" ? await retestHref(mock) : mockLink(flow.next.href, mock)}
+      exitHref={mockLink("/learn", mock)}
+      prevHref={prev ? mockLink(`/learn/${prev}?at=end`, mock) : undefined}
+      initialDetails={saved?.details}
+      initialExtras={saved?.extras}
+      initialReview={saved?.review}
+      recordDetails={!mock && PART2_SAVING.has(flow.step)}
+      demo={mock}
+      recordIntro={!mock && flow.step === "intro"}
+      smallHref={flow.next.small ? mockLink(flow.next.small.href, mock) : undefined}
+    />
+  );
+}

@@ -24,11 +24,11 @@ export function RoleSwitch({ role, mock }: { role: "student" | "teacher"; mock: 
   async function save() {
     setError(null);
     if (toTeacher && !terms) {
-      setError("Tick the box above to agree first.");
+      setError("Avval yuqoridagi katakchani belgilab rozilik bering.");
       return;
     }
     if (mock) {
-      setDemoDone(toTeacher ? "Demo mode: this account would now be a teacher account. Nothing was changed." : "Demo mode: teaching would now be off and the classes closed. Nothing was changed.");
+      setDemoDone(toTeacher ? "Namuna rejimi: bu hisob endi ustoz hisobi bo’lardi. Hech narsa o’zgarmadi." : "Namuna rejimi: endi o’qitish o’chirilgan va sinflar yopilgan bo’lardi. Hech narsa o’zgarmadi.");
       return;
     }
     setBusy(true);
@@ -40,12 +40,12 @@ export function RoleSwitch({ role, mock }: { role: "student" | "teacher"; mock: 
         body: JSON.stringify(toTeacher ? { role: "teacher", acceptedTerms: true } : { role: "student" }),
       });
       if (!response.ok) {
-        setError("That didn't work. Please try again.");
+        setError("Bo’lmadi. Qayta urinib ko’ring.");
         return;
       }
       window.location.reload(); // the page's own cards change with the role
     } catch {
-      setError("We couldn't reach CEFRO. Check your internet connection and try again.");
+      setError("CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
     } finally {
       setBusy(false);
     }
@@ -58,14 +58,14 @@ export function RoleSwitch({ role, mock }: { role: "student" | "teacher"; mock: 
       <div className="space-y-3">
         {confirming ? (
           <>
-            <p className="text-body text-fg">Your classes close and your students stop sharing their work with you. Their own practice is untouched.</p>
+            <p className="text-body text-fg">Sinflaringiz yopiladi va o’quvchilaringiz ishlarini siz bilan ulashishni to’xtatadi. Ularning o’z mashqlari o’zgarmaydi.</p>
             <div className="flex flex-wrap gap-2">
               {/* Account holds no black button: the confirm is red, the way out grey. */}
               <PillAction type="button" variant="danger" onClick={() => void save()} disabled={busy || !ready} testId="stop-teaching-confirm">
-                {busy ? "One moment…" : "Stop teaching"}
+                {busy ? "Bir lahza…" : "O’qitishni to’xtatish"}
               </PillAction>
               <PillAction type="button" variant="quiet" onClick={() => setConfirming(false)} disabled={busy}>
-                Keep teaching
+                O’qitishni davom ettirish
               </PillAction>
             </div>
           </>
@@ -76,7 +76,7 @@ export function RoleSwitch({ role, mock }: { role: "student" | "teacher"; mock: 
             className={cx("min-h-9 text-body text-fg-muted underline underline-offset-4 hover:text-fg", styles.FOCUS_RING)}
             data-testid="stop-teaching"
           >
-            Stop teaching
+            O’qitishni to’xtatish
           </button>
         )}
         {error && <Notice tone="alert">{error}</Notice>}
@@ -87,7 +87,7 @@ export function RoleSwitch({ role, mock }: { role: "student" | "teacher"; mock: 
   return (
     <div className="space-y-3">
       <p className="text-body text-fg-muted">
-        Create a class, give your students its code, and follow the speaking of those who share it with you. You keep your own practice.
+        Sinf oching, o’quvchilaringizga kodini bering va siz bilan ulashganlar speakingini kuzating. O’z mashqlaringiz saqlanib qoladi.
       </p>
       <label className="flex cursor-pointer items-start gap-3 text-body text-fg-muted">
         <input
@@ -100,7 +100,7 @@ export function RoleSwitch({ role, mock }: { role: "student" | "teacher"; mock: 
         <span>{TEACHER_TERMS_TEXT}</span>
       </label>
       <PillAction type="button" variant="quiet" onClick={() => void save()} disabled={busy || !ready} testId="become-teacher">
-        {busy ? "One moment…" : "Teach with CEFRO"}
+        {busy ? "Bir lahza…" : "CEFRO bilan o’qiting"}
       </PillAction>
       {error && <Notice tone="alert">{error}</Notice>}
     </div>

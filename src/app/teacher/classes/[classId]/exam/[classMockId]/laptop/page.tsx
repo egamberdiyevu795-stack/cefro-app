@@ -12,7 +12,7 @@ import { DEMO_CLASS, DEMO_CLASS_MOCK, DEMO_PIN, demoExamRoster } from "@/server/
 import { mockTasksForPart } from "@/server/sessions/mock-service";
 import { examDevicePage } from "@/server/exam-laptop/device-page";
 
-export const metadata: Metadata = { title: "Exam laptop" };
+export const metadata: Metadata = { title: "Imtihon noutbuki" };
 
 /**
  * T7 Exam laptop. NOT in the app frame: no navigation, no links out, nothing the next student could use to wander into the

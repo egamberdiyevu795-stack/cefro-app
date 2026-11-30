@@ -44,7 +44,7 @@ export function TeacherMock({ mock, ratingUrl, mockRatingUrl, demo }: { mock: Te
           )}
         </p>
         {header.note && <p className="mt-2 text-label text-fg-muted">{header.note}</p>}
-        <p className="mt-4 text-caption text-fg-muted">Estimated speaking level (CEFRO)</p>
+        <p className="mt-4 text-caption text-fg-muted">Taxminiy speaking darajasi (CEFRO)</p>
         <p className={header.estimate ? "text-stat font-light tracking-[-0.03em] text-fg" : "text-lead font-medium text-fg"} data-testid="mock-estimate">
           {header.estimate ?? header.estimateText}
         </p>
@@ -80,7 +80,7 @@ export function TeacherMock({ mock, ratingUrl, mockRatingUrl, demo }: { mock: Te
   );
 }
 
-/** The id of a part's "Your view" (also how the review progress knows which parts are rated). */
+/** The id of a part's "Sizning fikringiz" (also how the review progress knows which parts are rated). */
 function partViewId(part: string): string {
   return `part-${part.replace(".", "-")}-view`;
 }
@@ -98,7 +98,7 @@ function PartCard({ part, who, ratingUrl, demo }: { part: TeacherMockPartView; w
             <span className="text-right" data-testid="part-cefro">
               <span className="block text-body font-semibold text-fg">{levelOfBand(part.band.label)}</span>
               <span className="block whitespace-nowrap text-caption text-fg-muted">
-                Band {part.band.band} · {part.band.label}
+                Ball {part.band.band} · {part.band.label}
               </span>
             </span>
           ) : (
@@ -110,7 +110,7 @@ function PartCard({ part, who, ratingUrl, demo }: { part: TeacherMockPartView; w
       />
       {part.taskTitle && <p className="-mt-2 mb-3 text-caption text-fg-muted">{part.taskTitle}</p>}
       {part.state === "not_done" ? (
-        <p className="text-body text-fg-muted">This part was not done.</p>
+        <p className="text-body text-fg-muted">Bu qism bajarilmagan.</p>
       ) : (
         <>
           {part.listen && <TeacherPlayer listen={part.listen} who={`${who} · ${examPartLabel(part.part)}`} className="mb-4" />}
@@ -119,12 +119,12 @@ function PartCard({ part, who, ratingUrl, demo }: { part: TeacherMockPartView; w
               <TranscriptWithFixes view={part.fixes} />
             ) : (
               <>
-                <p className="text-caption text-fg-muted">Transcript</p>
+                <p className="text-caption text-fg-muted">Matn</p>
                 <p className="mt-1 text-body text-fg">{part.transcript}</p>
               </>
             )
           ) : (
-            <p className="text-body text-fg-muted">{part.state === "scoring" ? "The transcript appears when it is written." : "No transcript."}</p>
+            <p className="text-body text-fg-muted">{part.state === "scoring" ? "Matn yozib bo’lingach chiqadi." : "Matn yo’q."}</p>
           )}
           {part.state === "scored" && part.band && ratingUrl ? (
             <div className="mt-5">
@@ -139,7 +139,7 @@ function PartCard({ part, who, ratingUrl, demo }: { part: TeacherMockPartView; w
               />
             </div>
           ) : (
-            <p className="mt-4 border-t border-line pt-3 text-label text-fg-muted">There is no band to rate for this part yet.</p>
+            <p className="mt-4 border-t border-line pt-3 text-label text-fg-muted">Bu qism uchun hali baholanadigan ball yo’q.</p>
           )}
         </>
       )}

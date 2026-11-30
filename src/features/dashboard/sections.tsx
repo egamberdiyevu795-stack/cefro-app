@@ -31,7 +31,7 @@ export function PractiseNextCard({ next, quiet = false, className }: { next: Pra
   return (
     <Card aria-labelledby="next-title" className={cx("flex items-center justify-between gap-4", className)}>
       <div className="min-w-0">
-        <p className="text-caption text-fg-muted">{next.goal ? "Practise next · Retry" : "Practise next"}</p>
+        <p className="text-caption text-fg-muted">{next.goal ? "Keyingi mashq · Qayta urinish" : "Keyingi mashq"}</p>
         <h2 id="next-title" className="mt-0.5 truncate text-title font-medium tracking-[-0.01em] text-fg">
           {next.title}
         </h2>
@@ -39,10 +39,10 @@ export function PractiseNextCard({ next, quiet = false, className }: { next: Pra
           {next.partLabel} · {next.minutes} min · {next.reason}
         </p>
         {/* The whole goal, on every screen size: it is what the retry is for. */}
-        {next.goal && <p className="mt-1 break-words text-label text-fg" data-testid="next-goal">Your goal: {next.goal}</p>}
+        {next.goal && <p className="mt-1 break-words text-label text-fg" data-testid="next-goal">Maqsadingiz: {next.goal}</p>}
       </div>
-      <PillButton href={next.href} variant={quiet ? "quiet" : "primary"} label={`Start ${next.goal ? "retry of " : ""}${next.title}`} className="shrink-0">
-        Start
+      <PillButton href={next.href} variant={quiet ? "quiet" : "primary"} label={`${next.goal ? "Qayta urinish: " : "Boshlash: "}${next.title}`} className="shrink-0">
+        Boshlash
       </PillButton>
     </Card>
   );
@@ -50,27 +50,27 @@ export function PractiseNextCard({ next, quiet = false, className }: { next: Pra
 
 /**
  * Signed out (not mock mode): a quiet card on top of Home, so a student who opens the dashboard link without an account
- * knows where they stand before they practise. Grey "Create account" (the page's one black button stays its own main
- * action) and a "Sign in" text link; both come back to the dashboard. Signing up keeps this browser's practice.
+ * knows where they stand before they practise. Grey "Hisob ochish" (the page's one black button stays its own main
+ * action) and a "Kirish" text link; both come back to the dashboard. Signing up keeps this browser's practice.
  */
 export function GuestCard({ className }: { className?: string }) {
   return (
     <Card aria-labelledby="guest-title" data-testid="guest-card" className={cx("flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", className)}>
       <div>
         <h2 id="guest-title" className="text-title font-medium text-fg">
-          You are not signed in
+          Siz tizimga kirmagansiz
         </h2>
-        <p className="mt-1 text-body text-fg-muted">Your practice is kept on this browser only. Create an account to save your results.</p>
+        <p className="mt-1 text-body text-fg-muted">Mashqlaringiz faqat shu brauzerda saqlanadi. Natijalarni saqlash uchun hisob oching.</p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-3">
         <PillButton href="/register?next=%2Fdashboard" variant="quiet">
-          Create account
+          Hisob ochish
         </PillButton>
         <Link
           href="/login?next=%2Fdashboard"
           className={cx("inline-flex min-h-11 items-center px-1 text-body font-medium text-fg underline underline-offset-4", styles.FOCUS_RING)}
         >
-          Sign in
+          Kirish
         </Link>
       </div>
     </Card>
@@ -79,8 +79,8 @@ export function GuestCard({ className }: { className?: string }) {
 
 /**
  * No scored answer yet: the first visit, or (`hasAttempts`) a student whose attempts are all still scoring or failed.
- * "Start your first practice" ("Start practice" with attempts) is the screen's one black action; it goes to the
- * recommended part (Part 2), whose tile only carries a "Recommended" label. `exam` = the exam-date question (flagged).
+ * "Birinchi mashqingizni boshlang" ("Mashqni boshlash" with attempts) is the screen's one black action; it goes to the
+ * recommended part (Part 2), whose tile only carries a "Tavsiya etiladi" label. `exam` = the exam-date question (flagged).
  */
 export function FindYourLevelCard({
   exam,
@@ -90,9 +90,9 @@ export function FindYourLevelCard({
   className,
 }: {
   exam: React.ReactNode;
-  /** A teacher's Home: the page's black button is "Create class", so this one is grey. */
+  /** A teacher's Home: the page's black button is "Sinf ochish", so this one is grey. */
   quiet?: boolean;
-  /** The student has attempts, none scored yet: "Welcome back" and "Start practice" (not their first). */
+  /** The student has attempts, none scored yet: "Xush kelibsiz" and "Mashqni boshlash" (not their first). */
   hasAttempts?: boolean;
   /** Mock mode: the link keeps ?mock=1. */
   mock?: boolean;
@@ -107,7 +107,7 @@ export function FindYourLevelCard({
       </h2>
       <p className="mt-3 max-w-md text-body text-fg-muted">{copy.text}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <PillButton href={mockLink(FIRST_VISIT.href, mock)} variant={quiet ? "quiet" : "primary"}>{hasAttempts ? "Start practice" : "Start your first practice"}</PillButton>
+        <PillButton href={mockLink(FIRST_VISIT.href, mock)} variant={quiet ? "quiet" : "primary"}>{hasAttempts ? "Mashqni boshlash" : "Birinchi mashqingizni boshlang"}</PillButton>
         <span className="text-label text-fg-muted">About {FIRST_VISIT.minutes} min</span>
       </div>
       {exam && <div className="mt-6 border-t border-line pt-4">{exam}</div>}
@@ -141,14 +141,14 @@ export function ProgressCard({
         className,
       )}
     >
-      <CardHeader id="progress-title" title="Speaking progress" className="hidden lg:col-span-2 lg:flex" />
+      <CardHeader id="progress-title" title="Speaking rivoji" className="hidden lg:col-span-2 lg:flex" />
 
       <div className={cx(SPLIT_HALF, progressClassName)}>
-        <CardHeader title="Speaking progress" className="lg:hidden" />
+        <CardHeader title="Speaking rivoji" className="lg:hidden" />
         <div className="flex items-start justify-between gap-3">
-          <p className="text-caption text-fg-muted">Current level</p>
+          <p className="text-caption text-fg-muted">Hozirgi daraja</p>
           {progress.upFrom && (
-            <DeltaLabel label={`Your level went up from ${progress.upFrom} since your earlier answers`}>Up from {progress.upFrom}</DeltaLabel>
+            <DeltaLabel label={`Oldingi javoblaringizdan beri darajangiz ${progress.upFrom} dan ko’tarildi`}>{progress.upFrom} dan ko’tarildi</DeltaLabel>
           )}
         </div>
         <p className="mt-1 flex items-baseline gap-2">
@@ -171,9 +171,9 @@ export function ProgressCard({
       </div>
 
       <div className={cx("lg:self-center", SPLIT_HALF, radarClassName)}>
-        <CardHeader title="Skills by level" className="lg:hidden" />
+        <CardHeader title="Darajaga ko’ra ko’nikmalar" className="lg:hidden" />
         <div className="mx-auto max-w-[24rem] lg:max-w-none">
-          <RadarChart axes={radarAxes(progress.skills)} rings={RADAR_RINGS} label="Your level in each skill" />
+          <RadarChart axes={radarAxes(progress.skills)} rings={RADAR_RINGS} label="Har bir ko’nikma bo’yicha darajangiz" />
         </div>
         <p className="mt-2 text-center text-caption text-fg-muted lg:hidden">{progress.basis}</p>
       </div>
@@ -185,10 +185,10 @@ export function ProgressCard({
  * No scored answer yet: the same Speaking progress card, empty, so a new student sees what they will get before they
  * practise (otherwise the radar only appears after the first scored answer). No number that could be read as a
  * result: "—" for the level, the practice numbers at their real values (zero on a first visit), a grey pill (the page's
- * one black button stays "Start your first practice") and a radar with only its skill names. One card on every screen.
+ * one black button stays "Birinchi mashqingizni boshlang") and a radar with only its skill names. One card on every screen.
  */
-export const PREVIEW_PLACEHOLDER = "No data yet";
-export const PREVIEW_UNLOCK = "Answer 1 task to unlock your skills map";
+export const PREVIEW_PLACEHOLDER = "Hali ma’lumot yo’q";
+export const PREVIEW_UNLOCK = "Ko’nikmalar xaritasini ochish uchun 1 ta topshiriqqa javob bering";
 
 export function ProgressPreviewCard({ preview, className }: { preview: ProgressPreview; className?: string }) {
   return (
@@ -200,18 +200,18 @@ export function ProgressPreviewCard({ preview, className }: { preview: ProgressP
         className,
       )}
     >
-      <CardHeader id="progress-preview-title" title="Speaking progress" className="lg:col-span-2" />
+      <CardHeader id="progress-preview-title" title="Speaking rivoji" className="lg:col-span-2" />
 
       <div>
-        <p className="text-caption text-fg-muted">Current level</p>
+        <p className="text-caption text-fg-muted">Hozirgi daraja</p>
         <p className="mt-1 flex items-baseline gap-2">
           <span className="text-stat font-light tracking-[-0.03em] text-fg-muted" aria-hidden="true">
             —
           </span>
-          <span className="sr-only">No level yet</span>
+          <span className="sr-only">Hali daraja yo’q</span>
           <span className="text-lead font-medium">· target {preview.targetLabel}</span>
         </p>
-        <p className="mt-1 text-caption text-fg-muted">Appears after your first scored answer</p>
+        <p className="mt-1 text-caption text-fg-muted">Birinchi baholangan javobingizdan keyin chiqadi</p>
         <dl className="mt-6">
           {preview.stats.map((s) => (
             <StatRow key={s.label} label={s.label} value={s.value} />
@@ -227,22 +227,22 @@ export function ProgressPreviewCard({ preview, className }: { preview: ProgressP
 
       <div className="lg:self-center">
         <div className="mx-auto max-w-[24rem] lg:max-w-none">
-          <RadarChart axes={emptyRadarAxes()} rings={RADAR_RINGS} label="Your level in each skill, empty until your first scored answer" placeholder={PREVIEW_PLACEHOLDER} />
+          <RadarChart axes={emptyRadarAxes()} rings={RADAR_RINGS} label="Har bir ko’nikma bo’yicha darajangiz, birinchi baholangan javobgacha bo’sh" placeholder={PREVIEW_PLACEHOLDER} />
         </div>
       </div>
     </section>
   );
 }
 
-/** One exam part tile: its latest level and band, or "Start" when nothing is scored in it yet; "Coming soon" with no task yet. */
+/** One exam part tile: its latest level and band, or "Boshlash" when nothing is scored in it yet; "Tez kunda" with no task yet. */
 export type ExamPartTileView = {
   part: string;
   name: string;
   band: number | null;
   bandLabel: string | null;
-  /** Null: the part has no task yet. The tile says "Coming soon" and has no link. */
+  /** Null: the part has no task yet. The tile says "Tez kunda" and has no link. */
   href: string | null;
-  /** Set on the one recommended part (first visit): shown on the tile with a "Recommended" label. */
+  /** Set on the one recommended part (first visit): shown on the tile with a "Tavsiya etiladi" label. */
   recommendation?: string;
 };
 
@@ -250,7 +250,7 @@ export type ExamPartTileView = {
 export function ExamPartsCard({ parts, wide = false, className }: { parts: readonly ExamPartTileView[]; wide?: boolean; className?: string }) {
   return (
     <Card aria-labelledby="parts-title" className={className}>
-      <CardHeader id="parts-title" title="Exam parts" />
+      <CardHeader id="parts-title" title="Imtihon qismlari" />
       <ul className={cx("grid grid-cols-2 gap-3", wide && "sm:grid-cols-4")}>
         {parts.map((p) => {
           const tried = p.band !== null;
@@ -259,7 +259,7 @@ export function ExamPartsCard({ parts, wide = false, className }: { parts: reado
               <li key={p.part} className="flex flex-col rounded-tile bg-well p-3" data-testid="part-tile">
                 <h3 className="whitespace-nowrap text-caption font-semibold text-fg">{p.part}</h3>
                 <p className="truncate text-caption text-fg-muted">{p.name}</p>
-                <p className="mt-3 text-label text-fg-muted">Coming soon</p>
+                <p className="mt-3 text-label text-fg-muted">Tez kunda</p>
               </li>
             );
           }
@@ -268,16 +268,16 @@ export function ExamPartsCard({ parts, wide = false, className }: { parts: reado
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <h3 className="whitespace-nowrap text-caption font-semibold text-fg">{p.part}</h3>
                 {p.recommendation && (
-                  <span className="rounded-full bg-card px-2 text-caption font-medium text-fg-muted">Recommended</span>
+                  <span className="rounded-full bg-card px-2 text-caption font-medium text-fg-muted">Tavsiya etiladi</span>
                 )}
               </div>
               <p className="truncate text-caption text-fg-muted">{p.name}</p>
               {/* The level leads (as on Home and History); the exam band is the smaller line under it. */}
-              <p className="mt-3 text-title font-medium tracking-[-0.01em] text-fg">{tried && p.bandLabel ? levelOfBand(p.bandLabel) : "No level"}</p>
-              <p className="text-label text-fg-muted">{p.recommendation ?? (tried ? `Band ${p.band} · ${p.bandLabel}` : "Not tried yet")}</p>
+              <p className="mt-3 text-title font-medium tracking-[-0.01em] text-fg">{tried && p.bandLabel ? levelOfBand(p.bandLabel) : "Daraja yo’q"}</p>
+              <p className="text-label text-fg-muted">{p.recommendation ?? (tried ? `Ball ${p.band} · ${p.bandLabel}` : "Hali sinab ko’rilmagan")}</p>
               <div className="mt-auto pt-3">
-                <PillButton href={p.href} variant="light" size="sm" label={`${tried ? "Practise" : "Start"} ${p.part}`}>
-                  {tried ? "Practise" : "Start"}
+                <PillButton href={p.href} variant="light" size="sm" label={`${tried ? "Mashq qilish" : "Boshlash"} ${p.part}`}>
+                  {tried ? "Mashq qilish" : "Boshlash"}
                 </PillButton>
               </div>
             </li>
@@ -288,12 +288,12 @@ export function ExamPartsCard({ parts, wide = false, className }: { parts: reado
   );
 }
 
-/** How many attempts the dashboard lists; "See all" opens the History page with the rest. */
+/** How many attempts the dashboard lists; "Hammasini ko’rish" opens the History page with the rest. */
 export const RECENT_ATTEMPT_COUNT = 4;
 
 /**
  * The student's latest attempts, from the same data and rows as the History page (`rows` = its first rows; null when
- * they could not be read). Each row opens its result; "See all" opens History (flag `history`).
+ * they could not be read). Each row opens its result; "Hammasini ko’rish" opens History (flag `history`).
  */
 export function RecentAttemptsCard({
   flags,
@@ -303,7 +303,7 @@ export function RecentAttemptsCard({
 }: {
   flags: FeatureFlags;
   rows: readonly HistoryRow[] | null;
-  /** Mock mode: "See all" keeps ?mock=1 (the rows carry their own links). */
+  /** Mock mode: "Hammasini ko’rish" keeps ?mock=1 (the rows carry their own links). */
   mock?: boolean;
   className?: string;
 }) {
@@ -311,19 +311,19 @@ export function RecentAttemptsCard({
     <Card aria-labelledby="attempts-title" className={cx("flex flex-col", className)}>
       <CardHeader
         id="attempts-title"
-        title="Recent attempts"
+        title="Oxirgi urinishlar"
         action={
           flags.history ? (
-            <Link href={mockLink("/history", mock)} aria-label="See all attempts" className={cx(styles.SMALL_ACTION, "min-h-11 min-w-11 justify-end px-1")}>
-              See all
+            <Link href={mockLink("/history", mock)} aria-label="Barcha urinishlarni ko’rish" className={cx(styles.SMALL_ACTION, "min-h-11 min-w-11 justify-end px-1")}>
+              Hammasini ko’rish
             </Link>
           ) : undefined
         }
       />
       {rows === null ? (
-        <p className="text-body text-fg-muted">We couldn&apos;t load your attempts right now.</p>
+        <p className="text-body text-fg-muted">Urinishlaringizni hozir yuklab bo’lmadi.</p>
       ) : rows.length === 0 ? (
-        <p className="text-body text-fg-muted">No attempts yet. Your answers will be listed here.</p>
+        <p className="text-body text-fg-muted">Hali urinishlar yo’q. Javoblaringiz shu yerda ko’rinadi.</p>
       ) : (
         // Spread over the card's height only when there are enough rows; one or two stay at the top, not floating
         // in the middle of a card stretched to its neighbour's height.
@@ -349,11 +349,11 @@ export function RecentAttemptsCard({
 export function BiggestFixPreviewCard({ className }: { className?: string }) {
   return (
     <Card aria-labelledby="fix-title" data-testid="fix-preview" className={cx("flex flex-col", className)}>
-      <CardHeader id="fix-title" title="Biggest fix" />
-      <p className="text-caption text-fg-muted">You said</p>
-      <blockquote className="mt-1 border-l-2 border-line pl-3 text-body text-fg-muted">Your own words will appear here.</blockquote>
+      <CardHeader id="fix-title" title="Asosiy tuzatish" />
+      <p className="text-caption text-fg-muted">Siz aytdingiz</p>
+      <blockquote className="mt-1 border-l-2 border-line pl-3 text-body text-fg-muted">O’z so’zlaringiz shu yerda chiqadi.</blockquote>
       <p className="mt-4 text-body text-fg-muted">
-        After your first answer, this shows the one thing to fix first, with a better way to say it.
+        Birinchi javobingizdan keyin bu yerda avval tuzatish kerak bo’lgan bitta narsa va uni yaxshiroq aytish usuli chiqadi.
       </p>
     </Card>
   );
@@ -363,7 +363,7 @@ export function BiggestFixCard({ fix, className }: { fix: DashboardFix; classNam
   const { fix: view, stillIn } = fix;
   return (
     <Card aria-labelledby="fix-title" className={cx("flex flex-col", className)}>
-      <CardHeader id="fix-title" title="Biggest fix" />
+      <CardHeader id="fix-title" title="Asosiy tuzatish" />
       <p className="text-caption text-fg-muted">
         {view.label} · {fix.taskTitle}
       </p>
@@ -377,18 +377,18 @@ export function BiggestFixCard({ fix, className }: { fix: DashboardFix; classNam
         <div className="mt-5 border-t border-line pt-4" data-testid="still-in">
           <div className="mb-2 flex items-center justify-between gap-3 text-label">
             <span className="text-fg-muted">
-              Still in {stillIn.count} of your last {stillIn.of} answers
+              Oxirgi {stillIn.of} ta javobingizdan {stillIn.count} tasida hali bor
             </span>
             <span className="font-semibold">
               {stillIn.count}/{stillIn.of}
             </span>
           </div>
-          <ProgressBar value={stillIn.count / stillIn.of} label={`Still in ${stillIn.count} of your last ${stillIn.of} answers`} />
+          <ProgressBar value={stillIn.count / stillIn.of} label={`Oxirgi ${stillIn.of} ta javobingizdan ${stillIn.count} tasida hali bor`} />
         </div>
       )}
       <div className="mt-auto pt-5">
         <PillButton href={fix.retryHref} icon="retry" variant="quiet" className="w-full">
-          Start retry
+          Qayta urinishni boshlash
         </PillButton>
       </div>
     </Card>

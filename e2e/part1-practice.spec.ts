@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Part 1.1 and 1.2 in mock mode (docs/part1-plan.md §1): introduction → questions one by one in one recording, paused
  * while each question and the chime play → demo Scoring… → result in the Part 2 style → retry with the goal. Nothing is
  * sent (no API call). The parts are not live (`PART_LIVE`): the real pages are 404 and the dashboard and home keep
- * saying "Coming soon". Timings are shortened with ?timeScale (mock mode only).
+ * saying "Tez kunda". Timings are shortened with ?timeScale (mock mode only).
  */
 
 const SCALE = 0.05;
@@ -21,7 +21,7 @@ async function shortIntro(page: Page) {
 }
 
 
-const DEMO_MODE = "Demo mode. Your answer won't be scored.";
+const DEMO_MODE = "Namuna rejimi. Javobingiz baholanmaydi.";
 
 function watchApi(page: Page) {
   const calls: string[] = [];
@@ -97,10 +97,10 @@ async function auditPhone(page: Page, black: string[]) {
 /** Runs the whole part: Start, then each question (recorder paused while it plays), until the demo result opens. */
 async function runPart(page: Page, first: number, count = 3) {
   const card = page.getByTestId("part1-question");
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   for (let i = 0; i < count; i++) {
     await expect(card).toHaveAttribute("data-question-index", String(i));
-    await expect(page.getByTestId("question-counter")).toHaveText(`Question ${first + i} · ${i + 1} of ${count}`);
+    await expect(page.getByTestId("question-counter")).toHaveText(`${first + i}-savol · ${count} tadan ${i + 1}`);
     // The question plays first: nothing is being recorded.
     const step = await card.getAttribute("data-step");
     if (step === "prompt" || step === "preparing" || step === "chime") expect(await card.getAttribute("data-recorder-state")).not.toBe("recording");
@@ -115,38 +115,38 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await shortIntro(page);
   await page.goto(`/practice/speaking/a2-part1-1-daily-life?mock=1&timeScale=${SCALE}`);
   await expect(page.getByTestId("demo-label")).toHaveText(DEMO_MODE);
-  await expect(page.getByText("Speaking · Part 1.1 · Practice")).toBeVisible();
-  await expect(page.getByText("30 s each")).toBeVisible();
-  await expect(page.getByText("5 s each")).toBeVisible(); // Prepare: 5 s before each answer, as in the exam
+  await expect(page.getByText("Speaking · Part 1.1 · Mashq")).toBeVisible();
+  await expect(page.getByText("har biriga 30 soniya")).toBeVisible();
+  await expect(page.getByText("har biriga 5 soniya")).toBeVisible(); // Prepare: 5 s before each answer, as in the exam
   await expect(page.getByText(/Headphones are recommended/)).toBeVisible();
-  // The questions are not shown before they are asked.
+  // Savollar are not shown before they are asked.
   await expect(page.getByText("What is your favourite food? Why?")).toHaveCount(0);
-  await auditPhone(page, ["Start"]);
+  await auditPhone(page, ["Boshlash"]);
 
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   await expect(page.getByTestId("question-text")).toHaveText("What do you usually do at the weekend?");
   await auditPhone(page, []);
   await shortIntro(page);
   await page.goto(`/practice/speaking/a2-part1-1-daily-life?mock=1&timeScale=${SCALE}`);
   await runPart(page, 1);
 
-  await expect(page.getByRole("heading", { name: "Scoring…" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
   await expect(page.getByText("Part 1.1 ·", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText("Question 3", { exact: true })).toBeVisible();
+  await expect(page.getByText("3-savol", { exact: true })).toBeVisible();
   await expect(page.getByText("Cohesion")).toHaveCount(0);
   await expect(page.getByText(/Answer question 3: /).first()).toBeVisible();
-  await auditPhone(page, ["Retry with this goal"]);
+  await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
 
-  await page.getByRole("link", { name: "Retry with this goal" }).click();
-  await expect(page.getByText("Speaking · Part 1.1 · Retry")).toBeVisible();
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+  await expect(page.getByText("Speaking · Part 1.1 · Qayta urinish")).toBeVisible();
   await expect(page.getByTestId("goal-card")).toContainText("Answer question 3");
-  await auditPhone(page, ["Start"]);
+  await auditPhone(page, ["Boshlash"]);
   await page.goto(`${page.url()}&timeScale=${SCALE}`);
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Answer question 3");
   await page.goto(page.url());
   await runPart(page, 1);
-  await expect(page.getByText(/Goal met|Not yet/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Maqsadga erishildi|Hali yo’q/).first()).toBeVisible({ timeout: 20_000 });
   expect(api).toEqual([]);
 });
 
@@ -154,11 +154,11 @@ test("Part 1.2 mock: pictures from Question 4, questions 4–6, 'talk about both
   const api = watchApi(page);
   await shortIntro(page);
   await page.goto(`/practice/speaking/b1-part1-2-shopping?mock=1&timeScale=${SCALE}`);
-  await expect(page.getByText("Speaking · Part 1.2 · Practice")).toBeVisible();
+  await expect(page.getByText("Speaking · Part 1.2 · Mashq")).toBeVisible();
   await expect(page.getByText("45 · 30 · 30 s")).toBeVisible();
   await expect(page.getByText("10 · 5 · 5 s")).toBeVisible(); // Prepare, as in the exam
   await expect(page.getByTestId("part1-pictures")).toHaveCount(0);
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   await expect(page.getByTestId("part1-pictures")).toBeVisible();
   await expect(page.getByTestId("part1-pictures").getByRole("img")).toHaveCount(2);
   await auditPhone(page, []);
@@ -166,10 +166,10 @@ test("Part 1.2 mock: pictures from Question 4, questions 4–6, 'talk about both
   await page.goto(`/practice/speaking/b1-part1-2-shopping?mock=1&timeScale=${SCALE}`);
   await runPart(page, 4);
   await expect(page.getByText("Part 1.2 ·", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText("Question 4", { exact: true })).toBeVisible();
+  await expect(page.getByText("4-savol", { exact: true })).toBeVisible();
   await expect(page.getByText(/talk about both pictures/).first()).toBeVisible();
   await expect(page.getByText("Cohesion")).toBeVisible();
-  await auditPhone(page, ["Retry with this goal"]);
+  await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
   expect(api).toEqual([]);
 });
 
@@ -184,7 +184,7 @@ test("Part 1.1 starts with the spoken introduction and its sample chime, then ea
     };
   });
   await page.goto("/practice/speaking/a2-part1-1-daily-life?mock=1");
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   const intro = page.getByTestId("part1-intro");
   await expect(intro).toBeVisible();
   await expect(intro.getByRole("heading", { name: "Part 1.1" })).toBeVisible();
@@ -197,7 +197,7 @@ test("Part 1.1 starts with the spoken introduction and its sample chime, then ea
   expect(tones.slice(0, 2)).toEqual([659, 880]);
   await expect(card).toHaveAttribute("data-step", "preparing", { timeout: 15_000 });
   await expect(card).toHaveAttribute("data-recorder-state", "inactive");
-  await expect(page.getByText("to get ready")).toBeVisible();
+  await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await auditPhone(page, []);
   await expect(card).toHaveAttribute("data-step", "speaking", { timeout: 15_000 });
   await expect(card).toHaveAttribute("data-recorder-state", "recording");
@@ -208,14 +208,14 @@ test("a question audio that fails still plays the chime and starts the countdown
   await page.route("**/a2-part1-1-daily-life/v1/q2.wav", (route) => route.abort());
   await shortIntro(page);
   await page.goto(`/practice/speaking/a2-part1-1-daily-life?mock=1&timeScale=${SCALE}`);
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   const card = page.getByTestId("part1-question");
   await expect(card).toHaveAttribute("data-question-index", "1", { timeout: 15_000 });
   await expect(page.getByTestId("audio-failed-note")).toBeVisible();
   await expect(card).toHaveAttribute("data-step", "speaking", { timeout: 15_000 });
 });
 
-test("Part 1 is not live: real pages are 404, the dashboard and home still say Coming soon", async ({ page }) => {
+test("Part 1 is not live: real pages are 404, the dashboard and home still say Tez kunda", async ({ page }) => {
   for (const id of ["a2-part1-1-daily-life", "b1-part1-2-shopping"]) {
     const response = await page.goto(`/practice/speaking/${id}`);
     expect(response?.status()).toBe(404);
@@ -223,10 +223,10 @@ test("Part 1 is not live: real pages are 404, the dashboard and home still say C
   await page.goto("/dashboard?mock=1");
   for (const part of ["Part 1.1", "Part 1.2"]) {
     const tile = page.getByRole("listitem").filter({ hasText: part }).first();
-    await expect(tile).toContainText("Coming soon");
+    await expect(tile).toContainText("Tez kunda");
   }
   await page.goto("/?mock=1");
-  await expect(page.getByText("Part 1 · A1–B1").locator("..")).toContainText("Coming soon");
+  await expect(page.getByText("Part 1 · A1–B1").locator("..")).toContainText("Tez kunda");
 });
 
 test("Part 1.1 card opens a fresh question set from the bank, keeping the query", async ({ page }) => {

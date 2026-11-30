@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { audit } from "./audit";
 
 /*
- * "Your answer": the transcript with mistakes and better versions (docs/v1-plan.md §3.3, step 5), in MOCK MODE at 390 px.
+ * "Javobingiz": the transcript with mistakes and better versions (docs/v1-plan.md §3.3, step 5), in MOCK MODE at 390 px.
  * The demo answers go through the real evaluator types (mock evaluator, real quality gate), so these are the real components on
  * real result shapes. Checks: the count, the amber (not red) underline and its contrast, tap to expand You said / Better / Why
  * under the sentence, one open at a time, no model answer, no new black button, no text under 11 px, no horizontal scroll;
@@ -49,7 +49,7 @@ async function underlineOf(page: Page) {
 
 test("the count, the amber underline (3:1 or better, not red), and the words that carry it", async ({ page }) => {
   await page.goto(ADVICE);
-  await expect(page.getByTestId("fixes-count")).toHaveText("2 sentences to improve");
+  await expect(page.getByTestId("fixes-count")).toHaveText("Yaxshilash uchun 2 ta gap");
   await expect(page.getByTestId("fix-sentence")).toHaveCount(2);
   const marks = page.getByTestId("fix-mark");
   await expect(marks).toHaveText([/wanted give up school$/, /^I decided do exactly that$/]);
@@ -78,12 +78,12 @@ test("tap a sentence: You said / Better / Why open under it; one open at a time;
   await expect(sentences.first()).toHaveAttribute("aria-expanded", "true");
   const panel = page.getByTestId("fix-panel");
   await expect(panel).toHaveCount(1);
-  await expect(panel).toContainText("You said");
+  await expect(panel).toContainText("Siz aytdingiz");
   await expect(panel).toContainText(/“[^”]*wanted give up school”/);
-  await expect(panel).toContainText("Better");
+  await expect(panel).toContainText("Yaxshiroq");
   await expect(panel).toContainText(/“[^”]*wanted to give up school”/);
   await expect(panel.locator("strong")).toHaveText("to");
-  await expect(panel).toContainText("Why");
+  await expect(panel).toContainText("Nega");
   await expect(panel).toContainText("After 'want', 'need' and 'decide', put 'to' before the next verb.");
 
   // It opens UNDER the sentence it belongs to, not somewhere else.
@@ -111,13 +111,13 @@ test("keyboard: the sentence is a real button (Enter opens it); the page's one b
   await first.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("fix-panel")).toBeVisible();
-  await expect(page.locator(":is(a, button).bg-primary.text-on-primary")).toHaveText("Retry with this goal");
+  await expect(page.locator(":is(a, button).bg-primary.text-on-primary")).toHaveText("Shu maqsad bilan qayta urinish");
 });
 
-test("never a full rewritten or model answer in 'Your answer'", async ({ page }) => {
+test("never a full rewritten or model answer in 'Javobingiz'", async ({ page }) => {
   await page.goto(ADVICE);
   await page.getByTestId("fix-sentence").first().click();
-  const card = page.getByRole("region", { name: "Your answer" }).or(page.locator("section[aria-labelledby=answer-title]"));
+  const card = page.getByRole("region", { name: "Javobingiz" }).or(page.locator("section[aria-labelledby=answer-title]"));
   const text = (await card.innerText()).replace(/\s+/g, " ");
   expect(text).not.toMatch(/model answer|improved answer|rewritten|full answer/i);
   // The list never repeats more than the student's own sentences with one fix: Better is at most a few words longer.
@@ -131,42 +131,42 @@ test("a result without the list (scored before the change) still shows the plain
   await expect(page.getByRole("heading", { name: /Part 2/ })).toBeVisible();
   await expect(page.getByTestId("transcript-fixes")).toHaveCount(0);
   await expect(page.getByTestId("fixes-count")).toHaveCount(0);
-  await expect(page.getByText("Transcript", { exact: true })).toBeVisible();
+  await expect(page.getByText("Matn", { exact: true })).toBeVisible();
   await audit(page, 1);
 });
 
 test("Part 1.1 and 1.2 results show the same view", async ({ page }) => {
   for (const [task, count] of [
-    ["a2-part1-1-daily-life", "1 sentence to improve"],
-    ["b1-part1-2-shopping", "1 sentence to improve"],
+    ["a2-part1-1-daily-life", "Yaxshilash uchun 1 ta gap"],
+    ["b1-part1-2-shopping", "Yaxshilash uchun 1 ta gap"],
   ] as const) {
     await page.goto(`/result?demo=answer.${task}&mock=1`);
     await expect(page.getByTestId("fixes-count")).toHaveText(count);
     await page.getByTestId("fix-sentence").first().click();
-    await expect(page.getByTestId("fix-panel")).toContainText("Better");
+    await expect(page.getByTestId("fix-panel")).toContainText("Yaxshiroq");
     await audit(page, 1);
   }
 });
 
 test("Part 3 result: the same view, and the dotted underline for words read from the lists stays", async ({ page }) => {
   await page.goto("/result/part3?demo=p3.c1-part3-cars-in-city-centres.F1F2A1A2&mock=1");
-  await expect(page.getByTestId("fixes-count")).toHaveText(/^\d sentences? to improve$/);
+  await expect(page.getByTestId("fixes-count")).toHaveText(/^Yaxshilash uchun \d ta gap$/);
   const sentences = page.getByTestId("fix-sentence");
   await expect(sentences.first()).toBeEnabled();
   await sentences.first().click();
-  await expect(page.getByTestId("fix-panel")).toContainText("You said");
-  await expect(page.getByTestId("fix-panel")).toContainText("Why");
+  await expect(page.getByTestId("fix-panel")).toContainText("Siz aytdingiz");
+  await expect(page.getByTestId("fix-panel")).toContainText("Nega");
   await audit(page, 1);
 });
 
 test("the teacher's read-only attempt page shows the same transcript view, with no new button", async ({ page }) => {
   await page.goto("/teacher/classes/demo-class/attempts/madina-1?mock=1&as=teacher");
-  await expect(page.getByTestId("fixes-count")).toHaveText("2 sentences to improve");
+  await expect(page.getByTestId("fixes-count")).toHaveText("Yaxshilash uchun 2 ta gap");
   await expect(page.getByTestId("fix-mark")).toHaveCount(2);
   const sentences = page.getByTestId("fix-sentence");
   await expect(sentences.first()).toBeEnabled();
   await sentences.first().click();
-  await expect(page.getByTestId("fix-panel")).toContainText("Better");
+  await expect(page.getByTestId("fix-panel")).toContainText("Yaxshiroq");
   // No black button on the teacher's attempt page.
   await audit(page, 0);
 });

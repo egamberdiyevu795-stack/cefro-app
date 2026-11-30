@@ -14,7 +14,7 @@ export const NAV_ITEM_IDLE = "text-fg-subtle hover:text-fg";
 /** Quiet text action with a small grey glyph (top bar). */
 export const TEXT_ACTION = `items-center gap-2 text-body font-medium text-fg hover:text-fg-muted ${FOCUS_RING}`;
 
-/** Small muted text action (card header: "See all", "Last 30 days", "Edit"). */
+/** Small muted text action (card header: "Hammasini ko’rish", "Last 30 days", "O’zgartirish"). */
 export const SMALL_ACTION = `inline-flex items-center gap-1 text-label text-fg-muted hover:text-fg ${FOCUS_RING}`;
 
 /** Small destructive text action (Close class, Leave class, Reset code): red, so the risk is visible before the confirm card. */

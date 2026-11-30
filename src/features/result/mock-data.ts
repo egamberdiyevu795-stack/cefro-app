@@ -8,8 +8,8 @@
  *                  that is band 2, and run 3 is the band 0 run)
  *   ?state=        scored (default) | scoring | too-short | no-speech | retry
  *   &from=<id>&fromRun=1..3   the attempt a retry comes from (default A2-b1-all-three run 1): its first retry focus is
- *                  the goal the "Scoring…" state shows and the retry result checks ("Goal met" / "Not yet")
- *   &next=1        on "Scoring…": open the result after a few seconds (mock mode of the practice page)
+ *                  the goal the "Baholanmoqda…" state shows and the retry result checks ("Maqsadga erishildi" / "Hali yo’q")
+ *   &next=1        on "Baholanmoqda…": open the result after a few seconds (mock mode of the practice page)
  */
 import { scoreBand } from "@/domain/evaluation/multilevel/band-scoring";
 import { featureLevels } from "@/domain/evaluation/multilevel/result";
@@ -41,7 +41,7 @@ export interface MockSelection {
   file: LiveFixtureFile;
   /** The attempt this one retries, when the query names one (`from`). */
   from: MockAttemptKey | null;
-  /** "Scoring…" opens the result by itself (`next=1`). */
+  /** "Baholanmoqda…" opens the result by itself (`next=1`). */
   next: boolean;
 }
 
@@ -70,13 +70,13 @@ function retryPrevious(selection: MockSelection): MockAttemptKey {
   return selection.from ?? RETRY_PREVIOUS;
 }
 
-/** The attempt the page shows, as a key for "Retry with this goal". */
+/** The attempt the page shows, as a key for "Shu maqsad bilan qayta urinish". */
 export function shownAttempt(selection: MockSelection): MockAttemptKey {
   return selection.state === "retry" ? RETRY_CURRENT : { anchor: selection.anchor, run: selection.run };
 }
 
 /**
- * Where "Scoring…" goes next in mock mode: the retry result when it was a retry, else the default scored result.
+ * Where "Baholanmoqda…" goes next in mock mode: the retry result when it was a retry, else the default scored result.
  * Keeps `mock=1`, like every link in mock mode.
  */
 export function mockResultHref(selection: MockSelection): string {

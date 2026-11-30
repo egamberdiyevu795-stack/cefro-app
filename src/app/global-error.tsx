@@ -13,9 +13,9 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
     console.error("[cefro] root error", error.digest ?? error.message);
   }, [error]);
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="uz" className="h-full antialiased">
       <body className="min-h-full">
-        <title>CEFRO isn’t available right now</title>
+        <title>CEFRO hozir ishlamayapti</title>
         <ErrorScreen digest={error.digest} onRetry={retry} />
       </body>
     </html>

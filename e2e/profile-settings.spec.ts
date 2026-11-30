@@ -11,15 +11,15 @@ test.beforeEach(async ({ context }) => {
 
 /*
  * The Account page (/profile; /settings redirects to it): mock mode with the demo student (nothing sent, every link
- * keeps ?mock=1), the real page for an account (name, level, exam date, Change password, Sign out, Delete my account
- * with the audio files checked on disk), the practice brief's "Check microphone" (Chromium's fake microphone; a blocked
+ * keeps ?mock=1), the real page for an account (name, level, exam date, Parolni o’zgartirish, Chiqish, Hisobimni o’chirish
+ * with the audio files checked on disk), the practice brief's "Mikrofonni tekshirish" (Chromium's fake microphone; a blocked
  * microphone), a slow connection, and at 390 px: exactly one black control, the grey current tab, no horizontal
  * scroll, no text under 11 px, text contrast AA.
  */
 
 const PREVIEW = process.env.E2E_PREVIEW === "1";
 const BLACK = ":is(a, button).bg-primary.text-on-primary";
-const DEMO = "Demo mode. Changes are not saved.";
+const DEMO = "Namuna rejimi. O’zgarishlar saqlanmaydi.";
 const PASSWORD = "correct horse battery staple";
 const TASK_URL = "/practice/speaking/b2-part2-advice-from-someone";
 const MOCK_TASK_URL = "/practice/speaking/b2-part2-a-tradition?mock=1";
@@ -40,12 +40,12 @@ function watchApi(page: Page) {
  * At 390 px: the expected number of black controls, the grey current tab, no horizontal scroll, no text under 11 px,
  * text contrast AA. Account is settings, so it has none; Practice has the mock-exam card's one.
  */
-async function auditPhone(page: Page, current: "Account" | "Practice", blacks = current === "Account" ? 0 : 1) {
+async function auditPhone(page: Page, current: "Hisob" | "Mashq", blacks = current === "Hisob" ? 0 : 1) {
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator("main").first()).toBeVisible();
   const black = await page.locator(BLACK).evaluateAll((els) => els.filter((el) => (el as HTMLElement).offsetParent !== null).length);
   expect(black).toBe(blacks);
-  const tab = page.getByRole("navigation", { name: "Main" }).locator('[aria-current="page"]');
+  const tab = page.getByRole("navigation", { name: "Asosiy" }).locator('[aria-current="page"]');
   await expect(tab).toHaveCount(1);
   await expect(tab).toHaveAttribute("aria-label", current);
   await expect(tab).toHaveClass(/bg-well/);
@@ -96,20 +96,20 @@ async function register(page: Page, email: string) {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.77.${counter % 250}.${(run % 250) + 1}` });
   await page.goto("/register");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
   await expect(page.getByTestId("account-status")).toHaveAttribute("data-state", "authenticated");
 }
 
 async function practise(page: Page) {
   await page.goto(TASK_URL);
-  await page.getByRole("button", { name: "Start preparation" }).click();
-  await page.getByRole("button", { name: "Start speaking now" }).click();
-  await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
   await page.waitForTimeout(2500);
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await page.getByRole("button", { name: "Finish anyway" }).click();
-  await expect(page.getByRole("heading", { name: /^Part 2 · Band [0-5] · / })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
+  await expect(page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · / })).toBeVisible({ timeout: 60_000 });
 }
 
 test.describe("mock mode (?mock=1)", () => {
@@ -117,118 +117,118 @@ test.describe("mock mode (?mock=1)", () => {
     const api = watchApi(page);
     await page.goto("/profile?mock=1");
     await expect(page.getByText(DEMO)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
-    await expect(page.getByTestId("profile-name")).toHaveText("Student");
+    await expect(page.getByRole("heading", { name: "Hisob", level: 1 })).toBeVisible();
+    await expect(page.getByTestId("profile-name")).toHaveText("O’quvchi");
     await expect(page.getByTestId("profile-email")).toHaveText("student@example.com");
     await expect(page.getByTestId("profile-level")).toHaveText(/^(Below B1|B1|B2|Above B2)$/);
-    await expect(page.getByTestId("profile-member-since")).toHaveText(/^Member since \d\d\.\d\d\.\d\d$/);
-    await expect(page.getByTestId("profile-attempts")).toHaveText("6 practice attempts");
-    await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
+    await expect(page.getByTestId("profile-member-since")).toHaveText(/^A’zo bo’lgan sana: \d\d\.\d\d\.\d\d$/);
+    await expect(page.getByTestId("profile-attempts")).toHaveText("6 ta mashq urinishi");
+    await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi");
     // Section order: account, exam date, password and sign-out, delete last.
     const tops = await Promise.all(
-      [page.getByTestId("profile-name"), page.getByTestId("exam-countdown"), page.getByRole("heading", { name: "Change password" }), page.getByRole("heading", { name: "Sign out" }), page.getByRole("heading", { name: "Delete my account" })].map(
+      [page.getByTestId("profile-name"), page.getByTestId("exam-countdown"), page.getByRole("heading", { name: "Parolni o’zgartirish" }), page.getByRole("heading", { name: "Chiqish" }), page.getByRole("heading", { name: "Hisobimni o’chirish" })].map(
         async (l) => (await l.boundingBox())!.y,
       ),
     );
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-    await expect(page.getByText(/Coming soon|Target level|Change email|Notifications|Test your microphone/)).toHaveCount(0);
+    await expect(page.getByText(/Tez kunda|Target level|Change email|Notifications|Test your microphone/)).toHaveCount(0);
     await expectMockLinks(page);
-    await auditPhone(page, "Account");
+    await auditPhone(page, "Hisob");
 
     // The email is shown, never editable.
     await expect(page.getByRole("textbox", { name: /email/i })).toHaveCount(0);
-    await page.getByRole("button", { name: "Edit name" }).click();
-    await page.getByLabel("Name").fill("Aziza");
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Ismni o’zgartirish" }).click();
+    await page.getByLabel("Ism").fill("Aziza");
+    await page.getByRole("button", { name: "Saqlash" }).click();
     await expect(page.getByTestId("profile-name")).toHaveText("Aziza");
 
-    // Exam date: Edit → Remove date → "Not set · Add exam date".
-    await page.getByRole("button", { name: "Edit exam date" }).click();
-    await page.getByRole("button", { name: "Remove date" }).click();
-    await expect(page.getByText("Not set")).toBeVisible();
+    // Exam date: Edit → Sanani o’chirish → "Not set · Imtihon sanasini qo’shish".
+    await page.getByRole("button", { name: "Imtihon sanasini o’zgartirish" }).click();
+    await page.getByRole("button", { name: "Sanani o’chirish" }).click();
+    await expect(page.getByText("Kiritilmagan")).toBeVisible();
     await expect(page.getByTestId("exam-add")).toBeVisible();
 
     expect(api).toEqual([]);
     await page.reload();
-    await expect(page.getByTestId("profile-name")).toHaveText("Student"); // nothing was saved
-    await expect(page.getByTestId("exam-countdown")).toHaveText("in 23 days");
+    await expect(page.getByTestId("profile-name")).toHaveText("O’quvchi"); // nothing was saved
+    await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi");
   });
 
-  test("Change password, Sign out and Delete my account show their screens but change nothing; nothing is sent", async ({ page }) => {
+  test("Parolni o’zgartirish, Chiqish and Hisobimni o’chirish show their screens but change nothing; nothing is sent", async ({ page }) => {
     const api = watchApi(page);
     await page.goto("/profile?mock=1");
-    await page.getByLabel("Current password").fill("anything at all");
-    await page.getByLabel("New password").fill("a new password");
-    await page.getByRole("button", { name: "Change password" }).click();
-    await expect(page.getByTestId("password-done")).toHaveText("Demo mode. Your password was not changed.");
+    await page.getByLabel("Hozirgi parol").fill("anything at all");
+    await page.getByLabel("Yangi parol").fill("a new password");
+    await page.getByRole("button", { name: "Parolni o’zgartirish" }).click();
+    await expect(page.getByTestId("password-done")).toHaveText("Namuna rejimi. Parolingiz o’zgarmadi.");
 
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await expect(page.getByText("Demo mode. Sign-in is off, so there is nothing to sign out of.")).toBeVisible();
+    await page.getByRole("button", { name: "Chiqish" }).click();
+    await expect(page.getByText("Namuna rejimi. Kirish o’chirilgan, chiqadigan joy yo’q.")).toBeVisible();
 
-    await page.getByRole("button", { name: "Delete my account" }).click();
+    await page.getByRole("button", { name: "Hisobimni o’chirish" }).click();
     await expect(page.getByTestId("delete-list").getByRole("listitem")).toHaveText([
-      "Your practice attempts and their results",
-      "Your recordings and transcripts",
-      "Your exam date",
-      "Your classes and teacher ratings",
-      "Your account: name, email and password",
+      "Mashq urinishlaringiz va natijalari",
+      "Yozuvlaringiz va matnlari",
+      "Imtihon sanangiz",
+      "Sinflaringiz va ustoz baholari",
+      "Hisobingiz: ism, email va parol",
     ]);
-    const confirm = page.getByRole("button", { name: "Delete everything" });
+    const confirm = page.getByRole("button", { name: "Hammasini o’chirish" });
     await expect(confirm).toBeDisabled();
-    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByLabel("Tasdiqlash uchun DELETE deb yozing").fill("DELETE");
     await expect(confirm).toBeDisabled(); // the password is needed too
-    await page.getByLabel("Your password").fill("anything");
-    await page.getByLabel("Type DELETE to confirm").fill("delete");
+    await page.getByLabel("Parolingiz").fill("anything");
+    await page.getByLabel("Tasdiqlash uchun DELETE deb yozing").fill("delete");
     await expect(confirm).toBeDisabled();
-    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await page.getByLabel("Tasdiqlash uchun DELETE deb yozing").fill("DELETE");
     await expect(confirm).toBeEnabled();
-    await auditPhone(page, "Account"); // the confirmation screen too
+    await auditPhone(page, "Hisob"); // the confirmation screen too
     await confirm.click();
-    await expect(page.getByTestId("delete-done")).toHaveText("Demo mode. Nothing was deleted.");
+    await expect(page.getByTestId("delete-done")).toHaveText("Namuna rejimi. Hech narsa o’chirilmadi.");
     expect(api).toEqual([]);
   });
 
   test("navigation: five tabs; the Account tab opens the page directly; /settings redirects, keeping ?mock=1", async ({ page }) => {
     await page.goto("/dashboard?mock=1");
-    const nav = page.getByRole("navigation", { name: "Main" });
+    const nav = page.getByRole("navigation", { name: "Asosiy" });
     await expect(nav.locator("a, button, [role=img]")).toHaveCount(5);
     // Every tab is a real link (Lessons too, since the launch cleanup).
     await expect(nav.locator("button")).toHaveCount(0);
-    for (const name of ["Home", "Practice", "Lessons", "History", "Account"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+    for (const name of ["Bosh sahifa", "Mashq", "Darslar", "Tarix", "Hisob"]) await expect(nav.getByRole("link", { name })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
-    await nav.getByRole("link", { name: "Account" }).click();
+    await nav.getByRole("link", { name: "Hisob" }).click();
     await expect(page).toHaveURL(/\/profile\?mock=1$/);
     await page.goto("/settings?mock=1");
     await expect(page).toHaveURL(/\/profile\?mock=1$/);
   });
 });
 
-test.describe("Check microphone on the practice brief", () => {
-  test("grey, before Start preparation (the only black button); records up to 3 s and plays it back; nothing is uploaded", async ({ page }) => {
+test.describe("Mikrofonni tekshirish on the practice brief", () => {
+  test("grey, before Tayyorlanishni boshlash (the only black button); records up to 3 s and plays it back; nothing is uploaded", async ({ page }) => {
     const sent: string[] = [];
     page.on("request", (r) => {
       if (r.method() !== "GET" || new URL(r.url()).pathname.startsWith("/api/")) sent.push(`${r.method()} ${r.url()}`);
     });
     await page.goto(MOCK_TASK_URL);
-    const check = page.getByRole("button", { name: "Check microphone" });
-    const start = page.getByRole("button", { name: "Start preparation" });
+    const check = page.getByRole("button", { name: "Mikrofonni tekshirish" });
+    const start = page.getByRole("button", { name: "Tayyorlanishni boshlash" });
     await expect(check).toBeEnabled();
     await expect(check).not.toHaveClass(/bg-primary/);
     expect((await check.boundingBox())!.y).toBeLessThan((await start.boundingBox())!.y);
-    await auditPhone(page, "Practice");
+    await auditPhone(page, "Mashq");
 
     await check.click();
     await expect(page.getByRole("timer")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check again" })).toBeVisible({ timeout: 8_000 }); // stopped by itself
+    await expect(page.getByRole("button", { name: "Qayta tekshirish" })).toBeVisible({ timeout: 8_000 }); // stopped by itself
     const audio = page.getByTestId("mic-check").locator("audio");
     await expect(audio).toHaveCount(1);
     expect(await audio.getAttribute("src")).toMatch(/^blob:/);
-    await auditPhone(page, "Practice"); // still one black button with the player shown
+    await auditPhone(page, "Mashq"); // still one black button with the player shown
     expect(sent).toEqual([]);
 
     // The practice itself still starts normally afterwards.
     await start.click();
-    await expect(page.getByText("to prepare")).toBeVisible();
+    await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   });
 
   test("a blocked microphone says so clearly", async ({ page }) => {
@@ -236,38 +236,38 @@ test.describe("Check microphone on the practice brief", () => {
       navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
     });
     await page.goto(MOCK_TASK_URL);
-    await page.getByRole("button", { name: "Check microphone" }).click();
-    await expect(page.getByTestId("mic-error")).toHaveText(/Your microphone is blocked for CEFRO\. Allow the microphone for this site/);
+    await page.getByRole("button", { name: "Mikrofonni tekshirish" }).click();
+    await expect(page.getByTestId("mic-error")).toHaveText(/CEFRO uchun mikrofoningiz bloklangan\. Brauzer sozlamalarida/);
   });
 });
 
 test.describe("real account", () => {
   test.skip(PREVIEW, "a Preview has no database: the real pages refuse (mock-mode.spec.ts)");
 
-  test("the Account page for a new account, then Change password, and Delete my account (password + DELETE; audio files gone)", async ({ page }) => {
+  test("the Account page for a new account, then Parolni o’zgartirish, and Hisobimni o’chirish (password + DELETE; audio files gone)", async ({ page }) => {
     const email = uniqueEmail("account");
     await register(page, email);
 
-    // No answer yet: "No level yet" with a quiet link to Home; no exam date: "Not set · Add exam date".
+    // No answer yet: "Hali daraja yo’q" with a quiet link to Home; no exam date: "Not set · Imtihon sanasini qo’shish".
     await page.goto("/dashboard");
-    await page.getByTestId("account-status").getByRole("link", { name: "Account" }).click();
+    await page.getByTestId("account-status").getByRole("link", { name: "Hisob" }).click();
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByTestId("profile-email")).toHaveText(email);
-    await expect(page.getByTestId("profile-level")).toHaveText("No level yet");
+    await expect(page.getByTestId("profile-level")).toHaveText("Hali daraja yo’q");
     // Account is settings: the level is information, with no practice button (Home holds the black one).
-    await expect(page.getByRole("link", { name: "Find your level on Home" })).toHaveAttribute("href", "/dashboard");
+    await expect(page.getByRole("link", { name: "Darajangizni Bosh sahifada aniqlang" })).toHaveAttribute("href", "/dashboard");
     await expect(page.getByRole("main").locator("a.bg-primary, button.bg-primary")).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Your exam date" }).getByText("Not set")).toBeVisible();
-    await expect(page.getByTestId("profile-name")).toHaveText("Not set"); // no name typed at sign-up: none
-    await expect(page.getByTestId("profile-attempts")).toHaveText("No practice attempts yet");
+    await expect(page.getByRole("region", { name: "Imtihon sanangiz" }).getByText("Kiritilmagan")).toBeVisible();
+    await expect(page.getByTestId("profile-name")).toHaveText("Kiritilmagan"); // no name typed at sign-up: none
+    await expect(page.getByTestId("profile-attempts")).toHaveText("Hali mashq urinishlari yo’q");
     await expect(page.getByTestId("demo-label")).toHaveCount(0);
-    await auditPhone(page, "Account");
+    await auditPhone(page, "Hisob");
 
     // Name: saved, and still there after a reload.
-    await page.getByRole("button", { name: "Edit name" }).click();
-    await page.getByLabel("Name").fill("Aziza Karimova");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Name saved.")).toBeVisible();
+    await page.getByRole("button", { name: "Ismni o’zgartirish" }).click();
+    await page.getByLabel("Ism").fill("Aziza Karimova");
+    await page.getByRole("button", { name: "Saqlash" }).click();
+    await expect(page.getByText("Ism saqlandi.")).toBeVisible();
     await page.reload();
     await expect(page.getByTestId("profile-name")).toHaveText("Aziza Karimova");
 
@@ -275,18 +275,18 @@ test.describe("real account", () => {
     await practise(page);
     await page.goto("/profile");
     await expect(page.getByTestId("profile-level")).toHaveText(/^(Below B1|B1|B2|Above B2)$/);
-    await expect(page.getByTestId("profile-attempts")).toHaveText("1 practice attempt");
-    await auditPhone(page, "Account");
+    await expect(page.getByTestId("profile-attempts")).toHaveText("1 ta mashq urinishi");
+    await auditPhone(page, "Hisob");
 
-    // Change password: the current one is needed.
-    await page.getByLabel("Current password").fill("not my password");
-    await page.getByLabel("New password").fill("another good password");
-    await page.getByRole("button", { name: "Change password" }).click();
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Your current password is not right.");
-    await page.getByLabel("Current password").fill(PASSWORD);
-    await page.getByLabel("New password").fill("another good password");
-    await page.getByRole("button", { name: "Change password" }).click();
-    await expect(page.getByTestId("password-done")).toHaveText("Your password was changed. Other devices were signed out.");
+    // Parolni o’zgartirish: the current one is needed.
+    await page.getByLabel("Hozirgi parol").fill("not my password");
+    await page.getByLabel("Yangi parol").fill("another good password");
+    await page.getByRole("button", { name: "Parolni o’zgartirish" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Hozirgi parol noto’g’ri.");
+    await page.getByLabel("Hozirgi parol").fill(PASSWORD);
+    await page.getByLabel("Yangi parol").fill("another good password");
+    await page.getByRole("button", { name: "Parolni o’zgartirish" }).click();
+    await expect(page.getByTestId("password-done")).toHaveText("Parolingiz o’zgartirildi. Boshqa qurilmalarda hisobdan chiqildi.");
 
     // The audio file of the answer is on disk before the deletion.
     const rows = await querySql(
@@ -299,45 +299,45 @@ test.describe("real account", () => {
     expect(fs.existsSync(file)).toBe(true);
 
     // A wrong password deletes nothing; the right one deletes everything.
-    await page.getByRole("button", { name: "Delete my account" }).click();
-    await page.getByLabel("Your password").fill("another wrong one");
-    await page.getByLabel("Type DELETE to confirm").fill("DELETE");
-    await page.getByRole("button", { name: "Delete everything" }).click();
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Your password is not right.");
+    await page.getByRole("button", { name: "Hisobimni o’chirish" }).click();
+    await page.getByLabel("Parolingiz").fill("another wrong one");
+    await page.getByLabel("Tasdiqlash uchun DELETE deb yozing").fill("DELETE");
+    await page.getByRole("button", { name: "Hammasini o’chirish" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Parol noto’g’ri.");
     expect(fs.existsSync(file)).toBe(true);
-    await page.getByLabel("Your password").fill("another good password");
-    await page.getByRole("button", { name: "Delete everything" }).click();
+    await page.getByLabel("Parolingiz").fill("another good password");
+    await page.getByRole("button", { name: "Hammasini o’chirish" }).click();
     // Signed out, on the home page (which has no Account menu), with the message.
     await expect(page).toHaveURL(/\/\?deleted=1$/);
-    await expect(page.getByTestId("account-deleted")).toHaveText("Your account and all your data were deleted.");
+    await expect(page.getByTestId("account-deleted")).toHaveText("Hisobingiz va barcha ma’lumotlaringiz o’chirildi.");
     expect((await (await page.request.get("/api/account/me")).json()).state).toBe("anonymous");
 
     expect(fs.existsSync(file)).toBe(false);
     expect(await querySql("SELECT id FROM users WHERE email = ?", [email])).toEqual([]);
     await page.goto("/profile");
-    await expect(page.getByText("Practising without an account")).toBeVisible();
+    await expect(page.getByText("Hisobsiz mashq qilyapsiz")).toBeVisible();
     // The account is gone: neither password signs in.
     for (const password of [PASSWORD, "another good password"]) {
       await page.goto("/login");
       await page.getByLabel("Email").fill(email);
-      await page.getByLabel("Password").fill(password);
-      await page.getByRole("button", { name: "Sign in" }).click();
-      await expect(page.getByRole("main").getByText("The email or password is not right.")).toBeVisible();
+      await page.getByLabel("Parol").fill(password);
+      await page.getByRole("button", { name: "Kirish" }).click();
+      await expect(page.getByRole("main").getByText("Email yoki parol noto’g’ri.")).toBeVisible();
     }
   });
 
-  test("Sign out ends the session; /settings opens the Account page", async ({ page }) => {
+  test("Chiqish ends the session; /settings opens the Account page", async ({ page }) => {
     await register(page, uniqueEmail("signout"));
     await page.goto("/settings");
     await expect(page).toHaveURL(/\/profile$/);
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: "Chiqish" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/profile");
-    await expect(page.getByText("Practising without an account")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+    await expect(page.getByText("Hisobsiz mashq qilyapsiz")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Chiqish" })).toHaveCount(0);
   });
 
-  test("slow connection: Change password, Delete my account and Check microphone wait until the page is ready", async ({ page }) => {
+  test("slow connection: Parolni o’zgartirish, Hisobimni o’chirish and Mikrofonni tekshirish wait until the page is ready", async ({ page }) => {
     await register(page, uniqueEmail("slow"));
     await page.goto("/profile"); // compiled once, so only the delay below is slow
     await page.goto(TASK_URL);
@@ -350,18 +350,18 @@ test.describe("real account", () => {
       if (r.isNavigationRequest()) navigations.push(r.url());
     });
     await page.goto("/profile", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "Change password" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Delete my account" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Hisobimni o’chirish" })).toBeDisabled();
     // Enter in a password field before the scripts run sends nothing (the only submit button is disabled).
-    await page.getByLabel("Current password").fill("typed early");
-    await page.getByLabel("Current password").press("Enter");
-    await expect(page.getByRole("button", { name: "Change password" })).toBeEnabled({ timeout: 30_000 });
+    await page.getByLabel("Hozirgi parol").fill("typed early");
+    await page.getByLabel("Hozirgi parol").press("Enter");
+    await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeEnabled({ timeout: 30_000 });
     expect(navigations).toHaveLength(1);
     expect(page.url()).not.toContain("typed");
 
     await page.goto(TASK_URL, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "Check microphone" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Check microphone" })).toBeEnabled({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeEnabled({ timeout: 30_000 });
     await page.unroute("**/_next/static/chunks/**");
   });
 });

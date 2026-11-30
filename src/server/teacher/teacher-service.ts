@@ -168,7 +168,7 @@ export async function rateAttempt(teacherId: string, classId: string, attemptId:
   const attempt = await repo.findAttempt(attemptId);
   const parsed = attempt && evaluation ? toAttemptView(attempt, { recording: undefined, transcript: undefined, evaluation }).evaluation : null;
   if (!parsed || !(isMultilevel(parsed.result) || isMultilevelQ8(parsed.result)) || parsed.result.scoring.zero_reason === "too_short") {
-    throw new HttpError(409, "not_scored", "This answer has no band to rate yet.");
+    throw new HttpError(409, "not_scored", "Bu javobda hali baholanadigan ball yo’q.");
   }
   const saved = await saveRating(teacherId, visible, attemptId, input, {
     band: parsed.result.scoring.band,
@@ -184,7 +184,7 @@ export async function rateAttempt(teacherId: string, classId: string, attemptId:
 /**
  * A student's full mock as a teacher reads it (T6): its four parts, each with the transcript (and its sentences to
  * improve), the recording the teacher may hear, the app's band and the teacher's own rating. Only when `teacherCanSeeMock`
- * passes through this class; a part is shown only if `teacherCanSee` its attempt (same rule), else it reads "Not done".
+ * passes through this class; a part is shown only if `teacherCanSee` its attempt (same rule), else it reads "Bajarilmagan".
  */
 export async function teacherMock(teacherId: string, classId: string, mockId: string): Promise<TeacherMockView> {
   const visible = await teacherCanSeeMock(teacherId, mockId);
@@ -263,7 +263,7 @@ function parseMockRatingBody(body: unknown): { agrees: true } | { agrees: false;
   const b = (body ?? {}) as { agrees?: unknown; level?: unknown };
   if (b.agrees === true) return { agrees: true };
   if (b.agrees === false && typeof b.level === "string") return { agrees: false, level: b.level };
-  throw new HttpError(400, "invalid_rating", "Choose Agree or a level.");
+  throw new HttpError(400, "invalid_rating", "“Roziman” yoki darajani tanlang.");
 }
 
 export { teacherMockHeader };
@@ -279,5 +279,5 @@ function parseRating(body: unknown): { agrees: true } | { agrees: false; band: n
   const b = (body ?? {}) as { agrees?: unknown; band?: unknown };
   if (b.agrees === true) return { agrees: true };
   if (b.agrees === false && typeof b.band === "number") return { agrees: false, band: b.band };
-  throw new HttpError(400, "invalid_rating", "Choose Agree or a level.");
+  throw new HttpError(400, "invalid_rating", "“Roziman” yoki darajani tanlang.");
 }

@@ -14,7 +14,7 @@ export const DANGER_BUTTON = cx(styles.PILL_DANGER, "disabled:cursor-not-allowed
 export const TEXT_BUTTON = cx(styles.SMALL_ACTION, "min-h-9 min-w-11 justify-end px-1 disabled:cursor-wait");
 
 /** The `{ error: { message } }` body of a failed API call, or a fallback. */
-export async function errorMessage(response: Response, fallback = "That didn't work. Please try again."): Promise<string> {
+export async function errorMessage(response: Response, fallback = "Bo’lmadi. Qayta urinib ko’ring."): Promise<string> {
   const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
   return data?.error?.message ?? fallback;
 }

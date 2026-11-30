@@ -25,7 +25,7 @@ export function isJoinCode(code: string): boolean {
 }
 
 /** The one message for a code that matches no open class (also for a malformed one, so nothing is revealed). */
-export const UNKNOWN_CODE_MESSAGE = "We can't find a class with this code.";
+export const UNKNOWN_CODE_MESSAGE = "Bu kod bilan sinf topilmadi.";
 
 /** Wrong codes allowed per account per hour, so codes can't be guessed. */
 export const JOIN_CODE_FAILURES_PER_HOUR = 10;
@@ -34,20 +34,20 @@ export const CLASS_NAME_MAX_LENGTH = 40;
 
 /** Why a class name can't be used, or null. */
 export function classNameProblem(value: unknown): string | null {
-  if (typeof value !== "string" || normaliseName(value).length === 0) return "Enter a name for the class.";
-  if (normaliseName(value).length > CLASS_NAME_MAX_LENGTH) return `Use at most ${CLASS_NAME_MAX_LENGTH} characters.`;
-  return nameProblem(value) ? "Use letters, numbers and spaces." : null;
+  if (typeof value !== "string" || normaliseName(value).length === 0) return "Sinf nomini kiriting.";
+  if (normaliseName(value).length > CLASS_NAME_MAX_LENGTH) return `Ko’pi bilan ${CLASS_NAME_MAX_LENGTH} ta belgi ishlating.`;
+  return nameProblem(value) ? "Harf, raqam va bo’sh joydan foydalaning." : null;
 }
 
-/** "Name your teacher sees": at most this long (one class only). */
+/** "Ustozingiz ko’radigan ism": at most this long (one class only). */
 export const SHOWN_NAME_MAX_LENGTH = 30;
 
 /** Why a shown name can't be used, or null. No "@": an email address is never shown to a teacher. */
 export function shownNameProblem(value: unknown): string | null {
   const problem = nameProblem(value);
-  if (problem) return problem === "Enter your name." ? "Enter the name your teacher sees." : problem;
+  if (problem) return problem === "Ismingizni kiriting." ? "Ustozingiz ko’radigan ismni kiriting." : problem;
   const name = normaliseName(value as string);
-  if (name.length > SHOWN_NAME_MAX_LENGTH) return `Use at most ${SHOWN_NAME_MAX_LENGTH} characters.`;
+  if (name.length > SHOWN_NAME_MAX_LENGTH) return `Ko’pi bilan ${SHOWN_NAME_MAX_LENGTH} ta belgi ishlating.`;
   if (name.includes("@")) return EMAIL_AS_NAME;
   return null;
 }
@@ -68,11 +68,11 @@ export function shownNameUsesEmail(shownName: string, email: string | null | und
 }
 
 /** The message when the shown name is (part of) the student's email. */
-export const SHOWN_NAME_FROM_EMAIL = "Use a name, not part of your email address.";
+export const SHOWN_NAME_FROM_EMAIL = "Emailingizning bir qismini emas, ismni yozing.";
 
-/** What a teacher sees as the student's name: the shown name, or "Student" if it carries part of the student's email. */
+/** What a teacher sees as the student's name: the shown name, or "O’quvchi" if it carries part of the student's email. */
 export function teacherSafeShownName(shownName: string, email: string | null | undefined): string {
-  return shownNameUsesEmail(shownName, email) ? "Student" : shownName;
+  return shownNameUsesEmail(shownName, email) ? "O’quvchi" : shownName;
 }
 
 /** The Share screen's prefilled name: the first word of the account name (never the email). Empty when there is none. */
@@ -86,7 +86,7 @@ export function suggestedShownName(accountName: string | null | undefined): stri
  * version whenever SHARE_TEXT changes.
  *
  * "v1-all-parts-audio" (docs/v1-plan.md, step 6): every part, every mock made after joining, and the recordings
- * ("Will see" lists them; "Won't see: recordings" is gone).
+ * ("Ko’radi" lists them; "Won't see: recordings" is gone).
  * Older memberships keep the version they agreed to ("2026-11-07": Part 2 attempts only, no recordings); see
  * `memberScope`.
  */
@@ -96,18 +96,18 @@ export const SHARE_TEXT_VERSION = "v1-all-parts-audio";
 export const LEGACY_SHARE_TEXT_VERSION = "2026-11-07";
 
 export const SHARE_TEXT = {
-  /** "Will see": one line each. The last one is the recordings (there is no "Won't see: recordings" any more). */
+  /** "Ko’radi": one line each. The last one is the recordings (there is no "Won't see: recordings" any more). */
   willSee: [
-    "That name and your level",
-    "Every part you practise from now on: 1.1, 1.2, 2 and 3",
-    "Every mock you make from now on",
-    "Transcripts and feedback",
-    "Your recordings (deleted after 30 days)",
+    "Shu ism va darajangiz",
+    "Bundan keyin mashq qiladigan har bir qism: 1.1, 1.2, 2 va 3",
+    "Bundan keyingi har bir mockingiz",
+    "Matnlar va fikrlar",
+    "Yozuvlaringiz (30 kundan keyin o’chiriladi)",
   ],
-  wontSee: "Earlier attempts, email, exam date.",
-  leaveAccess: "Your teacher loses access to everything.",
+  wontSee: "Oldingi urinishlar, email, imtihon sanasi.",
+  leaveAccess: "Ustozingiz hamma narsaga kirish huquqini yo’qotadi.",
   leavePairs:
-    "If you leave, we keep your teacher's level and ours as an anonymous number pair to improve scoring. It can't be linked to you.",
+    "Sinfdan chiqsangiz, baholashni yaxshilash uchun ustozingiz va bizning bahomizni anonim raqamlar juftligi sifatida saqlaymiz. U sizga bog’lanmaydi.",
 } as const;
 
 /**
@@ -115,16 +115,16 @@ export const SHARE_TEXT = {
  * their teacher keeps seeing Part 2 attempts only, with no recordings.
  */
 export const UPGRADE_TEXT = {
-  title: "Share recordings too?",
-  body: "Your teacher now sees Part 2 attempts only. You can also share Parts 1.1, 1.2 and 3, your mocks and your recordings (deleted after 30 days), from the moment you tap. Nothing from before that is shared.",
-  accept: "Share recordings too",
-  decline: "Not now",
+  title: "Yozuvlarni ham ulashasizmi?",
+  body: "Ustozingiz hozir faqat Part 2 urinishlaringizni ko’radi. Part 1.1, 1.2 va 3, mocklaringiz va yozuvlaringizni ham (30 kundan keyin o’chiriladi) bosgan paytingizdan boshlab ulashishingiz mumkin. Undan oldingisi ulashilmaydi.",
+  accept: "Yozuvlarni ham ulashish",
+  decline: "Hozir emas",
 } as const;
 
 export type EndedBy = "student" | "teacher" | "class_closed";
 
 /** What a student sees on the Account page for a class they are no longer in (Remove or Close; v1 sends no email). */
-export const NO_LONGER_IN_CLASS = "You're no longer in this class.";
+export const NO_LONGER_IN_CLASS = "Siz endi bu sinfda emassiz.";
 
 /** "YYYY-MM" (UTC) of an ISO time: the only time a rating pair keeps. */
 export function monthOf(iso: string): string {
@@ -165,7 +165,7 @@ export interface AccessAttempt {
 export interface AccessMember {
   sharedAt: string;
   shareTextVersion: string;
-  /** Set when an old member tapped "Share recordings too": the moment the wider scope starts. */
+  /** Set when an old member tapped "Yozuvlarni ham ulashish": the moment the wider scope starts. */
   allPartsFrom?: string | null;
 }
 
@@ -173,7 +173,7 @@ export interface AccessMember {
  * The scope a membership agreed to.
  *  - "all_parts_audio": the current wording (every part, every mock, recordings), from `shared_at`.
  *  - "part2_only": an older wording that has not been upgraded: Part 2 attempts only, no recordings.
- *    An old member who tapped "Share recordings too" is "all_parts_audio" from that moment (`allPartsFrom`) and
+ *    An old member who tapped "Yozuvlarni ham ulashish" is "all_parts_audio" from that moment (`allPartsFrom`) and
  *    "part2_only" before it.
  */
 export type MemberScope = "all_parts_audio" | "part2_only";
@@ -188,7 +188,7 @@ export function memberScope(member: AccessMember): MemberScope {
   return fullScopeFrom(member) !== null ? "all_parts_audio" : "part2_only";
 }
 
-/** Does this membership still wait for the "Share recordings too?" answer: an old wording, not upgraded, not declined. */
+/** Does this membership still wait for the "Yozuvlarni ham ulashasizmi?" answer: an old wording, not upgraded, not declined. */
 export function needsUpgradeAnswer(member: AccessMember & { upgradeDeclinedAt?: string | null; endedAt?: string | null }): boolean {
   return !member.endedAt && member.shareTextVersion === LEGACY_SHARE_TEXT_VERSION && !member.allPartsFrom && !member.upgradeDeclinedAt;
 }
@@ -259,4 +259,4 @@ export const speedLabel = (speed: PlaybackSpeed) => `${speed}x`;
  */
 export const TEACHER_TERMS_VERSION = "teacher-terms-v1";
 export const TEACHER_TERMS_TEXT =
-  "I'll use my students' work for teaching only, and won't copy or share it outside my class.";
+  "O’quvchilarim ishidan faqat o’qitish uchun foydalanaman, uni nusxalamayman va sinfimdan tashqariga bermayman.";

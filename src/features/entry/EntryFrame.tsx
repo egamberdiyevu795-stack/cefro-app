@@ -4,11 +4,11 @@ import { mockLink } from "@/features/demo/demo-mode";
 
 /**
  * The frame of the signed-out pages (home, sign in, Create account, password reset): the grey page, the CEFRO wordmark
- * on top (and, on home, a small grey "Sign in" on the right: `headerEnd`). No header menu and no navigation tabs:
+ * on top (and, on home, a small grey "Kirish" on the right: `headerEnd`). No header menu and no navigation tabs:
  * nothing there works signed out. Built only from design-system tokens and components, so a theme change restyles it.
  *
  * Phones: one column with 16 px gutters, the header in the same column. From 768 px the header spans the page (wordmark
- * left, "Sign in" right, like any desktop site) and the content gets room to breathe:
+ * left, "Kirish" right, like any desktop site) and the content gets room to breathe:
  * - `width="narrow"` (forms: sign in, Create account, password reset): one centred column of at most 448 px, lower down
  *   the page. A form is easier to fill in narrow, on every screen.
  * - `width="wide"` (home): a centred column of at most 1024 px; the page lays itself out in two columns from 1024 px.
@@ -60,7 +60,7 @@ export function EntrySwitch({ text, href, link }: { text: string; href: string; 
   );
 }
 
-/** The home page's small grey "Sign in" in the top row: muted (5.26:1 on the page), underlined, 44 px tap height. */
+/** The home page's small grey "Kirish" in the top row: muted (5.26:1 on the page), underlined, 44 px tap height. */
 export function EntryHeaderLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link href={href} className={cx("inline-flex min-h-11 items-center px-1 text-body text-fg-muted underline underline-offset-4", styles.FOCUS_RING)}>

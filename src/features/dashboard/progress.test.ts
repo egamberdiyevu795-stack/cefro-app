@@ -98,9 +98,9 @@ describe("level and skills: the middle of the last 3 scored answers", () => {
     const list = sorted([attempt(5, { result: allAt("below_B1") }), attempt(3, { result: allAt("B2") }), attempt(2, { result: allAt("B2") }), attempt(1, { result: allAt("B1") })]);
     const p = progress(list, { target: "B2", now: NOW })!;
     expect(p.levelLabel).toBe("B2");
-    expect(p.basis).toBe("Based on your last 3 answers");
-    expect(progress(list.slice(0, 2), { target: "B2", now: NOW })!.basis).toBe("Based on your last 2 answers");
-    expect(progress(list.slice(0, 1), { target: "B2", now: NOW })!.basis).toBe("Based on your last answer");
+    expect(p.basis).toBe("Oxirgi 3 ta javobingiz asosida");
+    expect(progress(list.slice(0, 2), { target: "B2", now: NOW })!.basis).toBe("Oxirgi 2 ta javobingiz asosida");
+    expect(progress(list.slice(0, 1), { target: "B2", now: NOW })!.basis).toBe("Oxirgi javobingiz asosida");
   });
 
   it("skips answers that are not ratings: being scored, failed, too short, old method", () => {
@@ -114,7 +114,7 @@ describe("level and skills: the middle of the last 3 scored answers", () => {
       attempt(4, { result: allAt("B2") }),
     ]);
     expect(scoredAttempts(list)).toHaveLength(1);
-    expect(progress(list, { target: "B2", now: NOW })!.basis).toBe("Based on your last answer");
+    expect(progress(list, { target: "B2", now: NOW })!.basis).toBe("Oxirgi javobingiz asosida");
   });
 
   it("nothing scored: no progress (the dashboard shows the first visit)", () => {
@@ -126,9 +126,9 @@ describe("level and skills: the middle of the last 3 scored answers", () => {
 describe("x of 4 skills at B2", () => {
   it("counts assessed skills at or above the target; pronunciation not assessed is not counted", () => {
     const r = result("A2-b1-all-three", { grammar: "B1", vocabulary: "B2", fluency: "above_B2", cohesion: "B1", pronunciation: "not_assessed" });
-    expect(progress([attempt(0, { result: r })], { target: "B2", now: NOW })!.goal).toEqual({ atTarget: 2, assessed: 4, label: "2 of 4 skills at B2" });
+    expect(progress([attempt(0, { result: r })], { target: "B2", now: NOW })!.goal).toEqual({ atTarget: 2, assessed: 4, label: "4 ko’nikmadan 2 tasi B2 darajasida" });
     const withPron = result("A2-b1-all-three", { grammar: "B2", vocabulary: "B2", fluency: "B2", cohesion: "B2", pronunciation: "B1" });
-    expect(progress([attempt(0, { result: withPron })], { target: "B2", now: NOW })!.goal.label).toBe("4 of 5 skills at B2");
+    expect(progress([attempt(0, { result: withPron })], { target: "B2", now: NOW })!.goal.label).toBe("5 ko’nikmadan 4 tasi B2 darajasida");
   });
 
   it("the radar leaves out a skill that was never assessed (no empty corner), and keeps it once it is", () => {
@@ -165,11 +165,11 @@ describe("practice stats", () => {
     const list = sorted([attempt(1), attempt(2), attempt(10, { createdAt: "2026-10-31T20:00:00.000Z" }), attempt(40, { part: "1.1" })]);
     // 31 Oct 20:00 UTC is 1 Nov 01:00 in Tashkent: this month.
     expect(progress(list, { target: "B2", now: NOW })!.stats).toEqual([
-      { label: "Attempts this month", value: "3" },
-      { label: "Parts practised", value: "2 of 4" },
-      { label: "Practice time this month", value: "6 min" },
+      { label: "Bu oydagi urinishlar", value: "3" },
+      { label: "Mashq qilingan qismlar", value: "4 tadan 2" },
+      { label: "Bu oydagi mashq vaqti", value: "6 daqiqa" },
     ]);
-    expect(formatMinutes(200)).toBe("3 h 20 min");
+    expect(formatMinutes(200)).toBe("3 soat 20 daqiqa");
     expect(formatMinutes(120)).toBe("2 h");
   });
 });
@@ -181,7 +181,7 @@ describe("biggest fix", () => {
     const latest = attempt(0, { result: result("A3-b2-q3-missing") });
     const fix = dashboardFix(sorted([attempt(2), latest]), ctx)!;
     expect(fix.retryHref).toBe(`/practice/speaking/${TASK}?retry=${latest.id}`);
-    expect(fix.fix.label).toMatch(/^Question 3/); // A3's biggest fix is its missed question 3
+    expect(fix.fix.label).toMatch(/^3-savol/); // A3's biggest fix is its missed question 3
   });
 
   it("'Still in X of your last 4 answers': the same skill below the target", () => {
@@ -222,7 +222,7 @@ describe("practise next", () => {
     const next = practiseNext(sorted([original, retry]), TASKS)!;
     expect(next.href).toBe(`/practice/speaking/${TASK}?retry=${original.id}`);
     expect(next.goal).toBe(original.result!.retry_focus[0].objective);
-    expect(next.reason).toBe("Your goal isn't met yet");
+    expect(next.reason).toBe("Maqsadingizga hali yetmadingiz");
     expect(practiseNext(sorted([original, attempt(1, { previousAttemptId: original.id, result: withReview("partly_achieved") })]), TASKS)!.goal).not.toBeNull();
   });
 
@@ -230,7 +230,7 @@ describe("practise next", () => {
     const original = attempt(3);
     const failed = attempt(1, { previousAttemptId: original.id, status: "failed", result: null });
     const next = practiseNext(sorted([original, failed]), TASKS)!;
-    expect(next).toMatchObject({ reason: "Finish your goal", href: `/practice/speaking/${TASK}?retry=${original.id}` });
+    expect(next).toMatchObject({ reason: "Maqsadingizni yakunlang", href: `/practice/speaking/${TASK}?retry=${original.id}` });
     // Still being scored is not unfinished.
     const scoring = attempt(0, { previousAttemptId: original.id, status: "evaluating", result: null });
     expect(practiseNext(sorted([original, scoring]), TASKS)!.goal).toBeNull();
@@ -239,10 +239,10 @@ describe("practise next", () => {
   it("goal met, or no retry: the task practised least recently, never-practised first", () => {
     const original = attempt(3);
     const met = attempt(1, { previousAttemptId: original.id, result: withReview("achieved") });
-    expect(practiseNext(sorted([original, met]), TASKS)).toMatchObject({ goal: null, reason: "Last practised 05.11.26", href: `/practice/speaking/${TASK}`, minutes: 3, partLabel: "Part 2" });
+    expect(practiseNext(sorted([original, met]), TASKS)).toMatchObject({ goal: null, reason: "Oxirgi mashq: 05.11.26", href: `/practice/speaking/${TASK}`, minutes: 3, partLabel: "Part 2" });
     const tasks: TaskInfo[] = [...TASKS, { id: "new-task", title: "A new task", part: 2, level: "B2", preparationSeconds: 60, speakingSeconds: 120 }];
-    expect(practiseNext(sorted([original]), tasks)).toMatchObject({ title: "A new task", reason: "Not practised yet" });
-    expect(practiseNext([], TASKS)).toMatchObject({ title: "Advice from someone", reason: "Not practised yet" });
+    expect(practiseNext(sorted([original]), tasks)).toMatchObject({ title: "A new task", reason: "Hali mashq qilinmagan" });
+    expect(practiseNext([], TASKS)).toMatchObject({ title: "Advice from someone", reason: "Hali mashq qilinmagan" });
   });
 });
 
@@ -256,7 +256,7 @@ describe("exam part tiles", () => {
       ["Part 3", null, null],
     ]);
     expect(tiles[2].href).toBe("/practice#part-2"); // the Part 2 tasks on the task list, not one task
-    expect(tiles[0].href).toBeNull(); // Part 1.1 is not live yet: no link, the tile says "Coming soon"
+    expect(tiles[0].href).toBeNull(); // Part 1.1 is not live yet: no link, the tile says "Tez kunda"
   });
 });
 
@@ -266,25 +266,25 @@ describe("with the 7 real Part 2 tasks", () => {
   }));
   const on = (taskId: string, day: number) => attempt(day, { taskId, title: ALL.find((t) => t.id === taskId)!.title });
 
-  it("Practise next goes through every task: never practised first (in list order), then the one practised least recently", () => {
+  it("Keyingi mashq goes through every task: never practised first (in list order), then the one practised least recently", () => {
     expect(ALL).toHaveLength(7);
-    expect(practiseNext([], ALL)).toMatchObject({ title: "Advice from someone", reason: "Not practised yet", minutes: 3, partLabel: "Part 2" });
-    expect(practiseNext([on(ALL[0].id, 1)], ALL)).toMatchObject({ title: "An important decision", reason: "Not practised yet", href: `/practice/speaking/${ALL[1].id}` });
+    expect(practiseNext([], ALL)).toMatchObject({ title: "Advice from someone", reason: "Hali mashq qilinmagan", minutes: 3, partLabel: "Part 2" });
+    expect(practiseNext([on(ALL[0].id, 1)], ALL)).toMatchObject({ title: "An important decision", reason: "Hali mashq qilinmagan", href: `/practice/speaking/${ALL[1].id}` });
 
     // Five tried (newest = index 0): the first never-practised one is next.
     const five = sorted(ALL.slice(0, 5).map((t, i) => on(t.id, 10 - i)));
-    expect(practiseNext(five, ALL)).toMatchObject({ title: "A tradition", reason: "Not practised yet" });
+    expect(practiseNext(five, ALL)).toMatchObject({ title: "A tradition", reason: "Hali mashq qilinmagan" });
 
     // All seven tried: the one practised longest ago, whatever its place in the list.
     const days = [3, 5, 1, 2, 9, 4, 6]; // "Trying and failing" (9 days ago) is the oldest
     const all = sorted(ALL.map((t, i) => on(t.id, days[i])));
-    expect(practiseNext(all, ALL)).toMatchObject({ title: "Trying and failing", reason: "Last practised 28.10.26", href: `/practice/speaking/${ALL[4].id}` });
+    expect(practiseNext(all, ALL)).toMatchObject({ title: "Trying and failing", reason: "Oxirgi mashq: 28.10.26", href: `/practice/speaking/${ALL[4].id}` });
   });
 
   it("a retry goal still wins over the task rotation", () => {
     const original = on(ALL[3].id, 3);
     const retry = attempt(1, { taskId: ALL[3].id, title: ALL[3].title, previousAttemptId: original.id, status: "failed", result: null });
-    expect(practiseNext(sorted([original, retry]), ALL)).toMatchObject({ title: "Working in a team", reason: "Finish your goal", href: `/practice/speaking/${ALL[3].id}?retry=${original.id}` });
+    expect(practiseNext(sorted([original, retry]), ALL)).toMatchObject({ title: "Working in a team", reason: "Maqsadingizni yakunlang", href: `/practice/speaking/${ALL[3].id}?retry=${original.id}` });
   });
 
   it("the Part 2 tile shows the latest Part 2 band whichever task it came from, and opens the Part 2 task list", () => {
@@ -307,7 +307,7 @@ describe("which dashboard", () => {
 });
 
 describe("part tiles: one live switch per part", () => {
-  it("live: a link to the part's tasks (Start); not live: no link (Coming soon); always all four tiles", () => {
+  it("live: a link to the part's tasks (Start); not live: no link (Tez kunda); always all four tiles", () => {
     expect(partTiles([]).map((t) => [t.part, t.href])).toEqual([["1.1", null], ["1.2", null], ["2", "/practice#part-2"], ["3", null]]);
     const allLive = { "1.1": true, "1.2": true, "2": true, "3": true };
     expect(partTiles([], allLive).map((t) => t.href)).toEqual(["/practice#part-1-1", "/practice#part-1-2", "/practice#part-2", "/practice#part-3"]);

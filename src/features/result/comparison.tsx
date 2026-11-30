@@ -9,7 +9,7 @@ import { formatDuration } from "./view-model";
 /*
  * The retry comparison: attempt N-1 vs attempt N, on the design system. Every value comes from the two stored
  * evaluations (domain/speaking/comparison.ts): a one-band change is "slight" and never shown as progress on its own.
- * One black button: "Retry with this goal" (the newer attempt's first retry focus).
+ * One black button: "Shu maqsad bilan qayta urinish" (the newer attempt's first retry focus).
  */
 
 export interface ComparedAttempt {
@@ -22,24 +22,24 @@ export interface ComparedAttempt {
 }
 
 const VERDICT: Record<ComparisonVerdict, { title: string; body: string }> = {
-  clear_improvement: { title: "Your answer is clearly better.", body: "The changes below are big enough to count as real progress." },
+  clear_improvement: { title: "Javobingiz aniq yaxshiroq.", body: "Pastdagi o’zgarishlar haqiqiy rivoj deb hisoblashga yetarli." },
   slight_improvement: {
-    title: "Slightly better, but the difference is small.",
-    body: "A band can move by one between similar answers. Another attempt will show if this holds.",
+    title: "Biroz yaxshiroq, lekin farq kichik.",
+    body: "O’xshash javoblar orasida ball bittaga o’zgarishi mumkin. Keyingi urinish bu saqlanadimi, ko’rsatadi.",
   },
-  about_the_same: { title: "About the same as last time.", body: "Use the goal below to make one clear change next time." },
-  mixed: { title: "Some things improved, others got worse.", body: "Look at what changed below, and keep what worked." },
-  slight_decline: { title: "Slightly lower, but within normal variation.", body: "This is not a real step back yet, but it isn't progress either." },
-  clear_decline: { title: "This attempt scored lower.", body: "That happens. Check the goal below and try once more." },
+  about_the_same: { title: "O’tgan safardagidek.", body: "Keyingi safar bitta aniq o’zgarish qilish uchun pastdagi maqsaddan foydalaning." },
+  mixed: { title: "Ba’zi narsalar yaxshilandi, boshqalari yomonlashdi.", body: "Pastda nima o’zgarganini ko’ring va yaxshi chiqqanini saqlang." },
+  slight_decline: { title: "Biroz pastroq, lekin odatiy farq doirasida.", body: "Bu hali haqiqiy orqaga ketish emas, lekin rivoj ham emas." },
+  clear_decline: { title: "Bu urinish pastroq baholandi.", body: "Bunday bo’ladi. Pastdagi maqsadni ko’rib, yana bir bor urinib ko’ring." },
 };
 
 const OUTCOME: Record<"achieved" | "partly_achieved" | "not_achieved", { label: string; icon: "check" | "partly" | "cross" }> = {
-  achieved: { label: "Goal met", icon: "check" },
-  partly_achieved: { label: "Not yet · partly there", icon: "partly" },
-  not_achieved: { label: "Not yet", icon: "cross" },
+  achieved: { label: "Maqsadga erishildi", icon: "check" },
+  partly_achieved: { label: "Hali yo’q · qisman bor", icon: "partly" },
+  not_achieved: { label: "Hali yo’q", icon: "cross" },
 };
 
-const level = (l: PronunciationLevel) => (l === "not_assessed" ? "Not assessed" : LEVEL_LABELS[l]);
+const level = (l: PronunciationLevel) => (l === "not_assessed" ? "Baholanmadi" : LEVEL_LABELS[l]);
 
 export function ComparisonResult({
   before,
@@ -47,7 +47,10 @@ export function ComparisonResult({
   taskTitle,
   onRetry,
   onBack,
+  labels,
 }: {
+  /** Comparing with the entry test (from lesson 8): the names of the two answers. Default: “Attempt N”. */
+  labels?: { before: string; after: string; heading: string };
   before: ComparedAttempt;
   after: ComparedAttempt;
   taskTitle: string;
@@ -63,24 +66,26 @@ export function ComparisonResult({
   const change = band.after - band.before;
   const review = after.result.assessment.retry_review;
   const next = comparison.practiceNext[0];
+  const beforeName = labels?.before ?? `${before.attemptNumber}-urinish`;
+  const afterName = labels?.after ?? `${after.attemptNumber}-urinish`;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.62fr)] lg:items-start">
       <div className="flex flex-col gap-4">
         <Card aria-labelledby="compare-title">
-          <p className="text-caption text-fg-muted">Your retry · {taskTitle}</p>
+          <p className="text-caption text-fg-muted">{labels?.heading ?? "Qayta urinishingiz"} · {taskTitle}</p>
           <h1 id="compare-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
-            Attempt {before.attemptNumber} vs Attempt {after.attemptNumber}
+            {beforeName} vs {afterName}
           </h1>
           <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <BandTile label={`Attempt ${before.attemptNumber}`} band={band.before} name={band.beforeLabel} muted />
+            <BandTile label={beforeName} band={band.before} name={band.beforeLabel} muted />
             <Icon name="chevronDown" size={20} className="-rotate-90 text-fg-subtle" />
-            <BandTile label={`Attempt ${after.attemptNumber}`} band={band.after} name={band.afterLabel} />
+            <BandTile label={afterName} band={band.after} name={band.afterLabel} />
           </div>
           {change > 0 && (
             <p className="mt-3">
               <DeltaLabel>
-                +{change} {change === 1 ? "band" : "bands"}
+                +{change} ball
               </DeltaLabel>
             </p>
           )}
@@ -88,15 +93,15 @@ export function ComparisonResult({
           <p className="mt-1 text-body text-fg-muted">{verdict.body}</p>
           {comparison.methodologyChanged && (
             <p className="mt-3 rounded-tile bg-well p-3 text-label text-fg">
-              <span className="font-semibold">Scored with different versions of our evaluator.</span> We changed how answers are
-              assessed between these attempts, so compare the bands with care.
+              <span className="font-semibold">Baholovchimizning turli versiyalarida baholangan.</span> Bu urinishlar orasida javoblarni
+              baholash usulini o’zgartirdik, shuning uchun ballarni ehtiyotkorlik bilan solishtiring.
             </p>
           )}
         </Card>
 
         {review && review.objectives.length > 0 && (
           <Card aria-labelledby="goal-title">
-            <CardHeader id="goal-title" title="Your goal" />
+            <CardHeader id="goal-title" title="Maqsadingiz" />
             <ul className="-my-1 divide-y divide-line">
               {review.objectives.map((o) => (
                 <li key={o.objective} className="py-3">
@@ -113,23 +118,23 @@ export function ComparisonResult({
         )}
 
         <Card aria-labelledby="next-title">
-          <CardHeader id="next-title" title="Practise next" />
+          <CardHeader id="next-title" title="Keyingi mashq" />
           {next ? (
             <div className="rounded-tile bg-well p-3">
               <p className="text-body text-fg">
-                <span className="font-semibold">Your goal:</span> {next.objective}
+                <span className="font-semibold">Maqsadingiz:</span> {next.objective}
               </p>
-              {next.success_check && <p className="mt-1 text-label text-fg-muted">You&rsquo;ll know it worked: {next.success_check}</p>}
+              {next.success_check && <p className="mt-1 text-label text-fg-muted">Natija berganini shundan bilasiz: {next.success_check}</p>}
             </div>
           ) : (
-            <p className="text-body text-fg-muted">No new goal this time: retry to check the result holds.</p>
+            <p className="text-body text-fg-muted">Bu safar yangi maqsad yo’q: natija saqlanishini tekshirish uchun qayta urining.</p>
           )}
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
             <Action target={onRetry} icon="retry" className="w-full sm:w-auto">
-              Retry with this goal
+              Shu maqsad bilan qayta urinish
             </Action>
             <Action target={onBack} variant="quiet" className="w-full sm:w-auto">
-              Back to attempt {after.attemptNumber} result
+              {labels ? "Qayta test" : `${after.attemptNumber}-urinish`} natijasiga qaytish
             </Action>
           </div>
         </Card>
@@ -137,23 +142,23 @@ export function ComparisonResult({
 
       <div className="flex flex-col gap-4">
         <Card aria-labelledby="changes-title">
-          <CardHeader id="changes-title" title="What changed" />
+          <CardHeader id="changes-title" title="Nima o’zgardi" />
           <table className="w-full">
-            <caption className="sr-only">Level of each skill, before and after</caption>
+            <caption className="sr-only">Har bir ko’nikma darajasi, oldin va keyin</caption>
             <thead className="sr-only">
               <tr>
-                <th scope="col">Skill</th>
-                <th scope="col">Before → after</th>
-                <th scope="col">Change</th>
+                <th scope="col">Ko’nikma</th>
+                <th scope="col">Oldin → keyin</th>
+                <th scope="col">O’zgarish</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               <tr>
                 <th scope="row" className="py-2.5 text-left text-body font-semibold text-fg">
-                  Questions counted
+                  Hisoblangan savollar
                 </th>
                 <td className="py-2.5 text-right text-body text-fg tabular-nums">
-                  {questions.before} → <span className="font-semibold">{questions.after}</span> of {questions.total}
+                  {questions.before} → <span className="font-semibold">{questions.after}</span> / {questions.total}
                 </td>
                 <td className="py-2.5 pl-3 text-right">
                   <ChangeWord direction={questions.after > questions.before ? "improved" : questions.after < questions.before ? "declined" : "same"} />
@@ -166,7 +171,7 @@ export function ComparisonResult({
                   </th>
                   <td className="py-2.5 text-right text-body text-fg">
                     {row.before === "not_assessed" && row.after === "not_assessed" ? (
-                      <span className="text-fg-muted">Not assessed</span>
+                      <span className="text-fg-muted">Baholanmadi</span>
                     ) : (
                       <>
                         {level(row.before)} → <span className="font-semibold">{level(row.after)}</span>
@@ -182,9 +187,9 @@ export function ComparisonResult({
           </table>
           {comparison.metrics && (
             <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-4">
-              <Metric label="Speaking time" before={formatDuration(comparison.metrics.speakingSeconds.before * 1000)} after={formatDuration(comparison.metrics.speakingSeconds.after * 1000)} />
-              <Metric label="Words" before={comparison.metrics.wordCount.before} after={comparison.metrics.wordCount.after} />
-              <Metric label="Hesitations" before={comparison.metrics.fillerCount.before} after={comparison.metrics.fillerCount.after} />
+              <Metric label="Gapirish vaqti" before={formatDuration(comparison.metrics.speakingSeconds.before * 1000)} after={formatDuration(comparison.metrics.speakingSeconds.after * 1000)} />
+              <Metric label="So’zlar" before={comparison.metrics.wordCount.before} after={comparison.metrics.wordCount.after} />
+              <Metric label="Ikkilanishlar" before={comparison.metrics.fillerCount.before} after={comparison.metrics.fillerCount.after} />
             </dl>
           )}
         </Card>
@@ -192,13 +197,13 @@ export function ComparisonResult({
         <Card>
           <details className="group">
             <summary className={cx("flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden", styles.FOCUS_RING)}>
-              <span className="text-title font-medium tracking-[-0.01em] text-fg">Both transcripts</span>
+              <span className="text-title font-medium tracking-[-0.01em] text-fg">Ikkala matn</span>
               <Icon name="chevronDown" size={16} className="text-fg-subtle transition-transform group-open:rotate-180" />
             </summary>
             <div className="mt-3 space-y-4">
               {[before, after].map((a) => (
-                <div key={a.attemptNumber}>
-                  <p className="text-caption font-semibold text-fg">Attempt {a.attemptNumber}</p>
+                <div key={a === before ? "before" : "after"}>
+                  <p className="text-caption font-semibold text-fg">{a === before ? beforeName : afterName}</p>
                   <p className="mt-1 whitespace-pre-line text-body text-fg">{a.transcript}</p>
                 </div>
               ))}
@@ -214,7 +219,7 @@ function BandTile({ label, band, name, muted = false }: { label: string; band: n
   return (
     <div className="rounded-tile bg-well p-3">
       <p className="text-caption text-fg-muted">{label}</p>
-      <p className={cx("text-stat font-light tracking-[-0.03em]", muted ? "text-fg-muted" : "text-fg")}>Band {band}</p>
+      <p className={cx("text-stat font-light tracking-[-0.03em]", muted ? "text-fg-muted" : "text-fg")}>Ball {band}</p>
       <p className="text-label text-fg-muted">{name}</p>
     </div>
   );
@@ -222,9 +227,9 @@ function BandTile({ label, band, name, muted = false }: { label: string; band: n
 
 /** The change in words (never colour alone); "Up a level" is the only lime label. */
 function ChangeWord({ direction }: { direction: FeatureComparison["direction"] }) {
-  if (direction === "improved") return <DeltaLabel>Up</DeltaLabel>;
-  const text = direction === "declined" ? "Down" : direction === "same" ? "Same" : "—";
-  return <span className="text-label text-fg-muted">{direction === "not_comparable" ? <span aria-label="Not comparable">{text}</span> : text}</span>;
+  if (direction === "improved") return <DeltaLabel>Yuqoriga</DeltaLabel>;
+  const text = direction === "declined" ? "Pastga" : direction === "same" ? "Bir xil" : "—";
+  return <span className="text-label text-fg-muted">{direction === "not_comparable" ? <span aria-label="Solishtirib bo’lmaydi">{text}</span> : text}</span>;
 }
 
 function Metric({ label, before, after }: { label: string; before: string | number; after: string | number }) {

@@ -4,7 +4,7 @@ import { examPartAnchor, examPartLabel, type ExamPartId } from "@/domain/speakin
 import { TopicFold } from "./TopicFold";
 
 /** A row's small grey tag: one row at most, from the student's own history (never a claim about the exam). */
-export type TaskTag = "Start here" | "Try next";
+export type TaskTag = "Shu yerdan boshlang" | "Keyingisini sinang";
 
 export type TaskListRow = {
   id: string;
@@ -19,13 +19,13 @@ export type TaskListRow = {
 
 /**
  * - "open": the part is live (`PART_LIVE`): its tasks, each a link to its brief.
- * - "demo": not live, mock mode: its tasks open their mock pages, under a "Coming soon" line.
- * - "soon": not live, real page: the card says "Coming soon" and lists no task (its pages are a 404).
+ * - "demo": not live, mock mode: its tasks open their mock pages, under a "Tez kunda" line.
+ * - "soon": not live, real page: the card says "Tez kunda" and lists no task (its pages are a 404).
  */
 export type TaskListPartStatus = "open" | "demo" | "soon";
 
 /**
- * The part's first row: a topic picked for the student, as in the exam. Parts 1.2, 2 and 3: "Random topic" (never
+ * The part's first row: a topic picked for the student, as in the exam. Parts 1.2, 2 and 3: "Tasodifiy mavzu" (never
  * practised first, then the least recent). Part 1.1: its only row, a new question set every time.
  */
 export type TaskListRandom = {
@@ -53,7 +53,7 @@ export type TaskListPart = {
 
 type Timed = { preparationSeconds: number; speakingSeconds: number; delivery?: { questions: readonly { speakingSeconds: number }[] } };
 
-const time = (s: number) => (s % 60 === 0 ? `${s / 60} min` : `${s} s`);
+const time = (s: number) => (s % 60 === 0 ? `${s / 60} daqiqa` : `${s} soniya`);
 
 /**
  * A part's timing, said once for the whole part (every task of a part has the same timing, checked by the content
@@ -64,22 +64,22 @@ export function timingText(task: Timed): string {
   const questions = task.delivery?.questions;
   if (questions?.length) {
     const [first, ...rest] = questions.map((q) => q.speakingSeconds);
-    const count = `${questions.length} question${questions.length === 1 ? "" : "s"}`;
-    if (rest.every((s) => s === first)) return `${count} · ${time(first)} each`;
-    if (rest.every((s) => s === rest[0])) return `${count} · ${time(first)} for the first, ${time(rest[0])} for the others`;
+    const count = `${questions.length} ta savol`;
+    if (rest.every((s) => s === first)) return `${count} · har biriga ${time(first)}`;
+    if (rest.every((s) => s === rest[0])) return `${count} · birinchisiga ${time(first)}, qolganlariga ${time(rest[0])}`;
     return `${count} · ${questions.map((q) => time(q.speakingSeconds)).join(", ")}`;
   }
-  return task.preparationSeconds > 0 ? `${time(task.preparationSeconds)} to prepare · ${time(task.speakingSeconds)} to speak` : `${time(task.speakingSeconds)} to speak`;
+  return task.preparationSeconds > 0 ? `${time(task.preparationSeconds)} tayyorlanish · ${time(task.speakingSeconds)} gapirish` : `${time(task.speakingSeconds)} gapirish`;
 }
 
 /**
  * The task list (`/practice`, the Practice tab) on the design system: a page heading, then one card per exam part, in
  * exam order (1.1, 1.2, 2, 3; `id="part-2"`: the dashboard's part tile opens it, and its topic list with it).
- * The part's timing is said once, under its title, not on every row. "Random topic" is the way in, as in the exam; the
- * topic list is folded under "Or choose a topic", so every card is the same height whatever its list holds. Each row is
+ * The part's timing is said once, under its title, not on every row. "Tasodifiy mavzu" is the way in, as in the exam; the
+ * topic list is folded under "Yoki mavzu tanlang", so every card is the same height whatever its list holds. Each row is
  * a link to the task's brief. The "Full
- * mock exam" card above the parts holds the page's one black button (when the mock is open or a demo; "Coming soon" has none):
- * choosing a single task is the page itself, as on the Lessons list; the brief's "Start preparation" is the next black button.
+ * mock exam" card above the parts holds the page's one black button (when the mock is open or a demo; "Tez kunda" has none):
+ * choosing a single task is the page itself, as on the Lessons list; the brief's "Tayyorlanishni boshlash" is the next black button.
  */
 export function TaskList({
   parts,
@@ -89,15 +89,15 @@ export function TaskList({
   parts: TaskListPart[];
   /** Above the heading: the demo label in mock mode. */
   top?: React.ReactNode;
-  /** Between the heading and the parts: the "Full mock exam" card, the page's one black button (features/full-mock). */
+  /** Between the heading and the parts: the "To’liq mock imtihon" card, the page's one black button (features/full-mock). */
   mockCard?: React.ReactNode;
 }) {
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 lg:mx-0" data-testid="task-list">
       {top}
       <div className="px-1">
-        <h1 className="text-title font-medium tracking-[-0.01em] text-fg">Practice</h1>
-        <p className="mt-1 text-body text-fg-muted">Get a random topic, as in the exam, or choose one to work on. See your own words quoted, fix one thing and try again.</p>
+        <h1 className="text-title font-medium tracking-[-0.01em] text-fg">Mashq</h1>
+        <p className="mt-1 text-body text-fg-muted">Imtihondagidek tasodifiy mavzu oling yoki ustida ishlash uchun birini tanlang. O’z so’zlaringizni ko’ring, bitta narsani tuzating va qayta urining.</p>
       </div>
       {mockCard}
       {parts.map(({ part, name, level, note, timing, status, sample, random, practisedCount = 0, tasks }) => {
@@ -117,13 +117,13 @@ export function TaskList({
             </p>
             {status !== "open" && (
               <p className="mt-3 text-label text-fg-muted" data-testid="part-status">
-                <span className="font-medium text-fg">Coming soon.</span>
-                {status === "demo" ? " You can try the demo below; it is not scored." : null}
+                <span className="font-medium text-fg">Tez kunda.</span>
+                {status === "demo" ? " Pastdagi namunani sinab ko’rishingiz mumkin; u baholanmaydi." : null}
               </p>
             )}
             {sample && (tasks.length > 0 || random) && (
               <p className="mt-3 rounded-tile bg-well px-3 py-2 text-label text-fg" data-testid="sample-frequency-note">
-                <span className="font-medium">Sample labels.</span> Made up to preview the idea, not real exam data. Sorted from often to rarely asked.
+                <span className="font-medium">Namuna belgilar.</span> G’oyani ko’rsatish uchun o’ylab topilgan, haqiqiy imtihon ma’lumoti emas. Ko’p so’raladigandan kam so’raladiganga qarab tartiblangan.
               </p>
             )}
             {random && <RandomRow random={random} />}
@@ -131,7 +131,7 @@ export function TaskList({
               <MaybeFold
                 anchor={anchor}
                 fold={Boolean(random)}
-                count={status === "open" ? `${practisedCount} of ${tasks.length} practised` : undefined}
+                count={status === "open" ? `${tasks.length} tadan ${practisedCount} tasi mashq qilindi` : undefined}
               >
                 <ul className={cx("divide-y divide-line", random ? "mt-1" : "mt-2")}>
                   {tasks.map((task) => (
@@ -162,13 +162,13 @@ export function TaskList({
 }
 
 /**
- * The topic list, folded behind "Or choose a topic" where the part has a Random topic row above it (the usual case), so
+ * The topic list, folded behind "Yoki mavzu tanlang" where the part has a Random topic row above it (the usual case), so
  * every part card is the same height whatever its list holds. Part 1.1, whose list IS the part (no random row), keeps
  * its rows open: there is nothing to fold them under.
  */
 function MaybeFold({ anchor, fold, count, children }: { anchor: string; fold: boolean; count?: string; children: React.ReactNode }) {
   return fold ? (
-    <TopicFold anchor={anchor} summary="Or choose a topic" count={count}>
+    <TopicFold anchor={anchor} summary="Yoki mavzu tanlang" count={count}>
       {children}
     </TopicFold>
   ) : (

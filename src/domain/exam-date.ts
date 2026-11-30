@@ -45,11 +45,11 @@ export function formatDay(day: string): string {
 export type ExamDateState =
   /** A date today or later: "Your exam: in N days", with Edit. */
   | { kind: "countdown"; date: string; days: number; label: string }
-  /** No date yet, not skipped: "When is your exam?". */
+  /** No date yet, not skipped: "Imtihoningiz qachon?". */
   | { kind: "ask" }
   /** The saved date has passed: the countdown is hidden and the student is asked for the next one. */
   | { kind: "ask_again"; passed: string }
-  /** The student chose Skip, or removed their date: only a small "Add exam date" is shown. */
+  /** The student chose Skip, or removed their date: only a small "Imtihon sanasini qo’shish" is shown. */
   | { kind: "skipped" };
 
 export function examDateState(stored: { examDate: string | null; examDateSkippedAt: string | null }, now: Date): ExamDateState {
@@ -62,17 +62,17 @@ export function examDateState(stored: { examDate: string | null; examDateSkipped
   return stored.examDateSkippedAt ? { kind: "skipped" } : { kind: "ask" };
 }
 
-/** "in 23 days", "in 1 day", "today". */
+/** "23 kun qoldi", "1 kun qoldi", "bugun". */
 export function countdownLabel(days: number): string {
-  if (days === 0) return "today";
-  return `in ${days} ${days === 1 ? "day" : "days"}`;
+  if (days === 0) return "bugun";
+  return `${days} kun qoldi`;
 }
 
 /** Why a date can't be saved, or null when it can (today up to MAX_DAYS_AHEAD days ahead). */
 export function examDateProblem(value: unknown, now: Date): string | null {
-  if (!isCalendarDay(value)) return "Choose a date.";
+  if (!isCalendarDay(value)) return "Sanani tanlang.";
   const days = daysBetween(todayIn(now), value);
-  if (days < 0) return "Choose today or a later date.";
-  if (days > MAX_DAYS_AHEAD) return "Choose a date within the next two years.";
+  if (days < 0) return "Bugunni yoki keyingi sanani tanlang.";
+  if (days > MAX_DAYS_AHEAD) return "Keyingi ikki yil ichidagi sanani tanlang.";
   return null;
 }

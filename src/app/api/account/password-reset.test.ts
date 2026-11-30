@@ -67,7 +67,7 @@ beforeEach(async () => {
 });
 afterEach(() => setDbForTesting(undefined));
 
-describe("Forgot password: asking for the link", () => {
+describe("Parolni unutdingizmi: asking for the link", () => {
   it("emails a one-time link to CEFRO's own /reset-password page, whatever case the address is typed in", async () => {
     const response = await forgot("  Student@Example.com ");
     expect(response.status).toBe(200);
@@ -75,8 +75,8 @@ describe("Forgot password: asking for the link", () => {
     const [email, ...more] = newEmails();
     expect(more).toHaveLength(0);
     expect(email.to).toBe("student@example.com");
-    expect(email.subject).toBe("Reset your CEFRO password");
-    expect(email.text).toContain("60 minutes");
+    expect(email.subject).toBe("CEFRO parolingizni tiklang");
+    expect(email.text).toContain("60 daqiqa");
     const token = tokenFrom(email);
     expect(token.length).toBeGreaterThanOrEqual(20);
     expect(email.html).toContain(`/reset-password?token=${token}`);
@@ -117,7 +117,7 @@ describe("Forgot password: asking for the link", () => {
   });
 });
 
-describe("Forgot password: choosing the new password", () => {
+describe("Parolni unutdingizmi: choosing the new password", () => {
   async function linkToken() {
     await forgot("student@example.com");
     return tokenFrom(newEmails()[0]);
@@ -163,7 +163,7 @@ describe("Forgot password: choosing the new password", () => {
     }
   });
 
-  it("keeps the Create account password rules, and a refused password does not use up the link", async () => {
+  it("keeps the Hisob ochish password rules, and a refused password does not use up the link", async () => {
     const token = await linkToken();
     for (const password of ["short", "x".repeat(129), 12345678, undefined]) {
       const response = await reset(token, password);

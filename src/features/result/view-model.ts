@@ -7,6 +7,7 @@
  *
  * The quality-gate report (`evaluation.quality`) is optional and never read: the page needs nothing from it.
  */
+import { detectFixCard, type FixCardView } from "./fix-cards";
 import { buildTranscriptFixes, type TranscriptFixesView } from "./transcript-fixes";
 import { FEATURES, FEATURE_LABELS, LEVEL_LABELS, ladderOf, levelValue, type Feature, type FeatureLevel, type PronunciationLevel, type QuestionStatus } from "@/domain/evaluation/multilevel/levels";
 import { featureLevels, type MultilevelResult, type MultilevelRetryFocus } from "@/domain/evaluation/multilevel/result";
@@ -57,7 +58,7 @@ export type ResultPageState =
       failure: AttemptFailure | null;
       /**
        * Scoring could not run (no key, no credit, a provider error) AFTER the recording and transcript were saved: the
-       * page says "AI score not ready yet" instead of an error, shows the transcript and keeps the recording.
+       * page says "AI bahosi hali tayyor emas" instead of an error, shows the transcript and keeps the recording.
        */
       aiPending: boolean;
       transcript: string | null;
@@ -122,7 +123,7 @@ export interface QuestionRow {
   number: number;
   prompt: string;
   verdict: QuestionVerdict;
-  /** "Answered", "Partly answered", "Not answered", "Off topic", "Too short to count". */
+  /** "Javob berildi", "Qisman javob berildi", "Javob berilmadi", "Mavzudan tashqari", "Hisoblash uchun juda qisqa". */
   verdictLabel: string;
   /** One line: the evaluator's note on what the student said. */
   reason: string;
@@ -135,11 +136,11 @@ export interface BiggestFixView {
   label: string;
   /** What the quote is: the student's words, or (when nothing was said) the question they missed. */
   quoteKind: "student" | "question";
-  /** "You said" (an error, or their words for a question), "Your best sentence" (a listed strength), "You didn't answer". */
+  /** "Siz aytdingiz" (an error, or their words for a question), "Eng yaxshi gapingiz" (a listed strength), "Javob bermadingiz". */
   quoteLabel: string;
   quote: string;
-  /** "Try instead" after an error or a missed question; "Next step" when the quote is not an error. */
-  adviceLabel: "Try instead" | "Next step";
+  /** "Buning o’rniga sinang" after an error or a missed question; "Keyingi qadam" when the quote is not an error. */
+  adviceLabel: "Buning o’rniga sinang" | "Keyingi qadam";
   tryInstead: string;
   /** The retry goal (the evaluator's first retry focus). Omitted when it would repeat `tryInstead`. */
   goal: string | null;
@@ -164,7 +165,7 @@ export interface SkillRow {
   level: FeatureLevel | null;
   levelLabel: string;
   quote: string | null;
-  /** From the evaluator's lists: a strength ("What you did well") or an error ("To improve"); null when they don't say. */
+  /** From the evaluator's lists: a strength ("Yaxshi qilganingiz") or an error ("Yaxshilash uchun"); null when they don't say. */
   quoteLabel: SkillQuoteLabel | null;
   note: string;
   /** Retries: the level last time, when it differs. */
@@ -196,7 +197,12 @@ export interface ResultView {
   zeroReason: MultilevelResult["scoring"]["zero_reason"];
   questions: QuestionRow[];
   fix: BiggestFixView;
-  /** "Patterns in this answer": empty when the evaluator listed none (the section is then hidden). */
+  /**
+   * A fix card (Part 2): a specific problem the lessons teach, found in this attempt. It replaces the generic Biggest fix
+   * on the page; null when nothing is detected (then Biggest fix stays).
+   */
+  fixCard: FixCardView | null;
+  /** "Bu javobdagi takrorlanuvchi xatolar": empty when the evaluator listed none (the section is then hidden). */
   patterns: PatternRow[];
   skills: SkillRow[];
   pronunciationNote: string | null;
@@ -210,18 +216,18 @@ export interface ResultView {
 }
 
 const VERDICT: Record<QuestionStatus, { verdict: QuestionVerdict; label: string }> = {
-  on_topic: { verdict: "answered", label: "Answered" },
-  partial: { verdict: "partly", label: "Partly answered" },
-  minimal: { verdict: "not_counted", label: "Too short to count" },
-  missing: { verdict: "not_counted", label: "Not answered" },
-  off_topic: { verdict: "not_counted", label: "Off topic" },
+  on_topic: { verdict: "answered", label: "Javob berildi" },
+  partial: { verdict: "partly", label: "Qisman javob berildi" },
+  minimal: { verdict: "not_counted", label: "Hisoblash uchun juda qisqa" },
+  missing: { verdict: "not_counted", label: "Javob berilmadi" },
+  off_topic: { verdict: "not_counted", label: "Mavzudan tashqari" },
 };
 
 const AUDIO_REASON: Record<NonNullable<MultilevelResult["audio"]["reason"]>, string> = {
-  disabled: "Pronunciation wasn't checked in this attempt.",
-  no_audio: "Pronunciation wasn't checked in this attempt: there was no recording to listen to.",
-  failed: "Pronunciation wasn't checked in this attempt: the audio check failed.",
-  unclear: "Pronunciation wasn't checked in this attempt: the recording was too unclear.",
+  disabled: "Bu urinishda Pronunciation tekshirilmadi.",
+  no_audio: "Bu urinishda Pronunciation tekshirilmadi: tinglash uchun yozuv yo’q edi.",
+  failed: "Bu urinishda Pronunciation tekshirilmadi: audio tekshiruvi ishlamadi.",
+  unclear: "Bu urinishda Pronunciation tekshirilmadi: yozuv juda noaniq edi.",
 };
 
 export function buildResultView(
@@ -236,7 +242,7 @@ export function buildResultView(
   },
 ): ResultView {
   const s = result.scoring;
-  const targetLabel = ctx.bandLabels.find((b) => b.band === s.target_band)?.label ?? `Band ${s.target_band}`;
+  const targetLabel = ctx.bandLabels.find((b) => b.band === s.target_band)?.label ?? `Ball ${s.target_band}`;
   const distance = s.target_band - s.band;
   const prev = ctx.previous ?? null;
   const examPart = examPartOfResult(result);
@@ -250,7 +256,7 @@ export function buildResultView(
     band: s.band,
     bandMax: s.band_max,
     bandLabel: s.label,
-    headline: `${partLabel} · Band ${s.band} · ${s.label}`,
+    headline: `${partLabel} · Ball ${s.band} · ${s.label}`,
     target: {
       band: s.target_band,
       label: targetLabel,
@@ -265,14 +271,15 @@ export function buildResultView(
       return {
         id: q.id,
         number: first + q.id - 1,
-        prompt: ctx.task.prompts[q.id - 1] ?? `Question ${first + q.id - 1}`,
+        prompt: ctx.task.prompts[q.id - 1] ?? `${first + q.id - 1}-savol`,
         verdict: VERDICT[q.status].verdict,
         verdictLabel: VERDICT[q.status].label,
         reason: q.note,
-        hint: hint ? `Next time, ${hint}.` : null,
+        hint: hint ? `Keyingi safar: ${hint}.` : null,
       };
     }),
     fix: biggestFix(result, ctx.task.prompts, ctx.transcript),
+    fixCard: detectFixCard(result, ctx.transcript, ctx.durationMs),
     patterns: patternRows(result),
     // Only the part's own skills (Part 1.1 has no cohesion).
     skills: FEATURES.filter((feature) => result.assessment.features[feature]).map((feature) => skillRow(result, feature, prev)),
@@ -286,20 +293,20 @@ export function buildResultView(
 }
 
 function distanceText(distance: number, targetBand: number, targetLabel: string): string {
-  const target = `Band ${targetBand} · ${targetLabel}`;
-  const bands = (n: number) => `${n} ${n === 1 ? "band" : "bands"}`;
-  if (distance > 0) return `${bands(distance)} to your target, ${target}`;
-  if (distance === 0) return `Target reached: ${target}`;
-  return "Above your target";
+  const target = `Ball ${targetBand} · ${targetLabel}`;
+  const bands = (n: number) => `${n} ball`;
+  if (distance > 0) return `maqsadingizgacha (${target}) ${bands(distance)}`;
+  if (distance === 0) return `Maqsadga erishildi: ${target}`;
+  return "Maqsadingizdan yuqori";
 }
 
 function nextBand(band: number, bandMax: number, labels: readonly BandLabel[]): string | null {
   if (band >= bandMax) return null;
   const label = labels.find((b) => b.band === band + 1)?.label;
-  return `Band ${band + 1}${label ? ` · ${label}` : ""}`;
+  return `Ball ${band + 1}${label ? ` · ${label}` : ""}`;
 }
 
-export type SkillQuoteLabel = "What you did well" | "To improve";
+export type SkillQuoteLabel = "Yaxshi qilganingiz" | "Yaxshilash uchun";
 
 const norm = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 /** Both are exact substrings of the transcript, so one containing the other means they quote the same words. */
@@ -318,11 +325,11 @@ function skillQuote(result: MultilevelResult, feature: Feature): { quote: string
   if (first) {
     const good = strengths.some((s) => sameWords(s.quote, first));
     const bad = errors.some((e) => sameWords(e.quote, first));
-    if (good !== bad) return { quote: first, label: good ? "What you did well" : "To improve" };
+    if (good !== bad) return { quote: first, label: good ? "Yaxshi qilganingiz" : "Yaxshilash uchun" };
     if (good && bad) return { quote: first, label: null };
   }
-  if (strengths[0]) return { quote: strengths[0].quote, label: "What you did well" };
-  if (errors[0]) return { quote: errors[0].quote, label: "To improve" };
+  if (strengths[0]) return { quote: strengths[0].quote, label: "Yaxshi qilganingiz" };
+  if (errors[0]) return { quote: errors[0].quote, label: "Yaxshilash uchun" };
   return { quote: first ?? null, label: null };
 }
 
@@ -350,7 +357,7 @@ function skillRow(result: MultilevelResult, feature: Feature, prev: MultilevelRe
     feature,
     name: FEATURE_LABELS[feature],
     level,
-    levelLabel: level ? LEVEL_LABELS[level] : "Not assessed",
+    levelLabel: level ? LEVEL_LABELS[level] : "Baholanmadi",
     ...(() => {
       const { quote, label } = skillQuote(result, feature);
       return { quote, quoteLabel: label };
@@ -370,7 +377,7 @@ function assessedLevel(level: PronunciationLevel): FeatureLevel | null {
  *   evidence and the evaluator's instruction;
  * - a question: what they said for it (or the question itself when they said nothing) and the model answer;
  * - own words: how their answer started and the model answer to question 1.
- * The goal is always the evaluator's first retry focus, the one "Retry with this goal" carries.
+ * The goal is always the evaluator's first retry focus, the one "Shu maqsad bilan qayta urinish" carries.
  */
 /** The result page's Biggest fix card for one result; also the dashboard's. */
 export function biggestFix(result: MultilevelResult, prompts: readonly string[], transcript: string): BiggestFixView {
@@ -393,20 +400,20 @@ export function biggestFix(result: MultilevelResult, prompts: readonly string[],
       return withGoal({
         label: pattern ? `${label} · ${pattern.name}` : label,
         quoteKind: "student",
-        quoteLabel: "You said",
+        quoteLabel: "Siz aytdingiz",
         quote: error.quote,
-        adviceLabel: "Try instead",
+        adviceLabel: "Buning o’rniga sinang",
         tryInstead: error.correction,
       });
     }
-    // Not an error: their listed strength for this skill is "Your best sentence"; without one, their own words, unlabelled as best.
+    // Not an error: their listed strength for this skill is "Eng yaxshi gapingiz"; without one, their own words, unlabelled as best.
     const strength = a.strengths.find((x) => x.feature === fix.feature);
     return withGoal({
       label,
       quoteKind: "student",
-      quoteLabel: strength ? "Your best sentence" : "You said",
+      quoteLabel: strength ? "Eng yaxshi gapingiz" : "Siz aytdingiz",
       quote: strength?.quote ?? f.evidence[0] ?? firstSentence(transcript),
-      adviceLabel: "Next step",
+      adviceLabel: "Keyingi qadam",
       tryInstead: f.how_to_improve || (focus?.objective ?? ""),
     });
   }
@@ -414,27 +421,27 @@ export function biggestFix(result: MultilevelResult, prompts: readonly string[],
   if (fix.kind === "question_coverage") {
     const q = a.questions.find((x) => x.id === fix.question_id);
     const shown = firstQuestionNumberOfResult(result) + fix.question_id - 1;
-    const prompt = prompts[fix.question_id - 1] ?? `Question ${shown}`;
-    const label = `Question ${shown} · ${q ? VERDICT[q.status].label : "Not answered"}`;
+    const prompt = prompts[fix.question_id - 1] ?? `${shown}-savol`;
+    const label = `${shown}-savol · ${q ? VERDICT[q.status].label : "Javob berilmadi"}`;
     const said = q?.evidence.trim();
     return withGoal({
       label,
       quoteKind: said ? "student" : "question",
-      quoteLabel: said ? "You said" : "You didn't answer",
+      quoteLabel: said ? "Siz aytdingiz" : "Javob bermadingiz",
       quote: said || prompt,
-      adviceLabel: "Try instead",
-      tryInstead: q?.model_answer || `Answer it directly, then give a reason or an example.`,
+      adviceLabel: "Buning o’rniga sinang",
+      tryInstead: q?.model_answer || `Unga to’g’ridan-to’g’ri javob bering, keyin sabab yoki misol keltiring.`,
     });
   }
 
   const example = a.questions.find((q) => q.model_answer)?.model_answer;
   return withGoal({
-    label: "Own words · Answer the questions",
+    label: "O’z so’zlari · Savollarga javob",
     quoteKind: "student",
-    quoteLabel: "You said",
+    quoteLabel: "Siz aytdingiz",
     quote: firstSentence(transcript),
-    adviceLabel: "Try instead",
-    tryInstead: example || `Start by answering question ${firstQuestionNumberOfResult(result)} directly, in your own words.`,
+    adviceLabel: "Buning o’rniga sinang",
+    tryInstead: example || `${firstQuestionNumberOfResult(result)}-savolga o’z so’zlaringiz bilan to’g’ridan-to’g’ri javob berishdan boshlang.`,
   });
 }
 
@@ -480,9 +487,9 @@ export function goalOutcomeOf(prev: BandedResult, current: BandedResult): RetryC
   return null;
 }
 
-/** Two answers for the student: met, or not yet. "Partly" is still "Not yet", with a quieter note that it is close. */
-export const GOAL_LABEL: Record<NonNullable<RetryComparison["goal"]>, "Goal met" | "Not yet"> = { met: "Goal met", partly: "Not yet", not_met: "Not yet" };
-export const GOAL_NOTE: Partial<Record<NonNullable<RetryComparison["goal"]>, string>> = { partly: "partly there" };
+/** Two answers for the student: met, or not yet. "Partly" is still "Hali yo’q", with a quieter note that it is close. */
+export const GOAL_LABEL: Record<NonNullable<RetryComparison["goal"]>, "Maqsadga erishildi" | "Hali yo’q"> = { met: "Maqsadga erishildi", partly: "Hali yo’q", not_met: "Hali yo’q" };
+export const GOAL_NOTE: Partial<Record<NonNullable<RetryComparison["goal"]>, string>> = { partly: "qisman bor" };
 
 function firstSentence(text: string): string {
   const match = text.trim().match(/^.*?[.!?](\s|$)/);

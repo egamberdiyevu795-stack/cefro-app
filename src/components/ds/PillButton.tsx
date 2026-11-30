@@ -16,7 +16,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  // The one main action of a full-screen step (practice: "Start preparation", "Finish"): 44 px, easy to hit on a phone.
+  // The one main action of a full-screen step (practice: "Tayyorlanishni boshlash", "Tugatish"): 44 px, easy to hit on a phone.
   lg: "h-11 gap-2 px-6 text-body",
   md: "h-9 gap-2 px-5 text-body",
   sm: "h-7 gap-1.5 px-3 text-label",
@@ -30,20 +30,24 @@ export function PillButton({
   icon,
   label,
   className,
+  onClick,
   children,
 }: {
   href: string;
   variant?: Variant;
   size?: Size;
   icon?: IconName;
-  /** Accessible name, when the visible text alone is ambiguous (e.g. several "Practise" pills). */
+  /** Accessible name, when the visible text alone is ambiguous (e.g. several "Mashq qilish" pills). */
   label?: string;
   className?: string;
+  /** Runs as the link is followed (e.g. to show that the next page is loading). */
+  onClick?: () => void;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       aria-label={label}
       className={cx(
         "inline-flex items-center justify-center rounded-full font-medium transition-colors",

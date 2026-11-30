@@ -2,14 +2,14 @@ import { cx } from "./cx";
 import { Icon } from "./Icon";
 
 /**
- * The only attempt status: "Scoring…" (hourglass) while an answer is being processed. A scored attempt shows its
+ * The only attempt status: "Baholanmoqda…" (hourglass) while an answer is being processed. A scored attempt shows its
  * level instead; there is no Passed/Failed. Grey glyph + dark word, never colour.
  */
 export function ScoringLabel({ className }: { className?: string }) {
   return (
     <span className={cx("inline-flex items-center gap-1.5 text-label text-fg", className)}>
       <Icon name="scoring" size={14} className="text-fg-subtle" />
-      Scoring…
+      Baholanmoqda…
     </span>
   );
 }
@@ -24,16 +24,18 @@ export function DeltaLabel({ children, label }: { children: React.ReactNode; lab
 }
 
 /** The demo label's words, shared with the tests: on a result built from mock data, and on a page in mock mode. */
-export const DEMO_RESULT_TEXT = "Demo result. Your answer was not scored.";
-export const DEMO_MODE_TEXT = "Demo mode. Your answer won't be scored.";
+export const DEMO_RESULT_TEXT = "Namuna natija. Javobingiz baholanmagan.";
+export const DEMO_MODE_TEXT = "Namuna rejimi. Javobingiz baholanmaydi.";
 /** On pages that list the demo student's attempts in mock mode (dashboard, History). */
-export const DEMO_DATA_TEXT = "Demo mode. These are example attempts, not yours.";
+export const DEMO_DATA_TEXT = "Namuna rejimi. Bular namuna urinishlar, sizniki emas.";
 /** On Profile and Settings in mock mode: the demo student's account, where nothing is ever changed. */
-export const DEMO_CHANGES_TEXT = "Demo mode. Changes are not saved.";
+export const DEMO_CHANGES_TEXT = "Namuna rejimi. O’zgarishlar saqlanmaydi.";
 /** On the demo teacher's pages: a made-up class and students. */
-export const DEMO_CLASS_TEXT = "Demo mode. Made-up class and students; changes are not saved.";
+export const DEMO_CLASS_TEXT = "Namuna rejimi. Sinf va o’quvchilar o’ylab topilgan; o’zgarishlar saqlanmaydi.";
 /** On the sign-in and Create account pages in mock mode: the form is shown, but nothing is sent. */
-export const DEMO_ENTRY_TEXT = "Demo mode. Nothing you enter here is sent.";
+/** In the lessons (mock mode): the same, in Uzbek like every lesson screen. */
+export const DEMO_LESSON_TEXT = "Namuna rejimi. Hech narsa saqlanmaydi.";
+export const DEMO_ENTRY_TEXT = "Namuna rejimi. Bu yerda kiritganingiz yuborilmaydi.";
 
 /**
  * Marks a screen that shows mock data, so a tester never mistakes a saved demo score for their own. `result` (default)
@@ -43,7 +45,7 @@ export const DEMO_ENTRY_TEXT = "Demo mode. Nothing you enter here is sent.";
  * A grey `well` pill with an info glyph and dark words: not a button, no colour. Off a card (on the page background)
  * pass `className="bg-card"` so the pill still shows. Never shown on a real result.
  */
-export function DemoLabel({ variant = "result", className }: { variant?: "result" | "mode" | "data" | "changes" | "class" | "entry"; className?: string }) {
+export function DemoLabel({ variant = "result", className }: { variant?: "result" | "mode" | "data" | "changes" | "class" | "entry" | "lesson"; className?: string }) {
   return (
     <p
       role="note"
@@ -59,9 +61,11 @@ export function DemoLabel({ variant = "result", className }: { variant?: "result
             ? DEMO_CHANGES_TEXT
             : variant === "class"
               ? DEMO_CLASS_TEXT
-              : variant === "entry"
-                ? DEMO_ENTRY_TEXT
-                : DEMO_RESULT_TEXT}
+              : variant === "lesson"
+                ? DEMO_LESSON_TEXT
+                : variant === "entry"
+                  ? DEMO_ENTRY_TEXT
+                  : DEMO_RESULT_TEXT}
     </p>
   );
 }

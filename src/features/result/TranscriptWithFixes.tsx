@@ -29,7 +29,7 @@ function Piece({ piece }: { piece: TranscriptPiece }) {
   if (piece.good) {
     return (
       <mark data-testid="good-mark" className="rounded-sm bg-good px-0.5 text-fg">
-        <span className="sr-only">(strong point) </span>
+        <span className="sr-only">(kuchli tomon) </span>
         {piece.text}
       </mark>
     );
@@ -37,7 +37,7 @@ function Piece({ piece }: { piece: TranscriptPiece }) {
   if (piece.copied) {
     return (
       <mark className="rounded-sm bg-well px-0.5 text-fg underline decoration-dotted underline-offset-4">
-        <span className="sr-only">(from the list) </span>
+        <span className="sr-only">(ro’yxatdan) </span>
         {piece.text}
       </mark>
     );
@@ -48,9 +48,9 @@ function Piece({ piece }: { piece: TranscriptPiece }) {
 function FixDetail({ item }: { item: FixItem }) {
   return (
     <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-body" data-testid="fix-detail">
-      <dt className="text-caption text-fg-muted">You said</dt>
+      <dt className="text-caption text-fg-muted">Siz aytdingiz</dt>
       <dd className="text-fg">“{item.youSaid}”</dd>
-      <dt className="text-caption text-fg-muted">Better</dt>
+      <dt className="text-caption text-fg-muted">Yaxshiroq</dt>
       <dd className="text-fg">
         “
         {item.better.map((part, i) =>
@@ -64,7 +64,7 @@ function FixDetail({ item }: { item: FixItem }) {
         )}
         ”
       </dd>
-      <dt className="text-caption text-fg-muted">Why</dt>
+      <dt className="text-caption text-fg-muted">Nega</dt>
       <dd className="text-fg-muted">{item.why}</dd>
     </dl>
   );
@@ -86,16 +86,16 @@ export function TranscriptWithFixes({ view }: { view: TranscriptFixesView }) {
   return (
     <div data-testid="transcript-fixes">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-caption text-fg-muted">Transcript</p>
+        <p className="text-caption text-fg-muted">Matn</p>
         <p className="text-label font-medium text-fg" data-testid="fixes-count">
           {fixCountText(view.count)}
         </p>
       </div>
-      {view.count > 0 && <p className="mt-1 text-label text-fg-muted">Tap an underlined sentence to see a better version.</p>}
+      {view.count > 0 && <p className="mt-1 text-label text-fg-muted">Yaxshiroq variantni ko’rish uchun tagi chizilgan gapni bosing.</p>}
       {(view.goodCount ?? 0) > 0 && (
         <p className="mt-1 flex items-center gap-2 text-label text-fg-muted">
           <span aria-hidden="true" className="inline-block h-3 w-5 rounded-sm bg-good" />
-          Green: what you did well. Keep doing it.
+          Yashil: yaxshi qilganingiz. Shunday davom eting.
         </p>
       )}
       <div className="mt-2 text-body text-fg" data-testid="transcript">
@@ -105,7 +105,7 @@ export function TranscriptWithFixes({ view }: { view: TranscriptFixesView }) {
               key={g}
               id={`${panelId}-${group.panelFor}`}
               role="region"
-              aria-label="Better version"
+              aria-label="Yaxshiroq variant"
               data-testid="fix-panel"
               className="my-2 flex flex-col gap-3 rounded-tile bg-well px-3 py-3"
             >

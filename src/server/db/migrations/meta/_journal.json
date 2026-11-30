@@ -92,6 +92,27 @@
       "when": 1795000000000,
       "tag": "0012_teacher_signup",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1795948484909,
+      "tag": "0013_lesson_intro_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1795958528039,
+      "tag": "0014_part2_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1796030000000,
+      "tag": "0015_lesson_progress",
+      "breakpoints": true
     }
   ]
 }

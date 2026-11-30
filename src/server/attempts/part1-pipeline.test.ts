@@ -16,7 +16,7 @@ import { processAttempt } from "./attempt-processing";
 import { createAttempt, getAttemptViewForUser } from "./attempt-service";
 
 /*
- * Part 1 through the real pipeline (docs/part1-plan.md §1, "Recording"): one recording per part, the question
+ * Part 1 through the real pipeline (docs/part1-plan.md §1, "Yozib olinmoqda"): one recording per part, the question
  * offsets sent with the upload, kept with the attempt, turned into time per question and given to the evaluator.
  * Mock providers only. Part 1 is not live (`PART_LIVE`), so these tests pass their own release rule.
  */

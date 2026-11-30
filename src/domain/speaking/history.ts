@@ -24,7 +24,7 @@ export interface HistoryAttempt {
   part: ExamPartId | null;
   createdAt: string;
   status: AttemptStatus;
-  /** True when processing has been "in progress" for too long (shown as not scored, not as "Scoring…"). */
+  /** True when processing has been "in progress" for too long (shown as not scored, not as "Baholanmoqda…"). */
   isStalled: boolean;
   failureCode: FailureCode | null;
   recordingDurationMs: number;
@@ -44,6 +44,6 @@ export interface HistoryMock {
   id: string;
   status: MockStatus;
   createdAt: string;
-  /** Set when the mock was taken on a teacher's exam laptop ("In class"); null/absent = taken at home ("At home"). */
+  /** Set when the mock was taken on a teacher's exam laptop ("Sinfda"); null/absent = taken at home ("Uyda"). */
   classMockId?: string | null;
 }

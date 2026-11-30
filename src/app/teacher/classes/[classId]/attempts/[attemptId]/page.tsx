@@ -22,12 +22,12 @@ import { getSpeakingRubric } from "@/server/evaluation/rubrics";
 import { orNotFound, teacherPage } from "@/server/teacher/page-context";
 import { teacherAttempt, type TeacherAttempt } from "@/server/teacher/teacher-service";
 
-export const metadata: Metadata = { title: "Attempt" };
+export const metadata: Metadata = { title: "Urinish" };
 
 /**
  * T5 Attempt, read-only: the result page's own components (band, questions, biggest fix with quote, Try instead and
  * goal, skills, transcript), with no player, Retry or Learn how. A retry of an attempt from before the student joined
- * shows no comparison. "Your view": the app's verdict, then Agree and Choose level, both grey and the same size.
+ * shows no comparison. "Sizning fikringiz": the app's verdict, then Agree and Choose level, both grey and the same size.
  * No black button on this screen. Only when `teacherCanSee` passes through this class (404 otherwise).
  */
 export default async function TeacherAttemptPage(props: PageProps<"/teacher/classes/[classId]/attempts/[attemptId]">) {
@@ -48,7 +48,7 @@ export default async function TeacherAttemptPage(props: PageProps<"/teacher/clas
   const status = attempt.isStalled ? "failed" : attempt.status;
   const ratingUrl = `/api/teacher/classes/${encodeURIComponent(classId)}/attempts/${encodeURIComponent(attemptId)}/rating`;
 
-  // Part 3 (balanced argument) has its own result page; here its read-only version, with the same "Your view".
+  // Part 3 (balanced argument) has its own result page; here its read-only version, with the same "Sizning fikringiz".
   const argumentTask = getArgumentTask(attempt.taskId);
   if (argumentTask) {
     const task = toPublicArgumentTask(argumentTask);
@@ -114,7 +114,7 @@ export default async function TeacherAttemptPage(props: PageProps<"/teacher/clas
   );
 }
 
-/** A shared answer with no band to rate: still scoring, "AI score not ready yet", or not scored. */
+/** A shared answer with no band to rate: still scoring, "AI bahosi hali tayyor emas", or not scored. */
 function NotScoredCard({ title, studentName, status, aiPending }: { title: string; studentName: string; status: string; aiPending: boolean }) {
   const scoring = status !== "completed" && status !== "failed";
   return (
@@ -123,14 +123,14 @@ function NotScoredCard({ title, studentName, status, aiPending }: { title: strin
         {studentName} · {title}
       </p>
       <h1 id="attempt-title" className="mt-2 text-title font-medium tracking-[-0.01em] text-fg">
-        {scoring ? "Scoring…" : aiPending ? "AI score not ready yet" : "This answer wasn't scored"}
+        {scoring ? "Baholanmoqda…" : aiPending ? "AI bahosi hali tayyor emas" : "Bu javob baholanmadi"}
       </h1>
       <p className="mt-2 text-body text-fg-muted">
         {scoring
-          ? "Its result appears here once it is scored."
+          ? "Baholangach, natija shu yerda chiqadi."
           : aiPending
-            ? "The AI score isn't available yet. The recording and transcript are saved."
-            : "There is no band to rate. The student can record it again."}
+            ? "AI bahosi hali yo’q. Yozuv va matn saqlangan."
+            : "Baholanadigan ball yo’q. O’quvchi qayta yozib olishi mumkin."}
       </p>
     </Card>
   );

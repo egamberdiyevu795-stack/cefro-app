@@ -8,7 +8,7 @@ export type RadarAxis = {
   value: number | null;
 };
 
-const NOT_ASSESSED_TEXT = "Not assessed";
+const NOT_ASSESSED_TEXT = "Baholanmadi";
 
 /**
  * Radar chart on ordinal rings (not percentages): each ring is a level, innermost first.
@@ -28,7 +28,7 @@ export function RadarChart({
   rings: readonly string[];
   label: string;
   /**
-   * Empty chart (nothing assessed yet): this short text in the middle instead of a shape, and no "Not assessed" notes
+   * Empty chart (nothing assessed yet): this short text in the middle instead of a shape, and no "Baholanmadi" notes
    * or level list, so the chart only shows what the student will get.
    */
   placeholder?: string;

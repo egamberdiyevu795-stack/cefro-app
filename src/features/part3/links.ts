@@ -7,7 +7,7 @@ import { POINT_IDS, type PointId } from "@/domain/speaking/argument-task";
  *   /practice/part3?mock=1                     the three topics
  *   /practice/part3/<task id>?mock=1           brief → preparation (choose 2 + 2 points) → recording
  *   /practice/part3/<task id>?mock=1&retry=<key>   a retry of a demo result, with its goal
- *   /result/part3?demo=<key>&mock=1            a demo result (&state=scoring&next=1: "Scoring…" first)
+ *   /result/part3?demo=<key>&mock=1            a demo result (&state=scoring&next=1: "Baholanmoqda…" first)
  *
  * A demo key names the answers given so far: `p3.<task id>.<points>[.<points>…]`, one point list per attempt
  * (e.g. `p3.c1-part3-cars-in-city-centres.F1F2A1A2`). The first list is a first answer; each later list is a retry of

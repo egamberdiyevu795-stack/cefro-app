@@ -321,7 +321,7 @@ describe("what a teacher reads", () => {
     expect(overview.commonProblems[0]).toMatchObject({ count: 1, of: 1 });
   });
 
-  it("ratings: Agree, Choose level, Change; never change the student's result, dashboard data or History", async () => {
+  it("ratings: Agree, Darajani tanlang, Change; never change the student's result, dashboard data or History", async () => {
     const w = await world();
     const aliceId = (await db.select({ id: users.id }).from(users).where(eq(users.email, "alice@example.com")).get())!.id;
     const resultBefore = await getAttemptViewForUser(aliceId, w.shared);
@@ -411,7 +411,7 @@ describe("Leave, Remove, Close: 404 at once; each rating becomes one id-free pai
     expect((await postLookup(req("/x", "POST", { code: w.code }), ctx({}))).status).toBe(404);
   });
 
-  it("Reset code: the old code stops, the new one works, members stay", async () => {
+  it("Kodni yangilash: the old code stops, the new one works, members stay", async () => {
     const w = await world();
     actAs(w.teacher);
     const { joinCode } = (await (await postCode(req("/x", "POST"), ctx({ classId: w.classId }))).json()) as { joinCode: string };
@@ -455,7 +455,7 @@ describe("joining", () => {
     for (let i = 0; i < 10; i++) {
       const response = await postLookup(req("/x", "POST", { code: `WRONG${i}` }), ctx({}));
       expect(response.status).toBe(404);
-      expect(((await response.json()) as { error: { message: string } }).error.message).toBe("We can't find a class with this code.");
+      expect(((await response.json()) as { error: { message: string } }).error.message).toBe("Bu kod bilan sinf topilmadi.");
     }
     expect((await postLookup(req("/x", "POST", { code: w.code }), ctx({}))).status).toBe(429);
     expect((await postShare(req("/x", "POST", { code: w.code, shownName: "Bob" }), ctx({}))).status).toBe(429);

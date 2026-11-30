@@ -9,7 +9,7 @@ import { classMocks, classes, users } from "@/server/db/schema";
 import { EXAM_DEVICE_COOKIE } from "@/server/identity/user-cookie";
 
 /*
- * The exam laptop's DEVICE SESSION. When "Start exam laptop" (or joining as Room 2) succeeds, the teacher's login session on
+ * The exam laptop's DEVICE SESSION. When "Imtihon noutbukini boshlash" (or joining as Room 2) succeeds, the teacher's login session on
  * that browser is signed out and this cookie takes its place. It is scoped to ONE class mock and ONE laptop and lets the browser
  * do exactly four things: show the T7 list, take PINs, create one-mock passes, and run the three mock routes a pass allows.
  * Every other page and API (teacher, student, Account) refuses it, because the browser has no login session at all and the

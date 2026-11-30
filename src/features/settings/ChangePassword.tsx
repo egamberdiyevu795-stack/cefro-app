@@ -5,8 +5,8 @@ import { useHydrated } from "@/components/ds/useHydrated";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, newPasswordProblem } from "@/domain/account";
 import { FIELD, FIELD_LABEL, QUIET_BUTTON, errorMessage } from "@/features/account/fields";
 
-export const PASSWORD_CHANGED = "Your password was changed. Other devices were signed out.";
-export const DEMO_PASSWORD_NOT_CHANGED = "Demo mode. Your password was not changed.";
+export const PASSWORD_CHANGED = "Parolingiz o’zgartirildi. Boshqa qurilmalarda hisobdan chiqildi.";
+export const DEMO_PASSWORD_NOT_CHANGED = "Namuna rejimi. Parolingiz o’zgarmadi.";
 
 /**
  * Change password: the current password, then the new one. `method="post"` and the only submit button disabled until
@@ -27,9 +27,9 @@ export function ChangePassword({ demo = false }: { demo?: boolean }) {
     const data = new FormData(form);
     const currentPassword = String(data.get("currentPassword") ?? "");
     const newPassword = String(data.get("newPassword") ?? "");
-    if (!currentPassword) return setError("Enter your current password.");
+    if (!currentPassword) return setError("Hozirgi parolingizni kiriting.");
     const problem = newPasswordProblem(newPassword);
-    if (problem) return setError(`New password: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`);
+    if (problem) return setError(`Yangi parol: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`);
     if (demo) {
       form.reset();
       return setDone(DEMO_PASSWORD_NOT_CHANGED);
@@ -46,7 +46,7 @@ export function ChangePassword({ demo = false }: { demo?: boolean }) {
       form.reset();
       setDone(PASSWORD_CHANGED);
     } catch {
-      setError("That didn't work. Check your connection and try again.");
+      setError("Bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
     } finally {
       setBusy(false);
     }
@@ -64,7 +64,7 @@ export function ChangePassword({ demo = false }: { demo?: boolean }) {
     >
       <div>
         <label htmlFor={`${id}-current`} className={FIELD_LABEL}>
-          Current password
+          Hozirgi parol
         </label>
         <input
           id={`${id}-current`}
@@ -78,7 +78,7 @@ export function ChangePassword({ demo = false }: { demo?: boolean }) {
       </div>
       <div>
         <label htmlFor={`${id}-new`} className={FIELD_LABEL}>
-          New password
+          Yangi parol
         </label>
         <input
           id={`${id}-new`}
@@ -92,12 +92,12 @@ export function ChangePassword({ demo = false }: { demo?: boolean }) {
           className={`${FIELD} mt-1.5`}
         />
         <p id={`${id}-hint`} className="mt-1 text-caption text-fg-muted">
-          At least {PASSWORD_MIN_LENGTH} characters.
+          Kamida {PASSWORD_MIN_LENGTH} ta belgi.
         </p>
       </div>
       <div>
         <button type="submit" disabled={busy || !ready} className={QUIET_BUTTON}>
-          {busy ? "One moment…" : "Change password"}
+          {busy ? "Bir lahza…" : "Parolni o’zgartirish"}
         </button>
       </div>
       {error && (

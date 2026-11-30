@@ -41,22 +41,22 @@ export async function assertCanSubmitAttempt(userId: string, now = Date.now(), o
     new Date(now - UPLOAD_STALE_AFTER_MS).toISOString(),
   );
   if (inProgress >= concurrentLimit) {
-    throw new HttpError(429, "too_many_in_progress", "Your earlier answers are still being checked. Please wait for the feedback, then try again.", 30);
+    throw new HttpError(429, "too_many_in_progress", "Oldingi javoblaringiz hali tekshirilmoqda. Fikr kelishini kuting, keyin qayta urinib ko’ring.", 30);
   }
 
   const lastHour = await repo.countAttemptsSince(userId, new Date(now - HOUR_MS).toISOString());
   if (lastHour >= env.LIMIT_ATTEMPTS_PER_USER_HOUR) {
-    throw new HttpError(429, "hourly_limit_reached", "You've sent a lot of answers in the last hour. Take a break and try again a little later.", 600);
+    throw new HttpError(429, "hourly_limit_reached", "Oxirgi bir soatda juda ko’p javob yubordingiz. Dam olib, birozdan keyin qayta urinib ko’ring.", 600);
   }
   const lastDay = await repo.countAttemptsSince(userId, new Date(now - DAY_MS).toISOString());
   if (lastDay >= env.LIMIT_ATTEMPTS_PER_USER_DAY) {
-    throw new HttpError(429, "daily_limit_reached", "You've reached today's practice limit. Please come back tomorrow.", 3600);
+    throw new HttpError(429, "daily_limit_reached", "Bugungi mashq chegarasiga yetdingiz. Ertaga qaytib keling.", 3600);
   }
 
   const everyone = await repo.countAttemptsSince(null, new Date(now - HOUR_MS).toISOString());
   if (everyone >= env.LIMIT_ATTEMPTS_GLOBAL_HOUR) {
     logger.warn("Global hourly attempt ceiling reached", { limit: env.LIMIT_ATTEMPTS_GLOBAL_HOUR });
-    throw new HttpError(503, "capacity_reached", "CEFRO is very busy right now. Please try again in a few minutes.", 300);
+    throw new HttpError(503, "capacity_reached", "CEFRO hozir juda band. Bir necha daqiqadan keyin qayta urinib ko’ring.", 300);
   }
 }
 
@@ -66,7 +66,7 @@ export function assertCanRestart(attempt: { processingRuns: number }): void {
     throw new HttpError(
       429,
       "restart_limit_reached",
-      "We've already tried to check this answer several times. Please record a new answer instead.",
+      "Bu javobni bir necha marta tekshirishga urindik. O’rniga yangi javob yozib oling.",
     );
   }
 }

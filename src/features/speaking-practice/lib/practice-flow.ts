@@ -22,7 +22,7 @@ export function isEvaluated(attempt: AttemptView): attempt is EvaluatedAttempt {
   return attempt.status === "completed" && attempt.evaluation !== null && attempt.transcript !== null;
 }
 
-/** The retry goal shown on every screen: the evaluator's first retry focus, the one "Retry with this goal" carries. */
+/** The retry goal shown on every screen: the evaluator's first retry focus, the one "Shu maqsad bilan qayta urinish" carries. */
 export interface RetryGoal {
   objective: string;
   check: string | null;
@@ -33,7 +33,7 @@ export function retryGoalOf(attempt: AttemptView | null): RetryGoal | null {
   return first ? { objective: first.objective, check: first.success_check || null } : null;
 }
 
-/** Which step of the scoring screen an attempt is on (the same steps as the result page's "Scoring…"). */
+/** Which step of the scoring screen an attempt is on (the same steps as the result page's "Baholanmoqda…"). */
 export function scoringStep(status: AttemptStatus | null): "saved" | "transcribing" | "scoring" {
   return status === "evaluating" ? "scoring" : status === "transcribing" ? "transcribing" : "saved";
 }
@@ -57,7 +57,7 @@ export function practiceHref(taskId: string, options: { mock?: boolean; retry?: 
 }
 
 /**
- * Mock mode, after Finish: the result page's "Scoring…" state, which then opens the mock result. A retry carries the
+ * Mock mode, after Finish: the result page's "Baholanmoqda…" state, which then opens the mock result. A retry carries the
  * attempt it retries (`from`), so the result can say whether its goal was met.
  */
 export function mockScoringHref(from: MockAttemptKey | null): string {
@@ -78,7 +78,10 @@ export function demoPracticeKey(taskId: string, retryOf: string | null): string 
   return retryOf ? `retry.${taskId}.${retryOf}` : `answer.${taskId}`;
 }
 
-/** Mock mode, after Finish: "Scoring…" of the practised task's demo result, which then opens that result. */
-export function demoScoringHref(taskId: string, retryOf: string | null): string {
-  return `/result?${new URLSearchParams({ demo: demoPracticeKey(taskId, retryOf), state: "scoring", next: "1", mock: "1" })}`;
+/** Mock mode, after Finish: "Baholanmoqda…" of the practised task's demo result, which then opens that result. */
+export function demoScoringHref(taskId: string, retryOf: string | null, lesson: string | null = null): string {
+  const params = new URLSearchParams({ demo: demoPracticeKey(taskId, retryOf), state: "scoring", next: "1", mock: "1" });
+  // Opened from lesson 8 (the retest): the result page adds the entry-test comparison.
+  if (lesson) params.set("lesson", lesson);
+  return `/result?${params}`;
 }

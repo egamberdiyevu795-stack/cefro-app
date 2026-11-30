@@ -29,7 +29,7 @@ import { logger } from "@/server/logging/logger";
  *
  * `scoring: false` leaves out the AI scoring provider (EVALUATION_PROVIDER and its key). Routes and pages are gated
  * without it: a recording is kept and transcribed, and a result page opens, even when AI scoring can't run; the result
- * then says "AI score not ready yet" and scoring runs later from the saved recording (docs/v1-plan.md: AI scoring and
+ * then says "AI bahosi hali tayyor emas" and scoring runs later from the saved recording (docs/v1-plan.md: AI scoring and
  * teacher marking are built side by side, and the AI side fills in later). The health check and the boot log keep the
  * full list, so a deploy without a scoring key still fails its health check and is reported loudly.
  */
@@ -61,7 +61,7 @@ export function isServerConfigured(options: { scoring?: boolean } = {}): boolean
 export function assertServerConfigured(): void {
   // Without the scoring provider the server still records, transcribes and shows results (see serverConfigProblems).
   if (isServerConfigured({ scoring: false })) return;
-  throw new HttpError(503, "service_not_configured", "CEFRO is not available right now. Please try again later.", 300);
+  throw new HttpError(503, "service_not_configured", "CEFRO hozir ishlamayapti. Keyinroq qayta urinib ko’ring.", 300);
 }
 
 /**

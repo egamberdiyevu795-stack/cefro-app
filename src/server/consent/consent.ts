@@ -63,7 +63,7 @@ export async function teacherSharingConsentRecorded(studentUserId: string): Prom
   return canShareWithTeacher(true, await loadSubject(studentUserId));
 }
 
-export const TEACHER_SHARING_LOCKED_MESSAGE = "A parent or guardian needs to agree to sharing with a teacher first.";
+export const TEACHER_SHARING_LOCKED_MESSAGE = "Ustoz bilan ulashishga avval ota-ona yoki vasiy rozilik berishi kerak.";
 
 /**
  * The Account page's consent section: the caller's own record, only while the switch is on and for a registered

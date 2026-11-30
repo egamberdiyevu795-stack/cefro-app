@@ -1,0 +1,105 @@
+import { Card, CardHeader, Icon, PillButton } from "@/components/ds";
+import { Action, type ActionTarget } from "./sections";
+import { FinishPart2Link } from "./FinishPart2Link";
+import type { FixCardView } from "./fix-cards";
+import type { UsedPhrase } from "./lesson-phrases";
+
+/*
+ * Cards that come from the Part 2 lessons (Uzbek, like the lessons): the fix card that replaces “Biggest fix”, the
+ * lesson lines the student used, and, after the lesson-8 retest, the entry-test comparison and the link that finishes
+ * Part 2. Server-safe: the only interactive piece is its own client component.
+ */
+
+/** The fix card: what we saw (the student's own words), what it costs, a 1-minute fix, “Qayta urinish”. */
+export function FixCardCard({
+  card,
+  retry,
+  lessonHref,
+  moreLesson = null,
+  className,
+}: {
+  card: FixCardView;
+  retry: ActionTarget;
+  lessonHref: string;
+  /** The older “Learn how” lesson for this result, when it has one: kept as a third, quiet link. */
+  moreLesson?: { href: string; title: string } | null;
+  className?: string;
+}) {
+  return (
+    <Card aria-labelledby="fixcard-title" className={className} data-testid="fix-card" data-fix={card.id}>
+      <CardHeader id="fixcard-title" title="Sizga tavsiya" />
+      <p className="text-body font-semibold text-fg">{card.title}</p>
+      <p className="mt-3 text-caption text-fg-muted">{card.saw.label}</p>
+      <blockquote className="mt-1 border-l-2 border-accent pl-3 text-body text-fg" lang="en">
+        “{card.saw.quote}”
+      </blockquote>
+      <p data-testid="fix-cost" className="mt-3 rounded-tile bg-well px-3 py-2 text-label ring-1 ring-mark">
+        {card.cost}
+      </p>
+      <p className="mt-4 text-caption text-fg-muted">1 daqiqalik tuzatish</p>
+      <p className="mt-1 text-lead font-medium text-fg">{card.fix}</p>
+      {card.words && (
+        <p lang="en" className="mt-2 rounded-tile bg-good px-3 py-2 text-body italic" data-testid="fix-words">
+          {card.words}
+        </p>
+      )}
+      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+        <Action target={retry} icon="retry" className="w-full sm:w-auto">
+          Qayta urinish
+        </Action>
+        <PillButton href={lessonHref} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Darsni ko’rish: ${card.lesson.title}`}>
+          Darsni ko’rish
+        </PillButton>
+        {moreLesson && (
+          <PillButton href={moreLesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Qanday qilishni o’rganing: ${moreLesson.title}`}>
+            Qanday qilishni o’rganing
+          </PillButton>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** After the retest: the lesson lines the student used, quoted from their own transcript. */
+export function LessonPhrasesCard({ phrases, className }: { phrases: UsedPhrase[]; className?: string }) {
+  return (
+    <Card aria-labelledby="phrases-title" className={className} data-testid="lesson-phrases">
+      <CardHeader id="phrases-title" title="Darsdagi gaplar" />
+      {phrases.length === 0 ? (
+        <p className="text-body text-fg-muted">Bu javobda darsdagi ball ko’taradigan gaplar uchramadi. Keyingi safar ularni ishlatib ko’ring.</p>
+      ) : (
+        <>
+          <p className="text-label text-fg-muted">Siz darsda o’rgangan {phrases.length} ta gapni ishlatdingiz:</p>
+          <ul className="mt-2 space-y-2">
+            {phrases.map((p) => (
+              <li key={p.id} className="flex items-start gap-2" data-phrase={p.id}>
+                <Icon name="check" size={16} className="mt-1 shrink-0" />
+                <span lang="en" className="rounded-md bg-good px-1.5 text-body">
+                  {p.quote}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** After the retest: compare with the first (entry) test, and the link that marks Part 2 as finished. */
+export function RetestCard({ onCompareEntry, homeHref, className }: { onCompareEntry: ActionTarget | null; homeHref: string; className?: string }) {
+  return (
+    <Card aria-labelledby="retest-title" className={className} data-testid="retest-card">
+      <CardHeader id="retest-title" title="Qayta test" />
+      <p className="text-body text-fg">Bu — darslardan keyingi testingiz. Birinchi testingiz bilan yonma-yon ko’ring.</p>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        {onCompareEntry && (
+          <Action target={onCompareEntry} variant="primary" icon="layers" className="w-full sm:w-auto">
+            Birinchi test bilan solishtirish
+          </Action>
+        )}
+        <FinishPart2Link href={homeHref} />
+      </div>
+    </Card>
+  );
+}

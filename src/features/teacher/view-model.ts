@@ -39,7 +39,7 @@ export function studentLevel(attempts: readonly HistoryAttempt[]): FeatureLevel 
 }
 
 export function levelText(level: FeatureLevel | null): string {
-  return level ? LEVEL_LABELS[level] : "No level yet";
+  return level ? LEVEL_LABELS[level] : "Hali daraja yo’q";
 }
 
 /* --------------------------------------------------------------------------------------------------- biggest fix */
@@ -51,11 +51,11 @@ export interface FixKey {
 }
 
 const QUESTION_VERDICT: Record<string, string> = {
-  missing: "Not answered",
-  off_topic: "Off topic",
-  minimal: "Too short to count",
-  partial: "Partly answered",
-  on_topic: "Answered",
+  missing: "Javob berilmadi",
+  off_topic: "Mavzudan tashqari",
+  minimal: "Hisoblash uchun juda qisqa",
+  partial: "Qisman javob berildi",
+  on_topic: "Javob berildi",
 };
 
 export function fixKeyOf(result: BandedResult): FixKey {
@@ -63,16 +63,16 @@ export function fixKeyOf(result: BandedResult): FixKey {
     // Part 3: counted by what the fix is about (the teacher sees the detail on the attempt page).
     const fix = result.scoring.biggest_fix;
     if (fix.kind === "feature") return { key: `feature:${fix.feature}`, label: FEATURE_LABELS[fix.feature] };
-    const labels = { own_words: "Own words", prompt_dependence: "Words from the list", section_coverage: "Both sides not covered", point_development: "Points not developed" } as const;
+    const labels = { own_words: "O’z so’zlari", prompt_dependence: "Ro’yxatdagi so’zlar", section_coverage: "Ikkala tomon yoritilmagan", point_development: "Fikrlar rivojlantirilmagan" } as const;
     return { key: `p3:${fix.kind}`, label: `Part 3 · ${labels[fix.kind]}` };
   }
   const fix = result.scoring.biggest_fix;
   if (fix.kind === "feature") return { key: `feature:${fix.feature}`, label: FEATURE_LABELS[fix.feature] };
   if (fix.kind === "question_coverage") {
     const status = result.assessment.questions.find((q) => q.id === fix.question_id)?.status ?? "missing";
-    return { key: `question:${fix.question_id}:${status}`, label: `Question ${fix.question_id} · ${QUESTION_VERDICT[status] ?? "Not answered"}` };
+    return { key: `question:${fix.question_id}:${status}`, label: `${fix.question_id}-savol · ${QUESTION_VERDICT[status] ?? "Javob berilmadi"}` };
   }
-  return { key: "own_words", label: "Own words · Answer the questions" };
+  return { key: "own_words", label: "O’z so’zlari · Savollarga javob" };
 }
 
 /** A student's latest shared scored attempt (null when none is scored yet). */
@@ -93,7 +93,7 @@ export interface CommonProblem {
 }
 
 /**
- * "Most common problems": the top 3 biggest fixes, once per student, each from their latest shared scored attempt.
+ * "Eng ko’p uchraydigan muammolar": the top 3 biggest fixes, once per student, each from their latest shared scored attempt.
  * Ties keep the order in which the fix first appears (students in the order they joined). The lesson link appears only
  * for an approved lesson.
  */
@@ -121,7 +121,7 @@ export function commonProblems(students: readonly SharedStudent[], top = 3): Com
 }
 
 export function countText(problem: Pick<CommonProblem, "count" | "of">): string {
-  return `${problem.count} of ${problem.of} ${problem.of === 1 ? "student" : "students"}`;
+  return `${problem.of} o’quvchidan ${problem.count} tasi`;
 }
 
 /* ---------------------------------------------------------------------------------------------- students (T3) */
@@ -136,7 +136,7 @@ export interface StudentRow {
   /** The current biggest fix's short label, or "—". */
   biggestFix: string;
   /** The latest scored attempt is a retry of a shared attempt: whether it met its goal. Else "—". */
-  retryGoal: "Goal met" | "Not yet" | "—";
+  retryGoal: "Maqsadga erishildi" | "Hali yo’q" | "—";
   /** The newest mock the teacher may see: "B2 · 10.11.26" (level, date), "Not finished · 10.11.26", or "—". */
   lastMock: string;
   /** A quiet note when only Part 2 is shared (a membership on the first Share wording, not upgraded); else null. */
@@ -144,7 +144,7 @@ export interface StudentRow {
 }
 
 /** Shown on T3 and T4 for a membership that shares Part 2 attempts only. */
-export const PART2_ONLY_NOTE = "Shares Part 2 only";
+export const PART2_ONLY_NOTE = "Faqat Part 2 ni ulashadi";
 
 /** The newest shared mock as "B2 · 10.11.26" (level, date), read from its own shared attempts. */
 export function lastMockOf(student: Pick<SharedStudent, "mocks" | "attempts">): string {
@@ -183,17 +183,17 @@ export interface ClassSummary {
   id: string;
   name: string;
   students: number;
-  /** dd.mm.yy of the latest shared attempt, else "No activity yet". */
+  /** dd.mm.yy of the latest shared attempt, else "Hali faollik yo’q". */
   lastActivity: string;
 }
 
 export function classSummary(cls: { id: string; name: string }, students: readonly SharedStudent[]): ClassSummary {
   const latest = students.flatMap((s) => s.attempts.slice(0, 1).map((a) => a.createdAt)).sort().pop();
-  return { id: cls.id, name: cls.name, students: students.length, lastActivity: latest ? formatDate(latest) : "No activity yet" };
+  return { id: cls.id, name: cls.name, students: students.length, lastActivity: latest ? formatDate(latest) : "Hali faollik yo’q" };
 }
 
 export function studentCountText(n: number): string {
-  return `${n} ${n === 1 ? "student" : "students"}`;
+  return `${n} o’quvchi`;
 }
 
 /* --------------------------------------------------------------------------------------------- one student (T4) */
@@ -207,7 +207,7 @@ export interface StudentDetail {
   /** Single attempts (mock parts are inside their mock), newest first. */
   rows: HistoryRow[];
   latestId: string | null;
-  /** The newest mock; "Open latest mock" is T4's black button, else "Open latest attempt". */
+  /** The newest mock; "Oxirgi mockni ochish" is T4's black button, else "Oxirgi urinishni ochish". */
   latestMockId: string | null;
   scopeNote: string | null;
 }
@@ -238,20 +238,20 @@ export function studentDetail(student: SharedStudent): StudentDetail {
 
 /** "Band 4 · Higher B2": a band with the part's own label. */
 export function bandOptionLabel(band: BandLabel): string {
-  return `Band ${band.band} · ${band.label}`;
+  return `Ball ${band.band} · ${band.label}`;
 }
 
 /** "CEFRO: Part 2 · Band 3 · Lower B2" */
 export function appVerdictText(part: number | string, band: number, label: string): string {
-  return `CEFRO: Part ${part} · Band ${band} · ${label}`;
+  return `CEFRO: Part ${part} · Ball ${band} · ${label}`;
 }
 
 /** The teacher's saved view, as stored: Agree, or their own band. */
 export type TeacherRating = { agrees: true } | { agrees: false; band: number };
 
-/** "You: Agree" or "You: Higher B2 (Band 4)". */
+/** "Siz: Roziman" or "You: Higher B2 (Band 4)". */
 export function ratingText(rating: TeacherRating, bands: readonly BandLabel[]): string {
-  if (rating.agrees) return "You: Agree";
+  if (rating.agrees) return "Siz: Roziman";
   const label = bands.find((b) => b.band === rating.band)?.label;
-  return label ? `You: ${label} (Band ${rating.band})` : `You: Band ${rating.band}`;
+  return label ? `Siz: ${label} (Ball ${rating.band})` : `Siz: Ball ${rating.band}`;
 }

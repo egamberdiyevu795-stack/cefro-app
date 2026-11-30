@@ -39,12 +39,12 @@ test("Part 1.1: three questions in one recording, paused during question audio a
   await page.goto(`/dev/part1-player?task=a2-part1-1-daily-life&timeScale=${SCALE}`);
   await expect(page.getByTestId("content-timings")).toContainText("30 s · 30 s · 30 s (preparation 5 s · 5 s · 5 s)");
 
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Boshlash" }).click();
   const card = page.getByTestId("sequence-question");
   const texts = ["What do you usually do at the weekend?", "What is your favourite food? Why?", "Who do you spend the most time with in your family?"];
 
   for (const [i, text] of texts.entries()) {
-    await expect(page.getByTestId("question-counter")).toHaveText(`Question ${i + 1} of 3`);
+    await expect(page.getByTestId("question-counter")).toHaveText(`3 tadan ${i + 1}-savol`);
     await expect(page.getByTestId("question-text")).toHaveText(text);
     // Question audio: recorder not recording (not started yet for Q1, paused afterwards).
     if (i > 0) {
@@ -79,9 +79,9 @@ test("a question audio that fails: the text stays, the countdown starts anyway, 
   await page.route("**/a2-part1-1-daily-life/v1/q2.wav", (route) => route.abort());
   await shortIntro(page);
   await page.goto(`/dev/part1-player?task=a2-part1-1-daily-life&timeScale=${SCALE}`);
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Boshlash" }).click();
 
-  await expect(page.getByTestId("question-counter")).toHaveText("Question 2 of 3", { timeout: 15_000 });
+  await expect(page.getByTestId("question-counter")).toHaveText("3 tadan 2-savol", { timeout: 15_000 });
   await expect(page.getByTestId("question-text")).toHaveText("What is your favourite food? Why?");
   await expect(page.getByTestId("audio-failed-note")).toBeVisible();
   await expect(page.getByTestId("sequence-question")).toHaveAttribute("data-step", "speaking");
@@ -89,7 +89,7 @@ test("a question audio that fails: the text stays, the countdown starts anyway, 
   await expect(page.getByTestId("audio-failures")).toContainText("Q2 question: load_error");
 
   // The part goes on to the end.
-  await expect(page.getByTestId("question-counter")).toHaveText("Question 3 of 3");
+  await expect(page.getByTestId("question-counter")).toHaveText("3 tadan 3-savol");
   const offsets = await readOffsets(page);
   expect(offsets).toHaveLength(3);
 });
@@ -111,7 +111,7 @@ test("the chime is the code-made two-tone chime (no file): after the introductio
   });
   await shortIntro(page);
   await page.goto(`/dev/part1-player?task=a2-part1-1-daily-life&timeScale=${SCALE}`);
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Boshlash" }).click();
   const offsets = await readOffsets(page);
   expect(offsets).toHaveLength(3);
   expect(await page.evaluate(() => (window as unknown as { __tones: number[] }).__tones)).toEqual(Array(7).fill([659, 880]).flat()); // 1 sample + 3 × (start, time up)
@@ -124,7 +124,7 @@ test("Part 1.2: 45 + 30 + 30 s from the content, offsets follow", async ({ page 
   await shortIntro(page);
   await page.goto(`/dev/part1-player?task=b1-part1-2-shopping&timeScale=${SCALE}`);
   await expect(page.getByTestId("content-timings")).toContainText("45 s · 30 s · 30 s (preparation 10 s · 5 s · 5 s)");
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Boshlash" }).click();
   await expect(page.getByTestId("question-text")).toHaveText("What can you see in these pictures?");
   const offsets = await readOffsets(page);
   expect(offsets).toHaveLength(3);

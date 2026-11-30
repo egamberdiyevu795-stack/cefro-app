@@ -208,7 +208,7 @@ export function demoExamDate(now: Date): { examDate: string; examDateSkippedAt: 
 }
 
 /**
- * A demo result in the shapes the result page reads, for its own task. `scoring`: the "Scoring…" screen of it (a
+ * A demo result in the shapes the result page reads, for its own task. `scoring`: the "Baholanmoqda…" screen of it (a
  * mock practice that was just finished). Null for an unknown key.
  */
 export async function demoResultSource(key: string, options: { scoring?: boolean } = {}): Promise<ResultSource | null> {

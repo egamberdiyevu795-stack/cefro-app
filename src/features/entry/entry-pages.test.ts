@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /*
- * The signed-out pages (home, sign in, Create account): wording, links, one black button, no text under 11 px,
+ * The signed-out pages (home, sign in, Hisob ochish): wording, links, one black button, no text under 11 px,
  * no header menu or navigation tabs, and a signed-in visitor on home goes to the dashboard.
  */
 
@@ -44,20 +44,20 @@ describe("signed-out home", () => {
     const markup = await render(HomePage(props()));
     const page = text(markup);
     expect(HOME.eyebrow).toBe("UZBMB multilevel speaking");
-    expect(HOME.heading).toBe("Know exactly what to fix before your speaking exam");
-    expect(HOME.line).toBe("Answer exam-style questions out loud, see your own words quoted, fix one thing and try again.");
+    expect(HOME.heading).toBe("Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling");
+    expect(HOME.line).toBe("Imtihondagidek savollarga ovoz chiqarib javob bering, o’z so’zlaringizni ko’ring, bitta narsani tuzatib, qayta urinib ko’ring.");
     expect(HOME.steps.map(({ title, detail }) => [title, detail])).toEqual([
-      ["Speak like in the exam", "Exam-style questions, pictures and timing."],
-      ["See your own words quoted", "What worked and what to improve."],
-      ["Fix one thing, then retry", "See whether it worked."],
+      ["Imtihondagidek gapiring", "Imtihondagidek savollar, rasmlar va vaqt."],
+      ["O’z so’zlaringizni ko’ring", "Nima yaxshi chiqdi va nimani yaxshilash kerak."],
+      ["Bitta narsani tuzating, keyin qayta urining", "Natija berdimi, ko’ring."],
     ]);
-    for (const words of ["CEFRO", "Sign in", HOME.eyebrow, HOME.heading, HOME.line, "Start practising", ...HOME.steps.flatMap((s) => [s.title, s.detail])]) {
+    for (const words of ["CEFRO", "Kirish", HOME.eyebrow, HOME.heading, HOME.line, "Mashqni boshlash", ...HOME.steps.flatMap((s) => [s.title, s.detail])]) {
       expect(page).toContain(words);
     }
     // One icon per step.
     expect(markup.match(/<li\b[^>]*>\s*<span[^>]*><svg\b/g)).toHaveLength(3);
     // The last line of the page, after the status list: small (11 px caption) and grey (fg-muted, AA on the page).
-    expect(HOME.builtBy).toBe("Built by a student in Tashkent for UZBMB candidates.");
+    expect(HOME.builtBy).toBe("Toshkentlik o’quvchi tomonidan UZBMB nomzodlari uchun yaratilgan.");
     const last = /<p class="([^"]*)" data-testid="built-by">([^<]*)<\/p>/.exec(markup);
     expect(last?.[2]).toBe(HOME.builtBy);
     expect(last?.[1]).toBe("text-caption text-fg-muted");
@@ -68,25 +68,25 @@ describe("signed-out home", () => {
     expect(page).not.toMatch(/Passed|Failed|under 18|under-18|18 or older|\bfree\b|rating|review|testimonial|students|★/i);
   });
 
-  it("one black button (Start practising, to Create account); no demo link in normal use", async () => {
+  it("one black button (Mashqni boshlash, to Hisob ochish); no demo link in normal use", async () => {
     const markup = await render(HomePage(props()));
     expect(markup.match(BLACK) ?? []).toHaveLength(1);
     const tag = (label: string) => new RegExp(`<a\\b[^>]*>${label}</a>`).exec(markup)?.[0] ?? "";
-    expect(tag("Start practising")).toMatch(/href="\/register"/);
-    expect(tag("Start practising")).toContain("bg-primary");
+    expect(tag("Mashqni boshlash")).toMatch(/href="\/register"/);
+    expect(tag("Mashqni boshlash")).toContain("bg-primary");
     // Normal use shows only the visitor's own work: no demo result link (mock mode keeps it, below).
     expect(markup).not.toContain(HOME.demo);
     expect(markup).not.toContain("demo=");
     // The small grey Sign in in the top row (muted, underlined, never black).
     const signIn = /<header\b[\s\S]*?<\/header>/.exec(markup)?.[0] ?? "";
-    const link = /<a\b[^>]*>Sign in<\/a>/.exec(signIn)?.[0] ?? "";
+    const link = /<a\b[^>]*>Kirish<\/a>/.exec(signIn)?.[0] ?? "";
     expect(link).toContain('href="/login"');
     expect(link).toMatch(/class="[^"]*\btext-fg-muted\b[^"]*\bunderline\b/);
     expect(link).toContain("min-h-11");
     expect(signIn).not.toContain("bg-primary");
   });
 
-  it("mock mode: Start practising and Sign in keep ?mock=1; a grey See a demo result opens a demo result with ?mock=1", async () => {
+  it("mock mode: Mashqni boshlash and Sign in keep ?mock=1; a grey Namuna natijani ko’rish opens a demo result with ?mock=1", async () => {
     const markup = await render(HomePage(props({ mock: "1" })));
     expect(markup).toContain('href="/register?mock=1"');
     expect(markup).toContain('href="/login?mock=1"');
@@ -98,7 +98,7 @@ describe("signed-out home", () => {
     expect(demo).not.toContain("bg-primary");
   });
 
-  it("after Delete my account: the deleted message on top (never in mock mode)", async () => {
+  it("after Hisobimni o’chirish: the deleted message on top (never in mock mode)", async () => {
     expect(await render(HomePage(props({ deleted: "1" })))).toContain('data-testid="account-deleted"');
     expect(await render(HomePage(props({ deleted: "1", mock: "1" })))).not.toContain('data-testid="account-deleted"');
   });
@@ -110,61 +110,61 @@ describe("which exam parts are open (from PART_LIVE, the dashboard's switches)",
   const NONE = { "1.1": false, "1.2": false, "2": false, "3": false } as const;
   const statusOf = (markup: string) => text(/<section\b[^>]*data-testid="exam-status"[\s\S]*?<\/section>/.exec(markup)?.[0] ?? "").trim();
 
-  it("only Part 2 live: Part 1 and 3 Coming soon, Part 2 Open", async () => {
+  it("only Part 2 live: Part 1 and 3 Tez kunda, Part 2 Open", async () => {
     expect(examStatus(ONLY_PART_2)).toEqual({
       kind: "list",
       rows: [
-        { label: "Part 1 · A1–B1", open: false, status: "Coming soon" },
-        { label: "Part 2 · B2", open: true, status: "Open" },
-        { label: "Part 3 · C1", open: false, status: "Coming soon" },
+        { label: "Part 1 · A1–B1", open: false, status: "Tez kunda" },
+        { label: "Part 2 · B2", open: true, status: "Ochiq" },
+        { label: "Part 3 · C1", open: false, status: "Tez kunda" },
       ],
     });
     Object.assign(state.live, ONLY_PART_2);
     const page = text(await render(HomePage(props())));
-    expect(page).toMatch(/Part 1 · A1–B1 Coming soon Part 2 · B2 Open Part 3 · C1 Coming soon/);
-    expect(page.match(/Coming soon/g)).toHaveLength(2);
+    expect(page).toMatch(/Part 1 · A1–B1 Tez kunda Part 2 · B2 Ochiq Part 3 · C1 Tez kunda/);
+    expect(page.match(/Tez kunda/g)).toHaveLength(2);
     expect(page).not.toContain(ALL_PARTS_OPEN);
   });
 
-  it("all live: the single line, and no Coming soon anywhere", async () => {
-    expect(examStatus(ALL)).toEqual({ kind: "all-open", text: "All three parts are open." });
+  it("all live: the single line, and no Tez kunda anywhere", async () => {
+    expect(examStatus(ALL)).toEqual({ kind: "all-open", text: "Uchala qism ham ochiq." });
     Object.assign(state.live, ALL);
     const markup = await render(HomePage(props()));
-    expect(statusOf(markup)).toBe("Exam parts All three parts are open.");
-    expect(text(markup)).not.toMatch(/Coming soon/i);
+    expect(statusOf(markup)).toBe("Imtihon qismlari Uchala qism ham ochiq.");
+    expect(text(markup)).not.toMatch(/Tez kunda/i);
     expect(text(markup)).not.toMatch(/Part 1 ·|Part 2 ·|Part 3 ·/);
   });
 
-  it("none live: every part Coming soon, none Open", async () => {
+  it("none live: every part Tez kunda, none Open", async () => {
     expect(examStatus(NONE)).toEqual({
       kind: "list",
       rows: [
-        { label: "Part 1 · A1–B1", open: false, status: "Coming soon" },
-        { label: "Part 2 · B2", open: false, status: "Coming soon" },
-        { label: "Part 3 · C1", open: false, status: "Coming soon" },
+        { label: "Part 1 · A1–B1", open: false, status: "Tez kunda" },
+        { label: "Part 2 · B2", open: false, status: "Tez kunda" },
+        { label: "Part 3 · C1", open: false, status: "Tez kunda" },
       ],
     });
     Object.assign(state.live, NONE);
     const page = text(await render(HomePage(props())));
-    expect(page.match(/Coming soon/g)).toHaveLength(3);
+    expect(page.match(/Tez kunda/g)).toHaveLength(3);
     expect(page).not.toMatch(/\bOpen\b/);
   });
 
-  it("Part 1 is Open only when both 1.1 and 1.2 are live; Coming soon appears only for a part that is not live", () => {
+  it("Part 1 is Open only when both 1.1 and 1.2 are live; Tez kunda appears only for a part that is not live", () => {
     const part1 = (live: Record<"1.1" | "1.2" | "2" | "3", boolean>) => {
       const status = examStatus(live);
-      return status.kind === "all-open" ? "Open" : status.rows[0].status;
+      return status.kind === "all-open" ? "Ochiq" : status.rows[0].status;
     };
-    expect(part1({ ...NONE, "1.1": true })).toBe("Coming soon");
-    expect(part1({ ...NONE, "1.2": true })).toBe("Coming soon");
-    expect(part1({ ...NONE, "1.1": true, "1.2": true })).toBe("Open");
+    expect(part1({ ...NONE, "1.1": true })).toBe("Tez kunda");
+    expect(part1({ ...NONE, "1.2": true })).toBe("Tez kunda");
+    expect(part1({ ...NONE, "1.1": true, "1.2": true })).toBe("Ochiq");
     // Every combination of the four switches.
     for (let bits = 0; bits < 16; bits++) {
       const live = { "1.1": !!(bits & 1), "1.2": !!(bits & 2), "2": !!(bits & 4), "3": !!(bits & 8) };
       const status = examStatus(live);
       const open = [live["1.1"] && live["1.2"], live["2"], live["3"]];
       if (open.every(Boolean)) expect(status.kind).toBe("all-open");
-      else if (status.kind === "list") expect(status.rows.map((r) => r.status)).toEqual(open.map((o) => (o ? "Open" : "Coming soon")));
+      else if (status.kind === "list") expect(status.rows.map((r) => r.status)).toEqual(open.map((o) => (o ? "Ochiq" : "Tez kunda")));
       else throw new Error("expected a list");
     }
   });
@@ -184,7 +184,7 @@ describe("signed-out pages", () => {
     for (const page of [HomePage(props()), LoginPage(props()), RegisterPage(props())]) {
       const markup = await render(page);
       expect(markup).not.toContain('data-testid="account-status"');
-      expect(markup).not.toContain('aria-label="Main"');
+      expect(markup).not.toContain('aria-label="Asosiy"');
       expect(markup).not.toMatch(SMALL);
       expect(markup).not.toMatch(OLD);
       expect(markup.match(/<h1\b/g)).toHaveLength(1);
@@ -199,44 +199,44 @@ describe("signed-out pages", () => {
   });
 });
 
-describe("sign in and Create account", () => {
-  it("sign in: Welcome back, email, password, the black Sign in, New here? Create account (keeping ?next=)", async () => {
+describe("sign in and Hisob ochish", () => {
+  it("sign in: Xush kelibsiz, email, password, the black Sign in, Yangimisiz? Hisob ochish (keeping ?next=)", async () => {
     const markup = await render(LoginPage(props({ next: "/history" })));
     const page = text(markup);
-    expect(SIGN_IN.heading).toBe("Welcome back");
-    expect(markup).toMatch(/<h1\b[^>]*>Welcome back<\/h1>/);
-    expect(page).toContain("New here? Create account");
+    expect(SIGN_IN.heading).toBe("Xush kelibsiz");
+    expect(markup).toMatch(/<h1\b[^>]*>Xush kelibsiz<\/h1>/);
+    expect(page).toContain("Yangimisiz? Hisob ochish");
     expect(markup).toContain('name="email"');
     expect(markup).toContain('name="password"');
     expect(markup).not.toContain('name="name"');
     const black = markup.match(BLACK) ?? [];
     expect(black).toHaveLength(1);
-    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Sign in<\/button>/);
+    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Kirish<\/button>/);
     expect(markup).toContain('href="/register?next=%2Fhistory"');
   });
 
-  it("Create account: Save your results, email and password only (no name) with its hint, the black Create account, Have an account? Sign in", async () => {
+  it("Hisob ochish: Natijalaringizni saqlang, email and password only (no name) with its hint, the black Hisob ochish, Hisobingiz bormi? Kirish", async () => {
     const markup = await render(RegisterPage(props()));
     const page = text(markup);
-    expect(REGISTER.heading).toBe("Save your results");
-    expect(REGISTER.line).toBe("Your answers, feedback and progress stay in your account, so you can see if you improve.");
-    expect(markup).toMatch(/<h1\b[^>]*>Save your results<\/h1>/);
+    expect(REGISTER.heading).toBe("Natijalaringizni saqlang");
+    expect(REGISTER.line).toBe("Javoblaringiz, fikrlar va rivojingiz hisobingizda saqlanadi, shunda yaxshilanayotganingizni ko’rasiz.");
+    expect(markup).toMatch(/<h1\b[^>]*>Natijalaringizni saqlang<\/h1>/);
     expect(page).toContain(REGISTER.line);
-    expect(page).toContain("At least 8 characters.");
-    expect(page).toContain("Have an account? Sign in");
+    expect(page).toContain("Kamida 8 ta belgi.");
+    expect(page).toContain("Hisobingiz bormi? Kirish");
     for (const field of ["email", "password"]) expect(markup).toContain(`name="${field}"`);
     expect(markup).not.toContain('name="name"');
-    // Email and password, plus the two role choices ("Student" is picked; the teacher terms appear only for "Teacher").
+    // Email and password, plus the two role choices ("O’quvchi" is picked; the teacher terms appear only for "Ustoz").
     expect(markup.match(/<input\b/g)).toHaveLength(4);
     expect(markup.match(/<input\b[^>]*type="radio"/g)).toHaveLength(2);
-    expect(page).toContain("Student");
-    expect(page).toContain("Teacher");
+    expect(page).toContain("O’quvchi");
+    expect(page).toContain("Ustoz");
     expect(markup).not.toContain('name="terms"');
     expect(markup).toMatch(/<form\b[^>]*method="post"/);
     expect(markup).toMatch(/<button[^>]*type="submit"[^>]*disabled=""/); // until the scripts load
     expect(markup).toMatch(/aria-describedby="password-hint"/);
     expect(markup.match(BLACK) ?? []).toHaveLength(1);
-    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Create account<\/button>/);
+    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Hisob ochish<\/button>/);
     expect(markup).toContain('href="/login"');
   });
 

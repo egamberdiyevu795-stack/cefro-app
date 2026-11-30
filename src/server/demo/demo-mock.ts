@@ -8,7 +8,7 @@ import "server-only";
  * Switches (demo only, on `/practice/mock/demo?mock=1`):
  *   state=scoring     Parts 2 and 3 are still being scored (the rows fill in; the demo does not poll, it stays this way)
  *   state=unfinished  the mock was closed after 24 hours with Parts 1.1 and 1.2 done
- *   state=pending     every part is done but Part 3 has no AI band ("AI score not ready yet")
+ *   state=pending     every part is done but Part 3 has no AI band ("AI bahosi hali tayyor emas")
  *   teacher=1         a teacher has rated the parts (they agree with the app's bands, except Part 2: one band higher)
  */
 import { getSpeakingTask } from "@/content/speaking";

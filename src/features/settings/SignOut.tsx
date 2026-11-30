@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { QUIET_BUTTON } from "@/features/account/fields";
 
-export const DEMO_SIGN_OUT = "Demo mode. Sign-in is off, so there is nothing to sign out of.";
+export const DEMO_SIGN_OUT = "Namuna rejimi. Kirish o’chirilgan, chiqadigan joy yo’q.";
 
 /**
  * Sign out: the real sign-out endpoint (the server deletes the session), then the sign-in page (refreshed, so every part
@@ -28,7 +28,7 @@ export function SignOut({ demo = false }: { demo?: boolean }) {
     }).catch(() => null);
     if (!response?.ok) {
       setBusy(false);
-      return setNote("We couldn't sign you out. Check your connection and try again.");
+      return setNote("Hisobdan chiqib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
     }
     router.push("/login");
     router.refresh();
@@ -38,7 +38,7 @@ export function SignOut({ demo = false }: { demo?: boolean }) {
     <div className="flex flex-col gap-2">
       <div>
         <button type="button" disabled={!ready || busy} onClick={() => void signOut()} className={QUIET_BUTTON}>
-          Sign out
+          Chiqish
         </button>
       </div>
       {note && (

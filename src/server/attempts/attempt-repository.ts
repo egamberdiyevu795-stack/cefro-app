@@ -215,7 +215,7 @@ export async function claimAttemptForProcessing(attemptId: string, staleBefore: 
 }
 
 /**
- * Saves the answer to "Was this feedback helpful?" only if the attempt has none yet (the first answer is kept, so a
+ * Saves the answer to "Bu fikr foydali bo’ldimi?" only if the attempt has none yet (the first answer is kept, so a
  * second tap, a second tab or a replayed request changes nothing). Returns the answer now stored.
  */
 export async function saveFeedbackHelpfulOnce(attemptId: string, helpful: boolean): Promise<boolean | null> {

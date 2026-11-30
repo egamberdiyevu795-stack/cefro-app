@@ -22,7 +22,7 @@ export class ApiError extends Error {
   }
 }
 
-const NETWORK_MESSAGE = "We couldn't reach CEFRO. Check your internet connection and try again.";
+const NETWORK_MESSAGE = "CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.";
 
 /** Statuses that mean "try again shortly" (gateways, cold starts, a briefly unavailable database). */
 const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
@@ -93,7 +93,7 @@ async function requestOnce<T>(input: string, init?: RequestOptions): Promise<T> 
     throw new ApiError(
       isTimeout ? "timeout" : "network",
       isTimeout ? "timeout" : "network",
-      isTimeout ? "The request took too long. Please try again." : NETWORK_MESSAGE,
+      isTimeout ? "So’rov juda uzoq davom etdi. Qayta urinib ko’ring." : NETWORK_MESSAGE,
     );
   }
 
@@ -105,7 +105,7 @@ async function requestOnce<T>(input: string, init?: RequestOptions): Promise<T> 
     throw new ApiError(
       "http",
       body?.error?.code ?? "http_error",
-      body?.error?.message ?? "Something went wrong. Please try again.",
+      body?.error?.message ?? "Nimadir xato ketdi. Qayta urinib ko’ring.",
       response.status,
       retryAfterSeconds,
     );
@@ -181,7 +181,7 @@ export function restartProcessing(attemptId: string): Promise<{ started: boolean
   return request(`/api/speaking/attempts/${encodeURIComponent(attemptId)}/process`, { method: "POST", retries: 3 });
 }
 
-/** "Was this feedback helpful?": the first answer is kept, so repeating the request is safe. Returns the stored answer. */
+/** "Bu fikr foydali bo’ldimi?": the first answer is kept, so repeating the request is safe. Returns the stored answer. */
 export function saveFeedbackHelpful(attemptId: string, helpful: boolean): Promise<{ helpful: boolean }> {
   return request(`/api/speaking/attempts/${encodeURIComponent(attemptId)}/feedback`, {
     method: "POST",

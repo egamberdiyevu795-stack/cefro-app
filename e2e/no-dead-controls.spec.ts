@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /*
  * No page shows a control that does nothing (launch cleanup): no disabled control once the page is ready, no button
- * without an action, no link to nowhere, and no "Coming soon" anywhere except the exam-part status of a part that is not
+ * without an action, no link to nowhere, and no "Tez kunda" anywhere except the exam-part status of a part that is not
  * live yet (dashboard tiles, the home page's parts list: text, not a control). Runs on `next dev` (mock and real pages) and, with `npm run test:e2e:preview`, on a
  * production build started like a Vercel Preview with no variables (mock pages only: real pages refuse there).
  */
@@ -26,15 +26,11 @@ const MOCK_PAGES = [
   "/history?mock=1",
   "/profile?mock=1",
   "/lessons?mock=1",
-  "/lessons/l-t1?mock=1",
-  "/lessons/l-t8?mock=1",
-  "/lessons/l-t4-b2?mock=1",
-  "/lessons/l-t1?demo=demo-5&mock=1",
   "/teacher/classes/demo-class?mock=1&as=teacher",
 ];
 
 /** Real pages as a new visitor sees them (signed out; the e2e server has its own throwaway database). */
-const REAL_PAGES = ["/", "/login", "/register", "/forgot-password", "/reset-password?token=not-a-real-token", "/dashboard", "/practice", "/practice/speaking/b2-part2-advice-from-someone", "/history", "/profile", "/lessons", "/lessons/l-t1"];
+const REAL_PAGES = ["/", "/login", "/register", "/forgot-password", "/reset-password?token=not-a-real-token", "/dashboard", "/practice", "/practice/speaking/b2-part2-advice-from-someone", "/history", "/profile", "/lessons"];
 
 /**
  * Every control on the page that is disabled, does nothing, or links nowhere, described for the failure message.
@@ -70,16 +66,16 @@ async function deadControls(page: Page): Promise<string[]> {
   });
 }
 
-/** "Coming soon" outside the exam-part tiles, the home page's part list and the task list's part status and the full mock card's status (all from PART_LIVE). */
+/** "Tez kunda" outside the exam-part tiles, the home page's part list and the task list's part status and the full mock card's status (all from PART_LIVE). */
 async function comingSoonOutsidePartTiles(page: Page): Promise<number> {
   return page.evaluate(() => {
     let count = 0;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (!/coming soon/i.test(node.textContent ?? "")) continue;
+      if (!/tez kunda/i.test(node.textContent ?? "")) continue;
       const el = node.parentElement;
       if (el?.closest("script, style, template")) continue;
-      if (el?.closest('[data-testid="part-tile"], [data-testid="exam-status"], [data-testid="part-status"], [data-testid="mock-status"]')) continue;
+      if (el?.closest('[data-testid="part-tile"], [data-testid="exam-status"], [data-testid="part-status"], [data-testid="mock-status"], [data-state="soon"]')) continue;
       count += 1;
     }
     return count;
@@ -98,7 +94,7 @@ async function markButtons(page: Page): Promise<number> {
 /**
  * Clicks one button (the n-th visible one) on a fresh copy of the page and reports whether anything happened: the
  * page changed (any DOM change), it navigated, it sent a request, or (a submit button) the browser's own form check
- * stopped an empty form. A "Coming soon" message counts as nothing. Null when it did something.
+ * stopped an empty form. A "Tez kunda" message counts as nothing. Null when it did something.
  */
 async function probeButton(page: Page, url: string, index: number): Promise<string | null> {
   await page.goto(url);
@@ -126,7 +122,7 @@ async function probeButton(page: Page, url: string, index: number): Promise<stri
     changes: (window as unknown as { __changes: number }).__changes,
     comingSoon: /coming soon/i.test(document.body.innerText.replace(/\s+/g, " ")) && [...document.querySelectorAll('[role=status], [aria-live]')].some((el) => /coming soon/i.test(el.textContent ?? "")),
   }));
-  if (comingSoon) return `"${name}" only says Coming soon`;
+  if (comingSoon) return `"${name}" only says Tez kunda`;
   return changes > 0 || requests > 0 ? null : `"${name}" does nothing`;
 }
 
@@ -174,41 +170,37 @@ test.describe("no control that does nothing", () => {
     });
   }
 
-  test("the dashboard: no Search, notifications, Last 30 days or attempt menu, no Mock exam button; the Mock exam row is a real link; Part tiles keep 'Coming soon'", async ({ page }) => {
+  test("the dashboard: no Search, notifications, Last 30 days or attempt menu, no Mock exam button; the Mock exam row is a real link; Part tiles keep 'Tez kunda'", async ({ page }) => {
     await page.goto("/dashboard?mock=1");
-    await expect(page.getByRole("heading", { name: "Exam parts" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Imtihon qismlari" })).toBeVisible();
     for (const gone of [/search/i, /notifications/i, /last 30 days/i, /^options for/i, /^delete$/i, /report a wrong score/i]) {
       await expect(page.getByRole("button", { name: gone })).toHaveCount(0);
       await expect(page.getByRole("link", { name: gone })).toHaveCount(0);
     }
-    // "Mock exam": never a button (a control that does nothing). The only thing allowed is the Recent attempts row of a
+    // "Mock imtihon": never a button (a control that does nothing). The only thing allowed is the Oxirgi urinishlar row of a
     // finished mock, a real link that opens the mock result and keeps mock mode.
     await expect(page.getByRole("button", { name: /mock exam/i })).toHaveCount(0);
-    const mockRows = page.getByRole("link", { name: /mock exam/i });
+    const mockRows = page.getByRole("link", { name: /mock imtihon/i });
     for (const row of await mockRows.all()) await expect(row).toHaveAttribute("href", /^\/practice\/mock\/[^?]+\?mock=1/);
     await expect(page.getByText(/Search tasks and lessons/)).toHaveCount(0);
     // The honest status of the parts that are not live yet stays.
-    await expect(page.getByTestId("part-tile").filter({ hasText: "Coming soon" })).toHaveCount(3);
+    await expect(page.getByTestId("part-tile").filter({ hasText: "Tez kunda" })).toHaveCount(3);
     // The Lessons tab is a real link that keeps mock mode.
-    await expect(page.getByRole("link", { name: "Lessons" })).toHaveAttribute("href", "/lessons?mock=1");
+    await expect(page.getByRole("link", { name: "Darslar", exact: true })).toHaveAttribute("href", "/lessons?mock=1");
   });
 
-  test("the Lessons tab opens the list, and each lesson opens from it", async ({ page }) => {
+  test("the Lessons tab opens Darslar: only Part 2 opens (the lessons map), the other parts are grey", async ({ page }) => {
     await page.goto("/dashboard?mock=1");
-    await page.getByRole("link", { name: "Lessons" }).click();
+    await page.getByRole("link", { name: "Darslar", exact: true }).click();
     await expect(page).toHaveURL(/\/lessons\?mock=1$/);
-    await expect(page.getByRole("heading", { name: "Lessons", level: 1 })).toBeVisible();
-    const links = page.getByTestId("lesson-link");
-    await expect(links).toHaveCount(3);
-    await links.filter({ hasText: "Answer every question" }).click();
-    await expect(page).toHaveURL(/\/lessons\/l-t1\?mock=1$/);
-    await expect(page.getByRole("heading", { name: "Answer every question" })).toBeVisible();
-    await expect(page.getByText("Why this lesson")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Retry with this goal" })).toHaveCount(0);
-    await expect(page.locator(":is(a, button).bg-primary.text-on-primary")).toHaveCount(1);
-    await expect(page.getByRole("link", { name: "Go to Part 2" })).toHaveAttribute("href", "/practice?mock=1#part-2");
-    await page.getByRole("link", { name: "Lessons", exact: true }).first().click();
-    await expect(page).toHaveURL(/\/lessons\?mock=1$/);
+    await expect(page.getByRole("heading", { name: "Darslar", level: 1 })).toBeVisible();
+    for (const id of ["intro", "part1", "part3"]) {
+      await expect(page.getByTestId(`course-${id}`)).toContainText("Tez kunda");
+      await expect(page.getByTestId(`course-${id}`).getByRole("link")).toHaveCount(0);
+    }
+    await page.getByTestId("part2-lessons-link").click();
+    await expect(page).toHaveURL(/\/learn\?mock=1$/);
+    await expect(page.getByTestId("lessons-map")).toBeVisible();
   });
 
   test("a bare /result is not found; demo results still open", async ({ page }) => {
@@ -218,7 +210,7 @@ test.describe("no control that does nothing", () => {
     await expect(page.getByText(/Part 2 · Band/)).toHaveCount(0);
     expect((await page.goto("/result?anchor=A2-b1-all-three"))?.status()).toBe(404);
     expect((await page.goto("/result?demo=demo-5&mock=1"))?.status()).toBe(200);
-    await expect(page.getByText("Demo result. Your answer was not scored.")).toBeVisible();
+    await expect(page.getByText("Namuna natija. Javobingiz baholanmagan.")).toBeVisible();
     expect((await page.goto("/result?mock=1"))?.status()).toBe(200);
   });
 });

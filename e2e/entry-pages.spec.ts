@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { PART_LIVE } from "../src/config/features";
 
 /*
- * The signed-out pages (home, sign in, Create account) at 390 px (phone) and 1440 px (laptop): one black control, no text
- * under 11 px, WCAG AA text contrast, no horizontal scroll, no header menu and no navigation tabs. "See a demo result" (mock mode only) opens a real demo result
+ * The signed-out pages (home, sign in, Hisob ochish) at 390 px (phone) and 1440 px (laptop): one black control, no text
+ * under 11 px, WCAG AA text contrast, no horizontal scroll, no header menu and no navigation tabs. "Namuna natijani ko’rish" (mock mode only) opens a real demo result
  * (?mock=1). The exam-parts list follows the release switches (PART_LIVE). A signed-in visitor on home goes to the
  * dashboard.
  *
@@ -16,9 +16,9 @@ const PASSWORD = "correct horse battery staple";
 const run = Date.now();
 
 const PAGES = [
-  { url: "/", heading: "Know exactly what to fix before your speaking exam", black: "Start practising" },
-  { url: "/login", heading: "Welcome back", black: "Sign in" },
-  { url: "/register", heading: "Save your results", black: "Create account" },
+  { url: "/", heading: "Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling", black: "Mashqni boshlash" },
+  { url: "/login", heading: "Xush kelibsiz", black: "Kirish" },
+  { url: "/register", heading: "Natijalaringizni saqlang", black: "Hisob ochish" },
 ] as const;
 
 /** Visible text nodes: the smallest computed font size, and every text whose contrast with its background is below AA. */
@@ -80,7 +80,7 @@ async function blackControls(page: Page) {
 }
 
 /**
- * Phone first; the laptop checks the same rules on a wide screen. Forms (sign in, Create account) stay one narrow
+ * Phone first; the laptop checks the same rules on a wide screen. Forms (sign in, Hisob ochish) stay one narrow
  * centred column; home uses the laptop's width (a centred two-column page of at most 1024 px).
  */
 const SIZES = [
@@ -101,8 +101,8 @@ async function audit(page: Page, url: string, black: string, size: (typeof SIZES
   if (wideHome) {
     expect(column.width).toBeGreaterThan(448);
     expect(column.width).toBeLessThanOrEqual(1024);
-    // Two columns: the steps card sits to the right of "Start practising", not under it.
-    const start = await page.getByRole("link", { name: "Start practising" }).boundingBox();
+    // Two columns: the steps card sits to the right of "Mashqni boshlash", not under it.
+    const start = await page.getByRole("link", { name: "Mashqni boshlash" }).boundingBox();
     const steps = await page.locator("section[aria-labelledby=how-it-works]").boundingBox();
     expect(steps!.x).toBeGreaterThan(start!.x + start!.width);
   } else {
@@ -119,7 +119,7 @@ async function audit(page: Page, url: string, black: string, size: (typeof SIZES
   expect(failures).toEqual([]);
   // No header menu, no navigation tabs signed out.
   await expect(page.getByTestId("account-status")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Asosiy" })).toHaveCount(0);
 }
 
 for (const size of SIZES) {
@@ -138,30 +138,30 @@ for (const size of SIZES) {
   }
 }
 
-test("See a demo result is mock mode only and opens the real demo result page", async ({ page }) => {
+test("Namuna natijani ko’rish is mock mode only and opens the real demo result page", async ({ page }) => {
   if (!PREVIEW) {
     // Normal use: no demo link, and a demo result address without ?mock=1 is not found.
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "See a demo result" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Namuna natijani ko’rish" })).toHaveCount(0);
     expect((await page.goto("/result?demo=demo-5"))?.status()).toBe(404);
   }
   await page.goto("/?mock=1");
-  await expect(page.getByRole("link", { name: "See a demo result" })).toHaveAttribute("href", "/result?demo=demo-5&mock=1");
-  await page.getByRole("link", { name: "See a demo result" }).click();
+  await expect(page.getByRole("link", { name: "Namuna natijani ko’rish" })).toHaveAttribute("href", "/result?demo=demo-5&mock=1");
+  await page.getByRole("link", { name: "Namuna natijani ko’rish" }).click();
   await expect(page).toHaveURL(/\/result\?demo=demo-5&mock=1$/);
   await expect(page.getByTestId("demo-label")).toBeVisible();
 });
 
-test("home links: Start practising and Sign in (mock mode keeps ?mock=1)", async ({ page }) => {
+test("home links: Mashqni boshlash and Sign in (mock mode keeps ?mock=1)", async ({ page }) => {
   for (const mock of PREVIEW ? [true] : [false, true]) {
     await page.goto(mock ? "/?mock=1" : "/");
     const q = mock ? "?mock=1" : "";
-    await expect(page.getByRole("link", { name: "Start practising" })).toHaveAttribute("href", `/register${q}`);
-    const signIn = page.getByRole("banner").getByRole("link", { name: "Sign in" });
+    await expect(page.getByRole("link", { name: "Mashqni boshlash" })).toHaveAttribute("href", `/register${q}`);
+    const signIn = page.getByRole("banner").getByRole("link", { name: "Kirish" });
     await expect(signIn).toHaveAttribute("href", `/login${q}`);
     await signIn.click();
-    await expect(page.getByRole("heading", { level: 1, name: "Welcome back" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Create account" })).toHaveAttribute("href", `/register${q}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Xush kelibsiz" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Hisob ochish" })).toHaveAttribute("href", `/register${q}`);
   }
 });
 
@@ -170,7 +170,7 @@ for (const size of SIZES) {
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto("/?mock=1");
     const line = page.getByTestId("built-by");
-    await expect(line).toHaveText("Built by a student in Tashkent for UZBMB candidates.");
+    await expect(line).toHaveText("Toshkentlik o’quvchi tomonidan UZBMB nomzodlari uchun yaratilgan.");
     const { fontSize, below, last, color } = await line.evaluate((el) => {
       const status = document.querySelector("[data-testid=exam-status]")!.getBoundingClientRect();
       const main = document.querySelector("main")!;
@@ -189,7 +189,7 @@ for (const size of SIZES) {
   });
 }
 
-test("no price, 'free' or cost claim on home, sign in or Create account", async ({ page }) => {
+test("no price, 'free' or cost claim on home, sign in or Hisob ochish", async ({ page }) => {
   for (const url of ["/?mock=1", "/login?mock=1", "/register?mock=1"]) {
     await page.goto(url);
     const text = await page.locator("body").innerText();
@@ -202,12 +202,12 @@ test("the exam-parts list follows the release switches (PART_LIVE), and no page 
   const status = page.getByTestId("exam-status");
   const open = [PART_LIVE["1.1"] && PART_LIVE["1.2"], PART_LIVE["2"], PART_LIVE["3"]];
   if (open.every(Boolean)) {
-    await expect(status).toHaveText("Exam partsAll three parts are open.");
-    await expect(page.getByText("Coming soon")).toHaveCount(0);
+    await expect(status).toHaveText("Imtihon qismlariUchala qism ham ochiq.");
+    await expect(page.getByText("Tez kunda")).toHaveCount(0);
   } else {
     const labels = ["Part 1 · A1–B1", "Part 2 · B2", "Part 3 · C1"];
     await expect(status.locator("dt")).toHaveText(labels);
-    await expect(status.locator("dd")).toHaveText(open.map((o) => (o ? "Open" : "Coming soon")));
+    await expect(status.locator("dd")).toHaveText(open.map((o) => (o ? "Ochiq" : "Tez kunda")));
   }
   // The page's words (header and main) without the status list.
   const pageText = () =>
@@ -216,7 +216,7 @@ test("the exam-parts list follows the release switches (PART_LIVE), and no page 
       main.querySelector("[data-testid=exam-status]")?.remove();
       return `${document.querySelector("header")!.textContent} ${main.textContent}`;
     });
-  expect(await pageText()).toContain("Know exactly what to fix");
+  expect(await pageText()).toContain("nimani tuzatish kerakligini aniq biling");
   expect(await pageText()).not.toMatch(/Part\s*\d/);
   for (const url of ["/login?mock=1", "/register?mock=1"]) {
     await page.goto(url);
@@ -231,9 +231,9 @@ test("mock mode: the sign-in form sends nothing", async ({ page }) => {
   });
   await page.goto("/login?mock=1");
   await page.getByLabel("Email").fill("someone@example.com");
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("status")).toHaveText("Demo mode: nothing was sent and no account was used.");
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Kirish" }).click();
+  await expect(page.getByRole("status")).toHaveText("Namuna rejimi: hech narsa yuborilmadi va hisob ishlatilmadi.");
   await expect(page).toHaveURL(/\/login\?mock=1$/);
   expect(apiCalls).toEqual([]);
 });
@@ -242,17 +242,17 @@ test("a signed-in visitor who opens home goes to the dashboard; the account star
   test.skip(PREVIEW, "no accounts on a Preview with no variables");
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.88.${run % 250}.7` });
   await page.goto("/register");
-  await expect(page.getByLabel("Name")).toHaveCount(0);
+  await expect(page.getByLabel("Ism")).toHaveCount(0);
   await page.getByLabel("Email").fill(`entry-${run}@example.com`);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("account-status")).toHaveAttribute("data-state", "authenticated");
   expect((await (await page.request.get("/api/account/me")).json()).name).toBeNull();
   await page.goto("/");
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/profile");
-  await expect(page.getByTestId("profile-name")).toHaveText("Not set");
+  await expect(page.getByTestId("profile-name")).toHaveText("Kiritilmagan");
 });
 
 test("the server's name rules still hold for a sign-up request that sends a name", async ({ page }) => {
@@ -263,6 +263,6 @@ test("the server's name rules still hold for a sign-up request that sends a name
     data: { email: `noname-${run}@example.com`, password: PASSWORD, name: "someone@example.com" },
   });
   expect(refused.status()).toBe(400);
-  expect((await refused.json()).error).toMatchObject({ code: "invalid_name", message: "Use your name, not an email address." });
+  expect((await refused.json()).error).toMatchObject({ code: "invalid_name", message: "Email emas, ismingizni yozing." });
   expect((await (await page.request.get("/api/account/me")).json()).state).toBe("anonymous");
 });

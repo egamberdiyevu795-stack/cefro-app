@@ -9,7 +9,7 @@ import { requireAuthenticated } from "@/server/identity/current-user";
  */
 export const PUT = withErrorHandling(async (request: Request) => {
   const body = (await request.json().catch(() => null)) as { name?: unknown } | null;
-  if (!body || typeof body !== "object") throw new HttpError(400, "invalid_body", "Enter your name.");
+  if (!body || typeof body !== "object") throw new HttpError(400, "invalid_body", "Ismingizni kiriting.");
   const user = await requireAuthenticated();
   const name = await saveName(user.userId, body.name);
   return Response.json({ name }, { headers: { "Cache-Control": "no-store" } });

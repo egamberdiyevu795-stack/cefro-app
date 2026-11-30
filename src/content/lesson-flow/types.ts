@@ -1,0 +1,165 @@
+import type { ChunkId } from "@/domain/part2/answer";
+import type { ExtraDetails, ReviewMarks, StartDetails } from "@/domain/part2/start-details";
+
+/*
+ * Lesson-flow content (Version 2 teaching mode): the one-time CEFRO intro and Part 2 lessons 0 and 1.
+ * The Uzbek text is copied word for word from the plan ("CEFRO Version 2 Plan: Teaching Mode"). {curly} values in the
+ * plan are filled from `LessonContext`. Lessons arrive as a chat: every `msg` is one message bubble.
+ */
+
+/** What the intro fills in for each student. */
+export interface IntroContext {
+  /** The student's saved exam date, as the intro's last screen reads it. */
+  exam: IntroExam;
+}
+
+export type IntroExam =
+  /** 2 or more days away; `minutesPerDay` = remaining lesson minutes ÷ days, rounded up to 5, at least 10. */
+  | { kind: "days"; days: number; minutesPerDay: number }
+  | { kind: "tomorrow" }
+  | { kind: "today" }
+  /** No date ("Hali aniq emas"), Skip or Remove: the 14-day plan. */
+  | { kind: "none" }
+  /** The saved date has passed. */
+  | { kind: "passed" };
+
+export interface LessonContext {
+  intro: IntroContext;
+  /** The student's five START details as entered so far (lesson 2; saved for later lessons). */
+  details: StartDetails;
+  /** The grade, hours a day and university the student entered in lessons 3 and 4 (saved for later lessons). */
+  extras: ExtraDetails;
+  /** Parts marked for extra review (many peeks earlier): the warm-up asks for them first. */
+  review: ReviewMarks;
+  /** Peeks made in each memorising round so far (this lesson). */
+  roundPeeks: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
+  /** The student's pick on each task screen, by screen id. */
+  answers: Record<string, string>;
+  /** Wrong picks made on each retry task screen, by screen id. */
+  mistakes: Record<string, number>;
+  /** Lesson 6: how long each practice answer was, in seconds, by card key (from the recording). */
+  practice?: Record<string, number>;
+  /** Lesson 6, Team card: the role the student picked (English). */
+  role?: string;
+}
+
+export interface CardLine {
+  text: string;
+  mark?: "check" | "cross";
+}
+
+export interface ChoiceOption {
+  id: string;
+  label: string;
+  /** English answer options stay English; Uzbek buttons are plain labels. */
+  english?: boolean;
+  correct?: boolean;
+  /** Retry tasks: the green messages shown when this (correct) option is picked. */
+  right?: string[];
+  /** Retry tasks: the amber messages shown when this wrong option is picked. */
+  wrong?: string[];
+}
+
+export type Item =
+  /** `**bold**` parts are bold; `[[gap:yil]]` is a detail gap (dashed box with its label) and `[[topic:happy days]]` the topic chip, as in the START card. */
+  | { kind: "msg"; text: string; tone?: "good" | "mistake" }
+  | { kind: "card"; title?: string; lines: CardLine[] }
+  /** `**bold**` parts of `text` are the formula words. `listen` adds a "Tinglash" button (the browser's voice). */
+  | { kind: "audio"; speaker?: string; text: string; seconds?: number; listen?: boolean }
+  /** The START (lesson 2): `empty` = the structure with gaps; `example` = Aziz's filled START; `personal` = the student's own. */
+  | { kind: "start"; mode: "empty" | "example" | "personal" }
+  /** The student's five details (lesson 2.4). */
+  | { kind: "details-form" }
+  /** One memorising round of the student's START: read aloud (1), half hidden (2), first letters (3). */
+  | { kind: "round"; id: string; round: 1 | 2 | 3 | 4; chunk?: ChunkId; afterPass?: string[]; advance?: boolean }
+  /** The student's own chunk text (lessons 3 and 4): score lines tap for a reason; the END gets Q2 badges. */
+  | { kind: "chunk"; chunk: ChunkId; title?: string; legend?: boolean }
+  /** A plain copy of a part to write in the notebook (end of lessons 2–4). */
+  | { kind: "notebook"; part: "start" | "middle1" | "middle" | "end" }
+  /** The grade and hours (lesson 3a) or the university (lesson 4). */
+  | { kind: "extras-form"; form: "middle" | "university" }
+  /** Lesson 4: the same END for the opposite outcome, only the changing words ( ? ). */
+  | { kind: "flip"; id: string; advance?: boolean }
+  /** Lesson 5: say the question-3 formula for about 30 seconds, then a quick no-score check. */
+  | { kind: "speak"; id: string }
+  /** The 20-second warm-up at the start of lessons 3–5. */
+  | { kind: "warmup"; parts: Array<"start" | "middle" | "end"> }
+  /** Lesson 6: the one-minute preparation of a card (“Tayyorman” ends the wait); easy and normal cards show the help card. */
+  | { kind: "prep"; id: string; card: string }
+  /** Lesson 6: the whole answer in up to 2 minutes, marked by part, with the 1:30 emergency exit; self-check after. */
+  | { kind: "practice"; id: string; card: string }
+  /** Lesson 6, hard cards: `own` = the student's answer as it stands, `bridge` = the two lines to add, `example` = the full answer with them. */
+  | { kind: "ladder-text"; card: string; part: "own" | "bridge" | "example" }
+  /** Lesson 6, Team card: the role to pick. */
+  | { kind: "role-form" }
+  /** Lesson 7: the eight tappable rule cards. */
+  | { kind: "rules" }
+  | {
+      kind: "choice";
+      id: string;
+      options: ChoiceOption[];
+      /** Picking one moves straight to the next screen (the options are the screen's buttons). */
+      advance?: boolean;
+      /** Wrong picks fade and the student picks again; the screen continues once it is correct. */
+      retry?: boolean;
+      layout: "row" | "stack";
+    };
+
+export interface Pinned {
+  /** The speaking task whose card is pinned (`getSpeakingTask`). */
+  taskId: string;
+  /** The question to highlight (1–3). */
+  highlight?: 1 | 2 | 3;
+  /** Marks under each question (screen 1.3: ✓ ✓ ✗). */
+  marks?: Array<"check" | "cross" | null>;
+}
+
+export interface Screen {
+  id: string;
+  title?: string;
+  items: (ctx: LessonContext) => Item[];
+  /** The black button. Absent when a pick in the screen moves on. */
+  button?: (ctx: LessonContext) => string;
+  /** The button stays disabled until this is true (screen 2.4: all five details filled). */
+  ready?: (ctx: LessonContext) => boolean;
+  /** Leaving this screen saves the student's details (lesson 2.4). */
+  saveDetails?: boolean;
+  /** Leaving this screen saves the grade, hours and university (lessons 3a and 4). */
+  saveExtras?: boolean;
+  /** The answer tracker's BOSHI: "progress" while lesson 2 builds it, "done" at the milestone. */
+  boshi?: "progress" | "done";
+  /** The tracker's O’RTASI, OXIRI and 3-SAVOL (lessons 3–5): "progress" while it is built, "done" at its milestone. */
+  ortasi?: "progress" | "done";
+  oxiri?: "progress" | "done";
+  savol3?: "progress" | "done";
+  /** A grey "To’liq javobimni ko’rish" button next to the black one (the whole answer so far, by part). */
+  fullAnswer?: boolean;
+  /** The 2-minute timer bar, filled to this many seconds (from lesson 2). */
+  timer?: number;
+  /**
+   * The speaking card this screen belongs to (lesson 6). A lesson with more than one card counts cards in the header
+   * ("Mavzu 2/4") and in a segmented progress bar, and the answer map starts again (grey, 0:00) for each card.
+   */
+  card?: string;
+  pinned?: Pinned;
+  /** The last screen of a lesson: its small "later" link and the milestone sound. */
+  finish?: boolean;
+  /** Left out for this student (lesson 6: the 1-day plan practises fewer cards). */
+  skip?: (ctx: LessonContext) => boolean;
+  /** A grey “Shpargalka” button next to the black one: the exam-day rules on one sheet (lesson 7). */
+  cheatSheet?: boolean;
+}
+
+export interface LessonFlow {
+  /** URL step. */
+  step: string;
+  /** Top bar title; null for the intro. */
+  title: string | null;
+  /** Lesson number for the top bar's "N / 9"; null for the intro. */
+  number: number | null;
+  /** Where the last screen's button goes, and the optional small link. */
+  next: { href: string; small?: { label: string; href: string } };
+  screens: Screen[];
+}
+
+export const LESSONS_OF_PART = 9;

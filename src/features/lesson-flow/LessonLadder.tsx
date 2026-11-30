@@ -1,0 +1,666 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
+import { RULES, type LessonContext, type Rule } from "@/content/lesson-flow";
+import { formatClock, type Sentence } from "@/domain/part2/answer";
+import { checkQ3 } from "@/domain/part2/chunk-rounds";
+import { ADDED_IDS, Q3_SAMPLE, ROLES, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard } from "@/domain/part2/ladder";
+import { matchShare, PASS_SHARE } from "@/domain/part2/speech-match";
+import { useSpeechCheck } from "@/features/part2/speech";
+import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
+import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
+import { ListenButton, SentencesText } from "./LessonChunks";
+
+/*
+ * Lessons 6–8, in the app's own design language (as lessons 3–5): white cards on the grey page, grey chips and wells, the
+ * soft green only behind right answers, a thin amber line beside a problem, the black button for the one main action.
+ */
+
+/** A message line inside an interactive piece (the lesson's own bubble look). */
+function Say({ children, good = false, testId }: { children: React.ReactNode; good?: boolean; testId?: string }) {
+  return (
+    <div className={cx("lesson-pop flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md px-4 py-2.5 shadow-card", good ? "bg-good" : "bg-card")} data-testid={testId}>
+      {good && <Icon name="check" size={16} className="mt-1 shrink-0" />}
+      <p className="min-w-0 text-lead">{children}</p>
+    </div>
+  );
+}
+
+/* ───────────────────────── preparation minute ───────────────────────── */
+
+export const PREP_SECONDS = 60;
+
+function HelpCard({ title, lines }: { title: string; lines: string[] }) {
+  return (
+    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="help-card">
+      <h2 className="mb-2 text-body font-semibold">{title}</h2>
+      <ul className="space-y-1.5" lang="en">
+        {lines.map((line) => (
+          <li key={line} className="text-body">
+            {line}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** The one-minute preparation: a countdown; “Tayyorman” ends the wait. Easy and normal cards show their help; hard cards none. */
+export function PrepView({ cardKey, ctx, onDone }: { cardKey: string; ctx: LessonContext; onDone: () => void }) {
+  const [left, setLeft] = useState(PREP_SECONDS);
+  const finished = left === 0;
+  const reported = useRef(false);
+  // Told once, whichever comes first: the minute runs out or “Tayyorman”.
+  const ready = useCallback(() => {
+    if (reported.current) return;
+    reported.current = true;
+    onDone();
+  }, [onDone]);
+  useEffect(() => {
+    const id = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (finished) ready();
+  }, [finished, ready]);
+  const hard = ladderCard(cardKey).tier === "hard";
+  return (
+    <>
+      <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="prep">
+        <div className="flex items-center justify-between text-label text-fg-muted">
+          <span>Tayyorlanish</span>
+          <span className="tabular-nums" data-testid="prep-clock">
+            {finished ? "Vaqt tugadi" : formatClock(left)}
+          </span>
+        </div>
+        <ProgressBar value={(PREP_SECONDS - left) / PREP_SECONDS} label="Tayyorlanish vaqti" className="mt-2" />
+        {!finished && (
+          <PillAction size="lg" variant="light" className="mt-3 w-full" onClick={ready} testId="prep-ready">
+            Tayyorman
+          </PillAction>
+        )}
+      </Card>
+      {!hard && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
+    </>
+  );
+}
+
+/* ───────────────────────── the answer, in parts ───────────────────────── */
+
+const PARTS_BAR = [
+  { name: "BOSHI", from: 0, to: 15 },
+  { name: "O’RTASI", from: 15, to: 70 },
+  { name: "OXIRI", from: 70, to: 90 },
+  { name: "3-SAVOL", from: 90, to: 120 },
+] as const;
+
+/** The 2-minute bar, marked by part: BOSHI 0:15 · O’RTASI 1:10 · OXIRI 1:30 · 3-SAVOL 2:00. */
+function PartsBar({ elapsed }: { elapsed: number }) {
+  return (
+    <div className="mt-2" data-testid="parts-bar" aria-hidden="true">
+      <div className="flex h-2 gap-0.5">
+        {PARTS_BAR.map((part) => {
+          const share = Math.min(1, Math.max(0, (elapsed - part.from) / (part.to - part.from)));
+          return (
+            <span key={part.name} className="h-full overflow-hidden rounded-full bg-well" style={{ flexGrow: part.to - part.from, flexBasis: 0 }}>
+              <span className="block h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />
+            </span>
+          );
+        })}
+      </div>
+      <div className="mt-1 flex gap-0.5 text-caption text-fg-muted">
+        {PARTS_BAR.map((part) => (
+          <span key={part.name} className="min-w-0 truncate" style={{ flexGrow: part.to - part.from, flexBasis: 0 }}>
+            {part.name}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const Q3_STEPS = [
+  { id: "people", label: "Umumiy fikr (“people”)", hint: "Umumiy fikr yo’q: “people” so’zini ishlating" },
+  { id: "because", label: "Sabab (“because”)", hint: "Sabab yo’q: “because” bilan sababni ayting" },
+  { id: "example", label: "Misol (“for example”)", hint: "Misol yo’q: “for example” bilan misol keltiring" },
+] as const;
+type StepId = (typeof Q3_STEPS)[number]["id"];
+const SELF_CHECKS = [
+  { id: "q1", label: "1-savolga javob berdim (BOSHI)" },
+  { id: "q2", label: "2-savolga javob berdim (OXIRI)" },
+  { id: "fluency", label: "Ravon gapirdim, uzoq to’xtamadim" },
+] as const;
+type Phase = "idle" | "recording" | "result";
+
+/**
+ * Lesson 6: the whole answer in up to 2 minutes, marked by part, with the emergency exit shown at 1:30 (practice only).
+ * The time is read from the microphone recording itself (every phone); the question-3 words use the browser's
+ * speech-to-text where there is one, otherwise the student ticks them; Q1, Q2 and fluency are always a self-check. The
+ * recording can be played back. Nothing is scored or sent; the recording is thrown away on leaving.
+ */
+export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: LessonContext; onDone: (seconds: number) => void }) {
+  const recorder = useAudioRecorder();
+  const speech = useSpeechCheck();
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [elapsed, setElapsed] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  const [found, setFound] = useState<Record<StepId, boolean> | null>(null);
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
+  const [micProblem, setMicProblem] = useState<RecorderErrorKind | null>(null);
+  useEffect(() => {
+    // Why the microphone did not open (the recorder clears its own error when the take is thrown away).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (recorder.error) setMicProblem(recorder.error);
+  }, [recorder.error]);
+  const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
+  const startedAt = useRef(0);
+  const stopRequested = useRef(false);
+  const heard = useRef<string | null>(null);
+  const recorded = useRef<{ seconds: number; blob: Blob | null } | null>(null);
+  const finalised = useRef(false);
+
+  useEffect(() => {
+    if (phase !== "recording") return;
+    const id = window.setInterval(() => setElapsed((performance.now() - startedAt.current) / 1000), 250);
+    return () => window.clearInterval(id);
+  }, [phase]);
+  useEffect(
+    () => () => {
+      if (playbackUrl) URL.revokeObjectURL(playbackUrl);
+    },
+    [playbackUrl],
+  );
+
+  /** Both the recording and (where there is one) the speech check have finished. */
+  const finalise = useCallback(() => {
+    if (finalised.current || !recorded.current) return;
+    finalised.current = true;
+    const { seconds: length, blob } = recorded.current;
+    setSeconds(length);
+    if (blob) setPlaybackUrl(URL.createObjectURL(blob));
+    const text = heard.current?.trim() ?? "";
+    if (speech.supported && text) {
+      const r = checkQ3(text);
+      setFound({ people: r.people, because: r.because, example: r.example });
+    } else setFound(null);
+    setPhase("result");
+    onDone(length);
+  }, [speech.supported, onDone]);
+
+  const stopTake = useCallback(async () => {
+    if (stopRequested.current) return;
+    stopRequested.current = true;
+    const rec = await recorder.stop();
+    // The time is the recording's own; only if no recording could be made is the clock used.
+    recorded.current = { seconds: rec ? rec.durationMs / 1000 : (performance.now() - startedAt.current) / 1000, blob: rec?.blob ?? null };
+    recorder.discard();
+    recorder.releaseStream();
+    if (speech.supported && heard.current === null) {
+      speech.stop();
+      // Some browsers never report the end: do not wait for ever.
+      window.setTimeout(finalise, 1500);
+    } else finalise();
+  }, [recorder, speech, finalise]);
+
+  // A safety stop at 2:30, so a forgotten recording does not run on.
+  useEffect(() => {
+    if (phase === "recording" && elapsed >= 150) void stopTake();
+  }, [phase, elapsed, stopTake]);
+
+  const begin = async () => {
+    stopRequested.current = false;
+    finalised.current = false;
+    heard.current = null;
+    recorded.current = null;
+    setFound(null);
+    setTicked({});
+    setElapsed(0);
+    setPlaybackUrl(null);
+    setMicProblem(null);
+    const ok = await recorder.requestMicrophone();
+    if (ok) recorder.start();
+    if (speech.supported) {
+      speech.start((text) => {
+        heard.current = text;
+        if (stopRequested.current) finalise();
+      });
+    }
+    startedAt.current = performance.now();
+    setPhase("recording");
+  };
+
+  const card = ladderCard(cardKey);
+  const hard = card.tier === "hard";
+  const bridge = hard ? bridgeLines(cardKey, ctx.details, ctx.extras, ctx.role) : null;
+  const q3 = found ?? ticked;
+  const short = seconds < 100;
+  const over = seconds > 120;
+  const showExit = phase === "recording" && elapsed >= 90;
+
+  return (
+    <div className="space-y-3" data-testid={`practice-${cardKey}`} data-phase={phase}>
+      {phase !== "result" && bridge && (
+        <HelpCard title="Qo’shilgan gaplar" lines={[`BOSHIGA: ${bridge.start}`, `OXIRIGA: ${bridge.end}`]} />
+      )}
+      {phase !== "result" && !hard && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
+      {phase !== "result" && (
+        <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">
+          <div className="flex items-center justify-between text-label text-fg-muted">
+            <span>{phase === "recording" ? "Yozilmoqda…" : "Tayyor bo’lsangiz, boshlang"}</span>
+            <span className="tabular-nums" data-testid="practice-clock">
+              {formatClock(Math.floor(phase === "recording" ? Math.min(elapsed, 150) : 0))} / 2:00
+            </span>
+          </div>
+          <PartsBar elapsed={phase === "recording" ? elapsed : 0} />
+          {showExit && (
+            <p role="status" data-testid="exit-banner" className="mt-3 flex items-start gap-2 rounded-tile border-l-2 border-mark bg-well px-3 py-2 text-label">
+              <Icon name="clock" size={16} className="mt-0.5 shrink-0" />
+              <span>
+                <span className="font-semibold">1:30!</span> Favqulodda chiqish: <span lang="en">“{emergencyExit(cardKey, ctx.details, ctx.extras)}”</span> → keyin 3-savol
+              </span>
+            </p>
+          )}
+          <div className="mt-3">
+            {phase === "idle" ? (
+              <PillAction size="lg" icon="mic" className="w-full" onClick={() => void begin()} testId="practice-start">
+                Gapirish
+              </PillAction>
+            ) : (
+              <PillAction size="lg" icon="stop" className="w-full" onClick={() => void stopTake()} testId="practice-stop">
+                To’xtatish
+              </PillAction>
+            )}
+          </div>
+          {micProblem && phase === "recording" && (
+            <HelpNotice className="mt-3 max-w-none" testId="mic-help">
+              {micMessage(micProblem)}
+            </HelpNotice>
+          )}
+        </Card>
+      )}
+
+      {phase === "result" && (
+        <>
+          <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="practice-result">
+            <p className="flex items-center gap-2 text-body font-semibold" data-testid="practice-time">
+              <Icon name="clock" size={16} />
+              <span className="tabular-nums">{formatClock(Math.round(seconds))}</span>
+            </p>
+            <h3 className="mt-3 text-label font-semibold text-fg-muted">3-savol formulasi</h3>
+            <ul className="mt-1 space-y-1">
+              {Q3_STEPS.map((step) =>
+                found ? (
+                  <li
+                    key={step.id}
+                    data-step={step.id}
+                    data-found={found[step.id] ? "yes" : "no"}
+                    className={cx("flex items-start gap-2 text-body", !found[step.id] && "border-l-2 border-mark pl-2")}
+                  >
+                    {found[step.id] ? <Icon name="check" size={16} className="mt-1 shrink-0" /> : <Icon name="alert" size={16} className="mt-1 shrink-0 text-mark" />}
+                    <span>
+                      <span className="sr-only">{found[step.id] ? "Bor: " : "Yo’q: "}</span>
+                      {found[step.id] ? step.label : step.hint}
+                    </span>
+                  </li>
+                ) : (
+                  <li key={step.id}>
+                    <label className="flex min-h-11 items-center gap-3 text-body">
+                      <input
+                        type="checkbox"
+                        className="size-5 accent-[var(--color-primary)]"
+                        checked={!!ticked[step.id]}
+                        onChange={(e) => setTicked((t) => ({ ...t, [step.id]: e.target.checked }))}
+                        data-testid={`tick-${step.id}`}
+                      />
+                      {step.label}
+                    </label>
+                  </li>
+                ),
+              )}
+            </ul>
+            <h3 className="mt-3 text-label font-semibold text-fg-muted">O’zingizni tekshiring</h3>
+            <ul className="mt-1 space-y-1">
+              {SELF_CHECKS.map((check) => (
+                <li key={check.id}>
+                  <label className="flex min-h-11 items-center gap-3 text-body">
+                    <input
+                      type="checkbox"
+                      className="size-5 accent-[var(--color-primary)]"
+                      checked={!!ticked[check.id]}
+                      onChange={(e) => setTicked((t) => ({ ...t, [check.id]: e.target.checked }))}
+                      data-testid={`tick-${check.id}`}
+                    />
+                    {check.label}
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {playbackUrl && (
+              <div className="mt-3">
+                <p className="mb-1 text-label font-semibold text-fg-muted">Yozuvimni tinglash</p>
+                <audio controls src={playbackUrl} className="w-full" data-testid="practice-playback" />
+              </div>
+            )}
+          </Card>
+          {short && <Say testId="practice-short">Biroz qisqa. O’rtasini to’liq aytishga harakat qiling.</Say>}
+          {over && <Say testId="practice-over">3-savolga vaqt qolmadi. 1:30 da favqulodda chiqishni ishlating.</Say>}
+          {!short && !over && Q3_STEPS.every((s) => q3[s.id]) && <Say good>Zo’r! Vaqtga sig’dingiz va 3-savolga javob berdingiz.</Say>}
+          <PillAction
+            variant="light"
+            icon="retry"
+            testId="practice-retry"
+            onClick={() => {
+              setPhase("idle");
+              setElapsed(0);
+            }}
+          >
+            Qayta urinish
+          </PillAction>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── hard cards: show, bridge, example ───────────────────────── */
+
+/** A sentence list with the bridge lines picked out in a grey well (the lines the student adds). */
+function AnswerWithAdded({ sentences, added }: { sentences: readonly Sentence[]; added: ReadonlySet<string> }) {
+  return (
+    <div className="space-y-1.5" data-testid="ladder-answer">
+      {sentences.map((s) =>
+        added.has(s.id) ? (
+          <div key={s.id} data-added="yes" className="rounded-tile bg-well px-2 py-1">
+            <SentencesText sentences={[s]} />
+          </div>
+        ) : (
+          <SentencesText key={s.id} sentences={[s]} />
+        ),
+      )}
+    </div>
+  );
+}
+
+/** Lesson 6, hard cards: the student's answer as it stands, the two lines to add, or the full example answer with them. */
+export function LadderText({ cardKey, part, ctx }: { cardKey: string; part: "own" | "bridge" | "example"; ctx: LessonContext }) {
+  const answer = ladderAnswer(cardKey, ctx.details, ctx.extras, ctx.role);
+  const added = new Set<string>(ADDED_IDS);
+  if (part === "own") {
+    // What the story says before any bridge line: the card's intro and the exam-result sentence.
+    const own = ladderAnswer("happy", ctx.details, ctx.extras);
+    const sentences: Sentence[] = [answer.start[0], own.start[1]];
+    return (
+      <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="ladder-own">
+        <h2 className="mb-2 text-body font-semibold">Sizning javobingiz</h2>
+        <SentencesText sentences={sentences} />
+      </Card>
+    );
+  }
+  if (part === "bridge") {
+    const start = answer.start.filter((s) => s.q === 1);
+    const end = answer.end.filter((s) => s.id === "end-bridge" || s.id === "end-3");
+    return (
+      <div className="space-y-3" data-testid="ladder-bridge">
+        <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">
+          <h2 className="mb-2 text-body font-semibold">① BOSHIGA</h2>
+          <SentencesText sentences={start} />
+        </Card>
+        <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">
+          <h2 className="mb-2 text-body font-semibold">② OXIRIGA</h2>
+          <SentencesText sentences={end} />
+        </Card>
+      </div>
+    );
+  }
+  const q3 = Q3_SAMPLE[cardKey] ?? "";
+  const full = [...answer.start, ...answer.middle1, ...answer.middle2, ...answer.end];
+  return (
+    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="ladder-example">
+      <div className="flex items-center gap-2">
+        <span className="flex size-8 items-center justify-center rounded-full bg-well text-fg-muted">
+          <Icon name="quote" size={16} />
+        </span>
+        <p className="min-w-0 flex-1 text-label font-medium text-fg-muted">{ladderCard(cardKey).short} · 2:00</p>
+        <ListenButton text={[...full.map((s) => s.text), q3].join(" ")} />
+      </div>
+      <div className="mt-2">
+        <AnswerWithAdded sentences={full} added={added} />
+        <p lang="en" className="mt-1.5 border-l-2 border-fg-subtle pl-2.5 text-body leading-7">
+          <span className="mr-1.5 rounded-full bg-well px-1.5 py-0.5 align-middle text-caption font-semibold">Q3</span>
+          {q3}
+        </p>
+      </div>
+      <p className="mt-3 flex items-center gap-1.5 text-label text-fg-muted">
+        <span className="rounded bg-well px-1.5 text-fg">kulrang blok</span> — qo’shilgan gap
+      </p>
+    </Card>
+  );
+}
+
+/** Team card: the role to pick (the names are Aziz and Sardor). */
+export function RoleForm({ role, onRole }: { role?: string; onRole: (role: string) => void }) {
+  return (
+    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="role-form">
+      <fieldset className="space-y-2">
+        <legend className="text-label font-medium text-fg-muted">Rolingiz nima edi?</legend>
+        <div className="flex flex-wrap gap-2">
+          {ROLES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              lang="en"
+              aria-pressed={role === r}
+              data-testid={`role-${r}`}
+              onClick={() => onRole(r)}
+              className={cx(
+                "h-11 rounded-full border px-4 text-lead font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                role === r ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
+              )}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </Card>
+  );
+}
+
+/* ───────────────────────── lesson 7: exam-day rules ───────────────────────── */
+
+type SayPhase = "idle" | "listening" | "done";
+
+/** One rule as a sheet: the fix, the exact words, the consequence (a thin amber line), “Misolni tinglash” and a quick say-it practice. */
+function RuleSheet({ rule, onClose }: { rule: Rule; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const speech = useSpeechCheck();
+  const [phase, setPhase] = useState<SayPhase>("idle");
+  const [ok, setOk] = useState(false);
+  const heard = useRef<string | null>(null);
+  const stopRequested = useRef(false);
+  const judged = useRef(false);
+  // The cue-word rule is read by pointing at the words, not by voice: its words are not a sentence.
+  const sayable = !!rule.words && !rule.words.includes("→");
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const judge = useCallback(
+    (text: string | null) => {
+      if (judged.current) return;
+      judged.current = true;
+      const target = (rule.words ?? "").replace(/…/g, " ");
+      setOk(!text?.trim() ? true : matchShare(target, text) >= PASS_SHARE);
+      setPhase("done");
+    },
+    [rule.words],
+  );
+  const startSay = () => {
+    heard.current = null;
+    stopRequested.current = false;
+    judged.current = false;
+    if (speech.supported) {
+      speech.start((text) => {
+        heard.current = text;
+        if (stopRequested.current) judge(text);
+      });
+    }
+    setPhase("listening");
+  };
+  const stopSay = () => {
+    stopRequested.current = true;
+    if (!speech.supported) return judge(null);
+    if (heard.current !== null) return judge(heard.current);
+    speech.stop();
+    // Some browsers never report the end: do not wait for ever.
+    window.setTimeout(() => judge(heard.current), 1500);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-fg/30 sm:items-center" data-testid="rule-sheet">
+      <div role="dialog" aria-modal="true" aria-label={rule.title} className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-t-2xl bg-card shadow-card sm:rounded-2xl">
+        <div className="flex shrink-0 items-center justify-between px-4 pt-3">
+          <h2 className="text-title font-semibold">{rule.title}</h2>
+          <button
+            ref={closeRef}
+            type="button"
+            aria-label="Yopish"
+            onClick={onClose}
+            className="inline-flex size-11 items-center justify-center rounded-full text-fg-muted hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Icon name="cross" size={20} />
+          </button>
+        </div>
+        <div className="space-y-3 overflow-y-auto px-4 pb-5">
+          <p className="rounded-2xl rounded-bl-md bg-well px-4 py-2.5 text-lead">{rule.fix}</p>
+          {rule.words && (
+            <Card className="w-full !p-4 sm:!p-4" data-testid="rule-words">
+              <p lang="en" className="text-body italic">
+                {rule.words}
+              </p>
+              {sayable && (
+                <div className="mt-3">
+                  <SpeakButton size="sm" variant="light" text={rule.words!.replace(/…/g, "")} rate={0.9} testId="rule-listen">
+                    Misolni tinglash
+                  </SpeakButton>
+                </div>
+              )}
+            </Card>
+          )}
+          {rule.consequence && (
+            <p data-testid="rule-consequence" className="rounded-tile border-l-2 border-mark bg-well px-3 py-2 text-label">
+              {rule.consequence}
+            </p>
+          )}
+          {sayable && (
+            <div className="space-y-2">
+              {phase === "idle" && (
+                <PillAction size="lg" icon="mic" className="w-full" onClick={startSay} testId="rule-practice">
+                  Mashq: gapni ayting
+                </PillAction>
+              )}
+              {phase === "listening" && (
+                <PillAction size="lg" icon="stop" className="w-full" onClick={stopSay} testId="rule-done">
+                  {speech.supported ? "Tayyor" : "Aytdim"}
+                </PillAction>
+              )}
+              {phase === "done" && (
+                <>
+                  <Say good={ok}>{ok ? "Zo’r! Aynan shunday ayting." : "Yana bir marta urinib ko’ring: gapni to’liq ayting."}</Say>
+                  <PillAction variant="light" icon="retry" onClick={() => setPhase("idle")} testId="rule-again">
+                    Qayta urinish
+                  </PillAction>
+                </>
+              )}
+            </div>
+          )}
+          <PillAction size="lg" variant="light" className="w-full" onClick={onClose} testId="rule-close">
+            Yopish
+          </PillAction>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Lesson 7: eight tappable rule cards (design-system icons); tapping one opens its sheet on the same screen. */
+export function RulesView() {
+  const [open, setOpen] = useState<string | null>(null);
+  const [seen, setSeen] = useState<Record<string, boolean>>({});
+  const rule = RULES.find((r) => r.id === open);
+  return (
+    <>
+      <ul className="lesson-pop grid w-full grid-cols-1 gap-2" data-testid="rule-cards">
+        {RULES.map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(r.id);
+                setSeen((s) => ({ ...s, [r.id]: true }));
+              }}
+              data-testid={`rule-${r.id}`}
+              className="flex min-h-14 w-full items-center gap-3 rounded-tile bg-card px-4 py-3 text-left shadow-card transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-well text-fg-muted">
+                <Icon name={r.icon} size={18} />
+              </span>
+              <span className="min-w-0 flex-1 text-lead font-medium">{r.title}</span>
+              {seen[r.id] ? <Icon name="check" size={16} className="shrink-0" /> : <Icon name="chevronDown" size={16} className="-rotate-90 shrink-0 text-fg-subtle" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {rule && <RuleSheet rule={rule} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+/** The exam-day rules as a cheat sheet: every rule's fix and exact words on one page. */
+export function CheatSheet({ onClose }: { onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-fg/30 sm:items-center" data-testid="cheat-sheet">
+      <div role="dialog" aria-modal="true" aria-label="Shpargalka" className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-t-2xl bg-card shadow-card sm:rounded-2xl">
+        <div className="flex shrink-0 items-center justify-between px-4 pt-3">
+          <h2 className="text-title font-semibold">Shpargalka</h2>
+          <button
+            ref={closeRef}
+            type="button"
+            aria-label="Yopish"
+            onClick={onClose}
+            className="inline-flex size-11 items-center justify-center rounded-full text-fg-muted hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Icon name="cross" size={20} />
+          </button>
+        </div>
+        <ul className="space-y-3 overflow-y-auto px-4 pb-5">
+          {RULES.map((r) => (
+            <li key={r.id}>
+              <p className="flex items-center gap-2 text-caption font-semibold tracking-wide text-fg-muted">
+                <Icon name={r.icon} size={14} /> {r.title}
+              </p>
+              <p className="mt-0.5 text-body">{r.fix}</p>
+              {r.words && (
+                <p lang="en" className="mt-0.5 text-body italic">
+                  {r.words}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

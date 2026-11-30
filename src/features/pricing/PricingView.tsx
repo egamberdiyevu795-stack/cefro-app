@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card, Icon, PillAction, PillButton, cx } from "@/components/ds";
 import { PRICING_COPY as copy } from "@/content/pricing/placeholder-copy";
 import { formatSom, type PackageView } from "@/domain/pricing/offer";
+import { ResultCarousel } from "./ResultCarousel";
 
 /**
  * The paywall screen: one selectable list of packages (radio cards; side by side from 1024 px) and one black button.
@@ -105,18 +106,7 @@ export function PricingView({
         <h2 id="result-title" className="text-title font-medium text-fg">
           {copy.resultTitle}
         </h2>
-        <div
-          className="mt-3 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-tile bg-well px-4 text-center text-label text-fg-muted lg:aspect-[16/7]"
-          data-testid="result-image"
-        >
-          {copy.resultImageSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={copy.resultImageSrc} alt={copy.resultImageAlt} className="size-full object-cover" />
-          ) : (
-            copy.resultImageSlot
-          )}
-        </div>
-        <p className="mt-2 text-caption text-fg-muted">{copy.resultCaption}</p>
+        <ResultCarousel slides={copy.resultImages} caption={copy.resultCaption} dotLabel={copy.resultDot} />
       </Card>
 
       <Card>

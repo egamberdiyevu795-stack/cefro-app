@@ -29,12 +29,15 @@ export const PRICING_COPY = {
   ],
 
   resultTitle: "Natija qanday ko’rinadi",
-  /** Shown in the image slot until `resultImageSrc` is set. */
-  resultImageSlot: "[Haqiqiy natija rasmi shu yerda bo’ladi]",
-  /** Path of the real example result (anonymised, with the student's permission), e.g. "/pricing/example-result.png". Null: the slot shows its placeholder text. */
-  resultImageSrc: null as string | null,
-  resultImageAlt: "Namuna natija sahifasi",
-  resultCaption: "[Ism ko’rsatilmagan, o’quvchi ruxsati bilan]",
+  /** Real example result screens (anonymised, with the student's permission), in swipe order. Files: public/paywall/. */
+  resultImages: [
+    { src: "/paywall/result-overview.webp", alt: "Namuna natija: umumiy daraja B2, speaking 61 / 75 va to’rtta qism bahosi" },
+    { src: "/paywall/result-part2.webp", alt: "Namuna natija: Part 2, ball 4, uchala savolga javob berilgan" },
+    { src: "/paywall/result-skills.webp", alt: "Namuna natija: ko’nikmalar bo’yicha daraja va javob matnidagi tuzatishlar" },
+  ],
+  resultCaption: "Namuna natija",
+  /** Screen-reader label of each dot: "1-rasm" … */
+  resultDot: (n: number) => `${n}-rasm`,
 
   compareTitle: "Offline mock bilan solishtiring",
   compareColumns: { label: "", cefro: "CEFRO", offline: "Offline mock" },

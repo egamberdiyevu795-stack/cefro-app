@@ -55,16 +55,30 @@ describe("the paywall screen", () => {
     expect(html.match(/type="radio"/g)).toHaveLength(2);
   });
 
-  it("has the Har bir mockda list, the result block with its image slot, and the collapsed comparison", () => {
+  it("has the Har bir mockda list, the result carousel, and the collapsed comparison", () => {
     const html = render();
     expect(html).toContain(PRICING_COPY.eachMockTitle);
     for (const item of PRICING_COPY.eachMockItems) expect(html).toContain(item);
     expect(html).toContain(PRICING_COPY.resultTitle);
-    expect(html).toContain(PRICING_COPY.resultImageSlot);
+    expect(html).toContain('data-testid="result-carousel"');
+    expect(html).toContain(PRICING_COPY.resultCaption);
+    expect(html).not.toContain("[Ism");
+    expect(html).not.toMatch(/\[Haqiqiy natija/);
     expect(html).toContain(PRICING_COPY.compareTitle);
     expect(html).toMatch(/<details[^>]*data-testid="compare"[^>]*>/);
     expect(html).not.toMatch(/<details[^>]* open/);
     expect(html).toContain("<table");
+  });
+
+  it("shows the three example result screens lazily, in swipe order, with one grey dot each and no autoplay", () => {
+    const html = render();
+    const srcs = [...html.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]);
+    expect(srcs).toEqual(["/paywall/result-overview.webp", "/paywall/result-part2.webp", "/paywall/result-skills.webp"]);
+    expect(html.match(/<img [^>]*loading="lazy"/g)).toHaveLength(3);
+    expect(html).toMatch(/snap-x snap-mandatory/);
+    expect(html.match(/aria-label="\d-rasm"/g)).toHaveLength(3);
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+    for (const file of ["result-overview", "result-part2", "result-skills"]) expect(statSync(`public/paywall/${file}.webp`).size).toBeGreaterThan(0);
   });
 
   it("has exactly one black button: a link to the bot when configured", () => {

@@ -3,6 +3,10 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Card, DemoLabel, PillButton } from "@/components/ds";
 import { adminRoleOf, type AdminRole } from "@/server/access/admin";
+import { accessSummary } from "@/server/access/access-store";
+import type { Left } from "@/domain/access";
+import { userCode } from "@/domain/pricing/offer";
+import { CreditsCard } from "@/features/profile/CreditsCard";
 import { deletedItems } from "@/domain/account";
 import { FEATURE_FLAGS } from "@/config/features";
 import { addDays, examDateState, MAX_DAYS_AHEAD, todayIn, type ExamDateState } from "@/domain/exam-date";
@@ -66,11 +70,14 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   let consent: ConsentRecord | null = null;
   // The admin panel's link, for the owner and the access managers (server/access/admin.ts).
   let adminRole: AdminRole | null = null;
+  // Credits (domain/credits.ts): the user code and the balances, for a signed-in account (mock mode: the demo's).
+  let credits: { userCode: string; mocksLeft: Left | null; retriesLeft: Left | null } | null = null;
   const demoTeacher = mock && isDemoTeacherQuery(query);
   if (mock) {
     account = demoTeacher ? { ...demoAccount(now), name: DEMO_TEACHER.name, email: "teacher@example.com" } : demoAccount(now);
     attempts = demoTeacher ? [] : await demoAttempts(now);
     stored = demoExamDate(now);
+    credits = demoTeacher ? null : { userCode: "demo1234", mocksLeft: 4, retriesLeft: 2 };
     consent = demoTeacher ? null : parseConsentPreview(typeof query.consent === "string" ? query.consent : undefined, now);
     classes = demoTeacher
       ? { role: "teacher" }
@@ -91,6 +98,12 @@ export default async function AccountPage(props: PageProps<"/profile">) {
     stored = userId ? await readExamDate(userId) : { examDate: null, examDateSkippedAt: null };
     consent = account.kind === "registered" ? await readOwnConsent(userId) : null;
     adminRole = userId && account.kind === "registered" ? await adminRoleOf(userId) : null;
+    if (userId && account.kind === "registered") {
+      const summary = await accessSummary(userId, now);
+      credits = summary.limited
+        ? { userCode: userCode(userId), mocksLeft: summary.mocksLeft, retriesLeft: summary.retriesLeft }
+        : { userCode: userCode(userId), mocksLeft: null, retriesLeft: null };
+    }
     if (userId && account.kind === "registered" && teacherLive()) {
       classes =
         (await userRole(userId)) === "teacher"
@@ -113,6 +126,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           mock={mock}
           showLevel={classes?.role !== "teacher"}
         />
+        {credits && classes?.role !== "teacher" && <CreditsCard {...credits} pricingHref={mock ? "/pricing?mock=1" : "/pricing"} />}
         {adminRole && (
           <Card className="flex items-center justify-between gap-4" data-testid="admin-link">
             <div className="min-w-0">

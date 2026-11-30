@@ -14,6 +14,11 @@ export const PRICING_COPY = {
   /** The grey pill: "<offer> · <date>gacha". The date is written from offerEndsAt in src/config/pricing.ts. */
   offerPill: (date: { day: number; month: number }) => `Ilk foydalanuvchilar narxi · ${date.day} ${MONTHS[date.month - 1] ?? ""}gacha`,
   listLabel: "Paketni tanlang",
+  /** The one-time top block (shown only before the first purchase). */
+  trialTitle: "Birinchi marta? Sinab ko’ring",
+  trialOnce: "Faqat bir marta",
+  /** The group below it. */
+  packagesTitle: "Paketlar",
   recommended: "Tavsiya",
   mocksCount: (n: number) => `${n} ta mock`,
   somAmount: (amount: string) => `${amount} so’m`,

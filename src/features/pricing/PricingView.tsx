@@ -7,7 +7,8 @@ import { formatSom, type PackageView } from "@/domain/pricing/offer";
 import { ResultCarousel } from "./ResultCarousel";
 
 /**
- * The paywall screen: one selectable list of packages (radio cards; side by side from 1024 px) and one black button.
+ * The paywall screen: the one-time trial block ("Birinchi marta? Sinab ko’ring", before the first purchase only), then the
+ * "Paketlar" group (radio cards; side by side from 1024 px), all in ONE radio group, and one black button.
  * Everything that depends on the clock, the account or the bot is decided on the server and passed in, so the first
  * paint is the final one.
  */
@@ -26,6 +27,8 @@ export function PricingView({
 }) {
   const [selected, setSelected] = useState(initialId);
   const href = hrefs?.[selected];
+  const trial = packages.filter((p) => p.group === "trial");
+  const group = packages.filter((p) => p.group === "package");
 
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4 lg:max-w-4xl" data-testid="pricing">
@@ -42,49 +45,24 @@ export function PricingView({
         )}
       </header>
 
-      <fieldset className="grid gap-3 lg:grid-cols-3" data-testid="packages">
-        <legend className="sr-only">{copy.listLabel}</legend>
-        {packages.map((p) => (
-          <label
-            key={p.id}
-            data-testid={`package-${p.id}`}
-            className="flex cursor-pointer items-start gap-3 rounded-card bg-card p-4 shadow-card ring-2 ring-transparent transition-shadow has-[:checked]:ring-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent lg:flex-col lg:p-6"
-          >
-            <input
-              type="radio"
-              name="package"
-              value={p.id}
-              checked={selected === p.id}
-              onChange={() => setSelected(p.id)}
-              className="peer sr-only"
-            />
-            <span
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 rounded-full border-2 border-fg-subtle bg-card peer-checked:border-[6px] peer-checked:border-primary"
-            />
-            <span className="flex min-w-0 flex-1 items-start justify-between gap-3 lg:w-full lg:flex-col lg:justify-start">
-              <span className="min-w-0">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-title font-medium text-fg">{copy.mocksCount(p.mocks)}</span>
-                  {p.recommended && <span className="rounded-full bg-well px-2 py-0.5 text-caption font-medium text-fg">{copy.recommended}</span>}
-                </span>
-                <span className="mt-0.5 block text-label text-fg-muted">{copy.perMock(formatSom(p.perMock))}</span>
-              </span>
-              <span className="shrink-0 text-right lg:text-left">
-                <span className="block text-title font-medium text-fg lg:text-heading">{copy.somAmount(formatSom(p.price))}</span>
-                {p.laterPrice !== null && (
-                  <span className="block">
-                    <s aria-hidden="true" className="text-caption text-fg-muted">
-                      {copy.somAmount(formatSom(p.laterPrice))}
-                    </s>
-                    <span className="sr-only">{copy.laterPriceSr(formatSom(p.laterPrice))}</span>
-                  </span>
-                )}
-              </span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <div className="grid gap-4" data-testid="packages">
+        {trial.length > 0 && (
+          <fieldset className="grid gap-3 rounded-card bg-well p-3 lg:p-4" data-testid="trial-block">
+            <legend className="float-left mb-1 w-full px-1 text-title font-medium text-fg">{copy.trialTitle}</legend>
+            {trial.map((p) => (
+              <PackageRow key={p.id} p={p} selected={selected} onSelect={setSelected} note={copy.trialOnce} />
+            ))}
+          </fieldset>
+        )}
+        <fieldset className="grid gap-3" data-testid="package-group">
+          <legend className="float-left mb-1 w-full px-1 text-title font-medium text-fg">{copy.packagesTitle}</legend>
+          <div className="grid gap-3 lg:grid-cols-3">
+            {group.map((p) => (
+              <PackageRow key={p.id} p={p} selected={selected} onSelect={setSelected} note={copy.perMock(formatSom(p.perMock))} />
+            ))}
+          </div>
+        </fieldset>
+      </div>
 
       <Card aria-labelledby="each-mock-title">
         <h2 id="each-mock-title" className="text-title font-medium text-fg">
@@ -161,5 +139,41 @@ export function PricingView({
         )}
       </div>
     </div>
+  );
+}
+
+/** One radio card: the mock count (and "Tavsiya"), a grey line under it, the price and the crossed-out later price. */
+function PackageRow({ p, selected, onSelect, note }: { p: PackageView; selected: string; onSelect: (id: string) => void; note: string }) {
+  return (
+    <label
+      data-testid={`package-${p.id}`}
+      className="flex cursor-pointer items-start gap-3 rounded-card bg-card p-4 shadow-card ring-2 ring-transparent transition-shadow has-[:checked]:ring-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent lg:p-5"
+    >
+      <input type="radio" name="package" value={p.id} checked={selected === p.id} onChange={() => onSelect(p.id)} className="peer sr-only" />
+      <span
+        aria-hidden="true"
+        className="mt-0.5 size-5 shrink-0 rounded-full border-2 border-fg-subtle bg-card peer-checked:border-[6px] peer-checked:border-primary"
+      />
+      <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-title font-medium text-fg">{copy.mocksCount(p.mocks)}</span>
+            {p.recommended && <span className="rounded-full bg-well px-2 py-0.5 text-caption font-medium text-fg">{copy.recommended}</span>}
+          </span>
+          <span className="mt-0.5 block text-label text-fg-muted">{note}</span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block text-title font-medium text-fg">{copy.somAmount(formatSom(p.price))}</span>
+          {p.laterPrice !== null && (
+            <span className="block">
+              <s aria-hidden="true" className="text-caption text-fg-muted">
+                {copy.somAmount(formatSom(p.laterPrice))}
+              </s>
+              <span className="sr-only">{copy.laterPriceSr(formatSom(p.laterPrice))}</span>
+            </span>
+          )}
+        </span>
+      </span>
+    </label>
   );
 }

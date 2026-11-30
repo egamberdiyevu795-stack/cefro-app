@@ -20,14 +20,22 @@ function render(options: { now?: number; purchased?: boolean; href?: boolean; pi
 }
 
 describe("the paywall screen", () => {
-  it("shows the grey line, title, subtitle and the offer pill, then three radio rows with Tezkor selected", () => {
+  it("shows the grey line, title, subtitle and the offer pill, the trial block, then Paketlar: four radios in one group, Tezkor selected", () => {
     const html = render();
     expect(html).toContain(PRICING_COPY.eyebrow);
     expect(html).toContain(PRICING_COPY.title);
     expect(html).toContain(PRICING_COPY.subtitle);
     expect(html).toContain('data-testid="offer-pill"');
-    expect(html.match(/type="radio"/g)).toHaveLength(3);
+    expect(html.match(/type="radio"/g)).toHaveLength(4);
+    expect(html.match(/name="package"/g)).toHaveLength(4);
     expect(html.match(/checked=""/g)).toHaveLength(1);
+    expect(html).toContain(PRICING_COPY.trialTitle);
+    expect(html).toContain(PRICING_COPY.trialOnce);
+    expect(html).toContain(PRICING_COPY.packagesTitle);
+    // The trial block comes first, the group below it.
+    expect(html.indexOf('data-testid="trial-block"')).toBeLessThan(html.indexOf('data-testid="package-group"'));
+    expect(html).toContain(`Har bir mock 9${nbsp}900 so’m`);
+    expect(html).toContain(`Har bir mock 6${nbsp}990 so’m`);
     expect(html).toMatch(/value="tezkor"[^>]*checked=""|checked=""[^>]*value="tezkor"/);
     expect(html.match(new RegExp(PRICING_COPY.recommended, "g"))).toHaveLength(1);
   });
@@ -49,10 +57,12 @@ describe("the paywall screen", () => {
     expect(html).toContain(`50${nbsp}000 so’m`);
   });
 
-  it("without Sinov after a first purchase", () => {
+  it("without the trial block after a first purchase", () => {
     const html = render({ purchased: true });
     expect(html).not.toContain('data-testid="package-sinov"');
-    expect(html.match(/type="radio"/g)).toHaveLength(2);
+    expect(html).not.toContain('data-testid="trial-block"');
+    expect(html).not.toContain(PRICING_COPY.trialTitle);
+    expect(html.match(/type="radio"/g)).toHaveLength(3);
   });
 
   it("has the Har bir mockda list, the result carousel, and the collapsed comparison", () => {

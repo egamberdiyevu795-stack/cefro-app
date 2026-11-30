@@ -9,6 +9,7 @@ import { userCodeOf } from "@/domain/credits";
 export interface PackageView {
   id: string;
   name: string;
+  group: "trial" | "package";
   mocks: number;
   /** What it costs now: the offer price while the offer runs, the later price after. */
   price: number;
@@ -38,10 +39,11 @@ export function packageViews(options: { now: number; purchased: boolean; config?
   return config.packages
     .filter((p) => !(p.firstPurchaseOnly && options.purchased))
     .map((p) => {
-      const price = offer ? p.price : p.laterPrice;
+      const price = offer || p.laterPrice === null ? p.price : p.laterPrice;
       return {
         id: p.id,
         name: p.name,
+        group: p.group,
         mocks: p.mocks,
         price,
         perMock: Math.round(price / p.mocks),
@@ -49,6 +51,12 @@ export function packageViews(options: { now: number; purchased: boolean; config?
         recommended: p.recommended,
       };
     });
+}
+
+/** The "Paketlar" group's price per mock goes down as the package grows (strictly). */
+export function perMockGoesDown(views: readonly PackageView[]): boolean {
+  const group = views.filter((v) => v.group === "package").sort((a, b) => a.mocks - b.mocks);
+  return group.every((v, i) => i === 0 || v.perMock < group[i - 1].perMock);
 }
 
 /** The package selected on arrival: the recommended one, else the first shown. */

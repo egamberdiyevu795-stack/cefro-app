@@ -38,7 +38,7 @@ export const PRICING_COPY = {
   /** Real example result screens (anonymised, with the student's permission), in swipe order. Files: public/paywall/. */
   resultImages: [
     { src: "/paywall/result-overview.webp", alt: "Namuna natija: umumiy daraja B1, speaking 49 / 75 va to’rtta qism bahosi" },
-    { src: "/paywall/result-part2.webp", alt: "Namuna natija: Part 2, ball 4, uchala savolga javob berilgan" },
+    { src: "/paywall/result-part2.webp", alt: "Namuna natija: Part 2, ball 2, uchala savolga javob berilgan" },
     { src: "/paywall/result-skills.webp", alt: "Namuna natija: ko’nikmalar bo’yicha daraja va javob matnidagi tuzatishlar" },
   ],
   resultCaption: "Namuna natija",
@@ -47,10 +47,12 @@ export const PRICING_COPY = {
 
   compareTitle: "Offline mock bilan solishtiring",
   compareColumns: { label: "", cefro: "CEFRO", offline: "Offline mock" },
+  /** {cefroPrice} = the cheapest price per mock in "Paketlar" now; {offlinePrice} = PRICING.offlineMockPrice. */
   compareRows: [
-    { label: "Narxi", cefro: "[to’ldiriladi]", offline: "[to’ldiriladi]" },
-    { label: "Natijani kutish", cefro: "[to’ldiriladi]", offline: "[to’ldiriladi]" },
-    { label: "Fikr-mulohaza", cefro: "[to’ldiriladi]", offline: "[to’ldiriladi]" },
+    // Same shape in both columns, each value short enough for one line on a phone.
+    { label: "Bitta mock narxi", cefro: "{cefroPrice} so’mdan", offline: "{offlinePrice} so’m" },
+    { label: "Natija qachon tayyor", cefro: "2–3 daqiqada", offline: "Bir necha kunda" },
+    { label: "Nimani olasiz", cefro: "Ball, xatolar, keyingi dars", offline: "Asosan faqat ball" },
   ],
 
   buy: "Telegram orqali sotib olish",
@@ -198,7 +200,7 @@ export const MISTAKE_FALLBACK = { grammar: "Grammatik xato", vocabulary: "So’z
  *
  *  Copy in this file
  *   4. PRICING_COPY: every string; the claims "taxminan 15 daqiqa", "bir necha daqiqada", "Qaysi darsni takrorlash
- *      kerakligi ko’rsatiladi"; the comparison table's "[to’ldiriladi]" cells (CEFRO and offline price, wait, feedback).
+ *      kerakligi ko’rsatiladi"; the comparison table (filled 1 Dec: offline 50 000 so’m from Umid; "Odatda bir necha kun" and "Ko’pincha faqat ball" to confirm).
  *   5. PRICING_COPY.resultImages: the three example result screens and their alt text (student's permission).
  *   6. COST_COPY: the paused, budget and account messages and the lock titles.
  *   7. CREDITS_COPY: no mocks / no retries messages, the retry notes ("N ta qayta urinish qoldi",

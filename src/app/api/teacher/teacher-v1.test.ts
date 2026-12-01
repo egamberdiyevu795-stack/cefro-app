@@ -155,7 +155,8 @@ async function world(): Promise<World> {
   const anonymous = snapshot();
 
   const alice = await register("alice@example.com", "Alice Example");
-  const examDate = "2026-12-01";
+  // Far from any run date: the check below looks for this string, and a mock created today carries today's date.
+  const examDate = "2099-03-17";
   await db.update(users).set({ examDate, consentStatus: "granted", consentAt: new Date().toISOString(), consentTeacherSharing: true }).where(eq(users.id, alice.id)).run();
   const oldMock = await seedMock(alice.id);
   await sleep(4);

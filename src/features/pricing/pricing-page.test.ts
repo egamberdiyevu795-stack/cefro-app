@@ -4,7 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PRICING_COPY } from "@/content/copy/uz";
-import { packageViews } from "@/domain/pricing/offer";
+import { PRICING } from "@/config/pricing";
+import { formatSom, packageViews } from "@/domain/pricing/offer";
 import { PricingView } from "./PricingView";
 
 const BEFORE = Date.parse("2026-11-30T12:00:00+05:00");
@@ -114,6 +115,16 @@ describe("the paywall screen", () => {
     expect(html).not.toMatch(/%/);
     expect(html).not.toMatch(/chegirma|eng ko|eng foydali|most chosen|countdown|ta joy/i);
     expect(html).not.toMatch(/text-\[\d+px\]/);
+  });
+
+  it("fills the comparison table: cheapest per-mock price from the config, offline 50 000, no blanks left", () => {
+    const html = render();
+    expect(html).not.toContain("to’ldiriladi");
+    expect(html).not.toMatch(/\{(cefro|offline)Price\}/);
+    const cheapest = Math.min(...packageViews({ now: BEFORE, purchased: false }).filter((p) => p.group === "package").map((p) => p.perMock));
+    expect(html).toContain(`${formatSom(cheapest)} so’mdan`);
+    expect(html).toContain(`${formatSom(PRICING.offlineMockPrice)} so’m`);
+    expect(html).toContain("2–3 daqiqada");
   });
 
   it("writes no price or package name outside src/config/pricing.ts", () => {

@@ -31,7 +31,7 @@ export function getLessonFlow(step: string): LessonFlow | undefined {
 
 export type * from "./types";
 export { RULES, type Rule, type RuleIcon } from "./rules";
-export { AZIZ, startSentenceTexts } from "./part2-lesson-2";
+export { SHERBEK, startSentenceTexts } from "./part2-lesson-2";
 export { LESSONS_OF_PART } from "./types";
 export { examFromDays, examPlan, minutesPerDay } from "./exam-plan";
 export { PART2_MAP, mapStates, previousLesson, type MapLesson, type MapState } from "./map";

@@ -26,7 +26,7 @@ import type { Token } from "@/domain/part2/rounds";
 import { matchShare } from "@/domain/part2/speech-match";
 import { nowMs } from "@/features/part2/log";
 import { useSpeechCheck } from "@/features/part2/speech";
-import { AZIZ } from "@/content/lesson-flow/part2-lesson-2";
+import { SHERBEK } from "@/content/lesson-flow/part2-lesson-2";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import { HelpNotice, SpeakButton, speechMessage } from "./LessonHelp";
 
@@ -115,7 +115,7 @@ function Pieces({ pieces, highlight, scoreLines }: { pieces: StartPiece[]; highl
 }
 
 /**
- * The START as a card (screens 2.2, 2.3, 2.5). `empty`: the structure with its gaps; `example`: Aziz's filled START
+ * The START as a card (screens 2.2, 2.3, 2.5). `empty`: the structure with its gaps; `example`: Sherbek's filled START
  * (filled gaps highlighted, with a listen button: the browser's voice, no sound file); `personal`: the student's own,
  * its score line green.
  */
@@ -126,7 +126,7 @@ export function StartCard({ mode, topic, details }: { mode: "empty" | "example" 
     <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4" data-testid={`start-card-${mode}`}>
       {mode === "example" && (
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-label font-medium text-fg-muted">Aziz · 0:15</p>
+          <p className="text-label font-medium text-fg-muted">Sherbek · 0:15</p>
           <SpeakButton size="sm" text={plain} />
         </div>
       )}
@@ -208,9 +208,9 @@ export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "unive
 /**
  * A slot field's one fallback, for a student who does not know what to write: a small line above it ("if you don't
  * know, tap this") and a tappable pill with "+" that fills the field with it. Typed text or the fallback both count.
- * Year and age use the example student's (Aziz) answers, so the sentence stays true to the master answer.
+ * Year and age use the example student's (Sherbek) answers, so the sentence stays true to the master answer.
  */
-const FALLBACKS = { year: AZIZ.year, age: AZIZ.age } as const;
+const FALLBACKS = { year: SHERBEK.year, age: SHERBEK.age } as const;
 
 function Fallback({ value, on, onPick, testId }: { value: string; on: boolean; onPick: () => void; testId: string }) {
   return (

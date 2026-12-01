@@ -87,13 +87,13 @@ export const PART2_LESSON_1: LessonFlow = {
       id: "l1-4",
       pinned: { taskId: HAPPY_DAY, highlight: 3 },
       items: () => [
-        { kind: "msg", text: "Bu savol endi biroz qiyinroq. Jasurning javobi oxirini eshiting va savolimga javob bering." },
+        { kind: "msg", text: "Bu savol endi biroz qiyinroq. Sherbekning javobi oxirini eshiting va savolimga javob bering." },
         {
           kind: "audio",
-          speaker: "Jasur",
+          speaker: "Sherbek",
           text: "...and the best part is that this day cost almost nothing. We just played football in the park. So for me, money was not important that day.",
         },
-        { kind: "msg", text: "Jasur 3-savolga javob berdimi?" },
+        { kind: "msg", text: "Sherbek 3-savolga javob berdimi?" },
         {
           kind: "choice",
           id: "l1-4",
@@ -115,12 +115,12 @@ export const PART2_LESSON_1: LessonFlow = {
           ? {
               kind: "msg",
               tone: "good",
-              text: "To’g’ri! Jasur pul haqida gapirdi, lekin faqat o’zining kuni haqida: ‘for me… that day’. 3-savol esa umuman odamlar haqida so’raydi.",
+              text: "To’g’ri! Sherbek pul haqida gapirdi, lekin faqat o’zining kuni haqida: ‘for me… that day’. 3-savol esa umuman odamlar haqida so’raydi.",
             }
           : {
               kind: "msg",
               tone: "mistake",
-              text: "Afsuski, yo’q. Bu eng ko’p uchraydigan tuzoq: Jasur pul haqida gapirdi, lekin faqat o’zi haqida: ‘for me… that day’.",
+              text: "Afsuski, yo’q. Bu eng ko’p uchraydigan tuzoq: Sherbek pul haqida gapirdi, lekin faqat o’zi haqida: ‘for me… that day’.",
             },
         {
           kind: "card",
@@ -136,7 +136,7 @@ export const PART2_LESSON_1: LessonFlow = {
       pinned: { taskId: HAPPY_DAY, highlight: 3 },
       button: () => "Keyingisi",
       items: () => [
-        { kind: "msg", text: "Endi Jasurning xatosini o’zingiz tuzatib ko’ring. Qaysi gap Jasurning ballini saqlab qoladi?" },
+        { kind: "msg", text: "Endi Sherbekning xatosini o’zingiz tuzatib ko’ring. Qaysi gap Sherbekning ballini saqlab qoladi?" },
         {
           kind: "choice",
           id: "l1-6",

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Card, DemoLabel, Icon, PillAction, PillButton, ProgressBar, cx } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import {
-  AZIZ,
+  SHERBEK,
   getLessonFlow,
   type AnswerCheck,
   type ChoiceOption,
@@ -1076,7 +1076,7 @@ function ItemView({
         </Card>
       );
     case "start":
-      return <StartCard mode={item.mode} topic={START_TOPIC} details={item.mode === "example" ? AZIZ : ctx.details} />;
+      return <StartCard mode={item.mode} topic={START_TOPIC} details={item.mode === "example" ? SHERBEK : ctx.details} />;
     case "details-form":
       return <DetailsForm details={ctx.details} onChange={onDetails} />;
     case "chunk":

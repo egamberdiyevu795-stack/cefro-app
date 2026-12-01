@@ -143,22 +143,22 @@ Spotting only, no speaking. Practice card 2 (homework) is shown in full on 1.2�
 2. Ekrandagi gaplar sizning javobingiz emas, faqat yordam. Ularni o’z so’zlaringiz bilan ayting. Fikr qiyin bo’lsa, hech bo’lmasa undagi bir-ikki so’zni o’zingiz bilgan so’z bilan almashtiring. Va har doim sabab qo’shing.
 3. Endi ikki o’quvchini eshiting. Qaysi biri ko’proq ball oladi?
 4. *Task card (full, same as 1.2):* "Homework should be banned in schools." FOR: more free time for hobbies · less stress for students · more time with family. AGAINST: helps students remember lessons · teaches independence · shows parents what children learn.
-5. *Audio card "Jasur" (English):* "Homework should be banned. More free time for hobbies. Less stress for students. Helps students remember lessons. Teaches independence."
-6. *Audio card "Aziz" (English):* "Those who agree with this idea say that students would have more free time for their hobbies. This is important because hobbies help them relax after a long school day. On the other hand, homework helps students remember what they learned, which means they forget less before exams."
+5. *Audio card "Dilnoza" (English):* "Homework should be banned. More free time for hobbies. Less stress for students. Helps students remember lessons. Teaches independence."
+6. *Audio card "Sherbek" (English):* "Those who agree with this idea say that students would have more free time for their hobbies. This is important because hobbies help them relax after a long school day. On the other hand, homework helps students remember what they learned, which means they forget less before exams."
 
-**Answer buttons:** Jasur · Aziz (correct: Aziz)
+**Answer buttons:** Dilnoza · Sherbek (correct: Sherbek)
 
-### 1.5 · Feedback on Jasur and Aziz
+### 1.5 · Feedback on Dilnoza and Sherbek
 
 *Task card (full, same as 1.2)* stays on screen above the feedback.
 
-- **Correct (green):** To’g’ri! Jasur ekrandagi gaplarni o’qib berdi, shuning uchun unga 1 ball. Aziz esa har bir fikrni o’z gapiga aylantirib, sabab qo’shdi, shuning uchun u 4 ballgacha olishi mumkin.
-- **Wrong (amber line):** Afsuski, yo’q. Jasur ko’proq fikr aytdi, lekin hammasini ekrandan o’qidi, shuning uchun unga 1 ball. Aziz esa kamroq fikr aytdi, lekin har birini tushuntirdi, shuning uchun u 4 ballgacha olishi mumkin.
+- **Correct (green):** To’g’ri! Dilnoza ekrandagi gaplarni o’qib berdi, shuning uchun unga 1 ball. Sherbek esa har bir fikrni o’z gapiga aylantirib, sabab qo’shdi, shuning uchun u 4 ballgacha olishi mumkin.
+- **Wrong (amber line):** Afsuski, yo’q. Dilnoza ko’proq fikr aytdi, lekin hammasini ekrandan o’qidi, shuning uchun unga 1 ball. Sherbek esa kamroq fikr aytdi, lekin har birini tushuntirdi, shuning uchun u 4 ballgacha olishi mumkin.
 - **Then both see the contrast card:** ✗ "Less stress for students." → ekrandan o’qish · ✓ "Students would feel less stress, because they would have more time to rest." → o’z gapingiz + sabab
 
 **Tugma:** Keyingisi
 
-*Izoh:* Aziz can reach up to 4, not more: he covers both sides with his own reasons, but only one point per side (5–6 needs two per side, per CEFRO's scoring). The "4 ballgacha" also assumes B2 language.
+*Izoh:* Sherbek can reach up to 4, not more: he covers both sides with his own reasons, but only one point per side (5–6 needs two per side, per CEFRO's scoring). The "4 ballgacha" also assumes B2 language.
 
 ### 1.6 · Fix it yourself
 

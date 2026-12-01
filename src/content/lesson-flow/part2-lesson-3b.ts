@@ -4,7 +4,7 @@ import type { LessonFlow, Screen } from "./types";
 /** Lesson 3b: BOSHI is done, O’RTASI in progress; the timer is at 0:40 (the first half of the MIDDLE). */
 const T = { boshi: "done", ortasi: "progress", timer: 40 } as const satisfies Partial<Screen>;
 
-/** Part 2, lesson 3b text (Uzbek): O’RTASI, part 2, the join round and the middle milestone. */
+/** Part 2, lesson 3b text (Uzbek): O’RTASI, part 2 and the middle milestone: round 3 leads straight to the milestone. */
 export const PART2_LESSON_3B: LessonFlow = {
   step: "part-2-lesson-3b",
   title: "Part 2 · 3-dars",
@@ -36,9 +36,8 @@ export const PART2_LESSON_3B: LessonFlow = {
       ...T,
       button: () => "3-bosqich",
       items: () => [
-        { kind: "msg", text: "Zo’r, 1-bosqich tayyor!" },
-        { kind: "msg", text: "Endi so’zlarning yarmi yashirin. Butun strukturani xotiradan aytib ko’ring." },
-        { kind: "round", id: "l3b-r2", round: 2, chunk: "middle2", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: faqat bosh harflar."] },
+        { kind: "msg", text: "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring." },
+        { kind: "round", id: "l3b-r2", round: 2, chunk: "middle2", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."] },
       ],
     },
     {
@@ -47,17 +46,8 @@ export const PART2_LESSON_3B: LessonFlow = {
       button: () => "Keyingisi",
       items: () => [
         { kind: "msg", text: "✓ 2-bosqich tayyor!" },
-        { kind: "msg", text: "Oxirgi bosqich: faqat bosh harflar qoldi. Shundan keyin struktura sizniki." },
+        { kind: "msg", text: "Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki." },
         { kind: "round", id: "l3b-r3", round: 3, chunk: "middle2" },
-      ],
-    },
-    {
-      id: "l3b-join",
-      ...T,
-      button: () => "Keyingisi",
-      items: () => [
-        { kind: "msg", text: "Endi ikkala qismni birga, bir nafasda ayting." },
-        { kind: "round", id: "l3b-join", round: 4, chunk: "middle2" },
       ],
     },
     {

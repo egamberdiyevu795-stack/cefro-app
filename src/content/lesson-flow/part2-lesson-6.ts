@@ -120,22 +120,13 @@ function adaptationScreens(key: "team" | "tradition"): Screen[] {
 
 const flat = (keys: string[]) => keys.flatMap(practiceScreens);
 
-/** Part 2, lesson 6 text (Uzbek): the practice ladder (6.1–6.11). Starts with the 20-second warm-up (the whole answer). */
+/** Part 2, lesson 6 text (Uzbek): the practice ladder (6.1–6.11). */
 export const PART2_LESSON_6: LessonFlow = {
   step: "part-2-lesson-6",
   title: "Part 2 · 6-dars",
   number: 6,
   next: { href: "/learn/part-2-lesson-7", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
-    {
-      id: "l6-warmup",
-      ...T,
-      button: () => "Davom etish",
-      items: () => [
-        { kind: "msg", text: "20 soniya: butun javobingizni tayanch so’zlardan eslab ko’ring." },
-        { kind: "warmup", parts: ["start", "middle", "end"] },
-      ],
-    },
     {
       id: "l6-1",
       ...T,

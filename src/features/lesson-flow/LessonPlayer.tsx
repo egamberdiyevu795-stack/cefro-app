@@ -8,23 +8,24 @@ import { useHydrated } from "@/components/ds/useHydrated";
 import {
   AZIZ,
   getLessonFlow,
+  type AnswerCheck,
   type ChoiceOption,
   type IntroContext,
   type Item,
   type LessonContext,
   type LessonFlow,
+  type Pinned,
   type Screen,
 } from "@/content/lesson-flow";
 import { formatClock } from "@/domain/part2/answer";
-import { reviewChunkOf } from "@/domain/part2/chunk-rounds";
-import { manyPeeks, START_TOPIC, type ExtraDetails, type ReviewChunk, type ReviewMarks, type StartDetails } from "@/domain/part2/start-details";
+import { START_TOPIC, type ExtraDetails, type StartDetails } from "@/domain/part2/start-details";
 import type { RoundStats } from "@/domain/part2/round-log";
 import { logLesson, logRound } from "@/features/part2/log";
-import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula, WarmUp } from "./LessonChunks";
-import { CheatSheet, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
+import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula } from "./LessonChunks";
+import { CheatSheet, FinalCompare, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
 import type { LessonProgress } from "@/domain/lessons/progress";
-import { markDone, readStore, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
+import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
 import { MUTE_KEY, playSound } from "./sounds";
 
 /** The questions of a pinned card, passed from the server (the speaking tasks are not loaded in the browser). */
@@ -48,10 +49,10 @@ function readMuted(): boolean {
 }
 
 /**
- * Saves what lessons 2–4 collect (details, grade/hours/university, review marks). Never stops the student and never
+ * Saves what lessons 2–4 collect (details, grade/hours/university). Never stops the student and never
  * loses a save: on a slow or broken connection it waits in this browser and is sent again later (progress.ts).
  */
-function saveToServer(body: { details: StartDetails } | { extras: ExtraDetails } | { review: boolean; chunk: ReviewChunk }): void {
+function saveToServer(body: { details: StartDetails } | { extras: ExtraDetails }): void {
   void saveReliably("/api/account/part2-start", body);
 }
 
@@ -105,7 +106,6 @@ export function LessonPlayer({
   recordDetails = false,
   initialDetails,
   initialExtras,
-  initialReview,
   serverProgress,
   demo = false,
 }: {
@@ -123,14 +123,12 @@ export function LessonPlayer({
   smallHref?: string;
   /** Real mode, intro only: finishing it is stored for the student, so the intro is not shown again. */
   recordIntro?: boolean;
-  /** Real mode, lesson 2: the student's details (and the extra-review mark) are saved for later lessons. */
+  /** Real mode, lesson 2: the student's details are saved for later lessons. */
   recordDetails?: boolean;
   /** The details saved earlier (lesson 2.4 opens with them filled in). */
   initialDetails?: StartDetails;
   /** The grade, hours and university saved earlier (lessons 3 and 4 open with them filled in). */
   initialExtras?: ExtraDetails;
-  /** The parts marked for extra review earlier (the warm-up asks for them first). */
-  initialReview?: ReviewMarks;
   /** Real mode: the student's progress as kept on the server (merged with this browser's when the lesson opens). */
   serverProgress?: LessonProgress;
   /** Mock mode: the demo label is shown on every screen (nothing here is sent or logged). */
@@ -153,6 +151,9 @@ export function LessonPlayer({
   // Lesson 6: how long each practice answer was (from the recording), and the Team card's role.
   const [practice, setPractice] = useState<Record<string, number>>({});
   const [role, setRole] = useState<string | undefined>(undefined);
+  // Lessons 6 and 8: the free checks of each whole answer (this lesson), and what lesson 6 left for lesson 8 (this browser).
+  const [checks, setChecks] = useState<Record<string, AnswerCheck>>({});
+  const [lesson6, setLesson6] = useState<LessonContext["lesson6"]>(undefined);
   // Totals of the lesson for the "lesson done" log; the clock starts when the lesson appears.
   const totals = useRef({ peeks: 0, retries: 0, rounds: 0, openedAt: 0 });
   const finished = useRef(false);
@@ -173,8 +174,8 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(
-    () => ({ intro, details, extras, review: initialReview ?? {}, roundPeeks, answers, mistakes, practice, role }),
-    [intro, details, extras, initialReview, roundPeeks, answers, mistakes, practice, role],
+    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6 }),
+    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6],
   );
   const screens = flow.screens;
   // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.
@@ -215,6 +216,7 @@ export function LessonPlayer({
     const typedExtras = store.extras;
     if (typedDetails) setDetails((d) => ({ ...d, ...typedDetails }));
     if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
+    if (store.lesson6) setLesson6(store.lesson6);
     const atEnd = new URLSearchParams(window.location.search).get("at") === "end";
     const resume = store.resume[step];
     // Back into this lesson with the phone's back button (from the next lesson): its own history entry says where.
@@ -329,13 +331,6 @@ export function LessonPlayer({
     setRoundPeeks(peeks);
     if (demo) return;
     logRound(stats);
-    // After round 3: many peeks over rounds 2–3 mark that part for extra review (a warm-up in the next lesson).
-    // The MIDDLE's second half only ever adds a mark; it never clears the first half's.
-    if (stats.round === 3) {
-      const many = manyPeeks((peeks[2] ?? 0) + stats.peeks);
-      const chunk = reviewChunkOf(stats.chunk as Parameters<typeof reviewChunkOf>[0]);
-      if (many || stats.chunk !== "middle2") saveToServer({ review: many, chunk });
-    }
   };
   const onLessonDone = () => {
     if (demo || totals.current.rounds === 0) return;
@@ -374,6 +369,7 @@ export function LessonPlayer({
             last={last}
             nextHref={nextHref}
             smallHref={smallHref}
+            smallLabel={flow.next.small?.label}
             recordIntro={recordIntro}
             recordDetails={recordDetails}
             demo={demo}
@@ -386,6 +382,10 @@ export function LessonPlayer({
               if (wrong) setMistakes((m) => ({ ...m, [id]: (m[id] ?? 0) + 1 }));
             }}
             onPractice={(card, seconds) => setPractice((p) => ({ ...p, [card]: seconds }))}
+            onCheck={(check) => {
+              setChecks((c) => ({ ...c, [check.card]: check }));
+              if (step === "part-2-lesson-6") saveLesson6Check(owner, check);
+            }}
             onRole={setRole}
             onNext={onNext}
           />
@@ -588,6 +588,7 @@ function ScreenView({
   last,
   nextHref,
   smallHref,
+  smallLabel,
   recordIntro,
   recordDetails,
   demo,
@@ -597,6 +598,7 @@ function ScreenView({
   onLessonDone,
   onAnswer,
   onPractice,
+  onCheck,
   onRole,
   onNext,
 }: {
@@ -610,6 +612,8 @@ function ScreenView({
   last: boolean;
   nextHref: string;
   smallHref?: string;
+  /** The last screen's small grey link text (the lesson's `next.small.label`). */
+  smallLabel?: string;
   recordIntro: boolean;
   recordDetails: boolean;
   demo: boolean;
@@ -619,6 +623,7 @@ function ScreenView({
   onLessonDone: () => void;
   onAnswer: (id: string, option: string, wrong: boolean) => void;
   onPractice: (card: string, seconds: number) => void;
+  onCheck: (check: AnswerCheck) => void;
   onRole: (role: string) => void;
   onNext: () => void;
 }) {
@@ -749,7 +754,8 @@ function ScreenView({
   );
 
   const delivered = count >= items.length;
-  const pinned = screen.pinned ? tasks[screen.pinned.taskId] : undefined;
+  const pin = screen.pinnedFor?.(ctx) ?? screen.pinned;
+  const pinned = pin ? tasks[pin.taskId] : undefined;
   const choice = items.find((i): i is Extract<Item, { kind: "choice" }> => i.kind === "choice");
   // A round, the flip drill or the speaking check holds the black button back until it is passed (they all have a tap-to-confirm way through).
   const round = items.find(
@@ -766,7 +772,7 @@ function ScreenView({
 
   return (
     <>
-      {pinned && screen.pinned && <PinnedCard task={pinned} pinned={screen.pinned} compact={reading} />}
+      {pinned && pin && <PinnedCard task={pinned} pinned={pin} compact={reading} />}
       <div
         ref={scroller}
         onWheel={() => (manual.current = true)}
@@ -793,6 +799,7 @@ function ScreenView({
             onRoundPassed={roundPassed}
             onTaskDone={taskDone}
             onPractice={onPractice}
+            onCheck={onCheck}
             onRole={onRole}
             picked={picked}
             wrong={item.kind === "choice" ? (wrongOptions[item.id] ?? []) : []}
@@ -839,7 +846,7 @@ function ScreenView({
           )}
           {screen.finish && delivered && smallHref && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
-              Keyinroq davom etaman
+              {smallLabel ?? "Keyinroq davom etaman"}
             </Link>
           )}
         </footer>
@@ -914,7 +921,7 @@ function Typing() {
   );
 }
 
-function PinnedCard({ task, pinned, compact }: { task: { title: string; prompts: string[] }; pinned: NonNullable<Screen["pinned"]>; compact: boolean }) {
+function PinnedCard({ task, pinned, compact }: { task: { title: string; prompts: string[] }; pinned: Pinned; compact: boolean }) {
   // Reading and round screens: one line (the highlighted question) so the text to read keeps the screen; tap to open.
   const [open, setOpen] = useState(!compact);
   const line = pinned.highlight ? task.prompts[pinned.highlight - 1] : undefined;
@@ -992,6 +999,7 @@ function ItemView({
   onRoundPassed,
   onTaskDone,
   onPractice,
+  onCheck,
   onRole,
   picked,
   wrong,
@@ -1007,6 +1015,7 @@ function ItemView({
   onRoundPassed: (item: Extract<Item, { kind: "round" | "flip" }>, stats: RoundStats) => void;
   onTaskDone: (id: string) => void;
   onPractice: (card: string, seconds: number) => void;
+  onCheck: (check: AnswerCheck) => void;
   onRole: (role: string) => void;
   picked: string | null;
   wrong: string[];
@@ -1096,21 +1105,23 @@ function ItemView({
       );
     case "speak":
       return <SpeakFormula onDone={() => onTaskDone(item.id)} />;
-    case "warmup":
-      return <WarmUp parts={item.parts} review={ctx.review} />;
     case "prep":
-      return <PrepView cardKey={item.card} ctx={ctx} onDone={() => onTaskDone(item.id)} />;
+      return <PrepView cardKey={item.card} ctx={ctx} exam={item.exam} onDone={() => onTaskDone(item.id)} />;
     case "practice":
       return (
         <PracticeView
           cardKey={item.card}
           ctx={ctx}
+          exam={item.exam}
+          onCheck={onCheck}
           onDone={(seconds) => {
             onPractice(item.card, seconds);
             onTaskDone(item.id);
           }}
         />
       );
+    case "final-compare":
+      return <FinalCompare card={item.card} now={ctx.checks?.[item.card]} before={ctx.lesson6?.first} />;
     case "ladder-text":
       return <LadderText cardKey={item.card} part={item.part} ctx={ctx} />;
     case "role-form":

@@ -1,11 +1,11 @@
-import { CARDS, MIDDLE_CUES, buildAnswer, type CardFit, type ChunkId, type Sentence, type SetId } from "./answer";
+import { CARDS, buildAnswer, type CardFit, type ChunkId, type Sentence, type SetId } from "./answer";
 import { heardPhrase } from "./speech-match";
-import { roundTokens, joinTokens, type Token } from "./rounds";
+import { roundTokens, type Token } from "./rounds";
 import type { ExtraDetails, ReviewChunk, StartDetails } from "./start-details";
 
 /*
  * Lessons 3a, 3b and 4 (the MIDDLE and the END) and 5 (question 3): which sentences the student learns, which words the
- * rounds hide, the warm-up cues and the quick check of the question-3 formula. Pure, so it is tested without a browser.
+ * rounds hide and the quick check of the question-3 formula. Pure, so it is tested without a browser.
  */
 
 /** The card the chunk lessons are learned on: "A happy day" (the happy set); the flip drill uses "Trying and failing" (the bad set). */
@@ -31,7 +31,7 @@ export function chunkSentences(chunk: Exclude<ChunkId, "start">, details: StartD
   return buildAnswer(card, set, answerDetails(details, extras))[chunk];
 }
 
-/** The whole MIDDLE (both halves), as the join round says it. */
+/** The whole MIDDLE (both halves): the notebook and the full answer. */
 export const middleSentences = (details: StartDetails, extras: ExtraDetails): Sentence[] => [
   ...chunkSentences("middle1", details, extras),
   ...chunkSentences("middle2", details, extras),
@@ -42,29 +42,20 @@ export const reviewChunkOf = (chunk: ChunkId): ReviewChunk => (chunk === "middle
 
 const trimCore = (w: string) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase();
 
-/** The student's own words in a chunk (details and the changing slot words): always hidden in round 2. */
+/** The student's own words in a chunk (details and the changing slot words): shown in full in rounds 2 and 3. */
 export function personalWords(sentences: readonly Sentence[]): Set<string> {
   const words = sentences.flatMap((s) => s.segments.filter((g) => (g.kind === "detail" && g.filled) || g.kind === "slot").flatMap((g) => g.text.split(/\s+/)));
   return new Set(words.map(trimCore).filter(Boolean));
 }
 
 /**
- * The words shown in a round of a chunk: 1 all, 2 about half hidden (every second word, and always the student's own
- * words), 3 first letters only, 4 the join round (one cue word per sentence).
+ * The words shown in a round of a chunk, each round harder than the one before: 1 all, 2 first letters only, 3 every word
+ * fully hidden. The student's own words (details and the changing slot words) show in full in rounds 2 and 3.
  */
-export function chunkRoundTokens(texts: readonly string[], round: 1 | 2 | 3 | 4, personal: ReadonlySet<string> = new Set()): Token[][] {
-  if (round === 4) return joinTokens(texts, MIDDLE_CUES);
+export function chunkRoundTokens(texts: readonly string[], round: 1 | 2 | 3, personal: ReadonlySet<string> = new Set()): Token[][] {
   const tokens = roundTokens(texts, round);
   if (round === 1) return tokens;
-  // Round 3: the student's own words (details and the changing slot words) always show in full.
-  if (round === 3) return tokens.map((sentence) => sentence.map((t) => (personal.has(trimCore(t.word)) ? { ...t, shown: t.word, hidden: false } : t)));
-  return tokens.map((sentence) =>
-    sentence.map((t) => {
-      if (t.hidden || !personal.has(trimCore(t.word))) return t;
-      const trailing = t.word.match(/[^\p{L}\p{N}]+$/u)?.[0] ?? "";
-      return { ...t, shown: "_".repeat(Math.max(2, trimCore(t.word).length)) + trailing, hidden: true };
-    }),
-  );
+  return tokens.map((sentence) => sentence.map((t) => (personal.has(trimCore(t.word)) ? { ...t, shown: t.word, hidden: false } : t)));
 }
 
 /** The five words the flip drill changes, as (happy → bad) pairs, read from the two sets of the master answer. */
@@ -74,17 +65,6 @@ export function flipPairs(): Array<{ happy: string; bad: string }> {
   // The two cards also differ in the closing noun ("happiest day" / "worst day"): that is the fifth changing word.
   return happy.map((h, i) => ({ happy: h, bad: bad[i] })).filter((p) => p.happy !== p.bad);
 }
-
-/* ---- the 20-second warm-up: cue words of the parts already learned ---- */
-
-export const WARMUP_SECONDS = 20;
-
-/** Cue words per part. START: the changing intro word and the five details; MIDDLE: the join cues; END: the changing words. */
-export const WARMUP_CUES: Record<"start" | "middle" | "end", string[]> = {
-  start: ["many", "special", "result", "year", "age", "with"],
-  middle: [...MIDDLE_CUES],
-  end: ["believe", "score", "so… that", "thanks to", "accepted", "life"],
-};
 
 /* ---- lesson 5: the question-3 formula (1 · I think people… 2 · because… 3 · For example, …) ---- */
 

@@ -5,22 +5,13 @@ import type { LessonFlow, Screen } from "./types";
 /** The tracker while lesson 3 builds the MIDDLE: BOSHI is done, O’RTASI in progress; the timer starts at 0:15. */
 const T = { boshi: "done", ortasi: "progress", timer: 15 } as const satisfies Partial<Screen>;
 
-/** Part 2, lesson 3a text (Uzbek): O’RTASI, part 1. Starts with the 20-second warm-up (BOSHI). */
+/** Part 2, lesson 3a text (Uzbek): O’RTASI, part 1. */
 export const PART2_LESSON_3A: LessonFlow = {
   step: "part-2-lesson-3a",
   title: "Part 2 · 3-dars",
   number: 3,
   next: { href: "/learn/part-2-lesson-3b", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
-    {
-      id: "l3a-warmup",
-      ...T,
-      button: () => "Davom etish",
-      items: () => [
-        { kind: "msg", text: "Avval 20 soniya isinib olamiz: BOSHI ni tayanch so’zlardan ayting." },
-        { kind: "warmup", parts: ["start"] },
-      ],
-    },
     {
       id: "l3a-1",
       ...T,
@@ -61,9 +52,8 @@ export const PART2_LESSON_3A: LessonFlow = {
       ...T,
       button: () => "3-bosqich",
       items: () => [
-        { kind: "msg", text: "Zo’r, 1-bosqich tayyor!" },
-        { kind: "msg", text: "Endi so’zlarning yarmi yashirin. Butun strukturani xotiradan aytib ko’ring." },
-        { kind: "round", id: "l3a-r2", round: 2, chunk: "middle1", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: faqat bosh harflar."] },
+        { kind: "msg", text: "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring." },
+        { kind: "round", id: "l3a-r2", round: 2, chunk: "middle1", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."] },
       ],
     },
     {
@@ -72,7 +62,7 @@ export const PART2_LESSON_3A: LessonFlow = {
       button: () => "Keyingisi",
       items: () => [
         { kind: "msg", text: "✓ 2-bosqich tayyor!" },
-        { kind: "msg", text: "Oxirgi bosqich: faqat bosh harflar qoldi. Shundan keyin struktura sizniki." },
+        { kind: "msg", text: "Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki." },
         { kind: "round", id: "l3a-r3", round: 3, chunk: "middle1" },
       ],
     },

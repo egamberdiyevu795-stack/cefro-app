@@ -23,17 +23,18 @@ describe("the START", () => {
 
 describe("rounds", () => {
   const sentences = startSentences(START_TOPIC, D).map(pieceText);
-  it("round 1 shows everything, round 3 only first letters, round 2 hides the details and about half the words", () => {
+  it("round 1 shows everything, round 2 first letters, round 3 every word hidden; the details always show in full", () => {
     expect(startRoundTokens(sentences, 1, START_TOPIC, D).flat().every((t) => !t.hidden)).toBe(true);
-    const r3 = startRoundTokens(sentences, 3, START_TOPIC, D).flat();
-    // Round 3: first letters, but the student's own details (and short words) in full.
-    for (const word of ["CEFR", "2024", "18", "home", "family"]) expect(r3.find((t) => t.word.replace(/[.,]/g, "") === word)?.hidden, word).toBe(false);
-    expect(r3.find((t) => t.word === "special")?.shown).toBe("s");
+    for (const round of [2, 3] as const) {
+      const r = startRoundTokens(sentences, round, START_TOPIC, D).flat();
+      for (const word of ["CEFR", "2024", "18", "home", "family", "happy", "days,"]) expect(r.find((t) => t.word.replace(/[.,]/g, "") === word.replace(/,/, ""))?.hidden, `${round} ${word}`).toBe(false);
+    }
     const r2 = startRoundTokens(sentences, 2, START_TOPIC, D).flat();
-    for (const word of ["CEFR", "2024", "18", "home", "family"]) expect(r2.find((t) => t.word.replace(/[.,]/g, "") === word)?.hidden, word).toBe(true);
-    const share = r2.filter((t) => t.hidden).length / r2.length;
-    expect(share).toBeGreaterThan(0.45);
-    expect(share).toBeLessThan(0.7);
+    expect(r2.find((t) => t.word === "special")?.shown).toBe("s");
+    const r3 = startRoundTokens(sentences, 3, START_TOPIC, D).flat();
+    expect(r3.find((t) => t.word === "special")?.shown).toBe("_______");
+    expect(r3.find((t) => t.word === "I")?.hidden).toBe(true);
+    expect(r3.filter((t) => t.hidden).length).toBeGreaterThan(r2.filter((t) => t.hidden).length);
   });
 
   it("a sentence passes at ~80% of its words heard, and stays passed", () => {

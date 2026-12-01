@@ -8,7 +8,6 @@ const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, numb
   intro: { ...intro, ...i },
   details: {},
   extras: {},
-  review: {},
   roundPeeks: {},
   answers,
   mistakes,
@@ -44,6 +43,8 @@ describe("lesson flows", () => {
       for (const screen of flow.screens) {
         expect(screen.items(ctx()).length).toBeGreaterThan(0);
         if (screen.pinned) expect(getSpeakingTask(screen.pinned.taskId)).toBeDefined();
+        const chosen = screen.pinnedFor?.(ctx());
+        if (chosen) expect(getSpeakingTask(chosen.taskId)).toBeDefined();
         const moving = screen.items(ctx()).find((i) => (i.kind === "choice" || i.kind === "round" || i.kind === "flip") && i.advance);
         // A screen either has a button or moves on by a pick (or a passed round).
         expect(Boolean(screen.button) || Boolean(moving)).toBe(true);
@@ -123,12 +124,12 @@ describe("lesson flows", () => {
     expect(msgs.slice(1, 9)).toEqual([
       "1-dars (3 daqiqa) — **Uchta savol**. Ko’pchilik aynan shu yerda ball yo’qotadi.",
       "2-dars (10–15 daqiqa) — **Javob boshi**. Har qanday mavzuning birinchi 15 soniyasida nimani gapirishni o’rganasiz.",
-      "3-dars (20–25 daqiqa, 2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi.",
+      "3-dars (20 daqiqa, 2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi.",
       "4-dars (10–15 daqiqa) — **Javob oxiri**. Bitta javobni har xil savolga moslashtirasiz.",
-      "5-dars (5 daqiqa) — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz.",
+      "5-dars (4 daqiqa) — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz.",
       "6-dars — **Mashq**. Osondan qiyinga.",
       "7-dars (5 daqiqa) — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.",
-      "8-dars — **Qayta test**. Oldingi va yangi natijangizni yonma-yon ko’rasiz.",
+      "8-dars (5 daqiqa) — **Yakuniy sinov**. Hammasini imtihondagidek bir marta sinab ko’rasiz.",
     ]);
     expect(msgs[9]).toBe("Hammasi ~1 soat. Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi.");
     expect(msgs.join("\n")).not.toMatch(/^\d ·|\d · /m);
@@ -146,12 +147,12 @@ describe("lesson flows", () => {
     );
     // No ☐/▢ symbol anywhere in the lesson text: gaps are shown by their labels.
     expect(flow.screens.flatMap((s) => s.items(ctx())).some((i) => i.kind === "msg" && /[☐▢]/.test(i.text))).toBe(false);
-    expect(msgs(5)).toEqual(["Zo’r, 1-bosqich tayyor!", "Endi so’zlarning yarmi yashirin. Butun strukturani xotiradan aytib ko’ring."]);
-    expect(msgs(6)).toEqual(["✓ 2-bosqich tayyor!", "Oxirgi bosqich: faqat bosh harflar qoldi. Shundan keyin struktura sizniki."]);
+    expect(msgs(5)).toEqual(["Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring."]);
+    expect(msgs(6)).toEqual(["✓ 2-bosqich tayyor!", "Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki."]);
     expect(msgs(7)).toHaveLength(4); // + the notebook message
     const rounds = flow.screens.flatMap((s) => s.items(ctx()).flatMap((it) => (it.kind === "round" ? [it] : [])));
     expect(rounds.map((r) => r.round)).toEqual([1, 2, 3]);
-    expect(rounds[1].afterPass).toEqual(["Ajoyib! Oxirgi bosqich qoldi: faqat bosh harflar."]);
+    expect(rounds[1].afterPass).toEqual(["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."]);
     // BOSHI is in progress until the milestone; the timer bar fills to 0:15 there.
     expect(flow.screens.map((s) => s.boshi)).toEqual(["progress", "progress", "progress", "progress", "progress", "progress", "progress", "done"]);
     expect(flow.screens.map((s) => s.timer)).toEqual([0, 0, 0, 0, 0, 0, 0, 15]);
@@ -180,13 +181,13 @@ describe("lesson flows", () => {
   const flowItems = (step: string, c: LessonContext = ctx()) => getLessonFlow(step)!.screens.flatMap((sc) => sc.items(c));
   const msgTexts = (step: string, c?: LessonContext) => flowItems(step, c).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
 
-  it("lessons 3–5 open with the 20-second warm-up; lessons 2–4 end with the notebook message and card", () => {
-    const warm = (step: string) => getLessonFlow(step)!.screens[0].items(ctx()).find((i) => i.kind === "warmup");
-    expect(warm("part-2-lesson-3a")).toMatchObject({ parts: ["start"] });
-    expect(warm("part-2-lesson-4")).toMatchObject({ parts: ["start", "middle"] });
-    expect(warm("part-2-lesson-5")).toMatchObject({ parts: ["start", "middle", "end"] });
-    expect(msgTexts("part-2-lesson-4")[0]).toBe("BOSHI va O’RTASI ni ayting. 20 soniya, tayanch so’zlardan:");
-    expect(getLessonFlow("part-2-lesson-3b")!.screens[0].items(ctx()).some((i) => i.kind === "warmup")).toBe(false);
+  it("no lesson starts with a warm-up (removed 1 Dec); lessons 2–4 end with the notebook message and card", () => {
+    for (const flow of LESSON_FLOWS) {
+      expect(flow.screens.some((sc) => sc.id.endsWith("-warmup")), flow.step).toBe(false);
+      for (const text of msgTexts(flow.step)) expect(text).not.toMatch(/20 soniya|tayanch so’zlardan/);
+    }
+    expect(getLessonFlow("part-2-lesson-3a")!.screens[0].id).toBe("l3a-1");
+    expect(getLessonFlow("part-2-lesson-4")!.screens[0].id).toBe("l4-1");
     for (const [step, part] of [["part-2-lesson-2", "start"], ["part-2-lesson-3a", "middle1"], ["part-2-lesson-3b", "middle"], ["part-2-lesson-4", "end"]] as const) {
       const last = getLessonFlow(step)!.screens.at(-1)!.items(ctx());
       expect(last.some((i) => i.kind === "msg" && /Daftaringizga .* qo’lda yozib qo’ying/.test(i.text))).toBe(true);
@@ -212,40 +213,51 @@ describe("lesson flows", () => {
   });
 
   it("3a and 4 hold the button until grade, hours or the university are entered, and save them for later lessons", () => {
-    const form = getLessonFlow("part-2-lesson-3a")!.screens[2];
+    const form = getLessonFlow("part-2-lesson-3a")!.screens[1];
     expect(form.saveExtras).toBe(true);
     expect(form.ready!(ctx())).toBe(false);
     expect(form.ready!({ ...ctx(), extras: { grade: "9th" } })).toBe(false);
     expect(form.ready!({ ...ctx(), extras: { grade: "9th", hours: "2" } })).toBe(true);
-    const uni = getLessonFlow("part-2-lesson-4")!.screens[2];
+    const uni = getLessonFlow("part-2-lesson-4")!.screens[1];
     expect(uni.saveExtras).toBe(true);
     expect(uni.ready!(ctx())).toBe(false);
     expect(uni.ready!({ ...ctx(), extras: { university: "Westminster" } })).toBe(true);
     expect(uni.pinned).toMatchObject({ highlight: 2 });
   });
 
-  it("3a, 3b and 4 each teach their part in rounds 1–3; 3b adds the join round; 4 adds the flip drill on the failure card", () => {
+  it("3a, 3b and 4 each teach their part in rounds 1–3 (no join round in 3b); 4 adds the flip drill on the failure card", () => {
     const rounds = (step: string) => flowItems(step).flatMap((i) => (i.kind === "round" ? [[i.chunk, i.round]] : []));
     expect(rounds("part-2-lesson-3a")).toEqual([["middle1", 1], ["middle1", 2], ["middle1", 3]]);
-    expect(rounds("part-2-lesson-3b")).toEqual([["middle2", 1], ["middle2", 2], ["middle2", 3], ["middle2", 4]]);
+    expect(rounds("part-2-lesson-3b")).toEqual([["middle2", 1], ["middle2", 2], ["middle2", 3]]);
+    // Round 3 leads straight to the milestone.
+    expect(getLessonFlow("part-2-lesson-3b")!.screens.map((sc) => sc.id)).toEqual(["l3b-1", "l3b-2", "l3b-3", "l3b-4", "l3b-done"]);
     expect(rounds("part-2-lesson-4")).toEqual([["end", 1], ["end", 2], ["end", 3]]);
     expect(flowItems("part-2-lesson-4").some((i) => i.kind === "flip")).toBe(true);
     const flipScreen = getLessonFlow("part-2-lesson-4")!.screens.find((sc) => sc.items(ctx()).some((i) => i.kind === "flip"))!;
     expect(flipScreen.pinned).toEqual({ taskId: "b2-part2-trying-and-failing", highlight: 2 });
-    expect(msgTexts("part-2-lesson-3b")).toContain("Endi ikkala qismni birga, bir nafasda ayting.");
+    expect(msgTexts("part-2-lesson-3b")).not.toContain("Endi ikkala qismni birga, bir nafasda ayting.");
+    // Every chunk lesson: round 2 first letters, round 3 fully hidden, with the same messages.
+    for (const step of ["part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4"]) {
+      const texts = msgTexts(step);
+      expect(texts, step).toContain("Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring.");
+      expect(texts, step).toContain("Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki.");
+      const r2 = flowItems(step).find((i) => i.kind === "round" && i.round === 2);
+      expect(r2 && r2.kind === "round" && r2.afterPass, step).toEqual(["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."]);
+      for (const text of texts) expect(text).not.toMatch(/yarmi yashirin|faqat bosh harflar\./);
+    }
     expect(msgTexts("part-2-lesson-3a")).toContain("Berilgan strategiyani qancha yaxshi yodlasangiz, uni xohlagan mavzuga tushirish shuncha oson bo’ladi. Shuning uchun o’rta qismni yaxshilab yodlab oling. Bir marta yodlaysiz, hammasiga asqotadi.");
   });
 
   it("lesson 5: the formula, the failure example (Q3 pinned), the advice card to speak on, and the full answer after it", () => {
     const screens = getLessonFlow("part-2-lesson-5")!.screens;
-    expect(screens.map((s) => s.id)).toEqual(["l5-warmup", "l5-1", "l5-2", "l5-3", "l5-done"]);
-    expect(screens[2].pinned).toEqual({ taskId: "b2-part2-trying-and-failing", highlight: 3 });
-    expect(screens[3].pinned).toEqual({ taskId: "b2-part2-advice-from-someone", highlight: 3 });
-    expect(screens[3].items(ctx()).some((i) => i.kind === "speak")).toBe(true);
+    expect(screens.map((s) => s.id)).toEqual(["l5-1", "l5-2", "l5-3", "l5-done"]);
+    expect(screens[1].pinned).toEqual({ taskId: "b2-part2-trying-and-failing", highlight: 3 });
+    expect(screens[2].pinned).toEqual({ taskId: "b2-part2-advice-from-someone", highlight: 3 });
+    expect(screens[2].items(ctx()).some((i) => i.kind === "speak")).toBe(true);
     expect(screens.at(-1)!.button!(ctx())).toBe("6-darsga o’tish");
     expect(screens.at(-1)!.fullAnswer).toBe(true);
     expect(getLessonFlow("part-2-lesson-4")!.screens.at(-1)!.fullAnswer).toBe(true);
-    const audio = screens[2].items(ctx()).find((i) => i.kind === "audio");
+    const audio = screens[1].items(ctx()).find((i) => i.kind === "audio");
     expect(audio && audio.kind === "audio" && audio.text.replace(/\*\*/g, "")).toBe(
       "I think failure can be very useful for young people, because it shows them their weak points and teaches them to work harder. For example, when I failed my first mock exam, I understood what I needed to improve, and that helped me in the real exam.",
     );

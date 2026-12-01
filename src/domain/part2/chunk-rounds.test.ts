@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chunkText } from "./answer";
-import { WARMUP_CUES, Q3_AIM_SECONDS, checkQ3, chunkRoundTokens, chunkSentences, flipPairs, middleSentences, personalWords, reviewChunkOf, answerDetails } from "./chunk-rounds";
+import { Q3_AIM_SECONDS, checkQ3, chunkRoundTokens, chunkSentences, flipPairs, middleSentences, personalWords, reviewChunkOf, answerDetails } from "./chunk-rounds";
 import { buildAnswer } from "./answer";
 import { FLIP_CARD, MODEL_CARD } from "./chunk-rounds";
 import { heardPhrase } from "./speech-match";
@@ -59,24 +59,22 @@ describe("the MIDDLE and the END match the plan word for word", () => {
 
 describe("rounds of a chunk", () => {
   const texts = chunkSentences("middle1", D, X).map((s) => s.text);
-  it("round 1 shows everything, round 3 only first letters, round 2 hides about half and always the student's own words", () => {
+  const own = (personal: Set<string>) => (t: { word: string }) => personal.has(t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase());
+  it("each round is harder: 1 everything, 2 first letters, 3 every word hidden; the student's own words always show", () => {
     const personal = personalWords(chunkSentences("middle1", D, X));
     expect(personal.has("9th") && personal.has("2")).toBe(true);
     expect(chunkRoundTokens(texts, 1).flat().every((t) => !t.hidden)).toBe(true);
     const r2 = chunkRoundTokens(texts, 2, personal).flat();
-    const share = r2.filter((t) => t.hidden).length / r2.length;
-    expect(share).toBeGreaterThanOrEqual(0.45);
-    expect(r2.filter((t) => t.word.startsWith("9th") || t.word === "2").every((t) => t.hidden)).toBe(true);
+    // Round 2: first letters (short words in full), never more than the word.
+    expect(r2.every((t) => t.shown.length <= t.word.length && (t.hidden || t.shown === t.word))).toBe(true);
+    expect(r2.find((t) => t.word === "teacher")?.shown).toBe("t");
+    expect(r2.filter(own(personal)).every((t) => !t.hidden)).toBe(true);
     const r3 = chunkRoundTokens(texts, 3, personal).flat();
-    expect(r3.every((t) => t.shown.length <= t.word.length && (t.hidden || t.shown === t.word))).toBe(true);
-    // The student's own words show in full in round 3.
-    expect(r3.filter((t) => personal.has(t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase())).every((t) => !t.hidden)).toBe(true);
-  });
-
-  it("the join round keeps one cue word per sentence: teacher, realise, if, although, effort, instead, progress", () => {
-    const all = middleSentences(D, X).map((s) => s.text);
-    const kept = chunkRoundTokens(all, 4).map((s) => s.filter((t) => t.cue).map((t) => t.word.toLowerCase().replace(/[^a-z]/g, "")));
-    expect(kept).toEqual([["teacher"], ["realise"], ["if"], ["although"], ["effort"], ["instead"], ["progress"]]);
+    // Round 3: every other word fully hidden (no letter shows, the real width kept by the screen).
+    expect(r3.filter((t) => !own(personal)(t)).every((t) => t.hidden && /^_+[^\p{L}\p{N}]*$/u.test(t.shown))).toBe(true);
+    expect(r3.filter(own(personal)).every((t) => !t.hidden)).toBe(true);
+    // Harder each time: round 3 hides more than round 2.
+    expect(r3.filter((t) => t.hidden).length).toBeGreaterThan(r2.filter((t) => t.hidden).length);
   });
 
   it("the two halves of the MIDDLE share one review mark", () => {
@@ -84,12 +82,7 @@ describe("rounds of a chunk", () => {
   });
 });
 
-describe("warm-up and question 3", () => {
-  it("the warm-up has cue words for every part learned so far", () => {
-    expect(Object.keys(WARMUP_CUES)).toEqual(["start", "middle", "end"]);
-    expect(WARMUP_CUES.middle).toEqual(["teacher", "realise", "if", "although", "effort", "instead", "progress"]);
-  });
-
+describe("question 3", () => {
   it("checks people, because and for example separately (any wording)", () => {
     expect(checkQ3("I think failure can be useful for young people because it teaches them. For example, when I failed my mock exam").all).toBe(true);
     expect(checkQ3("I think it is useful because it teaches. For example, I failed")).toMatchObject({ people: false, because: true, example: true, all: false });

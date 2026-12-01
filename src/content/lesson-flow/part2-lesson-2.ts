@@ -106,9 +106,8 @@ export const PART2_LESSON_2: LessonFlow = {
       pinned: { taskId: HAPPY_DAY, highlight: 1 },
       button: () => "3-bosqich",
       items: () => [
-        { kind: "msg", text: "Zo’r, 1-bosqich tayyor!" },
-        { kind: "msg", text: "Endi so’zlarning yarmi yashirin. Butun strukturani xotiradan aytib ko’ring." },
-        { kind: "round", id: "l2-r2", round: 2, afterPass: ["Ajoyib! Oxirgi bosqich qoldi: faqat bosh harflar."] },
+        { kind: "msg", text: "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring." },
+        { kind: "round", id: "l2-r2", round: 2, afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."] },
       ],
     },
     {
@@ -119,7 +118,7 @@ export const PART2_LESSON_2: LessonFlow = {
       button: () => "Keyingisi",
       items: () => [
         { kind: "msg", text: "✓ 2-bosqich tayyor!" },
-        { kind: "msg", text: "Oxirgi bosqich: faqat bosh harflar qoldi. Shundan keyin struktura sizniki." },
+        { kind: "msg", text: "Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki." },
         { kind: "round", id: "l2-r3", round: 3 },
       ],
     },

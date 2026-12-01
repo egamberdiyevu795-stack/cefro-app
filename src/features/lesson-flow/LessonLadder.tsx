@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
-import { RULES, type LessonContext, type Rule } from "@/content/lesson-flow";
+import { RULES, type AnswerCheck, type LessonContext, type Rule } from "@/content/lesson-flow";
 import { formatClock, type Sentence } from "@/domain/part2/answer";
 import { checkQ3 } from "@/domain/part2/chunk-rounds";
 import { ADDED_IDS, Q3_SAMPLE, ROLES, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard } from "@/domain/part2/ladder";
@@ -46,8 +46,11 @@ function HelpCard({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
-/** The one-minute preparation: a countdown; “Tayyorman” ends the wait. Easy and normal cards show their help; hard cards none. */
-export function PrepView({ cardKey, ctx, onDone }: { cardKey: string; ctx: LessonContext; onDone: () => void }) {
+/**
+ * The one-minute preparation: a countdown; “Tayyorman” ends the wait. Easy and normal cards show their help; hard cards
+ * none, and in the exam mode (lesson 8) no card does.
+ */
+export function PrepView({ cardKey, ctx, exam = false, onDone }: { cardKey: string; ctx: LessonContext; exam?: boolean; onDone: () => void }) {
   const [left, setLeft] = useState(PREP_SECONDS);
   const finished = left === 0;
   const reported = useRef(false);
@@ -67,7 +70,7 @@ export function PrepView({ cardKey, ctx, onDone }: { cardKey: string; ctx: Lesso
   const hard = ladderCard(cardKey).tier === "hard";
   return (
     <>
-      <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="prep">
+      <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="prep" data-exam={exam || undefined}>
         <div className="flex items-center justify-between text-label text-fg-muted">
           <span>Tayyorlanish</span>
           <span className="tabular-nums" data-testid="prep-clock">
@@ -81,7 +84,7 @@ export function PrepView({ cardKey, ctx, onDone }: { cardKey: string; ctx: Lesso
           </PillAction>
         )}
       </Card>
-      {!hard && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
+      {!hard && !exam && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
     </>
   );
 }
@@ -126,11 +129,11 @@ const Q3_STEPS = [
   { id: "example", label: "Misol (“for example”)", hint: "Misol yo’q: “for example” bilan misol keltiring" },
 ] as const;
 type StepId = (typeof Q3_STEPS)[number]["id"];
-const SELF_CHECKS = [
+const SELF_CHECKS: ReadonlyArray<{ id: "q1" | "q2" | "fluency"; label: string }> = [
   { id: "q1", label: "1-savolga javob berdim (BOSHI)" },
   { id: "q2", label: "2-savolga javob berdim (OXIRI)" },
   { id: "fluency", label: "Ravon gapirdim, uzoq to’xtamadim" },
-] as const;
+];
 type Phase = "idle" | "recording" | "result";
 
 /**
@@ -138,8 +141,23 @@ type Phase = "idle" | "recording" | "result";
  * The time is read from the microphone recording itself (every phone); the question-3 words use the browser's
  * speech-to-text where there is one, otherwise the student ticks them; Q1, Q2 and fluency are always a self-check. The
  * recording can be played back. Nothing is scored or sent; the recording is thrown away on leaving.
+ *
+ * The exam mode (lesson 8, “Yakuniy sinov”): one take, no help, no 1:30 banner; the self-check asks only for questions 1
+ * and 2. `onCheck` hears the free checks of the take (again whenever the student ticks something).
  */
-export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: LessonContext; onDone: (seconds: number) => void }) {
+export function PracticeView({
+  cardKey,
+  ctx,
+  exam = false,
+  onDone,
+  onCheck,
+}: {
+  cardKey: string;
+  ctx: LessonContext;
+  exam?: boolean;
+  onDone: (seconds: number) => void;
+  onCheck?: (check: AnswerCheck) => void;
+}) {
   const recorder = useAudioRecorder();
   const speech = useSpeechCheck();
   const [phase, setPhase] = useState<Phase>("idle");
@@ -155,6 +173,8 @@ export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: L
   }, [recorder.error]);
   const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
   const startedAt = useRef(0);
+  // When the take started (wall clock): tells one take's checks from the next.
+  const [takeAt, setTakeAt] = useState(0);
   const stopRequested = useRef(false);
   const heard = useRef<string | null>(null);
   const recorded = useRef<{ seconds: number; blob: Blob | null } | null>(null);
@@ -227,23 +247,40 @@ export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: L
       });
     }
     startedAt.current = performance.now();
+    setTakeAt(Date.now());
     setPhase("recording");
   };
 
   const card = ladderCard(cardKey);
   const hard = card.tier === "hard";
-  const bridge = hard ? bridgeLines(cardKey, ctx.details, ctx.extras, ctx.role) : null;
+  const bridge = hard && !exam ? bridgeLines(cardKey, ctx.details, ctx.extras, ctx.role) : null;
   const q3 = found ?? ticked;
   const short = seconds < 100;
   const over = seconds > 120;
-  const showExit = phase === "recording" && elapsed >= 90;
+  const showExit = !exam && phase === "recording" && elapsed >= 90;
+  const selfChecks = exam ? SELF_CHECKS.filter((c) => c.id !== "fluency") : SELF_CHECKS;
+
+  // The take's free checks, told again whenever the student ticks something.
+  useEffect(() => {
+    if (phase !== "result" || !onCheck) return;
+    onCheck({
+      card: cardKey,
+      at: takeAt,
+      seconds: Math.round(seconds),
+      q3: { people: !!q3.people, because: !!q3.because, example: !!q3.example },
+      q1: !!ticked.q1,
+      q2: !!ticked.q2,
+    });
+    // onCheck is a new function on every render of the lesson; the checks are what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, cardKey, takeAt, seconds, found, ticked]);
 
   return (
-    <div className="space-y-3" data-testid={`practice-${cardKey}`} data-phase={phase}>
+    <div className="space-y-3" data-testid={`practice-${cardKey}`} data-phase={phase} data-exam={exam || undefined}>
       {phase !== "result" && bridge && (
         <HelpCard title="Qo’shilgan gaplar" lines={[`BOSHIGA: ${bridge.start}`, `OXIRIGA: ${bridge.end}`]} />
       )}
-      {phase !== "result" && !hard && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
+      {phase !== "result" && !hard && !exam && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
       {phase !== "result" && (
         <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">
           <div className="flex items-center justify-between text-label text-fg-muted">
@@ -321,7 +358,7 @@ export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: L
             </ul>
             <h3 className="mt-3 text-label font-semibold text-fg-muted">O’zingizni tekshiring</h3>
             <ul className="mt-1 space-y-1">
-              {SELF_CHECKS.map((check) => (
+              {selfChecks.map((check) => (
                 <li key={check.id}>
                   <label className="flex min-h-11 items-center gap-3 text-body">
                     <input
@@ -346,6 +383,7 @@ export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: L
           {short && <Say testId="practice-short">Biroz qisqa. O’rtasini to’liq aytishga harakat qiling.</Say>}
           {over && <Say testId="practice-over">3-savolga vaqt qolmadi. 1:30 da favqulodda chiqishni ishlating.</Say>}
           {!short && !over && Q3_STEPS.every((s) => q3[s.id]) && <Say good>Zo’r! Vaqtga sig’dingiz va 3-savolga javob berdingiz.</Say>}
+          {!exam && (
           <PillAction
             variant="light"
             icon="retry"
@@ -357,9 +395,87 @@ export function PracticeView({ cardKey, ctx, onDone }: { cardKey: string; ctx: L
           >
             Qayta urinish
           </PillAction>
+          )}
         </>
       )}
     </div>
+  );
+}
+
+/* ───────────────────────── lesson 8: the final test next to lesson 6 ───────────────────────── */
+
+/** The rows of the comparison: the free checks only (time, the question-3 words, the self-check for questions 1 and 2). */
+const COMPARE_ROWS: ReadonlyArray<{ id: string; label: string; ok: (c: AnswerCheck) => boolean }> = [
+  ...Q3_STEPS.map((step) => ({ id: step.id, label: step.label, ok: (c: AnswerCheck) => c.q3[step.id] })),
+  ...SELF_CHECKS.filter((c) => c.id !== "fluency").map((check) => ({ id: check.id, label: check.label, ok: (c: AnswerCheck) => (check.id === "q1" ? c.q1 : c.q2) })),
+];
+
+function Mark({ ok }: { ok: boolean }) {
+  return ok ? (
+    <span className="inline-flex items-center">
+      <Icon name="check" size={16} />
+      <span className="sr-only">Bor</span>
+    </span>
+  ) : (
+    <span className="inline-flex items-center text-mark">
+      <Icon name="alert" size={16} />
+      <span className="sr-only">Yo’q</span>
+    </span>
+  );
+}
+
+/**
+ * Lesson 8: the final test's free checks next to the student's first whole answer in lesson 6 (kept in this browser;
+ * without it, the final test's column alone). Nothing here is scored by AI.
+ */
+export function FinalCompare({ card, now, before }: { card: string; now?: AnswerCheck; before?: AnswerCheck }) {
+  if (!now) return null;
+  const columns = [...(before ? [{ id: "before", title: "6-dars", sub: ladderCard(before.card).short, check: before }] : []), { id: "now", title: "Yakuniy sinov", sub: ladderCard(card).short, check: now }];
+  return (
+    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="final-compare">
+      <table className="w-full text-body">
+        <thead>
+          <tr className="text-left align-bottom">
+            <th scope="col" className="pb-2" />
+            {columns.map((c) => (
+              <th key={c.id} scope="col" className="pb-2 pl-3 text-label font-semibold" data-testid={`compare-${c.id}`}>
+                {c.title}
+                <span className="block font-normal text-fg-muted" lang="en">
+                  {c.sub}
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-t border-line">
+            <th scope="row" className="py-2 text-left font-normal">
+              <span className="inline-flex items-center gap-2">
+                <Icon name="clock" size={16} />
+                <span className="sr-only">Vaqt</span>
+              </span>
+            </th>
+            {columns.map((c) => (
+              <td key={c.id} className="py-2 pl-3 tabular-nums" data-testid={`compare-${c.id}-time`}>
+                {formatClock(Math.round(c.check.seconds))}
+              </td>
+            ))}
+          </tr>
+          {COMPARE_ROWS.map((row) => (
+            <tr key={row.id} className="border-t border-line">
+              <th scope="row" className="py-2 text-left font-normal">
+                {row.label}
+              </th>
+              {columns.map((c) => (
+                <td key={c.id} className="py-2 pl-3" data-testid={`compare-${c.id}-${row.id}`} data-ok={row.ok(c.check) ? "yes" : "no"}>
+                  <Mark ok={row.ok(c.check)} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
   );
 }
 

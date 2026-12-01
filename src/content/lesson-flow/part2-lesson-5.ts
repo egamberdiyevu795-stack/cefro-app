@@ -9,22 +9,13 @@ const FORMULA = (): Item => ({
   lines: [{ text: "1 · I think people…" }, { text: "2 · because…" }, { text: "3 · For example, …" }],
 });
 
-/** Part 2, lesson 5 text (Uzbek): 3-SAVOL, the three-step formula. Starts with the 20-second warm-up (the whole story). */
+/** Part 2, lesson 5 text (Uzbek): 3-SAVOL, the three-step formula. */
 export const PART2_LESSON_5: LessonFlow = {
   step: "part-2-lesson-5",
   title: "Part 2 · 5-dars",
   number: 5,
   next: { href: "/learn/part-2-lesson-6", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
-    {
-      id: "l5-warmup",
-      ...T,
-      button: () => "Davom etish",
-      items: () => [
-        { kind: "msg", text: "20 soniya: butun hikoyangizni tayanch so’zlardan eslab ko’ring." },
-        { kind: "warmup", parts: ["start", "middle", "end"] },
-      ],
-    },
     {
       id: "l5-1",
       ...T,

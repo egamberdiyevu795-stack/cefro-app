@@ -1,9 +1,9 @@
 /**
  * The three memorising rounds of a chunk (plan: "Memorising rounds"):
  *   1 = the personalised text read aloud (with a warning that the next round hides words)
- *   2 = about half of the words hidden
- *   3 = first letters only
- * Cues fade with practice (START and END: cues only on the changing slots). Pure and deterministic.
+ *   2 = first letters only (`firstLetterToken`)
+ *   3 = every word fully hidden (an invisible word of the real width over an underline)
+ * Each round is harder than the one before (UX audit item 26). Pure and deterministic.
  */
 export type RoundNo = 1 | 2 | 3;
 
@@ -13,7 +13,7 @@ export interface Token {
   /** What the student sees in this round. */
   shown: string;
   hidden: boolean;
-  /** A cue word kept visible (join round / slot cues). */
+  /** A cue word kept visible (slot cues). */
   cue: boolean;
   /** Slot-change drills: the number (1–5) of the changing slot this word starts, matching its row in "Yordam". */
   badge?: number;
@@ -35,7 +35,7 @@ const DIGRAPHS = ["th", "sh", "ch", "wh", "ph"];
 const isNumberWord = (core: string): boolean => /^\d+(st|nd|rd|th)?$/i.test(core);
 
 /**
- * Round 3 (first letters, plan: "First-letter round rules"): words of 1–3 letters (I, a, it, was, my, the) and numbers
+ * Round 2 (first letters, plan: "First-letter round rules"): words of 1–3 letters (I, a, it, was, my, the) and numbers
  * or ordinals show in full; words starting with th/sh/ch/wh/ph keep both letters; every other word keeps its first
  * letter. Punctuation stays. A word shown in full is not hidden.
  */
@@ -48,18 +48,23 @@ export function firstLetterToken(word: string, cue = false): Token {
   return { word, shown: `${lead}${body.slice(0, keep)}${trail}`, hidden: true, cue };
 }
 
+/** Round 3: the whole word hidden (its punctuation stays); the screen draws it invisible at its real width, underlined. */
+export function hiddenToken(word: string, cue = false): Token {
+  const trailing = word.match(/[^\p{L}\p{N}]+$/u)?.[0] ?? "";
+  return { word, shown: "_".repeat(Math.max(2, core(word).length)) + trailing, hidden: true, cue };
+}
+
 /**
- * The words shown in a round. `keep` = lowercase words that stay fully visible (cues). Round 2 hides every second
- * word (index 1, 3, 5 …) of each sentence, never a kept cue; round 3 shows only first letters (`firstLetterToken`),
- * cues still kept.
+ * The words shown in a round. `keep` = lowercase words that stay fully visible (cues). Round 2 shows only first letters
+ * (`firstLetterToken`); round 3 hides every word whole (`shown` is underscores: no letter shows). Kept cues always show.
  */
 export function roundTokens(sentences: readonly string[], round: RoundNo, keep: ReadonlySet<string> = new Set()): Token[][] {
   return sentences.map((sentence) =>
-    wordsOf(sentence).map((word, i) => {
+    wordsOf(sentence).map((word) => {
       const cue = keep.has(core(word).toLowerCase());
       if (round === 1 || cue) return { word, shown: word, hidden: false, cue };
-      if (round === 2) return i % 2 === 1 ? { word, shown: "_".repeat(Math.max(2, core(word).length)) + (word.match(/[^\p{L}\p{N}]+$/u)?.[0] ?? ""), hidden: true, cue } : { word, shown: word, hidden: false, cue };
-      return firstLetterToken(word, cue);
+      if (round === 2) return firstLetterToken(word, cue);
+      return hiddenToken(word, cue);
     }),
   );
 }

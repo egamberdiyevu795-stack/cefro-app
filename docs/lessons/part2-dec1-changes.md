@@ -79,3 +79,25 @@ Lessons are free for the first users, so the last lesson costs nothing:
 Every lesson in every part uses the same two example students: **Sherbek** (boy) and **Dilnoza** (girl). In Part 2:
 rename Jasur → Sherbek (lesson 1) and Aziz → Sherbek (lesson 2's example student, `AZIZ` and its uses). Dilnoza stays.
 Update tests and e2e text that mention the old names.
+
+## 7. No milestone claim the student hasn't just shown (Umid, 1 Dec)
+
+Milestone messages that say "you can now…" appear only if the check just before them was passed. Otherwise the
+milestone shows the honest message below and a grey "Yana urinish" button that goes back to the last speaking step or
+round. The lesson still continues (never blocks).
+
+| Lesson end | Shown when passed | Condition |
+| --- | --- | --- |
+| 2 (`l2-done`) | current text ("…istalgan Part 2 mavzusini ishonch bilan boshlay olasiz…") | round 3 of the START done with no peek |
+| 3b (`l3b-done`) | current text ("Eng muhim qism tayyor!…") | round 3 of 3b done with no peek |
+| 4 (lesson complete) | current text ("Hikoyangiz to’liq tayyor!…") | round 3 of the END and the flip drill passed |
+| 5 (5.4) | current text ("Javobingiz to’liq: 2 daqiqa.") | the Q3 check in 5.3 had all three steps |
+| 6 (6.11) | current text | every card in the ladder was spoken (not skipped) |
+
+Honest message when not passed (Uzbek, final): "Asosini o’rgandingiz. Hali to’liq chiqmadi, bu normal holat: yana bir
+marta urinib ko’ring yoki keyingi darslarda mashq qilamiz."
+
+## 8. Spotting tasks with several questions adapt
+
+If a student gets half or fewer right in a multi-question spotting task, show a one-card rule and a second, new set
+(never a third, never blocks). In Part 2 this applies only where a lesson has a set of several spotting questions.

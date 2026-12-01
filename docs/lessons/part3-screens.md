@@ -33,20 +33,20 @@ This is draft 1 of every Part 3 lesson screen: 8 lessons, about 25 minutes plus 
 | 5 | Working from home is better than working in an office. | no time wasted travelling · flexible hours · saves money | feeling lonely · harder to focus · less teamwork | Lesson 5 (normal) |
 | 6 | Social media companies should be responsible for what their users post. | stops fake news · protects children · companies earn money from users | limits freedom of speech · impossible to check everything · users should be responsible themselves | Lesson 5 (hard) |
 
-Lesson 7 (free, unscored) uses practice card 7, defined in that lesson. No practice card repeats a topic the app scores in mocks.
+The final test (lesson 6, card 3) uses practice card 7: "Every student should learn a second foreign language at school." FOR: better job chances · understanding other cultures · good for the brain. AGAINST: less time for main subjects · not enough good teachers · students are already overloaded. Card 6 is kept for the paid lesson 7. No practice card repeats a topic the app scores in mocks.
 
 **Status**
 
-| Lesson | Screens | Status |
+| Lesson | Time | Status |
 | --- | --- | --- |
-| 0 · Part 3 haqida | 3 | Approved (lesson 6 title open) |
-| 1 · Ikki sir | 7 | Approved |
-| 2 · Skelet | 5 | Approved (2a + 2b, \~20 min) |
-| 3 · Fikrni kengaytirish | 4 | Approved |
-| 4 · To'liq javob | 6 | Approved (\~7 min) |
-| 5 · Mashq | 3 + 3 cards | Approved (\~15 min) |
-| 6 · Imtihon kuni qoidalari | 2 | Approved |
-| 7 · Yakuniy sinov | 1 + existing pages | v2 awaiting OK (free, no AI) |
+| 0 · Part 3 haqida | \~1 min | Approved (roadmap updated 1 Dec) |
+| 1 · Ikki sir | \~3 min | Approved (names: Sherbek, Dilnoza) |
+| 2a + 2b · Skelet | \~20 min | Approved (honest milestone) |
+| 3 · Fikrni kengaytirish | \~6 min | Approved (honest milestone) |
+| 4 · To’liq javob | \~7 min | Approved |
+| 5 · Imtihon kuni qoidalari | \~2 min | Approved (moved before practice) |
+| 6 · Mashq va yakuniy sinov | \~15 min | Approved (old 5 + 7 merged) |
+| 7 · Scored final test (paid) | \~4 min | Later |
 
 Renamed lesson 3 from "Nuqtani kengaytirish" to **"Fikrni kengaytirish"**: "nuqta" for "point" doesn't sound natural in Uzbek.
 
@@ -91,10 +91,9 @@ One message per lesson, arriving one by one. Title in bold.
 3. 2-dars (20 daqiqa, 2 qism) — **Skelet**. Har qanday mavzuga mos tayyor strukturani yodlaysiz.
 4. 3-dars (6 daqiqa) — **Fikrni kengaytirish**. Ekrandagi qisqa fikrni to’liq gapga aylantirasiz.
 5. 4-dars (7 daqiqa) — **To’liq javob**. 2 daqiqani vaqtga qarab boshqarasiz.
-6. 5-dars (15 daqiqa, 3 mavzu) — **Mashq**. Osondan qiyinga.
-7. 6-dars (2 daqiqa) — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.
-8. 7-dars (5 daqiqa) — **Yakuniy sinov**. Hammasini imtihondagidek bir marta sinab ko’rasiz.
-9. Hammasi \~1 soat. Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi.
+6. 5-dars (2 daqiqa) — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.
+7. 6-dars (15 daqiqa, 3 mavzu) — **Mashq va yakuniy sinov**. Osondan qiyinga, oxirgisi xuddi imtihondagidek.
+8. Hammasi \~55 daqiqa. Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi.
 
 **Tugma:** Ketdik!
 
@@ -298,7 +297,7 @@ All four answer-map segments marked learned (outline only: no full answer spoken
 
 **Xabarlar:**
 
-1. ✓ Skelet tayyor! Endi har qanday Part 3 mavzusini qanday boshlash va qanday tugatishni bilasiz.
+1. If round 3 of 2b was done with no peek: “✓ Skelet tayyor! Endi har qanday Part 3 mavzusini qanday boshlash va qanday tugatishni bilasiz.” Otherwise: “Skeletning asosini o’rgandingiz. Hali to’liq esda qolmadi, bu normal holat: daftaringizdagini takrorlang yoki yana bir marta urinib ko’ring.” (+ grey “Yana urinish”, back to 2b round 3)
 2. Bitta muhim ko’nikma qoldi: ekrandagi qisqa fikrni to’liq gapga aylantirish. Keyingi darsda shuni o’rganamiz.
 
 **Tugma:** 3-darsga o’tish · *link:* Keyinroq davom etaman
@@ -371,7 +370,7 @@ One point at a time: "helps poor families" (FOR) → "buses become overcrowded" 
 
 **Xabarlar:**
 
-1. ✓ Tabriklayman! Endi istalgan qisqa fikrni to’liq gapga aylantirib, sabab qo’sha olasiz. 5 ta tayyor sababni daftaringizdagi skelet ostiga yozib qo’ying va yodlab oling.
+1. If 2 or 3 points in 3.3 had a full sentence and a reason: “✓ Tabriklayman! Endi istalgan qisqa fikrni to’liq gapga aylantirib, sabab qo’sha olasiz.” Otherwise: “Usulni o’rgandingiz, lekin hali to’liq chiqmadi, bu normal holat. Yana bir marta urinib ko’ring yoki keyingi darsda mashq qilamiz.” (+ grey “Yana urinish”, back to 3.3) 5 ta tayyor sababni daftaringizdagi skelet ostiga yozib qo’ying va yodlab oling.
 2. Keyingi darsda hammasini birlashtiramiz: skelet + fikrlar + vaqt = to’liq 2 daqiqalik javob.
 
 **Tugma:** 4-darsga o’tish · *link:* Keyinroq davom etaman
@@ -468,49 +467,11 @@ Answer map all ✓, "2:00 / 2:00".
 
 **Tugma:** 5-darsga o’tish · (grey) To’liq javobimni ko’rish · *link:* Keyinroq davom etaman
 
-## Lesson 5 · Mashq (3 cards, \~4 min each)
+## Lesson 5 · Imtihon kuni qoidalari (\~2 min) — approved
 
-The same flow as lesson 4 (4.2 → 4.3 → 4.4) on three new cards, with less help each time. Header "Mavzu 1/3", progress bar split into 3 segments, answer map resets for each card (UX audit 24–25). 1-day plan: only the normal card.
+Moved before the practice (1 Dec): the student learns the rules, then uses them in lesson 6's practice and final test. Same cards and sheet as Part 2 lesson 7; also added to the shared cheat sheet and the Telegram message the day before the exam.
 
-### 5.1 · Intro
-
-**Xabarlar:**
-
-1. Endi skeletni har xil mavzularda sinaymiz. Har birida imtihondagidek: 1 daqiqa tayyorlanish, 2 daqiqa gapirish.
-2. *Card:* Oson · Children should learn to cook at school · O’rtacha · Working from home is better than working in an office · Qiyin · Social media companies should be responsible for what their users post
-3. Har safar yordam kamayib boradi. Oxirgi mavzuda xuddi imtihondagidek, deyarli yordamsiz gapirasiz.
-
-**Tugma:** Birinchi mavzu
-
-### 5.2 · The three cards
-
-| Level | Card | Reason chips | Tick the points? | "Skeletni ko’rish" |
-| --- | --- | --- | --- | --- |
-| Oson | 4 · cooking at school | Shown under every point | Yes | One tap away, counted |
-| O’rtacha | 5 · working from home | One tap away ("Yordam") | Yes | One tap away, counted |
-| Qiyin | 6 · social media companies | None | No (as in the exam) | One tap away, counted; if used, the result adds: “Imtihonda bu tugma bo’lmaydi. Keyingi safar qaramasdan urinib ko’ring.” |
-
-**Before the hard card, xabar:** Bu mavzu qiyinroq: so’zlar mavhumroq. Xavotir olmang, fikrlar ekranda, skelet esa sizda. Fikrni o’zingiz bilgan oddiy so’zlar bilan ayting: murakkab, lekin xato gapdan ko’ra oddiy, lekin to’g’ri gap yaxshiroq.
-
-**After each card:** the 4.4 result, then a short moment: “1/3 tayyor” (Uzbek copy: Umid, as in UX audit 24).
-
-### 5.3 · Summary
-
-**Xabarlar:**
-
-1. ✓ Zo’r! Bitta skelet bilan 3 xil mavzuga javob berdingiz.
-2. *Card:* each card with its level, time and the 4 checks (✓ / !).
-3. Endi yana bir muhim qism qoldi: imtihon kuni qoidalari. Ularni bilsangiz, hech narsa sizni hayron qoldirmaydi.
-
-**Tugma:** 6-darsga o’tish · *link:* Keyinroq davom etaman
-
-*Izoh:* About 15 min (3 cards × \~5 min: prep 1 + speak 2 + result \~1.5). Not split: it is practice, not new learning. Instead each card is a stop point: progress is saved after every card, and “1/3 tayyor” carries a “Keyinroq davom etaman” link. Measure with the 2 test students.
-
-## Lesson 6 · Imtihon kuni qoidalari (\~2 min)
-
-Same cards and sheet as Part 2 lesson 7. The rules are also added to the shared cheat sheet and the Telegram message the day before the exam.
-
-### 6.1 · The rule cards
+### 5.1 · The rule cards
 
 **Xabar:** Imtihon kuni hamma narsa rejadagidek ketmasligi mumkin. Shuning uchun Part 3 da har bir holatda nima qilishni hozir o’rgatib o’taman:
 
@@ -526,41 +487,47 @@ Same cards and sheet as Part 2 lesson 7. The rules are also added to the shared 
 | Tayyorlanish daqiqasi paytida | Yozish mumkin emas. Ichingizda tanlang: 2 ta FOR, 2 ta AGAINST, xulosa tomoni | — |
 | Erta tugatdingiz | “However, …” yoki “But …” bilan boshqa tomondan bitta gap qo’shing | — |
 
-*Izoh (sources):* "One side → max 3" and "reading → 1" are from the official UZBMB scale. "2 points per side" is CEFRO's method and its scoring rule (our reading of the official "points from each section", plural), not an official number. How many points the real exam lists per side (3?) is not confirmed: verify with a real exam screen. The lesson never says "3 ta fikr bor" for that reason.
-
 **Tugma:** Hammasini o’qib chiqdim
 
-*Izoh:* Consequences use only what the official scale states (one side → max 3, reading → 1); the rest have no number. The conclusion has no score effect in CEFRO's scoring, so its row has no consequence line.
+*Izoh (sources):* "One side → max 3" and "reading → 1" are from the official UZBMB scale. "2 points per side" is CEFRO's method and scoring rule, not an official number. The number of points the real exam lists per side is not confirmed, so the lesson never says "3 ta fikr bor".
 
-### 6.2 · One rule opened (sheet on the same screen)
+### 5.2 · One rule opened (sheet on the same screen)
 
-The fix as a message, the exact English words in a card, the consequence line, (grey) Misolni tinglash (the example plays under a practice card, never alone), a quick practice “Mashq: gapni ayting” (free speech check), and “Yopish”.
+The fix as a message, the exact English words in a card (speaker button), the consequence line, (grey) Misolni tinglash (the example plays under a practice card, never alone), a quick practice “Mashq: gapni ayting” (free speech check), and “Yopish”.
 
-**After the last card, xabar:** ✓ Endi siz Part 3 ga to’liq tayyorsiz. Oxirgi qadam: haqiqiy test.
+**After the last card, xabar:** ✓ Endi har qanday holatda nima qilishni bilasiz. Oxirgi qadam: mashq va yakuniy sinov.
 
-**Tugma:** 7-darsga o’tish · *link:* Keyinroq davom etaman
+**Tugma:** 6-darsga o’tish · *link:* Keyinroq davom etaman
 
-## Lesson 7 · Yakuniy sinov (\~5 min) — v2, awaiting OK
+## Lesson 6 · Mashq va yakuniy sinov (3 cards, \~15 min) — approved
 
-**Free, no AI scoring (Umid, 1 Dec):** lessons stay free for the first users, so the last lesson costs nothing. It is one exam-style answer on a new card, checked only by the free speech checks, and compared with the student's own lesson-4 answer.
+The old lessons 5 (practice) and 7 (final test) were doing the same thing, so they are one lesson (1 Dec). Two practice cards with less help each time, then the final test, compared with lesson 4. Header "Mavzu 1/3", progress bar in 3 segments, answer map resets for each card, progress saved after each card. 1-day plan: only the final test. Free, no AI scoring.
 
-**New practice card 7 (CEFRO's own):** "Every student should learn a second foreign language at school." FOR: better job chances · understanding other cultures · good for the brain. AGAINST: less time for main subjects · not enough good teachers · students are already overloaded.
-
-### 7.1 · Intro
+### 6.1 · Intro
 
 **Xabarlar:**
 
-1. Oxirgi qadam: yakuniy sinov. Yangi mavzu, xuddi imtihondagidek: 1 daqiqa tayyorlanish, 2 daqiqa gapirish.
-2. Bu safar yordam deyarli yo’q: belgilash ham, tayyor sabablar ham yo’q. Skeletga qarash mumkin, lekin imtihonda bunday tugma bo’lmaydi, shuning uchun qaramaslikka harakat qiling.
-3. *Card:* practice card 7 in full.
+1. Endi skeletni har xil mavzularda sinaymiz. Har birida imtihondagidek: 1 daqiqa tayyorlanish, 2 daqiqa gapirish.
+2. *Card:* 1 · Oson — Children should learn to cook at school · 2 · O’rtacha — Working from home is better than working in an office · 3 · Yakuniy sinov — Every student should learn a second foreign language at school
+3. Har safar yordam kamayib boradi. Oxirgi mavzu — yakuniy sinov: xuddi imtihondagidek, deyarli yordamsiz.
 
-**Tugma:** Tayyorlanishni boshlash (the timer starts only on this tap, as in 4.2)
+**Tugma:** Birinchi mavzu
 
-### 7.2 · Preparation and speaking
+### 6.2 · The three cards
 
-As 4.2 and 4.3, with card 7 in full, but exam-like: no ticks, no reason chips, **no 1:00 and 1:45 banners** (the real exam shows only the timer). "Skeletni ko’rish" stays one tap away and is counted.
+The flow of each card is lesson 4 (4.2 → 4.3 → 4.4), with its card in full on every screen.
 
-### 7.3 · Result (free check, compared with lesson 4)
+| # | Card | Reason chips | Tick the points? | 1:00 / 1:45 banners | "Skeletni ko’rish" |
+| --- | --- | --- | --- | --- | --- |
+| 1 · Oson | 4 · cooking at school | Shown under every point | Yes | Yes | One tap away, counted |
+| 2 · O’rtacha | 5 · working from home | One tap away ("Yordam") | Yes | Yes | One tap away, counted |
+| 3 · Yakuniy sinov | 7 · second foreign language | None | No | No (the real exam shows only the timer) | One tap away, counted; if used, the result adds: “Imtihonda bu tugma bo’lmaydi. Keyingi safar qaramasdan urinib ko’ring.” |
+
+**After cards 1 and 2:** the 4.4 result, then “1/3 tayyor” with *link:* Keyinroq davom etaman.
+
+**Before the final test, xabar:** Endi yakuniy sinov. Yordam deyarli yo’q: belgilash ham, tayyor sabablar ham yo’q. Skeletga qarash mumkin, lekin imtihonda bunday tugma bo’lmaydi, shuning uchun qaramaslikka harakat qiling.
+
+### 6.3 · Final test result, next to lesson 4
 
 **Xabar:** Mana natijangiz, 4-darsdagi birinchi to’liq javobingiz bilan yonma-yon:
 
@@ -573,27 +540,27 @@ As 4.2 and 4.3, with card 7 in full, but exam-like: no ticks, no reason chips, *
 | Vaqt | 1:38 | 1:55 |
 | Skeletga qaradingiz | 3 marta | 0 marta |
 
-Then the foldable hints from 4.4 (⌄) for any "!".
+Then the foldable hints (⌄) from 4.4 for any "!".
 
 **Xabar (one line, always shown):** Bu tekshiruv javobingiz strukturasini ko’radi. Grammatika va lug’atingizni baholamaydi.
 
 **Tugma:** Davom etish · (grey) Yozuvimni tinglash · (grey) Qayta urinish
 
-*Izoh:* Lesson-4 values are saved when the student finishes 4.4. If lesson 4 was skipped (e.g. 1-day plan), the table shows only the final column. No speech recognition → self-check, and the table compares the ticks.
+*Izoh:* Lesson-4 values are saved when the student finishes 4.4 (same storage as lesson progress). If lesson 4 was skipped (1-day plan), only the final column. No speech recognition → self-check rows.
 
-### 7.4 · Part 3 finished
+### 6.4 · Part 3 finished
 
-Answer map all ✓. Marks Part 3 as finished (saved on the account).
+The first message depends on the final test (no claim the student hasn't just shown). Marks Part 3 as finished.
 
 **Xabarlar:**
 
-1. ✓ Tabriklayman! Part 3 darslari tugadi.
+1. **If every row is ✓ or improved since lesson 4:** ✓ Tabriklayman! Part 3 darslari tugadi va natijangiz 4-darsdagidan yaxshiroq. **Otherwise:** Part 3 darslari tugadi. Ba’zi joylar hali qiyin: “!” belgili joylarni yana bir marta mashq qilib ko’ring. (+ grey “Yana urinish”, back to the final test)
 2. Endi sizda Part 3 uchun to’liq usul bor: skelet, fikrni kengaytirish va imtihon kuni qoidalari.
 
-**Tugma:** Bosh sahifaga · *link:* To’liq baho olish: Part 3 mock (opens the existing Part 3 mock; with no credits, the paywall, never mid-lesson)
+**Tugma:** Bosh sahifaga · *link:* To’liq baho olish: Part 3 mock (opens the existing Part 3 mock; with no credits, the paywall)
 
-### Later (not now)
+### Later (not now): lesson 7 for paid students
 
-When paid plans exist, package holders get a scored version: the same flow, scored by the AI, with the result page compared to their first Part 3 attempt and fix cards. It uses one part credit. The same change applies to Part 2 lesson 8.
+Package holders get a lesson 7: a final test scored by the AI (one part credit), on card 6 (social media companies), with the result page compared to their first Part 3 attempt and fix cards. Same for Part 1.2 and Part 2.
 
 **Before this goes live:** remove “You may make notes” from the app's Part 3 instructions (`src/domain/speaking/argument-task.ts`).

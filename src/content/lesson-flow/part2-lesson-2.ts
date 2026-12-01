@@ -4,8 +4,8 @@ import type { LessonFlow } from "./types";
 
 const HAPPY_DAY = "b2-part2-happy-day";
 
-/** The example student of screen 2.3 (Aziz). */
-export const AZIZ = { exam: "CEFR", year: "2024", age: "18", place: "home", people: "my family" } as const;
+/** The example student of screen 2.3 (Sherbek). */
+export const SHERBEK = { exam: "CEFR", year: "2024", age: "18", place: "home", people: "my family" } as const;
 
 /** The student's own START as the four sentences' plain text (the audio card, and what rounds 1–3 ask them to say). */
 export const startSentenceTexts = (details: Parameters<typeof startSentences>[1]): string[] =>

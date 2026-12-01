@@ -90,7 +90,7 @@ export type Item =
   | { kind: "card"; title?: string; lines: CardLine[] }
   /** `**bold**` parts of `text` are the formula words. `listen` adds a "Tinglash" button (the browser's voice). */
   | { kind: "audio"; speaker?: string; text: string; seconds?: number; listen?: boolean }
-  /** The START (lesson 2): `empty` = the structure with gaps; `example` = Aziz's filled START; `personal` = the student's own. */
+  /** The START (lesson 2): `empty` = the structure with gaps; `example` = Sherbek's filled START; `personal` = the student's own. */
   | { kind: "start"; mode: "empty" | "example" | "personal" }
   /** The student's five details (lesson 2.4). */
   | { kind: "details-form" }

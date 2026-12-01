@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getSpeakingTask } from "@/content/speaking";
 import { SOUND_FILES } from "@/features/lesson-flow/sounds";
-import { AZIZ, LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, minutesPerDay, type IntroContext, type LessonContext } from "./index";
+import { SHERBEK, LESSON_FLOWS, examFromDays, examPlan, getLessonFlow, minutesPerDay, type IntroContext, type LessonContext } from "./index";
 
 const intro: IntroContext = { exam: { kind: "days", days: 7, minutesPerDay: 10 } };
 const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, number> = {}, i: Partial<IntroContext> = {}): LessonContext => ({
@@ -112,6 +112,15 @@ describe("lesson flows", () => {
     expect(line(ctx({ "l1-2": "q1", "l1-4": "yes" }, { "l1-7": 2 }))).toContain("Natijangiz: 1 / 4 birinchi urinishda, 4 / 4 bajarildi");
   });
 
+  it("example students are always Sherbek and Dilnoza (1 Dec): no Jasur or Aziz in lessons 1 and 2", () => {
+    for (const step of ["part-2-lesson-1", "part-2-lesson-2"]) {
+      const text = JSON.stringify(getLessonFlow(step)!.screens.flatMap((sc) => sc.items(ctx())));
+      expect(text, step).not.toMatch(/Jasur|Aziz/);
+    }
+    const audio = getLessonFlow("part-2-lesson-1")!.screens.flatMap((sc) => sc.items(ctx())).flatMap((i) => (i.kind === "audio" && i.speaker ? [i.speaker] : []));
+    expect(new Set(audio)).toEqual(new Set(["Dilnoza", "Sherbek"]));
+  });
+
   it("Dilnoza's answer is the doc's (0:35)", () => {
     const audio = getLessonFlow("part-2-lesson-1")!.screens[1].items(ctx()).find((i) => i.kind === "audio");
     expect(audio).toMatchObject({ speaker: "Dilnoza", seconds: 35 });
@@ -167,7 +176,7 @@ describe("lesson flows", () => {
     expect(screen.ready!(withDetails({}))).toBe(false);
     expect(screen.ready!(withDetails({ ...details, people: "" }))).toBe(false);
     expect(screen.ready!(withDetails(details))).toBe(true);
-    expect(AZIZ).toEqual({ exam: "CEFR", year: "2024", age: "18", place: "home", people: "my family" });
+    expect(SHERBEK).toEqual({ exam: "CEFR", year: "2024", age: "18", place: "home", people: "my family" });
   });
 
   it("lesson 1 leads to lesson 2", () => {

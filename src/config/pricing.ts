@@ -43,6 +43,8 @@ export const PRICING = {
   offerEndsAt: "2026-12-31T23:59:59+05:00",
   /** The CEFRO Telegram bot's username, without "@". The buy button opens https://t.me/<bot>?start=<packageId>-<userCode>. */
   botUsername: "Cefrobot",
+  /** What an offline mock at a learning centre costs, for the paywall's comparison table (Umid, 1 Dec). */
+  offlineMockPrice: 50_000,
 } as const;
 
 export type PricingConfig = {

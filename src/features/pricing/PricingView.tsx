@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Card, Icon, PillAction, PillButton, cx } from "@/components/ds";
+import { PRICING } from "@/config/pricing";
 import { PRICING_COPY as copy } from "@/content/copy/uz";
 import { formatSom, type PackageView } from "@/domain/pricing/offer";
 import { ResultCarousel } from "./ResultCarousel";
@@ -29,6 +30,9 @@ export function PricingView({
   const href = hrefs?.[selected];
   const trial = packages.filter((p) => p.group === "trial");
   const group = packages.filter((p) => p.group === "package");
+  const cheapest = group.length ? Math.min(...group.map((p) => p.perMock)) : null;
+  const fill = (text: string) =>
+    text.replace("{cefroPrice}", cheapest === null ? "—" : formatSom(cheapest)).replace("{offlinePrice}", formatSom(PRICING.offlineMockPrice));
 
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4 lg:max-w-4xl" data-testid="pricing">
@@ -113,8 +117,8 @@ export function PricingView({
                   <th scope="row" className="py-2 pr-2 text-label font-medium text-fg-muted">
                     {row.label}
                   </th>
-                  <td className="py-2 pr-2">{row.cefro}</td>
-                  <td className="py-2">{row.offline}</td>
+                  <td className="py-2 pr-2">{fill(row.cefro)}</td>
+                  <td className="py-2">{fill(row.offline)}</td>
                 </tr>
               ))}
             </tbody>

@@ -16,14 +16,14 @@ export interface MapLesson {
 export const PART2_MAP: readonly MapLesson[] = [
   { step: "part-2-lesson-0", label: "0-dars", title: "Part 2 va usul", minutes: 2 },
   { step: "part-2-lesson-1", label: "1-dars", title: "Uchta savol", minutes: 3 },
-  { step: "part-2-lesson-2", label: "2-dars", title: "Javob boshi", minutes: 5 },
-  { step: "part-2-lesson-3a", label: "3-dars", part: "1-qism", title: "Javob o’rtasi", minutes: 5 },
-  { step: "part-2-lesson-3b", label: "3-dars", part: "2-qism", title: "Javob o’rtasi", minutes: 5 },
-  { step: "part-2-lesson-4", label: "4-dars", title: "Javob oxiri", minutes: 5 },
+  { step: "part-2-lesson-2", label: "2-dars", title: "Javob boshi", minutes: 12 },
+  { step: "part-2-lesson-3a", label: "3-dars", part: "1-qism", title: "Javob o’rtasi", minutes: 10 },
+  { step: "part-2-lesson-3b", label: "3-dars", part: "2-qism", title: "Javob o’rtasi", minutes: 10 },
+  { step: "part-2-lesson-4", label: "4-dars", title: "Javob oxiri", minutes: 12 },
   { step: "part-2-lesson-5", label: "5-dars", title: "3-savol formulasi", minutes: 4 },
   { step: "part-2-lesson-6", label: "6-dars", title: "Mashq" },
-  { step: "part-2-lesson-7", label: "7-dars", title: "Imtihon kuni qoidalari", minutes: 3 },
-  { step: "part-2-lesson-8", label: "8-dars", title: "Qayta test" },
+  { step: "part-2-lesson-7", label: "7-dars", title: "Imtihon kuni qoidalari", minutes: 5 },
+  { step: "part-2-lesson-8", label: "8-dars", title: "Yakuniy sinov", minutes: 5 },
 ];
 
 export type MapState = "done" | "current" | "next";

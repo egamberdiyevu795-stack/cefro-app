@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ADDED_IDS, LADDER, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard, textOf } from "@/domain/part2/ladder";
 import { LESSON_FLOWS, RULES, getLessonFlow, type IntroContext, type LessonContext } from "./index";
+import { finalCard } from "./part2-lesson-8";
 
 const intro: IntroContext = { exam: { kind: "days", days: 7, minutesPerDay: 10 } };
 const ctx = (i: Partial<IntroContext> = {}, extra: Partial<LessonContext> = {}): LessonContext => ({
   intro: { ...intro, ...i },
   details: { exam: "IELTS", year: "2020", age: "17", place: "school", people: "my parents" },
   extras: { grade: "9th", hours: "2", university: "Westminster" },
-  review: {},
   roundPeeks: {},
   answers: {},
   mistakes: {},
@@ -26,9 +26,9 @@ describe("lessons 6, 7 and 8", () => {
     expect(getLessonFlow("part-2-lesson-7")!.next.href).toBe("/learn/part-2-lesson-8");
   });
 
-  it("lesson 6 starts with the 20-second warm-up, then 6.1 lists the three levels", () => {
-    expect(l6().screens[0].items(ctx()).some((i) => i.kind === "warmup")).toBe(true);
-    const card = l6().screens[1].items(ctx()).find((i) => i.kind === "card");
+  it("lesson 6 starts with 6.1 (no warm-up), which lists the three levels", () => {
+    expect(l6().screens[0].id).toBe("l6-1");
+    const card = l6().screens[0].items(ctx()).find((i) => i.kind === "card");
     expect(card && card.kind === "card" && card.lines.map((l) => l.text)).toEqual([
       "Oson · Happy day, Trying and failing",
       "O’rtacha · Advice, Goal, Decision",
@@ -110,11 +110,33 @@ describe("lessons 6, 7 and 8", () => {
     for (const r of RULES) expect(JSON.stringify(r)).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
-  it("lesson 8 is one screen with “Testni boshlash”, and its link opens the practice page", () => {
+  it("lesson 8 is the free “Yakuniy sinov”: intro → prep (on tap) → one exam-style answer → result next to lesson 6", () => {
     const l8 = getLessonFlow("part-2-lesson-8")!;
-    expect(l8.screens).toHaveLength(1);
-    expect(l8.screens[0].button?.(ctx())).toBe("Testni boshlash");
-    expect(l8.next.href).toMatch(/^\/practice\/speaking\//);
+    expect(l8.screens.map((sc) => sc.id)).toEqual(["l8-1", "l8-prep", "l8-speak", "l8-result"]);
+    expect(l8.screens.map((sc) => sc.button?.(ctx()))).toEqual(["Testni boshlash", "Gapirishni boshlash", "Davom etish", "Bosh sahifaga"]);
+    // The card shows only once the student taps: the intro pins nothing.
+    expect(l8.screens[0].pinned ?? l8.screens[0].pinnedFor).toBeUndefined();
+    const items = l8.screens.flatMap((sc) => sc.items(ctx()));
+    expect(items.find((i) => i.kind === "prep")).toMatchObject({ exam: true });
+    expect(items.find((i) => i.kind === "practice")).toMatchObject({ exam: true });
+    expect(items.some((i) => i.kind === "final-compare")).toBe(true);
+    const last = l8.screens.at(-1)!;
+    expect(last.finish).toBe(true);
+    expect(last.items(ctx()).flatMap((i) => (i.kind === "msg" ? [i.text] : []))).toEqual([
+      "Bu tekshiruv javobingiz strukturasini ko’radi. Grammatika va lug’atingizni baholamaydi.",
+    ]);
+    // No scored attempt: the lesson never links to a practice page (that calls the AI).
+    expect(l8.next).toEqual({ href: "/dashboard", small: { label: "To’liq baho olish: Part 2 mock", href: "/practice/mock" } });
+    expect(JSON.stringify(items)).not.toMatch(/practice\/speaking|lesson=8|baholanadi/);
+  });
+
+  it("lesson 8's card is one the student did not practise in lesson 6 (Goal first); after all seven, Goal", () => {
+    const pin = (practised?: string[]) => getLessonFlow("part-2-lesson-8")!.screens[1].pinnedFor!(ctx({}, practised ? { lesson6: { practised } } : {})).taskId;
+    expect(finalCard(ctx())).toBe("goal");
+    expect(pin()).toBe("b2-part2-goal-you-set");
+    expect(pin(["happy", "advice", "team"])).toBe("b2-part2-goal-you-set");
+    expect(pin(["happy", "advice", "goal"])).toBe("b2-part2-important-decision");
+    expect(pin(LADDER.map((c) => c.key))).toBe("b2-part2-goal-you-set");
   });
 
   it("lessons 6–8 keep the answer tracker full and the timer at 2:00, except a card's own screens: grey and 0:00 for each new card", () => {

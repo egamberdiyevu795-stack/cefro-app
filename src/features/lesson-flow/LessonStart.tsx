@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, cx } from "@/components/ds";
 import type { ChunkId } from "@/domain/part2/answer";
-import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs, middleSentences, personalWords } from "@/domain/part2/chunk-rounds";
+import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs, personalWords } from "@/domain/part2/chunk-rounds";
 import type { RoundStats } from "@/domain/part2/round-log";
 import {
   EXAMS,
@@ -38,7 +38,7 @@ const MIDDLE_TRIES = 3;
 const LESSON_OF: Record<ChunkId, string> = { start: "2", middle1: "3a", middle2: "3b", end: "4" };
 
 /** The sentences a round says and the words it shows. */
-function roundContent(a: { round: 1 | 2 | 3 | 4; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails }): { texts: string[]; tokens: Token[][] } {
+function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails }): { texts: string[]; tokens: Token[][] } {
   if (a.flip) {
     // The flip drill: the END of "Trying and failing"; only the five changing words are hidden, as ( ? ), each with
     // its number badge (①–⑤) matching its row in "Yordam". Slots that read the same on both cards stay as text.
@@ -61,9 +61,9 @@ function roundContent(a: { round: 1 | 2 | 3 | 4; chunk: ChunkId; flip: boolean; 
   }
   if (a.chunk === "start") {
     const texts = startSentences(a.topic, a.details).map((s) => s.map((p) => p.text).join(""));
-    return { texts, tokens: startRoundTokens(texts, a.round === 4 ? 3 : a.round, a.topic, a.details) };
+    return { texts, tokens: startRoundTokens(texts, a.round, a.topic, a.details) };
   }
-  const sentences = a.round === 4 ? middleSentences(a.details, a.extras) : chunkSentences(a.chunk, a.details, a.extras);
+  const sentences = chunkSentences(a.chunk, a.details, a.extras);
   const texts = sentences.map((s) => s.text);
   return { texts, tokens: chunkRoundTokens(texts, a.round, personalWords(sentences)) };
 }
@@ -321,7 +321,7 @@ function ChipsField({ label, chips, value, onChange, id }: { label: string; chip
 
 /**
  * A word of a memorising round. A hidden word keeps its real width: its hidden letters are drawn in the same font and
- * size but invisible, over an underline (round 2: the whole word; round 3: all but the first letter), so the words and
+ * size but invisible, over an underline (round 2: all but the first letter; round 3: the whole word), so the words and
  * the line breaks never move, and "Ko’rish" (or a passed sentence) only makes the letters visible, in place. The flip
  * drill's "( ? )" marks are the one exception: they stand for a word that changes.
  */
@@ -346,7 +346,7 @@ function RoundWord({ token, open }: { token: Token; open: boolean }) {
   if (token.shown === "( ? )" || token.shown === "") return <span className="text-fg-muted">{token.shown}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
   const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
-  // The letters the round shows: round 3 the first one or two ("th▁▁"); round 2's underscores mean none.
+  // The letters the round shows: round 2 the first one or two ("th▁▁"); round 3's underscores mean none.
   const keep = token.shown.replace(/^[^\p{L}\p{N}_]*/u, "").match(/^[\p{L}\p{N}]*/u)?.[0].length ?? 0;
   const shownPart = body.slice(0, keep);
   const hiddenPart = body.slice(keep);
@@ -368,7 +368,7 @@ function RoundWord({ token, open }: { token: Token; open: boolean }) {
 }
 
 /**
- * One memorising round of the student's START: 1 read aloud, 2 half the words hidden, 3 first letters. The student says it;
+ * One memorising round of the student's START: 1 read aloud, 2 first letters, 3 every word hidden. The student says it;
  * each sentence passes at ~80% of its words heard (the browser's speech check; tap-to-confirm where it is not available)
  * and its hidden words appear. Peeks (a 3-second look) never block; retries and time are counted. All three are logged.
  */
@@ -384,8 +384,8 @@ export function StartRound({
   onPassed,
   initiallyPassed = false,
 }: {
-  /** 1 read aloud, 2 half hidden, 3 first letters, 4 the join round (the whole MIDDLE from one cue word per sentence). */
-  round: 1 | 2 | 3 | 4;
+  /** 1 read aloud, 2 first letters, 3 every word hidden (each round harder than the one before). */
+  round: 1 | 2 | 3;
   /** Which part of the answer is learned (lessons 2, 3a, 3b, 4). */
   chunk?: ChunkId;
   /** The flip drill (lesson 4): the END of "Trying and failing" with only the five changing words hidden as ( ? ). */

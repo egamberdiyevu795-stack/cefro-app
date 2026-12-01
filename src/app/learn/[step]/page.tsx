@@ -5,8 +5,7 @@ import { LESSON_FLOWS, examFromDays, getLessonFlow, previousLesson, type IntroCo
 import { introExamFor } from "@/server/lesson-flow/intro-exam";
 import { readPart2Start } from "@/server/lesson-flow/part2-start";
 import { getSpeakingTask } from "@/content/speaking";
-import { practiceHref } from "@/features/speaking-practice/lib/practice-flow";
-import { listAttemptsForUser } from "@/server/attempts/attempt-repository";
+import { LADDER } from "@/domain/part2/ladder";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
 import { assertServerConfigured } from "@/server/config/boot-check";
@@ -50,46 +49,16 @@ async function introContext(query: Query, mock: boolean): Promise<IntroContext> 
   return { exam: await introExamFor(await findCurrentUserId()) };
 }
 
-/** What lessons 2–4 saved for the student: the five START details, grade/hours/university and the extra-review marks. */
+/** What lessons 2–4 saved for the student: the five START details and grade/hours/university. */
 async function savedPart2() {
   const userId = await findCurrentUserId();
   if (!userId) return undefined;
   const saved = await readPart2Start(userId);
-  return { details: saved.details ?? undefined, extras: saved.extras, review: { ...(saved.review && { start: true }), ...saved.reviewMore } };
+  return { details: saved.details ?? undefined, extras: saved.extras };
 }
 
 /** Lessons that read or save the student's details: 2 (the five START details), 3a and 4 (grade, hours, university), and every later one that needs them. */
 const PART2_SAVING = new Set(["part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5", "part-2-lesson-6"]);
-
-/** Cards for the retest: the ones the entry test is least likely to have used come first. */
-const RETEST_ORDER = [
-  "b2-part2-goal-you-set",
-  "b2-part2-important-decision",
-  "b2-part2-trying-and-failing",
-  "b2-part2-a-tradition",
-  "b2-part2-working-in-a-team",
-  "b2-part2-advice-from-someone",
-  "b2-part2-happy-day",
-];
-
-/**
- * Lesson 8: “Testni boshlash” opens the existing Part 2 practice page with a card the student has not practised (Goal or
- * Decision first), marked ?lesson=8 so its result page compares with the entry test. Mock mode (no account) starts with
- * Goal. A failed lookup falls back to Goal: the retest never waits on it.
- */
-async function retestHref(mock: boolean): Promise<string> {
-  let taskId = RETEST_ORDER[0];
-  if (!mock) {
-    try {
-      const userId = await findCurrentUserId();
-      const tried = new Set(userId ? (await listAttemptsForUser(userId)).filter((r) => r.part === 2).map((r) => r.attempt.taskId) : []);
-      taskId = RETEST_ORDER.find((id) => !tried.has(id)) ?? RETEST_ORDER[0];
-    } catch {
-      // Falls back to Goal.
-    }
-  }
-  return `${practiceHref(taskId, { mock })}${mock ? "&" : "?"}lesson=8`;
-}
 
 /*
  * The lesson chat (Version 2 teaching mode), slice 1: /learn/intro (the one-time CEFRO intro), /learn/part-2-lesson-0,
@@ -117,9 +86,12 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {
-    const id = screen.pinned?.taskId;
-    const task = id ? getSpeakingTask(id) : undefined;
-    if (id && task) tasks[id] = { title: task.title, prompts: task.prompts };
+    // A card chosen in the browser (lesson 8: one not practised in lesson 6) may be any of the Part 2 cards.
+    const ids = screen.pinnedFor ? LADDER.map((c) => c.taskId) : screen.pinned ? [screen.pinned.taskId] : [];
+    for (const id of ids) {
+      const task = getSpeakingTask(id);
+      if (task) tasks[id] = { title: task.title, prompts: task.prompts };
+    }
   }
 
   // Lessons 2–5 open with what the student saved earlier (real mode); the demo starts empty.
@@ -132,12 +104,11 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       serverProgress={serverProgress}
       intro={await introContext(query, mock)}
       tasks={tasks}
-      nextHref={flow.step === "part-2-lesson-8" ? await retestHref(mock) : mockLink(flow.next.href, mock)}
+      nextHref={mockLink(flow.next.href, mock)}
       exitHref={mockLink("/learn", mock)}
       prevHref={prev ? mockLink(`/learn/${prev}?at=end`, mock) : undefined}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}
-      initialReview={saved?.review}
       recordDetails={!mock && PART2_SAVING.has(flow.step)}
       demo={mock}
       recordIntro={!mock && flow.step === "intro"}

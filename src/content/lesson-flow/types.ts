@@ -1,5 +1,5 @@
 import type { ChunkId } from "@/domain/part2/answer";
-import type { ExtraDetails, ReviewMarks, StartDetails } from "@/domain/part2/start-details";
+import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
 
 /*
  * Lesson-flow content (Version 2 teaching mode): the one-time CEFRO intro and Part 2 lessons 0 and 1.
@@ -29,8 +29,6 @@ export interface LessonContext {
   details: StartDetails;
   /** The grade, hours a day and university the student entered in lessons 3 and 4 (saved for later lessons). */
   extras: ExtraDetails;
-  /** Parts marked for extra review (many peeks earlier): the warm-up asks for them first. */
-  review: ReviewMarks;
   /** Peeks made in each memorising round so far (this lesson). */
   roundPeeks: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
   /** The student's pick on each task screen, by screen id. */
@@ -41,6 +39,32 @@ export interface LessonContext {
   practice?: Record<string, number>;
   /** Lesson 6, Team card: the role the student picked (English). */
   role?: string;
+  /** The free checks of each whole answer spoken in this lesson (lessons 6 and 8), by card key. */
+  checks?: Record<string, AnswerCheck>;
+  /** What lesson 6 left for lesson 8 (kept in this browser): the cards practised and the first whole answer's checks. */
+  lesson6?: Lesson6Record;
+}
+
+/** The free checks of one whole answer (lessons 6 and 8): no AI, nothing sent. */
+export interface AnswerCheck {
+  /** The card's key (ladder.ts). */
+  card: string;
+  /** When the take started (ms): tells one take from the next. */
+  at: number;
+  /** The recording's length. */
+  seconds: number;
+  /** The question-3 formula words, heard by the browser or ticked by the student. */
+  q3: { people: boolean; because: boolean; example: boolean };
+  /** The student's self-check: question 1 (BOSHI) and question 2 (OXIRI) answered. */
+  q1: boolean;
+  q2: boolean;
+}
+
+export interface Lesson6Record {
+  /** Card keys practised in lesson 6. */
+  practised: string[];
+  /** The student's first whole answer in lesson 6. */
+  first?: AnswerCheck;
 }
 
 export interface CardLine {
@@ -70,8 +94,8 @@ export type Item =
   | { kind: "start"; mode: "empty" | "example" | "personal" }
   /** The student's five details (lesson 2.4). */
   | { kind: "details-form" }
-  /** One memorising round of the student's START: read aloud (1), half hidden (2), first letters (3). */
-  | { kind: "round"; id: string; round: 1 | 2 | 3 | 4; chunk?: ChunkId; afterPass?: string[]; advance?: boolean }
+  /** One memorising round of a part: read aloud (1), first letters (2), every word hidden (3). */
+  | { kind: "round"; id: string; round: 1 | 2 | 3; chunk?: ChunkId; afterPass?: string[]; advance?: boolean }
   /** The student's own chunk text (lessons 3 and 4): score lines tap for a reason; the END gets Q2 badges. */
   | { kind: "chunk"; chunk: ChunkId; title?: string; legend?: boolean }
   /** A plain copy of a part to write in the notebook (end of lessons 2–4). */
@@ -82,12 +106,18 @@ export type Item =
   | { kind: "flip"; id: string; advance?: boolean }
   /** Lesson 5: say the question-3 formula for about 30 seconds, then a quick no-score check. */
   | { kind: "speak"; id: string }
-  /** The 20-second warm-up at the start of lessons 3–5. */
-  | { kind: "warmup"; parts: Array<"start" | "middle" | "end"> }
-  /** Lesson 6: the one-minute preparation of a card (“Tayyorman” ends the wait); easy and normal cards show the help card. */
-  | { kind: "prep"; id: string; card: string }
-  /** Lesson 6: the whole answer in up to 2 minutes, marked by part, with the 1:30 emergency exit; self-check after. */
-  | { kind: "practice"; id: string; card: string }
+  /**
+   * Lesson 6: the one-minute preparation of a card (“Tayyorman” ends the wait); easy and normal cards show the help card.
+   * `exam` (lesson 8): no help, as in the exam.
+   */
+  | { kind: "prep"; id: string; card: string; exam?: boolean }
+  /**
+   * Lesson 6: the whole answer in up to 2 minutes, marked by part, with the 1:30 emergency exit; self-check after.
+   * `exam` (lesson 8): one take, no help and no exit banner; the self-check asks only for questions 1 and 2.
+   */
+  | { kind: "practice"; id: string; card: string; exam?: boolean }
+  /** Lesson 8: the final test's free checks next to the student's first whole answer in lesson 6. */
+  | { kind: "final-compare"; card: string }
   /** Lesson 6, hard cards: `own` = the student's answer as it stands, `bridge` = the two lines to add, `example` = the full answer with them. */
   | { kind: "ladder-text"; card: string; part: "own" | "bridge" | "example" }
   /** Lesson 6, Team card: the role to pick. */
@@ -142,6 +172,8 @@ export interface Screen {
    */
   card?: string;
   pinned?: Pinned;
+  /** The pinned card when it depends on the student (lesson 8: a card not practised in lesson 6); any Part 2 card. */
+  pinnedFor?: (ctx: LessonContext) => Pinned;
   /** The last screen of a lesson: its small "later" link and the milestone sound. */
   finish?: boolean;
   /** Left out for this student (lesson 6: the 1-day plan practises fewer cards). */

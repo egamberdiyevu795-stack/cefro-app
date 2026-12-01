@@ -91,17 +91,18 @@ describe("master answer v6", () => {
 
 describe("rounds", () => {
   const sentences = ["Back in 9th grade, my teacher advised me to learn a foreign language.", "Although it was not easy, I studied."];
-  it("round 1 hides nothing, round 2 about half, round 3 is first letters", () => {
+  it("round 1 hides nothing, round 2 is first letters, round 3 hides every word (harder each time)", () => {
     expect(hiddenShare(roundTokens(sentences, 1))).toBe(0);
-    const half = hiddenShare(roundTokens(sentences, 2));
-    expect(half).toBeGreaterThan(0.35);
-    expect(half).toBeLessThan(0.55);
-    const r3 = roundTokens(sentences, 3)[0].map((t) => t.shown).join(" ");
-    expect(r3).toBe("B in 9th g, my t a me to l a f l.");
+    const r2 = roundTokens(sentences, 2)[0].map((t) => t.shown).join(" ");
+    expect(r2).toBe("B in 9th g, my t a me to l a f l.");
     // th/sh/ch/wh/ph keep both letters; numbers and ordinals stay whole; short words are not hidden.
-    const r3b = roundTokens(["The children thought 2020 was shorter."], 3)[0];
-    expect(r3b.map((t) => t.shown).join(" ")).toBe("The ch th 2020 was sh.");
-    expect(r3b.filter((t) => t.hidden).map((t) => t.word)).toEqual(["children", "thought", "shorter."]);
+    const r2b = roundTokens(["The children thought 2020 was shorter."], 2)[0];
+    expect(r2b.map((t) => t.shown).join(" ")).toBe("The ch th 2020 was sh.");
+    expect(r2b.filter((t) => t.hidden).map((t) => t.word)).toEqual(["children", "thought", "shorter."]);
+    // Round 3: every word hidden whole, punctuation kept; more hidden than round 2.
+    expect(hiddenShare(roundTokens(sentences, 3))).toBe(1);
+    expect(roundTokens(["Back in 9th grade, I tried."], 3)[0].map((t) => t.shown)).toEqual(["____", "__", "___", "_____,", "__", "_____."]);
+    expect(hiddenShare(roundTokens(sentences, 3))).toBeGreaterThan(hiddenShare(roundTokens(sentences, 2)));
   });
   it("keeps cue words visible and fades cues with practice", () => {
     const t = roundTokens(sentences, 3, new Set(["teacher"]))[0];

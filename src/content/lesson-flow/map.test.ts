@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LESSON_FLOWS } from "./index";
+import { REMAINING_LESSON_MINUTES } from "./exam-plan";
 import { PART2_MAP, mapStates, previousLesson } from "./map";
 
 describe("the Darslar map", () => {
@@ -18,5 +19,11 @@ describe("the Darslar map", () => {
     expect(previousLesson("intro")).toBeNull();
     expect(previousLesson("part-2-lesson-3b")).toBe("part-2-lesson-3a");
     expect(previousLesson("part-2-lesson-4")).toBe("part-2-lesson-3b");
+  });
+
+  it("lesson times (1 Dec): 2 · 3 · 12 · 10 · 10 · 12 · 4 · (6 varies) · 5 · 5; lesson 8 is the free “Yakuniy sinov”", () => {
+    expect(PART2_MAP.map((l) => l.minutes)).toEqual([2, 3, 12, 10, 10, 12, 4, undefined, 5, 5]);
+    expect(REMAINING_LESSON_MINUTES).toBe(60);
+    expect(PART2_MAP.at(-1)).toMatchObject({ step: "part-2-lesson-8", title: "Yakuniy sinov" });
   });
 });

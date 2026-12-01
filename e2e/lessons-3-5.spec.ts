@@ -21,12 +21,16 @@ const next = (page: Page) => page.getByTestId("lesson-next").click();
 const say = (page: Page) => page.getByTestId("round-tap").first().click();
 const timer = (page: Page) => page.getByTestId("timer-bar");
 
-test("lessons 3a → 3b → 4 → 5: warm-ups, details, rounds, join, flip drill, Q3 check, tracker and timer", async ({ page }) => {
-  // 3a: warm-up, grade and hours (the button waits), the rounds.
+/** A hidden word of a round, drawn invisible (its real width kept) over an underline. */
+const hiddenPart = (page: Page, round: number, text: string) =>
+  page.getByTestId(`round-${round}`).locator("span.text-transparent").filter({ hasText: new RegExp(`^${text}$`) });
+
+test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each time, flip drill, Q3 check, tracker and timer", async ({ page }) => {
+  // 3a: no warm-up (it starts with the lesson itself), grade and hours (the button waits), the rounds.
   await open(page, "part-2-lesson-3a");
-  await expect(page.getByTestId("warmup")).toBeVisible();
+  await expect(page.getByTestId("warmup")).toHaveCount(0);
+  await expect(page.getByText("Endi javobingizning eng muhim qismi — O’RTASI.", { exact: false })).toBeVisible();
   await expect(timer(page)).toContainText("0:15 / 2:00");
-  await next(page);
   await next(page);
   await expect(page.getByTestId("lesson-next")).toBeDisabled();
   await page.getByTestId("grade-9th").click();
@@ -42,36 +46,44 @@ test("lessons 3a → 3b → 4 → 5: warm-ups, details, rounds, join, flip drill
   await expect(page.getByTestId("round-reads")).toContainText("O’qish 2/3");
   await say(page);
   await say(page); // round 1 done: round 2 opens
+  // Round 2: first letters only ("t" + an invisible "eacher"); the student's own words in full.
+  await expect(page.getByText("Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring.")).toBeVisible();
+  await expect(hiddenPart(page, 2, "eacher")).toHaveCount(2); // "my teacher" twice
+  await expect(hiddenPart(page, 2, "teacher")).toHaveCount(0);
+  await expect(hiddenPart(page, 2, "9th")).toHaveCount(0);
   await page.getByTestId("round-peek").click();
   await say(page); // round 2 with a peek: "Ko’rishsiz yana bir marta"
   await expect(page.getByTestId("round-repeat")).toBeVisible();
   await expect(page.getByTestId("round-repeat-continue")).toHaveCount(0); // only after 3 tries
   await page.getByTestId("round-repeat-again").click();
   await say(page); // round 2 again, no peek: passed
+  await expect(page.getByText("Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi.")).toBeVisible();
   await next(page);
+  // Round 3: every word fully hidden (no first letter), the student's own words still shown.
+  await expect(page.getByText("Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki.")).toBeVisible();
+  await expect(hiddenPart(page, 3, "teacher")).toHaveCount(2);
+  await expect(hiddenPart(page, 3, "9th")).toHaveCount(0);
   await say(page); // round 3
   await next(page);
   await expect(timer(page)).toContainText("0:40 / 2:00");
   await expect(page.getByTestId("notebook-middle1")).toContainText("studied for 2 hours every day");
 
-  // 3b: its own text, three rounds, then the join round.
+  // 3b: its own text, three rounds, then straight to the milestone (no join round).
   await open(page, "part-2-lesson-3b");
   await next(page);
   for (let i = 0; i < 3; i++) await say(page); // round 1, three reads
   await say(page);
   await next(page);
-  await say(page);
+  await say(page); // round 3
   await next(page);
-  await expect(page.getByText("Endi ikkala qismni birga, bir nafasda ayting.")).toBeVisible();
-  await say(page); // join round
-  await next(page);
+  await expect(page.getByText("Endi ikkala qismni birga, bir nafasda ayting.")).toHaveCount(0);
+  await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-screen", "l3b-done");
   await expect(timer(page)).toContainText("1:10 / 2:00");
   await expect(page.getByTestId("notebook-middle")).toContainText("Back in 9th grade");
 
-  // 4: warm-up, university, END rounds, the flip drill on the failure card, the full answer.
+  // 4: no warm-up, university, END rounds, the flip drill on the failure card, the full answer.
   await open(page, "part-2-lesson-4");
-  await expect(page.getByTestId("warmup")).toContainText("O’RTASI");
-  await next(page);
+  await expect(page.getByTestId("warmup")).toHaveCount(0);
   await next(page);
   await expect(page.getByTestId("lesson-next")).toBeDisabled();
   await page.getByTestId("detail-university").fill("Westminster");
@@ -97,9 +109,9 @@ test("lessons 3a → 3b → 4 → 5: warm-ups, details, rounds, join, flip drill
   await expect(full.getByText("Q1").first()).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // 5: warm-up, the formula, the speaking check with ticks and a short time.
+  // 5: no warm-up, the formula, the speaking check with ticks and a short time.
   await open(page, "part-2-lesson-5");
-  await next(page);
+  await expect(page.getByTestId("warmup")).toHaveCount(0);
   await next(page);
   await next(page);
   await expect(page.getByTestId("lesson-next")).toHaveCount(0);

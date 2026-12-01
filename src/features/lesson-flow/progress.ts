@@ -1,5 +1,6 @@
 import { mergeProgress, parseProgress, type LessonProgress, type Resume } from "@/domain/lessons/progress";
 import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
+import type { AnswerCheck, Lesson6Record } from "@/content/lesson-flow/types";
 
 export type { Resume } from "@/domain/lessons/progress";
 
@@ -12,7 +13,8 @@ export type { Resume } from "@/domain/lessons/progress";
  *   - where an unfinished lesson was left (✕ "Natijangiz saqlanadi": reopening continues from the same screen, with the
  *     answers given so far),
  *   - the newest details and extras the student typed, so the next lesson has them even when the save to the server is
- *     still waiting for the network (slow 3G).
+ *     still waiting for the network (slow 3G),
+ *   - lesson 6's cards and the free checks of its first whole answer, for lesson 8 (this browser only).
  * Every read and write is wrapped: storage can be full, blocked or missing, and a lesson must never fail because of it.
  */
 
@@ -22,6 +24,7 @@ interface Store {
   resume: Record<string, Resume>;
   details?: StartDetails;
   extras?: ExtraDetails;
+  lesson6?: Lesson6Record;
 }
 
 const key = (owner: string) => `cefro-lessons:${owner}`;
@@ -32,7 +35,7 @@ export function readStore(owner: string): Store {
     const raw = window.localStorage.getItem(key(owner));
     if (!raw) return { ...EMPTY, done: {}, resume: {} };
     const v = JSON.parse(raw) as Partial<Store>;
-    return { done: v.done ?? {}, resume: v.resume ?? {}, details: v.details, extras: v.extras };
+    return { done: v.done ?? {}, resume: v.resume ?? {}, details: v.details, extras: v.extras, lesson6: v.lesson6 };
   } catch {
     return { ...EMPTY, done: {}, resume: {} };
   }
@@ -112,6 +115,19 @@ export function saveTyped(owner: string, patch: { details?: StartDetails; extras
     ...(patch.details && { details: { ...s.details, ...patch.details } }),
     ...(patch.extras && { extras: { ...s.extras, ...patch.extras } }),
   }));
+}
+
+/**
+ * Lesson 6: a whole answer's free checks. The card counts as practised; the first answer ever is kept for lesson 8 (and
+ * updated while the student ticks its self-check, until another take finishes).
+ */
+export function saveLesson6Check(owner: string, check: AnswerCheck): void {
+  writeStore(owner, (s) => {
+    const before = s.lesson6 ?? { practised: [] };
+    const practised = before.practised.includes(check.card) ? before.practised : [...before.practised, check.card];
+    const first = !before.first || before.first.at === check.at ? check : before.first;
+    return { ...s, lesson6: { practised, first } };
+  });
 }
 
 /* ───────────────────────── saves to the server that wait for the network ───────────────────────── */

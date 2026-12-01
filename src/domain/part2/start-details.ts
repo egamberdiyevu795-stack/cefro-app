@@ -56,32 +56,22 @@ export function startSentences(topic: string, details: StartDetails, gaps = fals
 /** A sentence as plain text (an empty gap reads as "…"). */
 export const pieceText = (pieces: readonly StartPiece[]): string => pieces.map((p) => (("filled" in p && !p.filled) ? "…" : p.text)).join("");
 
-/** The student's own words of a START (the topic and the details): these are always hidden in round 2. */
+/** The student's own words of a START (the topic and the details): these show in full in rounds 2 and 3. */
 function personalWords(topic: string, details: StartDetails): Set<string> {
   const words = [topic, ...START_DETAIL_KEYS.map((k) => details[k] ?? "")].flatMap((v) => v.toLowerCase().split(/\s+/));
   return new Set(words.map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean));
 }
 
 /**
- * The words shown in each round (rounds.ts): 1 all words; 2 about half hidden (every second word, and always the
- * student's own details); 3 first letters (short words, numbers and the student's own words in full).
+ * The words shown in each round (rounds.ts), each harder than the one before: 1 all words; 2 first letters (short words
+ * and numbers in full); 3 every word fully hidden. The student's own words (topic and details) show in full in 2 and 3.
  */
 export function startRoundTokens(sentences: readonly string[], round: 1 | 2 | 3, topic: string, details: StartDetails): Token[][] {
   const tokens = roundTokens(sentences, round);
   if (round === 1) return tokens;
   const personal = personalWords(topic, details);
-  // Round 3: the student's own words (the topic and the five details) always show in full.
-  if (round === 3)
-    return tokens.map((sentence) =>
-      sentence.map((t) => (personal.has(t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase()) ? { ...t, shown: t.word, hidden: false } : t)),
-    );
   return tokens.map((sentence) =>
-    sentence.map((t) => {
-      const core = t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase();
-      if (t.hidden || !personal.has(core)) return t;
-      const trailing = t.word.match(/[^\p{L}\p{N}]+$/u)?.[0] ?? "";
-      return { ...t, shown: "_".repeat(Math.max(2, core.length)) + trailing, hidden: true };
-    }),
+    sentence.map((t) => (personal.has(t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase()) ? { ...t, shown: t.word, hidden: false } : t)),
   );
 }
 
@@ -90,7 +80,7 @@ export function sentencesPassed(sentences: readonly string[], passedBefore: read
   return sentences.map((s, i) => passedBefore[i] === true || matchShare(s, heard) >= PASS_SHARE);
 }
 
-/** From this many peeks over rounds 2 and 3, "Yana bir marta" is offered and the START is marked for extra review. */
+/** From this many peeks over rounds 2 and 3, "Yana bir marta" is offered after round 3. */
 export const MANY_PEEKS = 3;
 export const manyPeeks = (total: number): boolean => total >= MANY_PEEKS;
 
@@ -125,7 +115,7 @@ export const GRADE_CHIPS = ["7th", "8th", "9th", "10th", "11th"] as const;
 export const HOURS_CHIPS = ["1", "2", "3", "4"] as const;
 export const UNIVERSITY_CHIP = "the university of my dreams";
 
-/** Chunks that can be marked for extra review (many peeks): a warm-up in the next lesson asks for them first. */
+/** Chunks that can be marked for extra review (many peeks); the server still stores the marks. */
 export const REVIEW_CHUNKS = ["start", "middle", "end"] as const;
 export type ReviewChunk = (typeof REVIEW_CHUNKS)[number];
 export type ReviewMarks = Partial<Record<ReviewChunk, boolean>>;

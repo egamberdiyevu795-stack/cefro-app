@@ -4,13 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import type { Sentence } from "@/domain/part2/answer";
 import { Q3_FRAME } from "@/domain/part2/answer";
-import { FLIP_CARD, Q3_AIM_SECONDS, Q3_MIN_SECONDS, WARMUP_CUES, WARMUP_SECONDS, checkQ3, chunkSentences, flipPairs, middleSentences } from "@/domain/part2/chunk-rounds";
+import { FLIP_CARD, Q3_AIM_SECONDS, Q3_MIN_SECONDS, checkQ3, chunkSentences, flipPairs, middleSentences } from "@/domain/part2/chunk-rounds";
 import { formatClock } from "@/domain/part2/answer";
 import {
   START_TOPIC,
   startSentences,
   type ExtraDetails,
-  type ReviewMarks,
   type StartDetails,
 } from "@/domain/part2/start-details";
 import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
@@ -152,52 +151,6 @@ export function FlipHelp() {
         ))}
       </ul>
       <p className="mt-2 text-label text-fg-muted">Savol: “{FLIP_CARD.title}”.</p>
-    </Card>
-  );
-}
-
-/* ───────────────────────── 20-second warm-up ───────────────────────── */
-
-const PART_NAME = { start: "BOSHI", middle: "O’RTASI", end: "OXIRI" } as const;
-
-/** The 20-second warm-up at the start of lessons 3–5: say the parts learned so far from cue words. Never blocks: the screen's button is always there. */
-export function WarmUp({ parts, review }: { parts: Array<"start" | "middle" | "end">; review: ReviewMarks }) {
-  const [left, setLeft] = useState(WARMUP_SECONDS);
-  useEffect(() => {
-    const id = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  const marked = parts.filter((p) => review[p]);
-  return (
-    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="warmup">
-      <div className="flex items-center justify-between text-label text-fg-muted">
-        <span>Isinish</span>
-        <span className="tabular-nums" data-testid="warmup-clock">
-          {left > 0 ? formatClock(left) : "Vaqt tugadi"}
-        </span>
-      </div>
-      <ProgressBar value={(WARMUP_SECONDS - left) / WARMUP_SECONDS} label="Isinish vaqti" className="mt-2" />
-      <div className="mt-3 space-y-3">
-        {parts.map((part) => (
-          <div key={part}>
-            <p className="text-label font-medium text-fg-muted">{PART_NAME[part]}</p>
-            <ol className="mt-1 flex flex-wrap items-center gap-1.5" lang="en">
-              {WARMUP_CUES[part].map((word, i, all) => (
-                <li key={word} className="flex items-center gap-1.5">
-                  <span className="rounded-full bg-well px-3 py-1 text-body font-medium">{word}</span>
-                  {i < all.length - 1 && <span aria-hidden="true" className="text-fg-subtle">→</span>}
-                </li>
-              ))}
-            </ol>
-          </div>
-        ))}
-      </div>
-      {marked.length > 0 && (
-        <p className="mt-3 rounded-tile bg-well px-3 py-2 text-label" data-testid="warmup-review">
-          Eslatma: {marked.map((p) => PART_NAME[p]).join(" va ")} sizga qiyinroq tuyulgan edi. Avval shuni ayting.
-        </p>
-      )}
-      <p className="mt-3 text-label text-fg-muted">Ovoz chiqarib ayting. Bu tekshiruv emas: tayyor bo’lsangiz, davom eting.</p>
     </Card>
   );
 }

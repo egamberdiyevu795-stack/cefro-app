@@ -5,22 +5,13 @@ import type { LessonFlow, Screen } from "./types";
 /** Lesson 4: BOSHI and O’RTASI are done, OXIRI in progress; the timer is at 1:10. */
 const T = { boshi: "done", ortasi: "done", oxiri: "progress", timer: 70 } as const satisfies Partial<Screen>;
 
-/** Part 2, lesson 4 text (Uzbek): OXIRI and the flip drill. Starts with the 20-second warm-up (BOSHI and O’RTASI). */
+/** Part 2, lesson 4 text (Uzbek): OXIRI and the flip drill. */
 export const PART2_LESSON_4: LessonFlow = {
   step: "part-2-lesson-4",
   title: "Part 2 · 4-dars",
   number: 4,
   next: { href: "/learn/part-2-lesson-5", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
-    {
-      id: "l4-warmup",
-      ...T,
-      button: () => "Davom etish",
-      items: () => [
-        { kind: "msg", text: "BOSHI va O’RTASI ni ayting. 20 soniya, tayanch so’zlardan:" },
-        { kind: "warmup", parts: ["start", "middle"] },
-      ],
-    },
     {
       id: "l4-1",
       ...T,
@@ -60,9 +51,8 @@ export const PART2_LESSON_4: LessonFlow = {
       pinned: { taskId: HAPPY_DAY, highlight: 2 },
       button: () => "3-bosqich",
       items: () => [
-        { kind: "msg", text: "Zo’r, 1-bosqich tayyor!" },
-        { kind: "msg", text: "Endi so’zlarning yarmi yashirin. Butun strukturani xotiradan aytib ko’ring." },
-        { kind: "round", id: "l4-r2", round: 2, chunk: "end", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: faqat bosh harflar."] },
+        { kind: "msg", text: "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring." },
+        { kind: "round", id: "l4-r2", round: 2, chunk: "end", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."] },
       ],
     },
     {
@@ -72,7 +62,7 @@ export const PART2_LESSON_4: LessonFlow = {
       button: () => "Keyingisi",
       items: () => [
         { kind: "msg", text: "✓ 2-bosqich tayyor!" },
-        { kind: "msg", text: "Oxirgi bosqich: faqat bosh harflar qoldi. Shundan keyin struktura sizniki." },
+        { kind: "msg", text: "Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki." },
         { kind: "round", id: "l4-r3", round: 3, chunk: "end" },
       ],
     },

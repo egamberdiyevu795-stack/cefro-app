@@ -92,36 +92,37 @@ export function PricingView({
       </Card>
 
       <Card>
-        <details data-testid="compare">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-title font-medium text-fg [&::-webkit-details-marker]:hidden">
+        <details data-testid="compare" className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-title font-medium tracking-[-0.01em] text-fg [&::-webkit-details-marker]:hidden">
             {copy.compareTitle}
-            <Icon name="chevronDown" size={16} className="shrink-0 text-fg-subtle" />
+            <Icon name="chevronDown" size={16} className="shrink-0 text-fg-subtle transition-transform group-open:rotate-180" />
           </summary>
-          <table className="mt-2 w-full text-left text-body text-fg">
+          {/* Two equal columns, each criterion's name on its own line above them: nothing wraps mid-word on a phone, and
+              the two answers always sit side by side at the same height. CEFRO is the strong column, offline the quiet one. */}
+          <table className="mt-4 w-full table-fixed border-collapse text-left">
             <thead>
-              <tr className="text-label text-fg-muted">
-                <th scope="col" className="py-2 pr-2 font-medium">
-                  <span className="sr-only">{copy.compareColumns.label || copy.compareTitle}</span>
-                </th>
-                <th scope="col" className="py-2 pr-2 font-medium">
+              <tr>
+                <th scope="col" className="w-1/2 pb-3 pr-4 text-label font-semibold text-fg">
                   {copy.compareColumns.cefro}
                 </th>
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col" className="w-1/2 border-l border-line pb-3 pl-4 text-label font-medium text-fg-muted">
                   {copy.compareColumns.offline}
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {copy.compareRows.map((row) => (
-                <tr key={row.label} className="border-t border-line">
-                  <th scope="row" className="py-2 pr-2 text-label font-medium text-fg-muted">
+            {copy.compareRows.map((row) => (
+              <tbody key={row.label} className="border-t border-line">
+                <tr>
+                  <th scope="colgroup" colSpan={2} className="pt-3 text-caption font-medium text-fg-muted">
                     {row.label}
                   </th>
-                  <td className="py-2 pr-2">{fill(row.cefro)}</td>
-                  <td className="py-2">{fill(row.offline)}</td>
                 </tr>
-              ))}
-            </tbody>
+                <tr className="align-top">
+                  <td className="pb-3 pr-4 pt-1 text-body font-semibold text-fg">{fill(row.cefro)}</td>
+                  <td className="border-l border-line pb-3 pl-4 pt-1 text-body text-fg-muted">{fill(row.offline)}</td>
+                </tr>
+              </tbody>
+            ))}
           </table>
         </details>
       </Card>

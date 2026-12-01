@@ -124,7 +124,7 @@ describe("the paywall screen", () => {
     const cheapest = Math.min(...packageViews({ now: BEFORE, purchased: false }).filter((p) => p.group === "package").map((p) => p.perMock));
     expect(html).toContain(`${formatSom(cheapest)} so’mdan`);
     expect(html).toContain(`${formatSom(PRICING.offlineMockPrice)} so’m`);
-    expect(html).toContain("2–3 daqiqa");
+    expect(html).toContain("2–3 daqiqada");
   });
 
   it("writes no price or package name outside src/config/pricing.ts", () => {

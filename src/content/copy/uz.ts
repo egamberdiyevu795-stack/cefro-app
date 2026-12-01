@@ -49,9 +49,10 @@ export const PRICING_COPY = {
   compareColumns: { label: "", cefro: "CEFRO", offline: "Offline mock" },
   /** {cefroPrice} = the cheapest price per mock in "Paketlar" now; {offlinePrice} = PRICING.offlineMockPrice. */
   compareRows: [
-    { label: "Narxi", cefro: "{cefroPrice} so’mdan", offline: "{offlinePrice} so’m" },
-    { label: "Natijani kutish", cefro: "2–3 daqiqa", offline: "Odatda bir necha kun" },
-    { label: "Fikr-mulohaza", cefro: "Har bir qism: ball, xatolar va qaysi darsni takrorlash", offline: "Ko’pincha faqat ball" },
+    // Same shape in both columns, each value short enough for one line on a phone.
+    { label: "Bitta mock narxi", cefro: "{cefroPrice} so’mdan", offline: "{offlinePrice} so’m" },
+    { label: "Natija qachon tayyor", cefro: "2–3 daqiqada", offline: "Bir necha kunda" },
+    { label: "Nimani olasiz", cefro: "Ball, xatolar, keyingi dars", offline: "Asosan faqat ball" },
   ],
 
   buy: "Telegram orqali sotib olish",

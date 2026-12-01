@@ -73,3 +73,9 @@ Lessons are free for the first users, so the last lesson costs nothing:
   the paywall).
 - Nothing calls the AI from any lesson. Later, when paid plans exist, package holders will get the scored version (one
   part credit).
+
+## 6. Example students: always Sherbek and Dilnoza (Umid, 1 Dec)
+
+Every lesson in every part uses the same two example students: **Sherbek** (boy) and **Dilnoza** (girl). In Part 2:
+rename Jasur → Sherbek (lesson 1) and Aziz → Sherbek (lesson 2's example student, `AZIZ` and its uses). Dilnoza stays.
+Update tests and e2e text that mention the old names.

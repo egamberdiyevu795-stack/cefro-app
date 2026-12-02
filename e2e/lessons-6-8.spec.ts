@@ -188,7 +188,7 @@ test("lesson 8 picks a card not practised in lesson 6 and shows the first lesson
   await page.waitForTimeout(800);
   await page.getByTestId("practice-stop").click();
   await next(page);
-  await expect(page.getByTestId("compare-before")).toContainText("7-dars");
+  await expect(page.getByTestId("compare-before")).toContainText("6-dars");
   await expect(page.getByTestId("compare-before")).toContainText("Happy day");
   await expect(page.getByTestId("compare-now")).toContainText("Decision");
   await expect(page.getByTestId("compare-before-time")).toHaveText("1:35");

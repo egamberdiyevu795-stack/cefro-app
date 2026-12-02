@@ -27,6 +27,14 @@ export interface LessonProgress {
 
 export const EMPTY_PROGRESS: LessonProgress = { done: {}, resume: {} };
 
+/** A bridge retry clears only its last spoken attempt and preparation timer. */
+export function clearBridgeRetryResults(answers: Record<string, string>): Record<string, string> {
+  const next = { ...answers };
+  delete next["bridge-forgive-prep"];
+  delete next["bridge-forgive-attempt"];
+  return next;
+}
+
 /** The lesson steps progress is kept for (the intro and Part 2 lessons 0–8). Anything else is refused. */
 export const PROGRESS_STEPS = [
   "intro",

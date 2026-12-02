@@ -184,7 +184,7 @@ export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "unive
   if (form === "medicine" || form === "friend1") {
     const medicine = form === "medicine";
     const key = medicine ? "medicine" : "friend1";
-    const label = medicine ? "What your parents wanted" : "Do’stingizning ismi (inglizcha harflarda)";
+    const label = medicine ? "Ota-onangiz sizni nima o’qishingizni xohlagan edi? (inglizcha)" : "Do’stingizning ismi (inglizcha harflarda)";
     return (
       <Card className="lesson-pop max-w-[90%] space-y-3 !p-4 sm:!p-4" data-testid={`detail-form-${key}`}>
         <Field label={label}>

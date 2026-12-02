@@ -32,6 +32,7 @@ test("Part 2 Ko’prik topish teaches the bridge, checks speech with self-check 
   await next(page);
 
   await page.getByTestId("option-bridge-disagreement-pair-a").click();
+  await expect(page.getByTestId("detail-medicine")).toHaveAttribute("aria-label", "Ota-onangiz sizni nima o’qishingizni xohlagan edi? (inglizcha)");
   await page.getByTestId("detail-medicine").fill("medicine");
   await noHorizontalOverflow(page);
   await next(page);
@@ -49,6 +50,9 @@ test("Part 2 Ko’prik topish teaches the bridge, checks speech with self-check 
 
   await page.getByTestId("bridge-map-peek").click();
   await expect(page.getByTestId("bridge-map")).toBeVisible();
+  await expect(page.getByTestId("prep")).toBeVisible();
+  await expect(page.getByText("Yordam", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("bridge-map")).toContainText("my English teacher");
   await page.getByTestId("prep-start").click();
   await expect(page.getByTestId("prep-clock")).toContainText("1:00");
   await page.clock.runFor(60_000);
@@ -67,4 +71,26 @@ test("Part 2 Ko’prik topish teaches the bridge, checks speech with self-check 
   await expect(page.getByText("Ko’prik topish usulini o’rgandingiz. Hali to’liq chiqmadi", { exact: false })).toBeVisible();
   await expect(page.getByTestId("lesson-retry")).toHaveText("Yana urinish");
   await expect(page.getByRole("link", { name: "7-darsga o’tish" })).toBeVisible();
+
+  await page.getByTestId("lesson-retry").click();
+  await expect(page.getByTestId("prep")).toBeVisible();
+
+  await page.getByTestId("prep-start").click();
+  await page.clock.runFor(60_000);
+  await page.getByTestId("bridge-record-start").click();
+  await page.getByTestId("bridge-record-stop").click();
+  await page.getByTestId("bridge-tick-start").check();
+  await page.getByTestId("bridge-tick-end").check();
+  await page.getByTestId("bridge-selfcheck-confirm").click();
+  await next(page);
+  await expect(page.getByText("Mana bitta misol:")).toBeVisible();
+  await next(page);
+  await next(page);
+  await expect(page.getByText("✓ Tabriklayman! Endi ko’prikni o’zingiz topa olasiz.")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("cefro-lessons:demo") ?? "{}");
+    return data.finishedAnswers?.["part-2-lesson-bridge"]?.["bridge-forgive-attempt"];
+  })).toBe("yes-yes");
+  await page.reload();
+  await expect(page.getByText("✓ Tabriklayman! Endi ko’prikni o’zingiz topa olasiz.")).toBeVisible();
 });

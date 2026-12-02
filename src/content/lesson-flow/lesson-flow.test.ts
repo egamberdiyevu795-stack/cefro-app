@@ -137,7 +137,7 @@ describe("lesson flows", () => {
       "3-dars (20 daqiqa, 2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi.",
       "4-dars (10–15 daqiqa) — **Javob oxiri**. Bitta javobni har xil savolga moslashtirasiz.",
       "5-dars (4 daqiqa) — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz.",
-      "6-dars (10 daqiqa) — **Ko’prik topish**. Hozirgacha hikoyangiz ko’p mavzularga mos keldi.",
+      "6-dars (10 daqiqa) — **Ko’prik topish**. Hikoyangizni qiyin mavzularga ham moslashtirasiz.",
       "7-dars — **Mashq**. Osondan qiyinga.",
       "8-dars (5 daqiqa) — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.",
       "9-dars (5 daqiqa) — **Yakuniy sinov**. Hammasini imtihondagidek bir marta sinab ko’rasiz.",

@@ -89,7 +89,7 @@ export type Item =
   | { kind: "msg"; text: string; tone?: "good" | "mistake" }
   | { kind: "card"; title?: string; lines: CardLine[] }
   /** `**bold**` parts of `text` are the formula words. `listen` adds a "Tinglash" button (the browser's voice). */
-  | { kind: "audio"; speaker?: string; text: string; seconds?: number; listen?: boolean }
+  | { kind: "audio"; speaker?: string; text: string; seconds?: number; listen?: boolean; listenPhrases?: string[] }
   /** The START (lesson 2): `empty` = the structure with gaps; `example` = Sherbek's filled START; `personal` = the student's own. */
   | { kind: "start"; mode: "empty" | "example" | "personal" }
   /** The student's five details (lesson 2.4). */
@@ -115,7 +115,7 @@ export type Item =
    * Lesson 6: the one-minute preparation of a card (“Tayyorman” ends the wait); easy and normal cards show the help card.
    * `exam` (lesson 8): no help, as in the exam.
    */
-  | { kind: "prep"; id: string; card: string; exam?: boolean; startOnTap?: boolean; mapPeek?: boolean; finishEarly?: boolean }
+  | { kind: "prep"; id: string; card: string; exam?: boolean; startOnTap?: boolean; mapPeek?: boolean; finishEarly?: boolean; hideHelp?: boolean }
   /**
    * Lesson 6: the whole answer in up to 2 minutes, marked by part, with the 1:30 emergency exit; self-check after.
    * `exam` (lesson 8): one take, no help and no exit banner; the self-check asks only for questions 1 and 2.

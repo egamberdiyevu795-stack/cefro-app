@@ -24,7 +24,7 @@ import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula } from "./LessonChunks";
 import { BridgeAttempt, BridgeMap, BridgeMapPeek, CheatSheet, FinalCompare, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
-import type { LessonProgress } from "@/domain/lessons/progress";
+import { clearBridgeRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
 import { MUTE_KEY, playSound } from "./sounds";
 
@@ -217,6 +217,7 @@ export function LessonPlayer({
     if (typedDetails) setDetails((d) => ({ ...d, ...typedDetails }));
     if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
     if (store.lesson6) setLesson6(store.lesson6);
+    if (store.done[step] && store.finishedAnswers?.[step]) setAnswers(store.finishedAnswers[step]);
     const atEnd = new URLSearchParams(window.location.search).get("at") === "end";
     const resume = store.resume[step];
     // Back into this lesson with the phone's back button (from the next lesson): its own history entry says where.
@@ -273,7 +274,7 @@ export function LessonPlayer({
     if (!restored || finished.current) return;
     if (atLast) {
       finished.current = true;
-      markDone(owner, step);
+      markDone(owner, step, answers);
       return;
     }
     saveResume(owner, step, { index, completed: Object.keys(completed), answers, mistakes, roundPeeks, practice, role, at: Date.now() });
@@ -307,13 +308,11 @@ export function LessonPlayer({
   const retryScreen = (id: string) => {
     const target = screens.findIndex((s) => s.id === id);
     if (target < 0) return;
+    // The lesson is already marked done when retry is offered from its finish screen; allow the next finish to update
+    // the saved result as well as the in-memory answer.
+    finished.current = false;
     setCompleted((current) => Object.fromEntries(Object.entries(current).filter(([screenId]) => screens.findIndex((s) => s.id === screenId) < target)));
-    setAnswers((current) => {
-      const next = { ...current };
-      delete next["bridge-forgive-prep"];
-      delete next["bridge-forgive-attempt"];
-      return next;
-    });
+    setAnswers(clearBridgeRetryResults);
     goTo(target);
   };
   const onBack = () => {
@@ -1097,6 +1096,7 @@ function ItemView({
           <p lang="en" className="mt-2 text-body italic">
             {withBold(item.text)}
           </p>
+          {item.listenPhrases && <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Phrase playback">{item.listenPhrases.map((phrase) => <ListenButton key={phrase} text={phrase} />)}</div>}
         </Card>
       );
     case "start":
@@ -1138,7 +1138,7 @@ function ItemView({
     case "speak":
       return <SpeakFormula onDone={() => onTaskDone(item.id)} />;
     case "prep":
-      return <PrepView cardKey={item.card} ctx={ctx} exam={item.exam} startOnTap={item.startOnTap} mapPeek={item.mapPeek} finishEarly={item.finishEarly} onDone={() => onTaskDone(item.id)} />;
+      return <PrepView cardKey={item.card} ctx={ctx} exam={item.exam} startOnTap={item.startOnTap} mapPeek={item.mapPeek} finishEarly={item.finishEarly} hideHelp={item.hideHelp} onDone={() => onTaskDone(item.id)} />;
     case "practice":
       return (
         <PracticeView

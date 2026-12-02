@@ -37,9 +37,9 @@ export const PART2_LESSON_BRIDGE: LessonFlow = {
     },
     {
       id: "bridge-6-3-pick", button: () => "Davom etish",
-      items: () => [card(qSecret), { kind: "msg", text: "1-qadam: savollar “kim bilan”, “nega aytdingiz” va “qanday his qildingiz” deb so’rayapti. 2-qadam: xaritadan qaysi juftlik eng yaxshi mos keladi?" }, choice("bridge-secret-pair", [
+      items: (ctx) => [card(qSecret), { kind: "msg", text: "1-qadam: savollar “kim bilan”, “nega aytdingiz” va “qanday his qildingiz” deb so’rayapti. 2-qadam: xaritadan qaysi juftlik eng yaxshi mos keladi?" }, choice("bridge-secret-pair", [
         { id: "a", label: "A · Do’stingiz + birinchi mock imtihondagi past ball", correct: true, right: ["To’g’ri! Past ball haqida odatda hech kimga aytgimiz kelmaydi, demak bu haqiqiy sir. U allaqachon O’RTAda bor: “especially when I got a low score in my first mock exam”."] },
-        { id: "b", label: "B · O’qituvchingiz + [grade]-sinfdagi maslahat", wrong: ["Maslahat sir emas: uni o’qituvchi aytgan, siz hech kimdan yashirmagansiz."] },
+        { id: "b", label: `B · O’qituvchingiz + ${ctx.extras.grade || "[grade]"}-sinfdagi maslahat`, wrong: ["Maslahat sir emas: uni o’qituvchi aytgan, siz hech kimdan yashirmagansiz."] },
         { id: "c", label: "C · Oilangiz + natija kuni", wrong: ["Natijani hamma bilib oladi, demak bu sir emas. Sir — siz yashirgan narsa."] },
       ])],
     },
@@ -48,21 +48,18 @@ export const PART2_LESSON_BRIDGE: LessonFlow = {
       items: (ctx) => [
         card(qSecret),
         { kind: "msg", text: "Mana ko’prik, atigi 2 ta gap:" },
-        { kind: "audio", text: `I have had many secrets, but this one is special for me. **The secret was my low score in my first mock exam, and I shared it only with my friend ${ctx.extras.friend1 || "Aziz"}, because I felt ashamed and needed support.**`, listen: true },
-        { kind: "audio", text: "felt ashamed", listen: true },
-        { kind: "audio", text: "needed support", listen: true },
+        { kind: "audio", text: `I have had many secrets, but this one is special for me. **The secret was my low score in my first mock exam, and I shared it only with my friend ${ctx.extras.friend1 || "Aziz"}, because I felt ashamed and needed support.**`, listen: true, listenPhrases: ["felt ashamed", "needed support"] },
         { kind: "folded", label: "O’RTASI — o’zgarmaydi", text: textOf([...ladderAnswer("happy", ctx.details, ctx.extras).middle1, ...ladderAnswer("happy", ctx.details, ctx.extras).middle2]) },
-        { kind: "audio", text: `When I saw my result, I could not believe my eyes, because it was the score I had dreamed of. I was so happy that I could not sleep that night. Thanks to this result, I was accepted to ${ctx.extras.university || "[university]"}. **After that, I told my family my secret too, and I felt free.** That is why this was the biggest secret I have ever shared.`, listen: true },
-        { kind: "audio", text: "I felt free", listen: true },
+        { kind: "audio", text: `When I saw my result, I could not believe my eyes, because it was the score I had dreamed of. I was so happy that I could not sleep that night. Thanks to this result, I was accepted to ${ctx.extras.university || "[university]"}. **After that, I told my family my secret too, and I felt free.** That is why this was the biggest secret I have ever shared.`, listen: true, listenPhrases: ["I felt free"] },
         { kind: "msg", text: "BOSHIdagi gap “kim bilan” va “nega” degan savollarga, OXIRIdagi gap “qanday his qildingiz” degan savolga javob beradi. Oxirgi savol uchun esa 3-savol formulasi: “I think people… because… For example…”." },
       ],
     },
     {
       id: "bridge-6-4-pair", button: () => "Davom etish",
-      items: () => [card(qDisagreement), { kind: "msg", text: "Endi siz tanlaysiz. Qaysi juftlik?" }, { kind: "bridge-map-peek" }, choice("bridge-disagreement-pair", [
+      items: (ctx) => [card(qDisagreement), { kind: "msg", text: "Endi siz tanlaysiz. Qaysi juftlik?" }, { kind: "bridge-map-peek" }, choice("bridge-disagreement-pair", [
         { id: "a", label: "A · Ota-onangiz + ingliz tilini jiddiy o’rganishga qaror", correct: true, right: ["To’g’ri! Ko’p oilada farzand qaysi yo’nalishni tanlashi haqida bahs bo’ladi."] },
         { id: "b", label: "B · Do’stingiz + birinchi mock imtihondagi past ball", wrong: ["Bu yerda kelishmovchilik yo’q: do’stingiz sizni qo’llab-quvvatlagan."] },
-        { id: "c", label: "C · O’qituvchingiz + [grade]-sinfdagi maslahat", wrong: ["O’qituvchi maslahat berdi va siz unga amal qildingiz, demak bahs bo’lmagan."] },
+        { id: "c", label: `C · O’qituvchingiz + ${ctx.extras.grade || "[grade]"}-sinfdagi maslahat`, wrong: ["O’qituvchi maslahat berdi va siz unga amal qildingiz, demak bahs bo’lmagan."] },
       ]), { kind: "extras-form", form: "medicine" }], ready: (ctx) => !!ctx.extras.medicine?.trim(), saveExtras: true,
     },
     {
@@ -86,16 +83,13 @@ export const PART2_LESSON_BRIDGE: LessonFlow = {
         card(qDisagreement),
         { kind: "msg", text: "Sezdingizmi? Javobga savoldagi so’zlarni qo’shdik: “disagreement”, “resolved”. Imtihonchi savolga javob berganingizni darrov eshitadi." },
         { kind: "bridge-map-peek" },
-        { kind: "audio", text: `I had a **disagreement** with my parents, because they wanted me to study ${ctx.extras.medicine || "medicine"}, but I wanted to learn English seriously. When my parents saw my result, they agreed that I had made the right choice, and our conflict was **resolved**.`, listen: true },
-        { kind: "audio", text: "disagreement", listen: true },
-        { kind: "audio", text: "I had made the right choice", listen: true },
-        { kind: "audio", text: "resolved", listen: true },
+        { kind: "audio", text: `I had a **disagreement** with my parents, because they wanted me to study ${ctx.extras.medicine || "medicine"}, but I wanted to learn English seriously. When my parents saw my result, they agreed that I had made the right choice, and our conflict was **resolved**.`, listen: true, listenPhrases: ["disagreement", "I had made the right choice", "resolved"] },
         { kind: "bridge-attempt", id: "bridge-disagreement-speak", phrases: ["disagreement", "resolved"] },
       ], saveExtras: true,
     },
     {
       id: "bridge-6-5", button: () => "Davom etish",
-      items: () => [card(qForgive), { kind: "msg", text: "Oxirgi misol, endi yordamsiz. 1 daqiqa o’ylang, keyin faqat 2 ta ko’prik gapni ayting: BOSHIdagi va OXIRIdagi." }, { kind: "prep", id: "bridge-forgive-prep", card: "happy", startOnTap: true, mapPeek: true, finishEarly: false }, { kind: "bridge-attempt", id: "bridge-forgive-attempt" }],
+      items: () => [card(qForgive), { kind: "msg", text: "Oxirgi misol, endi yordamsiz. 1 daqiqa o’ylang, keyin faqat 2 ta ko’prik gapni ayting: BOSHIdagi va OXIRIdagi." }, { kind: "prep", id: "bridge-forgive-prep", card: "happy", startOnTap: true, mapPeek: true, finishEarly: false, hideHelp: true }, { kind: "bridge-attempt", id: "bridge-forgive-attempt" }],
     },
     {
       id: "bridge-6-5-example", button: () => "Davom etish",
@@ -104,10 +98,7 @@ export const PART2_LESSON_BRIDGE: LessonFlow = {
         { kind: "msg", text: "Mana bitta misol:" },
         { kind: "bridge-map-peek" },
         { kind: "audio", text: `**BOSHI:** The person was my friend ${ctx.extras.friend1 || "[friend1]"}. I told him about my low mock score, but he told everyone in our class.`, listen: true },
-        { kind: "audio", text: "**OXIRI:** Later, he apologised, and I forgave him. Since then, our friendship has become even stronger.", listen: true },
-        { kind: "audio", text: "apologised", listen: true },
-        { kind: "audio", text: "forgave", listen: true },
-        { kind: "audio", text: "has become even stronger", listen: true },
+        { kind: "audio", text: "**OXIRI:** Later, he apologised, and I forgave him. Since then, our friendship has become even stronger.", listen: true, listenPhrases: ["apologised", "forgave", "has become even stronger"] },
         { kind: "msg", text: "Bu tekshiruv javobingiz tuzilishini ko’radi. Grammatika va lug’atingizni baholamaydi." },
       ],
     },
@@ -121,7 +112,7 @@ export const PART2_LESSON_BRIDGE: LessonFlow = {
     {
       id: "bridge-6-7", finish: true, button: () => "7-darsga o’tish", retry: { label: "Yana urinish", screenId: "bridge-6-5", when: (ctx) => ctx.answers["bridge-forgive-attempt"] !== "yes-yes" },
       items: (ctx: LessonContext): Item[] => [
-        { kind: "msg", tone: "good", text: ctx.answers["bridge-forgive-attempt"] === "yes-yes" ? "✓ Tabriklayman! Endi ko’prikni o’zingiz topa olasiz." : "Ko’prik topish usulini o’rgandingiz. Hali to’liq chiqmadi, bu normal holat: keyingi darsda yangi mavzularda yana mashq qilamiz." },
+        { kind: "msg", ...(ctx.answers["bridge-forgive-attempt"] === "yes-yes" ? { tone: "good" as const, text: "✓ Tabriklayman! Endi ko’prikni o’zingiz topa olasiz." } : { text: "Ko’prik topish usulini o’rgandingiz. Hali to’liq chiqmadi, bu normal holat: keyingi darsda yangi mavzularda yana mashq qilamiz." }) },
         { kind: "msg", text: "Daftaringizga yozing: “Kim + qaysi lahza → BOSHI. O’sha odam yoki lahza → OXIRI. O’RTASI o’zgarmaydi.”" },
         { kind: "msg", text: "Keyingi darsda bu usulni har xil mavzularda mashq qilasiz." },
       ],

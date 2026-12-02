@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeProgress, parseProgress, parseResume } from "./progress";
+import { clearBridgeRetryResults, mergeProgress, parseProgress, parseResume } from "./progress";
 
 const R = (index: number, at: number) => ({ index, completed: ["a"], answers: { q: "b" }, mistakes: {}, roundPeeks: { 2: 1 }, practice: {}, at });
 
@@ -19,5 +19,13 @@ describe("lesson progress", () => {
     expect(m.done).toEqual({ "part-2-lesson-0": 8, "part-2-lesson-2": 30 });
     expect(m.resume["part-2-lesson-1"].index).toBe(4);
     expect(m.resume["part-2-lesson-2"]).toBeUndefined();
+  });
+
+  it("clears only the 6.5 bridge result when retrying", () => {
+    expect(clearBridgeRetryResults({
+      "bridge-disagreement-speak": "yes-yes",
+      "bridge-forgive-prep": "done",
+      "bridge-forgive-attempt": "no-yes",
+    })).toEqual({ "bridge-disagreement-speak": "yes-yes" });
   });
 });

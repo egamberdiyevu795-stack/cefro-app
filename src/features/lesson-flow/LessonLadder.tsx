@@ -5,7 +5,7 @@ import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import { RULES, type AnswerCheck, type LessonContext, type Rule } from "@/content/lesson-flow";
 import { formatClock, type Sentence } from "@/domain/part2/answer";
 import { checkQ3 } from "@/domain/part2/chunk-rounds";
-import { ADDED_IDS, Q3_SAMPLE, ROLES, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard } from "@/domain/part2/ladder";
+import { ADDED_IDS, Q3_SAMPLE, ROLES, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard, ladderDetails } from "@/domain/part2/ladder";
 import { matchShare, PASS_SHARE } from "@/domain/part2/speech-match";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
@@ -33,7 +33,7 @@ export const PREP_SECONDS = 60;
 
 export function BridgeMap({ ctx }: { ctx: LessonContext }) {
   const rows = [
-    ["O’qituvchingiz · my [subject] teacher", `${ctx.extras.grade || "[grade]"}-sinfdagi maslahat`],
+    [`O’qituvchingiz · my ${ladderDetails(ctx.details, ctx.extras).subject} teacher`, `${ctx.extras.grade || "[grade]"}-sinfdagi maslahat`],
     [`Do’stingiz · my friend ${ctx.extras.friend1 || "[friend1]"}`, "Ingliz tilini jiddiy o’rganishga qaror"],
     ["Ota-onangiz · my parents", `Har kuni ${ctx.extras.hours || "[hours]"} soat o’qish`],
     ["Oilangiz · my family", "Birinchi mock imtihondagi past ball"],
@@ -157,7 +157,7 @@ function HelpCard({ title, lines }: { title: string; lines: string[] }) {
  * The one-minute preparation: a countdown; “Tayyorman” ends the wait. Easy and normal cards show their help; hard cards
  * none, and in the exam mode (lesson 8) no card does.
  */
-export function PrepView({ cardKey, ctx, exam = false, startOnTap = true, mapPeek = false, finishEarly = true, onDone }: { cardKey: string; ctx: LessonContext; exam?: boolean; startOnTap?: boolean; mapPeek?: boolean; finishEarly?: boolean; onDone: () => void }) {
+export function PrepView({ cardKey, ctx, exam = false, startOnTap = true, mapPeek = false, finishEarly = true, hideHelp = false, onDone }: { cardKey: string; ctx: LessonContext; exam?: boolean; startOnTap?: boolean; mapPeek?: boolean; finishEarly?: boolean; hideHelp?: boolean; onDone: () => void }) {
   const [left, setLeft] = useState(PREP_SECONDS);
   const [started, setStarted] = useState(!startOnTap);
   const [showMap, setShowMap] = useState(false);
@@ -208,7 +208,7 @@ export function PrepView({ cardKey, ctx, exam = false, startOnTap = true, mapPee
           {showHint && <Card className="!p-4" data-testid="bridge-hint-copy">Do’stingiz sizni qanday xafa qilishi mumkin edi? Masalan, sir haqida.</Card>}
         </div>
       )}
-      {!hard && !exam && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
+      {!hard && !exam && !hideHelp && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
     </>
   );
 }

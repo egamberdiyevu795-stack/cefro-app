@@ -25,6 +25,8 @@ interface Store {
   details?: StartDetails;
   extras?: ExtraDetails;
   lesson6?: Lesson6Record;
+  /** Completed bridge lessons keep their result so the finish screen stays truthful when reopened. */
+  finishedAnswers?: Record<string, Record<string, string>>;
 }
 
 const key = (owner: string) => `cefro-lessons:${owner}`;
@@ -35,7 +37,7 @@ export function readStore(owner: string): Store {
     const raw = window.localStorage.getItem(key(owner));
     if (!raw) return { ...EMPTY, done: {}, resume: {} };
     const v = JSON.parse(raw) as Partial<Store>;
-    return { done: v.done ?? {}, resume: v.resume ?? {}, details: v.details, extras: v.extras, lesson6: v.lesson6 };
+    return { done: v.done ?? {}, resume: v.resume ?? {}, details: v.details, extras: v.extras, lesson6: v.lesson6, finishedAnswers: v.finishedAnswers ?? {} };
   } catch {
     return { ...EMPTY, done: {}, resume: {} };
   }
@@ -95,11 +97,11 @@ export function readResume(owner: string, step: string): Resume | undefined {
 }
 
 /** The lesson's last screen was reached: it is finished, and its next opening starts from the beginning. */
-export function markDone(owner: string, step: string): void {
+export function markDone(owner: string, step: string, answers?: Record<string, string>): void {
   writeStore(owner, (s) => {
     const resume = { ...s.resume };
     delete resume[step];
-    return { ...s, done: { ...s.done, [step]: s.done[step] ?? Date.now() }, resume };
+    return { ...s, done: { ...s.done, [step]: s.done[step] ?? Date.now() }, resume, ...(answers && step === "part-2-lesson-bridge" && { finishedAnswers: { ...s.finishedAnswers, [step]: answers } }) };
   });
   if (!syncs(owner)) return;
   if (resumeTimers[step] !== undefined) {

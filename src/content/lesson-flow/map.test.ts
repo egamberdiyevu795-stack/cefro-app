@@ -4,7 +4,7 @@ import { REMAINING_LESSON_MINUTES } from "./exam-plan";
 import { PART2_MAP, mapStates, previousLesson } from "./map";
 
 describe("the Darslar map", () => {
-  it("lists every Part 2 lesson flow, in order (0–8, lesson 3 in two parts)", () => {
+  it("lists every Part 2 lesson flow, in order (0–9, lesson 3 in two parts)", () => {
     expect(PART2_MAP.map((l) => l.step)).toEqual(LESSON_FLOWS.filter((f) => f.step !== "intro").map((f) => f.step));
   });
 
@@ -22,7 +22,13 @@ describe("the Darslar map", () => {
   });
 
   it("lesson times (1 Dec): 2 · 3 · 12 · 10 · 10 · 12 · 4 · (6 varies) · 5 · 5; lesson 8 is the free “Yakuniy sinov”", () => {
-    expect(PART2_MAP.map((l) => l.minutes)).toEqual([2, 3, 12, 10, 10, 12, 4, undefined, 5, 5]);
+    expect(PART2_MAP.map((l) => l.minutes)).toEqual([2, 3, 12, 10, 10, 12, 4, 10, undefined, 5, 5]);
+    expect(PART2_MAP.slice(-4).map(({ step, label, title }) => ({ step, label, title }))).toEqual([
+      { step: "part-2-lesson-bridge", label: "6-dars", title: "Ko’prik topish" },
+      { step: "part-2-lesson-6", label: "7-dars", title: "Mashq" },
+      { step: "part-2-lesson-7", label: "8-dars", title: "Imtihon kuni qoidalari" },
+      { step: "part-2-lesson-8", label: "9-dars", title: "Yakuniy sinov" },
+    ]);
     expect(REMAINING_LESSON_MINUTES).toBe(60);
     expect(PART2_MAP.at(-1)).toMatchObject({ step: "part-2-lesson-8", title: "Yakuniy sinov" });
   });

@@ -23,6 +23,7 @@ export function answerDetails(details: StartDetails, extras: ExtraDetails): Reco
   if (extras.grade) out.grade = extras.grade;
   if (extras.hours) out.hours = extras.hours;
   if (extras.university) out.university = extras.university;
+  if (extras.medicine) out.medicine = extras.medicine;
   return out;
 }
 

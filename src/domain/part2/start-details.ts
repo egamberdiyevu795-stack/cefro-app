@@ -106,7 +106,7 @@ export function parseStartDetails(input: unknown): StartDetailsResult {
 }
 
 /** Lessons 3 and 4 add three more details: the grade the student started English in, hours a day, and the university. */
-export const EXTRA_DETAIL_KEYS = ["grade", "hours", "university"] as const;
+export const EXTRA_DETAIL_KEYS = ["grade", "hours", "university", "medicine", "friend1"] as const;
 export type ExtraDetailKey = (typeof EXTRA_DETAIL_KEYS)[number];
 export type ExtraDetails = Partial<Record<ExtraDetailKey, string>>;
 
@@ -114,6 +114,7 @@ export type ExtraDetails = Partial<Record<ExtraDetailKey, string>>;
 export const GRADE_CHIPS = ["7th", "8th", "9th", "10th", "11th"] as const;
 export const HOURS_CHIPS = ["1", "2", "3", "4"] as const;
 export const UNIVERSITY_CHIP = "the university of my dreams";
+export const MEDICINE_EXAMPLE = "medicine";
 
 /** Chunks that can be marked for extra review (many peeks); the server still stores the marks. */
 export const REVIEW_CHUNKS = ["start", "middle", "end"] as const;
@@ -140,6 +141,16 @@ export function parseExtraDetails(input: unknown): { ok: true; extras: ExtraDeta
   if (university !== undefined) {
     if (!/^[A-Za-z0-9][A-Za-z0-9 '’,.&-]{0,58}[A-Za-z0-9]$|^[A-Za-z0-9]$/.test(university)) return { ok: false, problem: "Write the university in English." };
     extras.university = university;
+  }
+  const medicine = text("medicine");
+  if (medicine !== undefined) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9 '’,.&-]{0,58}[A-Za-z0-9]$|^[A-Za-z0-9]$/.test(medicine)) return { ok: false, problem: "Write the subject in English." };
+    extras.medicine = medicine;
+  }
+  const friend1 = text("friend1");
+  if (friend1 !== undefined) {
+    if (!/^[A-Za-z][A-Za-z '-]{0,38}$/.test(friend1)) return { ok: false, problem: "Write the name in English." };
+    extras.friend1 = friend1;
   }
   if (Object.keys(extras).length === 0) return { ok: false, problem: "Nothing to save." };
   return { ok: true, extras };

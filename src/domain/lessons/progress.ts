@@ -37,6 +37,7 @@ export const PROGRESS_STEPS = [
   "part-2-lesson-3b",
   "part-2-lesson-4",
   "part-2-lesson-5",
+  "part-2-lesson-bridge",
   "part-2-lesson-6",
   "part-2-lesson-7",
   "part-2-lesson-8",

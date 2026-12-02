@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import { RULES, type AnswerCheck, type LessonContext, type Rule } from "@/content/lesson-flow";
 import { formatClock, type Sentence } from "@/domain/part2/answer";
@@ -31,6 +31,113 @@ function Say({ children, good = false, testId }: { children: React.ReactNode; go
 
 export const PREP_SECONDS = 60;
 
+export function BridgeMap({ ctx }: { ctx: LessonContext }) {
+  const rows = [
+    ["O’qituvchingiz · my [subject] teacher", `${ctx.extras.grade || "[grade]"}-sinfdagi maslahat`],
+    [`Do’stingiz · my friend ${ctx.extras.friend1 || "[friend1]"}`, "Ingliz tilini jiddiy o’rganishga qaror"],
+    ["Ota-onangiz · my parents", `Har kuni ${ctx.extras.hours || "[hours]"} soat o’qish`],
+    ["Oilangiz · my family", "Birinchi mock imtihondagi past ball"],
+    ["", "Natija kuni"],
+    ["", "Universitetga kirish"],
+  ];
+  return (
+    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="bridge-map">
+      <h2 className="mb-2 text-body font-semibold">Hikoya xaritasi</h2>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-label">
+        <p className="font-semibold">ODAMLAR</p><p className="font-semibold">LAHZALAR</p>
+        {rows.map(([person, moment], i) => <Fragment key={i}><p className="min-w-0 break-words">{person}</p><p className="min-w-0 break-words">{moment}</p></Fragment>)}
+      </div>
+    </Card>
+  );
+}
+
+export function BridgeMapPeek({ ctx }: { ctx: LessonContext }) {
+  const [open, setOpen] = useState(false);
+  return <div className="max-w-[95%] space-y-2"><PillAction size="md" variant="light" onClick={() => setOpen((value) => !value)} testId="bridge-map-peek">Xaritani ko’rish</PillAction>{open && <BridgeMap ctx={ctx} />}</div>;
+}
+
+export function BridgeAttempt({ ctx, enabled = true, phrases, onResult, onRetry }: { ctx: LessonContext; enabled?: boolean; phrases?: [string, string]; onResult: (result: string) => void; onRetry: () => void }) {
+  const recorder = useAudioRecorder();
+  const speech = useSpeechCheck();
+  const [phase, setPhase] = useState<"idle" | "recording" | "selfcheck" | "result">("idle");
+  const [seconds, setSeconds] = useState(0);
+  const [checks, setChecks] = useState({ start: false, end: false });
+  const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
+  const heard = useRef("");
+  const began = useRef(0);
+  const saved = useRef(false);
+  useEffect(() => () => { if (playbackUrl) URL.revokeObjectURL(playbackUrl); }, [playbackUrl]);
+  const finish = useCallback(() => {
+    if (saved.current) return;
+    saved.current = true;
+    const text = heard.current.toLowerCase();
+    if (speech.supported && text) {
+      const name = ctx.extras.friend1?.trim().toLowerCase();
+      const found = phrases
+        ? { start: text.includes(phrases[0].toLowerCase()), end: text.includes(phrases[1].toLowerCase()) }
+        : { start: /\bfriend\b/.test(text) && (!name || text.includes(name)), end: /\bforgave\b/.test(text) };
+      setChecks(found);
+      setPhase("result");
+      onResult(`${found.start ? "yes" : "no"}-${found.end ? "yes" : "no"}`);
+    } else setPhase("selfcheck");
+  }, [ctx.extras.friend1, onResult, phrases, speech.supported]);
+  const stop = useCallback(() => {
+    if (phase !== "recording") return;
+    speech.stop();
+    void recorder.stop().then((recording) => {
+      if (recording?.blob) setPlaybackUrl(URL.createObjectURL(recording.blob));
+      recorder.discard();
+      recorder.releaseStream();
+      window.setTimeout(finish, 500);
+    });
+  }, [finish, phase, recorder, speech]);
+  useEffect(() => {
+    if (phase !== "recording") return;
+    const id = window.setInterval(() => {
+      const elapsed = Math.min(30, (performance.now() - began.current) / 1000);
+      setSeconds(elapsed);
+      if (elapsed >= 30) stop();
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [phase, stop]);
+  const begin = async () => {
+    saved.current = false;
+    heard.current = "";
+    setChecks({ start: false, end: false });
+    setPlaybackUrl(null);
+    setSeconds(0);
+    began.current = performance.now();
+    setPhase("recording");
+    const hasMic = await recorder.requestMicrophone();
+    if (hasMic) recorder.start();
+    if (speech.supported) speech.start((text) => { heard.current = text; });
+  };
+  const confirm = () => {
+    setPhase("result");
+    onResult(`${checks.start ? "yes" : "no"}-${checks.end ? "yes" : "no"}`);
+  };
+  if (!enabled) return null;
+  const rowLabels = phrases ?? ["BOSHIda kim va nima bo’lgani", "OXIRIda kechirganingiz va munosabatingiz qanday o’zgargani"];
+  return (
+    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="bridge-attempt" data-phase={phase}>
+      {phase === "idle" && <PillAction size="lg" icon="mic" onClick={begin} testId="bridge-record-start">Gapirish</PillAction>}
+      {phase === "recording" && <Card className="!p-4"><p className="text-label text-fg-muted">{`0:${String(Math.floor(30 - seconds)).padStart(2, "0")}`}</p><PillAction size="md" variant="light" onClick={stop} testId="bridge-record-stop">To’xtatish</PillAction></Card>}
+      {phase === "selfcheck" && <Card className="space-y-2 !p-4" data-testid="bridge-selfcheck">
+        <label className="flex min-h-11 items-center gap-3"><input data-testid="bridge-tick-start" type="checkbox" checked={checks.start} onChange={(e) => setChecks((v) => ({ ...v, start: e.target.checked }))} />{rowLabels[0]}</label>
+        <label className="flex min-h-11 items-center gap-3"><input data-testid="bridge-tick-end" type="checkbox" checked={checks.end} onChange={(e) => setChecks((v) => ({ ...v, end: e.target.checked }))} />{rowLabels[1]}</label>
+        <PillAction size="lg" onClick={confirm} testId="bridge-selfcheck-confirm">Tekshirish</PillAction>
+      </Card>}
+      {phase === "result" && <Card className="!p-4" data-testid="bridge-result">
+        <p className={cx("py-1", !checks.start && "border-l-2 border-mark pl-2")}>{checks.start ? "✓" : "!"} {rowLabels[0]}</p>
+        <p className={cx("py-1", !checks.end && "border-l-2 border-mark pl-2")}>{checks.end ? "✓" : "!"} {rowLabels[1]}</p>
+        <p className="mt-2 flex items-center gap-2 text-label text-fg-muted"><Icon name="clock" size={16} /> Vaqt · {Math.round(seconds)}s</p>
+        {playbackUrl && <div className="mt-3"><p className="mb-1 text-label font-semibold text-fg-muted">Yozuvimni tinglash</p><audio controls src={playbackUrl} className="w-full" data-testid="bridge-playback" /></div>}
+        <PillAction size="md" variant="light" className="mt-3" onClick={() => { onRetry(); setPhase("idle"); }} testId="bridge-attempt-retry">Qayta urinish</PillAction>
+      </Card>}
+    </div>
+  );
+}
+
 function HelpCard({ title, lines }: { title: string; lines: string[] }) {
   return (
     <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="help-card">
@@ -50,8 +157,11 @@ function HelpCard({ title, lines }: { title: string; lines: string[] }) {
  * The one-minute preparation: a countdown; “Tayyorman” ends the wait. Easy and normal cards show their help; hard cards
  * none, and in the exam mode (lesson 8) no card does.
  */
-export function PrepView({ cardKey, ctx, exam = false, onDone }: { cardKey: string; ctx: LessonContext; exam?: boolean; onDone: () => void }) {
+export function PrepView({ cardKey, ctx, exam = false, startOnTap = true, mapPeek = false, finishEarly = true, onDone }: { cardKey: string; ctx: LessonContext; exam?: boolean; startOnTap?: boolean; mapPeek?: boolean; finishEarly?: boolean; onDone: () => void }) {
   const [left, setLeft] = useState(PREP_SECONDS);
+  const [started, setStarted] = useState(!startOnTap);
+  const [showMap, setShowMap] = useState(false);
+  const [showHint, setShowHint] = useState(false);
   const finished = left === 0;
   const reported = useRef(false);
   // Told once, whichever comes first: the minute runs out or “Tayyorman”.
@@ -61,9 +171,10 @@ export function PrepView({ cardKey, ctx, exam = false, onDone }: { cardKey: stri
     onDone();
   }, [onDone]);
   useEffect(() => {
+    if (!started || left === 0) return;
     const id = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [started, left]);
   useEffect(() => {
     if (finished) ready();
   }, [finished, ready]);
@@ -78,12 +189,25 @@ export function PrepView({ cardKey, ctx, exam = false, onDone }: { cardKey: stri
           </span>
         </div>
         <ProgressBar value={(PREP_SECONDS - left) / PREP_SECONDS} label="Tayyorlanish vaqti" className="mt-2" />
-        {!finished && (
+        {!started && (
+          <PillAction size="lg" icon="clock" className="mt-3 w-full" onClick={() => setStarted(true)} testId="prep-start">
+            Tayyorlanishni boshlash
+          </PillAction>
+        )}
+        {started && !finished && finishEarly && (
           <PillAction size="lg" variant="light" className="mt-3 w-full" onClick={ready} testId="prep-ready">
             Tayyorman
           </PillAction>
         )}
       </Card>
+      {mapPeek && (
+        <div className="max-w-[95%] space-y-2">
+          <PillAction size="md" variant="light" onClick={() => setShowMap((v) => !v)} testId="bridge-map-peek">Xaritani ko’rish</PillAction>
+          <PillAction size="md" variant="light" onClick={() => setShowHint((v) => !v)} testId="bridge-hint">Maslahat</PillAction>
+          {showMap && <BridgeMap ctx={ctx} />}
+          {showHint && <Card className="!p-4" data-testid="bridge-hint-copy">Do’stingiz sizni qanday xafa qilishi mumkin edi? Masalan, sir haqida.</Card>}
+        </div>
+      )}
       {!hard && !exam && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
     </>
   );
@@ -277,9 +401,10 @@ export function PracticeView({
 
   return (
     <div className="space-y-3" data-testid={`practice-${cardKey}`} data-phase={phase} data-exam={exam || undefined}>
-      {phase !== "result" && bridge && (
-        <HelpCard title="Qo’shilgan gaplar" lines={[`BOSHIGA: ${bridge.start}`, `OXIRIGA: ${bridge.end}`]} />
-      )}
+      {phase === "result" && bridge && <>
+        <Say>Mana bitta misol</Say>
+        <LadderText cardKey={cardKey} part="example" ctx={ctx} />
+      </>}
       {phase !== "result" && !hard && !exam && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
       {phase !== "result" && (
         <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">

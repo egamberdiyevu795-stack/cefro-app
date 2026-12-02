@@ -170,13 +170,25 @@ export function DetailsForm({ details, onChange }: { details: StartDetails; onCh
 }
 
 /** Lesson 3a: the grade and the hours a day (English chips). Lesson 4: the university (free English text, plus one chip). */
-export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "university"; extras: ExtraDetails; onChange: (patch: ExtraDetails) => void }) {
+export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "university" | "medicine" | "friend1"; extras: ExtraDetails; onChange: (patch: ExtraDetails) => void }) {
   if (form === "university") {
     return (
       <Card className="lesson-pop max-w-[90%] space-y-3 !p-4 sm:!p-4" data-testid="extras-form">
         <Field label="Universitet">
           <TextInput value={extras.university ?? ""} onChange={(university) => onChange({ university })} label="Universitet" hint="ingliz tilida yozing" testId="detail-university" />
           <Fallback value={UNIVERSITY_CHIP} on={extras.university === UNIVERSITY_CHIP} onPick={() => onChange({ university: UNIVERSITY_CHIP })} testId="university-chip" />
+        </Field>
+      </Card>
+    );
+  }
+  if (form === "medicine" || form === "friend1") {
+    const medicine = form === "medicine";
+    const key = medicine ? "medicine" : "friend1";
+    const label = medicine ? "What your parents wanted" : "Do’stingizning ismi (inglizcha harflarda)";
+    return (
+      <Card className="lesson-pop max-w-[90%] space-y-3 !p-4 sm:!p-4" data-testid={`detail-form-${key}`}>
+        <Field label={label}>
+          <TextInput value={extras[key] ?? ""} onChange={(value) => onChange({ [key]: value })} label={label} hint={medicine ? "medicine" : undefined} testId={`detail-${key}`} />
         </Field>
       </Card>
     );

@@ -18,10 +18,10 @@ describe("lessons 6, 7 and 8", () => {
   const l6 = () => getLessonFlow("part-2-lesson-6")!;
   const visible = (c: LessonContext) => l6().screens.filter((sc) => !sc.skip?.(c));
 
-  it("are in the lesson list, and lead into each other: 5 → 6 → 7 → 8", () => {
+  it("are in the lesson list, and lead into each other: bridge → practice → exam rules → final test", () => {
     const steps = LESSON_FLOWS.map((f) => f.step);
-    expect(steps.slice(-3)).toEqual(["part-2-lesson-6", "part-2-lesson-7", "part-2-lesson-8"]);
-    expect(getLessonFlow("part-2-lesson-5")!.next.href).toBe("/learn/part-2-lesson-6");
+    expect(steps.slice(-4)).toEqual(["part-2-lesson-bridge", "part-2-lesson-6", "part-2-lesson-7", "part-2-lesson-8"]);
+    expect(getLessonFlow("part-2-lesson-5")!.next.href).toBe("/learn/part-2-lesson-bridge");
     expect(l6().next.href).toBe("/learn/part-2-lesson-7");
     expect(getLessonFlow("part-2-lesson-7")!.next.href).toBe("/learn/part-2-lesson-8");
   });
@@ -45,21 +45,18 @@ describe("lessons 6, 7 and 8", () => {
     expect(pinned).toEqual(["b2-part2-happy-day", "b2-part2-advice-from-someone", "b2-part2-working-in-a-team"]);
   });
 
-  it("every practice screen pins its real card; hard cards go show → bridge → example before prep and speaking", () => {
+  it("every practice screen pins its real card; hard cards get their example only after preparation and speaking", () => {
     const ids = l6().screens.map((sc) => sc.id);
     for (const key of ["team", "tradition"]) {
       const at = (name: string) => ids.indexOf(`l6-${key}-${name}`);
-      expect([at("show"), at("bridge"), at("example"), at("prep"), at("speak")].every((n, i, all) => n >= 0 && (i === 0 || n > all[i - 1]))).toBe(true);
+      expect([at("show"), at("prep"), at("speak")].every((n, i, all) => n >= 0 && (i === 0 || n > all[i - 1]))).toBe(true);
+      expect(at("example")).toBe(-1);
     }
     for (const c of LADDER) expect(l6().screens.find((sc) => sc.id === `l6-${c.key}-speak`)?.pinned?.taskId).toBe(c.taskId);
   });
 
-  it("the Team bridge waits for the role; the Team screens carry the pinned marks ✗ ✗ ✓", () => {
-    const bridge = l6().screens.find((sc) => sc.id === "l6-team-bridge")!;
-    expect(bridge.ready?.(ctx())).toBe(false);
-    expect(bridge.ready?.(ctx({}, { role: "to plan our study" }))).toBe(true);
-    expect(bridge.items(ctx()).some((i) => i.kind === "ladder-text")).toBe(false);
-    expect(bridge.items(ctx({}, { role: "to plan our study" })).some((i) => i.kind === "ladder-text")).toBe(true);
+  it("the Team card shows its own story before the preparation and keeps the pinned marks ✗ ✗ ✓", () => {
+    expect(l6().screens.find((sc) => sc.id === "l6-team-show")!.items(ctx()).some((i) => i.kind === "ladder-text")).toBe(true);
     expect(l6().screens.find((sc) => sc.id === "l6-team-show")!.pinned?.marks).toEqual(["cross", "cross", "check"]);
   });
 
@@ -76,7 +73,7 @@ describe("lessons 6, 7 and 8", () => {
     expect(textOf(team.end)).toContain("best team experience of my life");
     const tradition = ladderAnswer("tradition", d.details, d.extras);
     expect(tradition.start[1].text).toBe("In my family, we have a tradition of celebrating every big achievement together, with a big dinner at school.");
-    expect(textOf(tradition.end)).toContain("That evening, my whole family celebrated my result together, and I enjoyed it a lot.");
+    expect(textOf(tradition.end)).toContain("That evening, my whole family celebrated my result together at a big dinner, and what I enjoy most is that everyone feels proud of each other.");
     // The added lines the example highlights exist in a hard card's answer.
     for (const id of ADDED_IDS) expect([...team.start, ...team.end].some((s) => s.id === id)).toBe(true);
     expect(bridgeLines("team", d.details, d.extras, "to plan our study").end).toContain("All three of us");

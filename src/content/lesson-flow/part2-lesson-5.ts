@@ -1,4 +1,4 @@
-import { ADVICE, FAILURE, msgs } from "./shared";
+import { ADVICE, FAILURE, milestoneMessage, msgs } from "./shared";
 import type { Item, LessonFlow, Screen } from "./types";
 
 /** Lesson 5: the story is done (1:30); 3-SAVOL in progress. */
@@ -69,8 +69,9 @@ export const PART2_LESSON_5: LessonFlow = {
       timer: 120,
       fullAnswer: true,
       button: () => "6-darsga o’tish",
-      items: () => [
-        { kind: "msg", tone: "good", text: "Tabriklayman! Javobingiz to’liq: 2 daqiqa." },
+      retry: { label: "Yana urinish", screenId: "l5-3", when: ({ answers }) => answers["q3-speak"] !== "passed" },
+      items: (ctx) => [
+        milestoneMessage(ctx.answers["q3-speak"] === "passed", "Tabriklayman! Javobingiz to’liq: 2 daqiqa."),
         { kind: "msg", text: "Endi uni haqiqiy savollarda sinab ko’ramiz: osondan qiyinga." },
       ],
     },

@@ -1,6 +1,6 @@
 import { LADDER, TIER_LABEL, ladderCard, ladderIncludes } from "@/domain/part2/ladder";
 import { PLACEHOLDER_COPY } from "./placeholder-copy";
-import { msgs } from "./shared";
+import { milestoneMessage, msgs } from "./shared";
 import type { Item, LessonContext, LessonFlow, Screen } from "./types";
 
 /** Lessons 6–8: the whole answer is built (2:00). The tracker is full and the timer reads 2:00 / 2:00. */
@@ -105,8 +105,13 @@ export const PART2_LESSON_6: LessonFlow = {
       ...T,
       finish: true,
       button: () => "Darhol bilib olish",
+      retry: {
+        label: "Yana urinish",
+        screenId: (ctx) => `l6-${cardsFor(ctx).find((key) => ctx.practice?.[key] === undefined) ?? "happy"}-speak`,
+        when: (ctx) => cardsFor(ctx).some((key) => ctx.practice?.[key] === undefined),
+      },
       items: (ctx): Item[] => [
-        { kind: "msg", tone: "good", text: "Zo’r! Bitta javob bilan 3 xil darajadagi savollarga javob berdingiz." },
+        milestoneMessage(cardsFor(ctx).every((key) => ctx.practice?.[key] !== undefined), "Zo’r! Bitta javob bilan 3 xil darajadagi savollarga javob berdingiz."),
         {
           kind: "card",
           title: "Bajarilgan savollar",

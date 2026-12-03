@@ -186,7 +186,7 @@ export interface Screen {
   /** A grey “Shpargalka” button next to the black one: the exam-day rules on one sheet (lesson 7). */
   cheatSheet?: boolean;
   /** A secondary repeat action on the completion screen. */
-  retry?: { label: string; screenId: string; when: (ctx: LessonContext) => boolean };
+  retry?: { label: string; screenId: string | ((ctx: LessonContext) => string); when: (ctx: LessonContext) => boolean };
 }
 
 export interface LessonFlow {

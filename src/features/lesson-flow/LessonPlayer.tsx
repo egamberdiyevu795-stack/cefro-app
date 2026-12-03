@@ -24,7 +24,7 @@ import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula } from "./LessonChunks";
 import { BridgeAttempt, BridgeMap, BridgeMapPeek, CheatSheet, FinalCompare, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
-import { clearBridgeRetryResults, type LessonProgress } from "@/domain/lessons/progress";
+import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
 import { MUTE_KEY, playSound } from "./sounds";
 
@@ -218,6 +218,12 @@ export function LessonPlayer({
     if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
     if (store.lesson6) setLesson6(store.lesson6);
     if (store.done[step] && store.finishedAnswers?.[step]) setAnswers(store.finishedAnswers[step]);
+    const finishedResult = store.done[step] ? store.finishedResults?.[step] : undefined;
+    if (finishedResult) {
+      setAnswers(finishedResult.answers);
+      setRoundPeeks(finishedResult.roundPeeks);
+      setPractice(finishedResult.practice);
+    }
     const atEnd = new URLSearchParams(window.location.search).get("at") === "end";
     const resume = store.resume[step];
     // Back into this lesson with the phone's back button (from the next lesson): its own history entry says where.
@@ -274,7 +280,7 @@ export function LessonPlayer({
     if (!restored || finished.current) return;
     if (atLast) {
       finished.current = true;
-      markDone(owner, step, answers);
+      markDone(owner, step, { answers, roundPeeks, practice });
       return;
     }
     saveResume(owner, step, { index, completed: Object.keys(completed), answers, mistakes, roundPeeks, practice, role, at: Date.now() });
@@ -312,7 +318,10 @@ export function LessonPlayer({
     // the saved result as well as the in-memory answer.
     finished.current = false;
     setCompleted((current) => Object.fromEntries(Object.entries(current).filter(([screenId]) => screens.findIndex((s) => s.id === screenId) < target)));
-    setAnswers(clearBridgeRetryResults);
+    const cleared = clearLessonRetryResults(step, id, { answers, roundPeeks, practice });
+    setAnswers(cleared.answers);
+    setRoundPeeks(cleared.roundPeeks);
+    setPractice(cleared.practice);
     goTo(target);
   };
   const onBack = () => {
@@ -860,7 +869,7 @@ function ScreenView({
             </PillAction>
           )}
           {screen.retry?.when(ctx) && (
-            <PillAction size="lg" variant="light" className="w-full" onClick={() => onRetry(screen.retry!.screenId)} testId="lesson-retry">
+            <PillAction size="lg" variant="light" className="w-full" onClick={() => onRetry(typeof screen.retry!.screenId === "function" ? screen.retry!.screenId(ctx) : screen.retry!.screenId)} testId="lesson-retry">
               {screen.retry.label}
             </PillAction>
           )}
@@ -1136,7 +1145,7 @@ function ItemView({
         </div>
       );
     case "speak":
-      return <SpeakFormula onDone={() => onTaskDone(item.id)} />;
+      return <SpeakFormula onDone={(passed) => onTaskDone(item.id, passed ? "passed" : "not-passed")} />;
     case "prep":
       return <PrepView cardKey={item.card} ctx={ctx} exam={item.exam} startOnTap={item.startOnTap} mapPeek={item.mapPeek} finishEarly={item.finishEarly} hideHelp={item.hideHelp} onDone={() => onTaskDone(item.id)} />;
     case "practice":

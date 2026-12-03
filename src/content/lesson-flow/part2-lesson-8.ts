@@ -26,8 +26,8 @@ const pinFinal = (ctx: LessonContext) => ({ taskId: ladderCard(finalCard(ctx)).t
  */
 export const PART2_LESSON_8: LessonFlow = {
   step: "part-2-lesson-8",
-  title: "Part 2 · 8-dars",
-  number: 8,
+  title: "Part 2 · 9-dars",
+  number: 9,
   next: { href: "/dashboard", small: { label: "To’liq baho olish: Part 2 mock", href: "/practice/mock" } },
   screens: [
     {

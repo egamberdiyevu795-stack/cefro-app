@@ -22,6 +22,7 @@ const next = (page: Page) => page.getByTestId("lesson-next").click();
 /** Prep minute (skipped with “Tayyorman”) and one practice answer, ticking the self-checks. */
 async function practise(page: Page, key: string) {
   await expect(page.getByTestId("lesson-next")).toHaveCount(0);
+  await page.getByTestId("prep-start").click();
   await page.getByTestId("prep-ready").click();
   await next(page);
   await expect(page.getByTestId("lesson-next")).toHaveCount(0);
@@ -60,25 +61,22 @@ test("lesson 6 (1-day plan): no warm-up, 3 levels, prep with and without help, b
   await expect(page.getByTestId("help-card")).toContainText("1-savol:");
   await practise(page, "advice");
 
-  // Hard card (Team): show → bridge (needs the role) → example → prep without help → speak with the added lines.
+  // Hard card (Team): the student prepares and speaks before the ready-made bridge is shown.
   await expect(page.getByTestId("pinned-card")).toContainText("team");
-  await expect(page.getByTestId("lesson-chat")).toContainText("jamoa yo’q · rol yo’q");
+  await expect(page.getByTestId("ladder-own")).toBeVisible();
   await next(page);
-  // The button waits for the role (it is there but disabled).
-  await expect(page.getByTestId("lesson-next")).toBeDisabled();
-  await page.getByTestId("role-to plan our study").click();
-  await expect(page.getByText("① BOSHIGA")).toBeVisible();
-  await expect(page.getByTestId("lesson-chat")).toContainText("my role was to plan our study.");
-  await next(page);
-  await expect(page.getByTestId("ladder-example")).toContainText("All three of us got the score we needed");
-  await next(page);
+  await expect(page.getByTestId("ladder-example")).toHaveCount(0);
   await expect(page.getByTestId("help-card")).toHaveCount(0);
+  await page.getByTestId("prep-start").click();
+  await expect(page.getByTestId("bridge-map-peek")).toBeVisible();
   await page.getByTestId("prep-ready").click();
   await next(page);
-  await expect(page.getByTestId("help-card")).toContainText("BOSHIGA:");
+  await expect(page.getByTestId("ladder-example")).toHaveCount(0);
   await page.getByTestId("practice-start").click();
   await page.waitForTimeout(800);
   await page.getByTestId("practice-stop").click();
+  for (const id of ["people", "because", "example", "q1", "q2", "fluency"]) await page.getByTestId(`tick-${id}`).check();
+  await expect(page.getByTestId("ladder-example")).toContainText("All three of us got the score we needed");
   await next(page);
 
   expect((await kept())?.practised).toEqual(["happy", "advice", "team"]);
@@ -96,6 +94,7 @@ test("lesson 6 (longer plan) has all seven cards", async ({ page }) => {
   const titles: string[] = [];
   for (let n = 0; n < 5; n += 1) {
     titles.push((await page.getByTestId("pinned-card").innerText()).split("\n")[0]);
+    await page.getByTestId("prep-start").click();
     await page.getByTestId("prep-ready").click();
     await next(page);
     await page.getByTestId("practice-start").click();
@@ -145,6 +144,7 @@ test("lesson 8 “Yakuniy sinov”: prep on tap, one exam-style answer, free che
   await expect(page.getByTestId("pinned-card")).toContainText("A goal you set");
   await expect(page.getByTestId("prep")).toBeVisible();
   await expect(page.getByTestId("help-card")).toHaveCount(0);
+  await page.getByTestId("prep-start").click();
   await page.getByTestId("prep-ready").click();
   await next(page);
   // Exam style: no help, one take, the self-check only for questions 1 and 2.
@@ -181,6 +181,7 @@ test("lesson 8 picks a card not practised in lesson 6 and shows the first lesson
   await open(page, "/learn/part-2-lesson-8?mock=1");
   await next(page);
   await expect(page.getByTestId("pinned-card")).toContainText("An important decision");
+  await page.getByTestId("prep-start").click();
   await page.getByTestId("prep-ready").click();
   await next(page);
   await page.getByTestId("practice-start").click();

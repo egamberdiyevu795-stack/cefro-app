@@ -31,6 +31,7 @@ export const DETAILS: Readonly<Record<string, DetailSpec>> = {
   grade: { label: "grade", example: "9th" },
   hours: { label: "hours a day", example: "2" },
   university: { label: "university", example: "university" },
+  medicine: { label: "medicine", example: "medicine" },
   band: { label: "target score", example: "band 7" },
   subject: { label: "subject", example: "English" },
   friend1: { label: "friend 1", example: "Aziz" },
@@ -140,7 +141,7 @@ export const CARDS: readonly CardFit[] = [
     set: "happy",
     closing: { happy: "favourite family tradition", bad: "least favourite family tradition" },
     closingTail: "I have",
-    endBridge: "That evening, my whole family celebrated my result together, and I enjoyed it a lot.",
+    endBridge: "That evening, my whole family celebrated my result together at a big dinner, and what I enjoy most is that everyone feels proud of each other.",
   },
 ];
 

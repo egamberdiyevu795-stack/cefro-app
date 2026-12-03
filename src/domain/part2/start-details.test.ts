@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { MANY_PEEKS, START_TOPIC, manyPeeks, parseStartDetails, pieceText, sentencesPassed, startRoundTokens, startSentences } from "./start-details";
+import { MANY_PEEKS, START_TOPIC, manyPeeks, parseExtraDetails, parseStartDetails, pieceText, sentencesPassed, startRoundTokens, startSentences } from "./start-details";
 
 const D = { exam: "CEFR", year: "2024", age: "18", place: "home", people: "my family" };
 
 describe("the START", () => {
+  it("keeps the bridge lesson's new medicine detail with the other Part 2 extras", () => {
+    expect(parseExtraDetails({ medicine: "medicine", friend1: "Aziz" })).toEqual({ ok: true, extras: { medicine: "medicine", friend1: "Aziz" } });
+  });
   it("is the doc's four sentences, filled from the topic and the student's details", () => {
     const text = startSentences(START_TOPIC, D).map(pieceText).join(" ");
     expect(text).toBe(

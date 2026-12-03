@@ -51,7 +51,7 @@ describe("master answer v6", () => {
     const bad = buildAnswer(CARDS.find((c) => c.plural)!, "bad", example);
     expect(chunkText(bad.end)).toContain("all three of us were not accepted");
     const trad = buildAnswer(CARDS.find((c) => c.endBridge)!, "happy", example);
-    expect(chunkText(trad.end)).toContain("That evening, my whole family celebrated my result together, and I enjoyed it a lot.");
+    expect(chunkText(trad.end)).toContain("That evening, my whole family celebrated my result together at a big dinner, and what I enjoy most is that everyone feels proud of each other.");
   });
 
   it("the story is about 200 words and the Q1 sentence names what Q1 asks", () => {

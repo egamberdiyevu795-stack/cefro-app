@@ -89,7 +89,7 @@ export type Item =
   | { kind: "msg"; text: string; tone?: "good" | "mistake" }
   | { kind: "card"; title?: string; lines: CardLine[] }
   /** `**bold**` parts of `text` are the formula words. `listen` adds a "Tinglash" button (the browser's voice). */
-  | { kind: "audio"; speaker?: string; text: string; seconds?: number; listen?: boolean }
+  | { kind: "audio"; speaker?: string; text: string; seconds?: number; listen?: boolean; listenPhrases?: string[] }
   /** The START (lesson 2): `empty` = the structure with gaps; `example` = Sherbek's filled START; `personal` = the student's own. */
   | { kind: "start"; mode: "empty" | "example" | "personal" }
   /** The student's five details (lesson 2.4). */
@@ -101,7 +101,12 @@ export type Item =
   /** A plain copy of a part to write in the notebook (end of lessons 2–4). */
   | { kind: "notebook"; part: "start" | "middle1" | "middle" | "end" }
   /** The grade and hours (lesson 3a) or the university (lesson 4). */
-  | { kind: "extras-form"; form: "middle" | "university" }
+  | { kind: "extras-form"; form: "middle" | "university" | "medicine" | "friend1" }
+  /** A student's own story map for the bridge lesson. */
+  | { kind: "bridge-map" }
+  | { kind: "bridge-map-peek" }
+  | { kind: "folded"; label: string; text: string }
+  | { kind: "bridge-attempt"; id: string; phrases?: [string, string] }
   /** Lesson 4: the same END for the opposite outcome, only the changing words ( ? ). */
   | { kind: "flip"; id: string; advance?: boolean }
   /** Lesson 5: say the question-3 formula for about 30 seconds, then a quick no-score check. */
@@ -110,7 +115,7 @@ export type Item =
    * Lesson 6: the one-minute preparation of a card (“Tayyorman” ends the wait); easy and normal cards show the help card.
    * `exam` (lesson 8): no help, as in the exam.
    */
-  | { kind: "prep"; id: string; card: string; exam?: boolean }
+  | { kind: "prep"; id: string; card: string; exam?: boolean; startOnTap?: boolean; mapPeek?: boolean; finishEarly?: boolean; hideHelp?: boolean }
   /**
    * Lesson 6: the whole answer in up to 2 minutes, marked by part, with the 1:30 emergency exit; self-check after.
    * `exam` (lesson 8): one take, no help and no exit banner; the self-check asks only for questions 1 and 2.
@@ -180,6 +185,8 @@ export interface Screen {
   skip?: (ctx: LessonContext) => boolean;
   /** A grey “Shpargalka” button next to the black one: the exam-day rules on one sheet (lesson 7). */
   cheatSheet?: boolean;
+  /** A secondary repeat action on the completion screen. */
+  retry?: { label: string; screenId: string; when: (ctx: LessonContext) => boolean };
 }
 
 export interface LessonFlow {

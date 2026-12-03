@@ -58,7 +58,7 @@ async function savedPart2() {
 }
 
 /** Lessons that read or save the student's details: 2 (the five START details), 3a and 4 (grade, hours, university), and every later one that needs them. */
-const PART2_SAVING = new Set(["part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5", "part-2-lesson-6"]);
+const PART2_SAVING = new Set(["part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5", "part-2-lesson-bridge", "part-2-lesson-6"]);
 
 /*
  * The lesson chat (Version 2 teaching mode), slice 1: /learn/intro (the one-time CEFRO intro), /learn/part-2-lesson-0,

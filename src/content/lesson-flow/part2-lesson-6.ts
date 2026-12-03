@@ -30,7 +30,7 @@ function practiceScreens(key: string): Screen[] {
       button: () => "Gapirishni boshlash",
       items: () => [
         { kind: "msg", text: "Tayyorlanish: 1 daqiqa. O’ylab oling: qaysi so’z almashadi, va 3-savolga fikringiz qanday?" },
-        { kind: "prep", id: `${key}-prep`, card: key },
+        { kind: "prep", id: `${key}-prep`, card: key, startOnTap: true, mapPeek: hard },
       ],
     },
     {
@@ -52,19 +52,9 @@ function practiceScreens(key: string): Screen[] {
   ];
 }
 
-const TEAM_BRIDGE = [
-  "Bunday mavzular kelishi ham normal holat. Bunday holatda bitta yo’l bor: butun speakingni o’zgartirmaymiz. Hikoyani ‘I’ (men) deb gapirgan edik, uni ‘we’ ga ham o’zgartirmaymiz, chunki adashib ketishingiz mumkin. Shunchaki ‘ko’prik’ (bridge) usulidan foydalanamiz.",
-  "Bu usul — tayyor strukturamizga 2 ta gap qo’shib, speakingni ‘flexible’ (moslashuvchan) qilish. Eslasangiz, javobimiz 3 qismdan iborat va o’rtasi hech qachon o’zgarmaydi. Mavzu qiyin chiqsa, faqat boshiga va oxiriga bittadan gap qo’shamiz.",
-  "Mavzu team haqida so’rayotgani uchun o’zimizga sherik topamiz. Tasavvur qilamiz, do’stlaringiz ismi:",
-];
-const TRADITION_BRIDGE = [
-  "Xuddi shu ko’prik usuli. Mavzu an’ana haqida so’rayotgani uchun, oilamizda bitta an’ana borligini tasavvur qilamiz: har bir katta yutuqni birga nishonlash.",
-];
-
-/** Show → bridge → example for a hard card (plan 6.5–6.7 Team, 6.8–6.10 Tradition). No “try first” speaking. */
+/** Show the unmatched story, then let the student prepare and speak before the example. */
 function adaptationScreens(key: "team" | "tradition"): Screen[] {
   const { taskId } = ladderCard(key);
-  const team = key === "team";
   const skip = skipCard(key);
   return [
     {
@@ -72,47 +62,10 @@ function adaptationScreens(key: "team" | "tradition"): Screen[] {
       ...C(key),
       pinned: { taskId, marks: ["cross", "cross", "check"] },
       skip,
-      button: () => (team ? "Bu holatda nima qilinadi?" : "Qanday hal qilamiz?"),
-      items: (): Item[] =>
-        team
-          ? [
-              { kind: "msg", text: "Endi qiyinroq savol. Keling, strukturamizni shu savolga qo’yib ko’rib chiqamiz:" },
-              { kind: "ladder-text", card: key, part: "own" },
-              { kind: "card", lines: [{ text: "jamoa yo’q · rol yo’q", mark: "cross" }] },
-              { kind: "msg", text: "Ko’rdingizmi? Hikoyada jamoa ham, rolingiz ham yo’q. 1 va 2-savolga javob chiqmayapti." },
-            ]
-          : [
-              { kind: "msg", text: "Yana bitta qiyin mavzu. Hikoyamizda an’ana ham, oila ham yo’q, shuning uchun 1 va 2-savolga javob chiqmaydi." },
-              { kind: "ladder-text", card: key, part: "own" },
-              { kind: "card", lines: [{ text: "an’ana yo’q · oila yo’q", mark: "cross" }] },
-            ],
-    },
-    {
-      id: `l6-${key}-bridge`,
-      ...C(key),
-      pinned: { taskId },
-      skip,
-      button: () => "Misolni ko’rish",
-      ready: (ctx) => !team || !!ctx.role,
-      items: (ctx): Item[] => [
-        ...msgs(...(team ? TEAM_BRIDGE : TRADITION_BRIDGE)),
-        ...(team
-          ? ([{ kind: "card", lines: [{ text: "Aziz" }, { text: "Sardor" }] }, { kind: "msg", text: "Rolingizni tanlang:" }, { kind: "role-form" }] as Item[])
-          : []),
-        ...(!team || ctx.role
-          ? ([{ kind: "ladder-text", card: key, part: "bridge" }, { kind: "msg", text: "Faqat yetishmayotgan gaplarni qo’shing, qolgani o’sha-o’sha." }] as Item[])
-          : []),
-      ],
-    },
-    {
-      id: `l6-${key}-example`,
-      ...C(key),
-      pinned: { taskId },
-      skip,
-      button: () => "Endi siz",
+      button: () => "Gapirishni boshlash",
       items: (): Item[] => [
-        { kind: "ladder-text", card: key, part: "example" },
-        { kind: "msg", text: "Faqat 2 ta gap qo’shildi, qolgani — o’sha hikoya." },
+        { kind: "msg", text: "Endi qiyinroq savol. Keling, strukturamizni shu savolga qo’yib ko’rib chiqamiz:" },
+        { kind: "ladder-text", card: key, part: "own" },
       ],
     },
   ];
@@ -123,8 +76,8 @@ const flat = (keys: string[]) => keys.flatMap(practiceScreens);
 /** Part 2, lesson 6 text (Uzbek): the practice ladder (6.1–6.11). */
 export const PART2_LESSON_6: LessonFlow = {
   step: "part-2-lesson-6",
-  title: "Part 2 · 6-dars",
-  number: 6,
+  title: "Part 2 · 7-dars",
+  number: 7,
   next: { href: "/learn/part-2-lesson-7", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {

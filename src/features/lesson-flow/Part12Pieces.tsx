@@ -9,6 +9,8 @@ import {
   BETTER_WORDS,
   MODEL_A,
   PAIRS,
+  FULL_TASKS,
+  PART12_RULES,
   PATTERNS,
   PLACE_WORDS,
   Q4,
@@ -17,12 +19,18 @@ import {
   TYPE_SET_1,
   TYPE_SET_2,
   checkPicture,
+  decodeFull,
   decodeFollowUp,
   decodePicture,
   decodeQuiz,
   decodeTimedRead,
   encodeFollowUp,
+  encodeFull,
   encodePicture,
+  firstCount,
+  fullHints,
+  lesson4Result,
+  patternCount,
   encodeQuiz,
   encodeTimedRead,
   markedSentences,
@@ -30,8 +38,14 @@ import {
   plainText,
   said,
   segments,
+  type FollowQuestion,
   type FollowUpResult,
+  type FullResult,
+  type FullTaskHelp,
+  type FullTaskKey,
+  type PairKey,
   type Part12MapState,
+  type Part12Rule,
   type Part12Piece,
   type PatternKey,
   type PictureResult,
@@ -130,12 +144,16 @@ export function Part12View({
       return <FollowUp question={p.question} questionType={p.questionType} saved={saved} onDone={onDone} />;
     case "peek":
       return <PeekToggle what={p.what} />;
+    case "full-task":
+      return <FullTaskView taskKey={p.task} help={p.help} note={p.note} saved={saved} before={lesson4Result(ctx)} onDone={onDone} onReset={onReset} />;
+    case "rules":
+      return <RuleCards />;
   }
 }
 
 /* ───────────────────────── static pieces ───────────────────────── */
 
-function Pictures({ pair, label, question }: { pair: "A" | "B"; label?: string; question?: string }) {
+function Pictures({ pair, label, question }: { pair: PairKey; label?: string; question?: string }) {
   return (
     <Card className="lesson-pop max-w-[95%] !p-3 sm:!p-3" data-testid="p12-pictures" data-pair={pair}>
       <div className="grid grid-cols-2 gap-2">
@@ -885,7 +903,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
     watch: WATCH_PICTURE,
     onEnd: (t) => {
       if (t.checked) {
-        const r = { contrast: (t.heard.at["in contrast"] ?? Infinity) <= 20, difference: (t.heard.at["difference"] ?? Infinity) <= 30 };
+        const r = { contrast: (t.heard.at["in contrast"] ?? Infinity) <= 20, difference: (t.heard.at["difference"] ?? Infinity) <= 35 };
         setResult(r);
         onDone(encodeTimedRead(r.contrast, r.difference));
       } else setSelf({ contrast: false, difference: false });
@@ -919,7 +937,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
             “In contrast” — 0:20 gacha
           </Tick>
           <Tick checked={self.difference} onChange={(v) => setSelf({ ...self, difference: v })} testId="p12-tick-difference">
-            “difference” — 0:30 gacha
+            “difference” — 0:35 gacha
           </Tick>
           <PillAction
             size="lg"
@@ -937,7 +955,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
       {result && (
         <Card className="space-y-1.5 !p-4" data-testid="p12-result">
           <Row ok={result.contrast}>“In contrast” — 0:20 gacha</Row>
-          <Row ok={result.difference}>“difference” — 0:30 gacha</Row>
+          <Row ok={result.difference}>“difference” — 0:35 gacha</Row>
         </Card>
       )}
     </div>
@@ -1329,6 +1347,690 @@ function FollowUp({ question, questionType, saved, onDone }: { question: string;
           {result.seconds >= 30 && <Hint title="Vaqt tugadi">Birinchi gapda savolga javob bering, keyin tushuntiring. Vaqt kam bo’lsa, “For instance” gapini tashlab keting.</Hint>}
         </Card>
       )}
+    </div>
+  );
+}
+
+/* ───────────────────────── lessons 4 and 6 · a whole Part 1.2 ───────────────────────── */
+
+const QUESTION_LABELS = ["Rasm savoli (4)", "Qo’shimcha savol (5)", "Qo’shimcha savol (6)"] as const;
+const SPEAK_SECONDS = [45, 30, 30] as const;
+
+/** A chat message drawn by a piece (the lesson's own bubble). */
+function Bubble({ children, testId }: { children: React.ReactNode; testId?: string }) {
+  return (
+    <div className="lesson-pop flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-card px-4 py-2.5 shadow-card" data-testid={testId ?? "lesson-msg"}>
+      <p className="text-lead">{children}</p>
+    </div>
+  );
+}
+
+/**
+ * Reads one question with the browser's voice, then goes on. Never waits for ever: where there is no voice, or the
+ * browser never reports the end, it goes on after about the time the question takes to read.
+ */
+function useReadAloud() {
+  const timer = useRef<number | undefined>(undefined);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      window.clearTimeout(timer.current);
+      try {
+        window.speechSynthesis?.cancel();
+      } catch {
+        // Nothing playing.
+      }
+    };
+  }, []);
+  return useCallback((text: string, then: () => void) => {
+    window.clearTimeout(timer.current);
+    let called = false;
+    const go = () => {
+      if (called || !alive.current) return;
+      called = true;
+      window.clearTimeout(timer.current);
+      then();
+    };
+    // About 14 characters a second at rate 0.9, plus a moment.
+    timer.current = window.setTimeout(go, Math.max(2000, (text.length / 14 / 0.9) * 1000 + 1200));
+    try {
+      if (!("speechSynthesis" in window)) return go();
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-GB";
+      u.rate = 0.9;
+      u.onend = go;
+      u.onerror = go;
+      window.speechSynthesis.speak(u);
+    } catch {
+      go();
+    }
+  }, []);
+}
+
+type PicCheck = FullResult["pic"];
+type FollowCheck = FullResult["f5"];
+
+const checkPictureTake = (take: Take): PicCheck => ({
+  ...checkPicture(take.heard.text),
+  seconds: take.seconds,
+  onTime: (take.heard.at["in contrast"] ?? Infinity) <= 20,
+  difference: said(take.heard.text, "difference"),
+});
+
+function checkFollowTake(take: Take, q: FollowQuestion): FollowCheck {
+  const opening = patternOf(q.type).opening;
+  return { pattern: said(take.heard.text, opening), first: (take.heard.at[opening] ?? Infinity) <= 5, seconds: take.seconds };
+}
+
+interface SelfRows {
+  pic?: { both: boolean; skeleton: boolean; words: string[]; onTime: boolean; difference: boolean };
+  f5?: { pattern: boolean; first: boolean };
+  f6?: { pattern: boolean; first: boolean };
+}
+
+/**
+ * Lessons 4 and 6: a whole Part 1.2, as in the exam. Starts on “Boshlash”; each question is read aloud (the browser's
+ * voice) and shown → its preparation countdown → recording starts by itself with its timer → the next question follows
+ * by itself. The answer map fills 4-SAVOL → 5-SAVOL → 6-SAVOL. “Skeletni ko’rish” is one tap away (counted). The free
+ * check reads the structure (where the browser cannot listen, the student ticks the same rows); the result is 4.3, or
+ * for the final test 6.3 (next to lesson 4).
+ */
+function FullTaskView({
+  taskKey,
+  help,
+  note,
+  saved,
+  before,
+  onDone,
+  onReset,
+}: {
+  taskKey: FullTaskKey;
+  help: FullTaskHelp;
+  note?: string;
+  saved?: string;
+  before: FullResult | null;
+  onDone: (result: string) => void;
+  onReset: () => void;
+}) {
+  const task = FULL_TASKS[taskKey];
+  const final = help === "final";
+  const follow = [task.q5, task.q6] as const;
+  const questions = [Q4, task.q5.text, task.q6.text];
+  const [result, setResult] = useState<FullResult | null>(() => decodeFull(saved));
+  // -1: not started; 0–2: the question being asked; 3: all three asked.
+  const [stage, setStage] = useState(-1);
+  const [reading, setReading] = useState(false);
+  const [self, setSelf] = useState<SelfRows | null>(null);
+  const [playback, setPlayback] = useState<Array<string | null>>([]);
+  const [listening, setListening] = useState(false);
+  const [wordsOpen, setWordsOpen] = useState(false);
+  const takes = useRef<Array<Take | null>>([null, null, null]);
+  const auto = useRef<{ pic: PicCheck | null; f5: FollowCheck | null; f6: FollowCheck | null }>({ pic: null, f5: null, f6: null });
+  const skeleton = useSkeletonPeek();
+  const peeks = useRef(0);
+  useEffect(() => {
+    peeks.current = skeleton.peeks;
+  }, [skeleton.peeks]);
+  useEffect(() => () => playback.forEach((url) => url && URL.revokeObjectURL(url)), [playback]);
+  const read = useReadAloud();
+
+  const finish = () => {
+    const [a, b, c] = takes.current;
+    const pic = a?.checked ? checkPictureTake(a) : null;
+    const f5 = b?.checked ? checkFollowTake(b, task.q5) : null;
+    const f6 = c?.checked ? checkFollowTake(c, task.q6) : null;
+    if (pic && f5 && f6) {
+      const r: FullResult = { pic, f5, f6, peeks: peeks.current };
+      setResult(r);
+      onDone(encodeFull(r));
+      return;
+    }
+    auto.current = { pic, f5, f6 };
+    setSelf({
+      pic: pic ? undefined : { both: false, skeleton: false, words: [], onTime: false, difference: false },
+      f5: f5 ? undefined : { pattern: false, first: false },
+      f6: f6 ? undefined : { pattern: false, first: false },
+    });
+  };
+
+  const after = (i: number, take: Take) => {
+    takes.current[i] = take;
+    setPlayback((list) => {
+      const next = [...list];
+      next[i] = take.playback;
+      return next;
+    });
+    if (i < 2) ask(i + 1);
+    else {
+      setStage(3);
+      finish();
+    }
+  };
+  const runs = [
+    useTake({ prep: 10, speak: 45, watch: WATCH_PICTURE, onEnd: (take) => after(0, take) }),
+    useTake({ prep: 5, speak: 30, watch: OPENINGS, onEnd: (take) => after(1, take) }),
+    useTake({ prep: 5, speak: 30, watch: OPENINGS, onEnd: (take) => after(2, take) }),
+  ];
+
+  function ask(i: number) {
+    setStage(i);
+    setReading(true);
+    read(questions[i], () => {
+      setReading(false);
+      runs[i].start();
+    });
+  }
+
+  const start = () => {
+    takes.current = [null, null, null];
+    ask(0);
+  };
+  const again = () => {
+    onReset();
+    setResult(null);
+    setSelf(null);
+    setPlayback([]);
+    setListening(false);
+    setStage(-1);
+    for (const run of runs) run.reset();
+  };
+  const confirmSelf = () => {
+    if (!self) return;
+    const [a, b, c] = takes.current;
+    const pic: PicCheck = auto.current.pic ?? {
+      both: !!self.pic?.both,
+      skeleton: !!self.pic?.skeleton,
+      words: self.pic?.words.length ?? 0,
+      seconds: a?.seconds ?? 0,
+      onTime: !!self.pic?.onTime,
+      difference: !!self.pic?.difference,
+    };
+    const f5: FollowCheck = auto.current.f5 ?? { pattern: !!self.f5?.pattern, first: !!self.f5?.first, seconds: b?.seconds ?? 0 };
+    const f6: FollowCheck = auto.current.f6 ?? { pattern: !!self.f6?.pattern, first: !!self.f6?.first, seconds: c?.seconds ?? 0 };
+    const r: FullResult = { pic, f5, f6, peeks: peeks.current };
+    setResult(r);
+    onDone(encodeFull(r));
+  };
+
+  const busy = !result && !self;
+  const asking = stage >= 0 && stage < 3;
+  const run = asking ? runs[stage] : null;
+  const t = run?.elapsed ?? 0;
+  const map: Part12MapState = [0, 1, 2].map((i) => (result || self || stage > i ? "done" : stage === i ? "progress" : undefined)) as Part12MapState;
+  const words = [...BETTER_WORDS.map((w) => w.better), ...PLACE_WORDS];
+  const chips = (
+    <Card className="!p-3" data-testid="p12-word-chips">
+      <div className="flex flex-wrap gap-1.5" lang="en">
+        {words.map((w) => (
+          <span key={w} className="rounded-full bg-well px-2.5 py-1 text-label">
+            {w}
+          </span>
+        ))}
+      </div>
+    </Card>
+  );
+
+  return (
+    <div
+      className="lesson-pop max-w-[95%] space-y-3"
+      data-testid="p12-full-task"
+      data-task={taskKey}
+      data-help={help}
+      data-phase={result ? "result" : self ? "selfcheck" : stage < 0 ? "idle" : stage}
+      data-run={reading ? "read" : (run?.phase ?? "")}
+    >
+      {busy && help === "easy" && chips}
+      {busy && (
+        <Card className="!p-4 sm:!p-4">
+          <Part12AnswerMap map={map} />
+          {asking && (
+            <div className="mt-3" data-testid="p12-full-question" data-index={stage}>
+              <p className="text-label font-medium text-fg-muted">{QUESTION_LABELS[stage]}</p>
+              <p lang="en" className="mt-0.5 flex items-start gap-2 text-lead font-semibold" data-testid="p12-question">
+                <span>“{questions[stage]}”</span>
+                {reading && <Icon name="sound" size={18} className="mt-1 shrink-0 animate-pulse text-fg-muted" />}
+              </p>
+              {help === "easy" && stage > 0 && (
+                <p className="mt-1 text-label text-fg-muted" data-testid="p12-question-type">
+                  {patternOf(follow[stage - 1].type).label}
+                </p>
+              )}
+            </div>
+          )}
+          {run?.phase === "prep" && (
+            <div className="mt-3">
+              <Clock label="Tayyorlanish" elapsed={(stage === 0 ? 10 : 5) - t} total={stage === 0 ? 10 : 5} />
+              <ProgressBar value={t / (stage === 0 ? 10 : 5)} label="Tayyorlanish vaqti" className="mt-2" />
+            </div>
+          )}
+          {run?.phase === "speak" && (
+            <div className="mt-3">
+              <div className="min-h-8">
+                {!final &&
+                  (stage === 0 ? (
+                    t >= 30 ? <Banner text="0:30 → Farq" /> : t >= 15 ? <Banner text="0:15 → Ikkinchi rasm" /> : null
+                  ) : t >= 20 ? (
+                    <Banner text="0:20 → Tugating" />
+                  ) : null)}
+              </div>
+              <Clock label="Javobingiz" elapsed={t} total={SPEAK_SECONDS[stage]} />
+              <TimeBar elapsed={t} total={SPEAK_SECONDS[stage]} marks={final ? [] : stage === 0 ? [15, 30] : [20]} />
+              <PillAction size="lg" variant="light" icon="stop" className="mt-3 w-full" onClick={() => void run.stop()} testId="p12-take-stop">
+                To’xtatish
+              </PillAction>
+            </div>
+          )}
+          {stage < 0 && (
+            <PillAction size="lg" icon="chevronRight" className="mt-3 w-full" onClick={start} testId="p12-full-start">
+              Boshlash
+            </PillAction>
+          )}
+        </Card>
+      )}
+      {busy && (
+        <div className="flex flex-wrap gap-2">
+          <PillAction size="md" variant="light" onClick={skeleton.peek} disabled={skeleton.open} testId="p12-skeleton-peek">
+            Skeletni ko’rish
+          </PillAction>
+          {help === "normal" && (
+            <PillAction size="md" variant="light" onClick={() => setWordsOpen((o) => !o)} testId="p12-words">
+              So’zlar
+            </PillAction>
+          )}
+        </div>
+      )}
+      {busy && skeleton.open && (
+        <div className="space-y-2">
+          <SkeletonOrPatterns what="skeleton" />
+          <SkeletonOrPatterns what="patterns" />
+        </div>
+      )}
+      {busy && help === "normal" && wordsOpen && chips}
+
+      {self && !result && (
+        <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          {self.pic && (
+            <div data-testid="p12-self-4">
+              <p className="pt-1 text-label font-semibold">{QUESTION_LABELS[0]}</p>
+              <Tick checked={self.pic.both} onChange={(v) => setSelf({ ...self, pic: { ...self.pic!, both: v } })} testId="p12-tick-both">
+                Ikkala rasm
+              </Tick>
+              <Tick checked={self.pic.skeleton} onChange={(v) => setSelf({ ...self, pic: { ...self.pic!, skeleton: v } })} testId="p12-tick-skeleton">
+                Skelet
+              </Tick>
+              {final && (
+                <>
+                  <Tick checked={self.pic.onTime} onChange={(v) => setSelf({ ...self, pic: { ...self.pic!, onTime: v } })} testId="p12-tick-ontime">
+                    Ikkinchi rasmga o’z vaqtida o’tdingiz
+                  </Tick>
+                  <Tick checked={self.pic.difference} onChange={(v) => setSelf({ ...self, pic: { ...self.pic!, difference: v } })} testId="p12-tick-difference">
+                    Farq aytildi
+                  </Tick>
+                </>
+              )}
+              <p className="pt-1 text-label font-semibold">Yaxshiroq so’zlar</p>
+              <div className="flex flex-wrap gap-1.5" lang="en">
+                {BETTER_WORDS.map(({ better }) => {
+                  const on = self.pic!.words.includes(better);
+                  return (
+                    <button
+                      key={better}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setSelf({ ...self, pic: { ...self.pic!, words: on ? self.pic!.words.filter((w) => w !== better) : [...self.pic!.words, better] } })}
+                      className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-line bg-good" : "border-line bg-card")}
+                      data-testid={`p12-tick-word-${better.replace(/\s+/g, "-")}`}
+                    >
+                      {better}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {(["f5", "f6"] as const).map((k, i) => {
+            const rows = self[k];
+            if (!rows) return null;
+            return (
+              <div key={k} data-testid={`p12-self-${i + 5}`}>
+                <p className="pt-2 text-label font-semibold">{QUESTION_LABELS[i + 1]}</p>
+                <Tick checked={rows.pattern} onChange={(v) => setSelf({ ...self, [k]: { ...rows, pattern: v } })} testId={`p12-tick-pattern-${i + 5}`}>
+                  To’g’ri qolip
+                </Tick>
+                <Tick checked={rows.first} onChange={(v) => setSelf({ ...self, [k]: { ...rows, first: v } })} testId={`p12-tick-first-${i + 5}`}>
+                  Birinchi gapda javob
+                </Tick>
+              </div>
+            );
+          })}
+          <PillAction size="lg" className="mt-2 w-full" testId="p12-selfcheck-confirm" onClick={confirmSelf}>
+            Tekshirish
+          </PillAction>
+        </Card>
+      )}
+
+      {result && (
+        <>
+          {final ? <FinalResult now={result} before={before} task={taskKey} /> : <FullResultCard r={result} task={taskKey} />}
+          <Bubble>Bu tekshiruv javobingiz tuzilishini ko’radi. Grammatika va lug’atingizni baholamaydi.</Bubble>
+          <div className="flex flex-wrap gap-2">
+            {playback.some(Boolean) && (
+              <PillAction size="md" variant="light" icon="play" onClick={() => setListening((v) => !v)} testId="p12-playback">
+                Yozuvimni tinglash
+              </PillAction>
+            )}
+            <PillAction size="md" variant="light" icon="retry" onClick={again} testId="p12-again">
+              Qayta urinish
+            </PillAction>
+          </div>
+          {listening && (
+            <Card className="space-y-2 !p-3" data-testid="p12-recordings">
+              {playback.map((src, i) =>
+                src ? (
+                  <div key={i}>
+                    <p className="text-label font-medium text-fg-muted">{QUESTION_LABELS[i]}</p>
+                    <audio controls src={src} className="mt-1 w-full" />
+                  </div>
+                ) : null,
+              )}
+            </Card>
+          )}
+          {note && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="flex items-center gap-1 px-1 text-label font-medium" data-testid="p12-task-note">
+                <Icon name="check" size={14} /> {note}
+              </p>
+              <StopLink />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Hints({ r, task }: { r: FullResult; task: FullTaskKey }) {
+  const hints = fullHints(r, FULL_TASKS[task]);
+  if (hints.length === 0) return null;
+  return (
+    <div className="space-y-1.5 pt-1">
+      {hints.map((h, i) => (
+        <Hint key={i} title={h.title}>
+          {h.text}
+        </Hint>
+      ))}
+    </div>
+  );
+}
+
+function TimeLine({ seconds, total }: { seconds: number; total: number }) {
+  return (
+    <p className="flex items-center gap-2 px-2 pt-0.5 text-label text-fg-muted" data-testid="p12-row-time">
+      <Icon name="clock" size={16} /> {formatClock(Math.round(seconds))} / {formatClock(total)}
+    </p>
+  );
+}
+
+/** 4.3: the result of a whole answer, question by question, with the hints for every “!”. */
+function FullResultCard({ r, task }: { r: FullResult; task: FullTaskKey }) {
+  return (
+    <>
+      <Bubble>Mana javobingiz:</Bubble>
+      <Card className="space-y-3 !p-4" data-testid="p12-full-result">
+        <section className="space-y-1.5" data-testid="p12-result-4">
+          <h3 className="text-label font-semibold text-fg-muted">{QUESTION_LABELS[0]}</h3>
+          <Row ok={r.pic.both} testId="p12-row-both">Ikkala rasm</Row>
+          <Row ok={r.pic.skeleton} testId="p12-row-skeleton">Skelet</Row>
+          <TimeLine seconds={r.pic.seconds} total={45} />
+        </section>
+        {([r.f5, r.f6] as const).map((f, i) => (
+          <section key={i} className="space-y-1.5" data-testid={`p12-result-${i + 5}`}>
+            <h3 className="text-label font-semibold text-fg-muted">{QUESTION_LABELS[i + 1]}</h3>
+            <Row ok={f.pattern} testId={`p12-row-pattern-${i + 5}`}>To’g’ri qolip</Row>
+            <Row ok={f.first} testId={`p12-row-first-${i + 5}`}>Birinchi gapda javob</Row>
+            <TimeLine seconds={f.seconds} total={30} />
+          </section>
+        ))}
+        <section className="space-y-1" data-testid="p12-result-all">
+          <h3 className="text-label font-semibold text-fg-muted">Hammasi</h3>
+          <p className="px-2 text-body">
+            Yaxshiroq so’zlar: {r.pic.words} ta · Skeletga qaradingiz: {r.peeks} marta
+          </p>
+        </section>
+        <Hints r={r} task={task} />
+      </Card>
+    </>
+  );
+}
+
+const mark = (ok: boolean) => (ok ? "✓" : "!");
+const timesOf = (r: FullResult) => [r.pic.seconds, r.f5.seconds, r.f6.seconds].map((s) => formatClock(Math.round(s))).join(" · ");
+
+/** 6.3: the final test's result next to lesson 4's first whole answer (only the final column when lesson 4 was skipped). */
+function FinalResult({ now, before, task }: { now: FullResult; before: FullResult | null; task: FullTaskKey }) {
+  const rows: Array<{ label: string; cell: (r: FullResult) => string }> = [
+    { label: "Ikkala rasm (rasm savoli)", cell: (r) => mark(r.pic.both) },
+    { label: "To’g’ri qolip (qo’shimcha savollar)", cell: (r) => `${patternCount(r)} / 2` },
+    { label: "Birinchi gapda javob", cell: (r) => `${firstCount(r)} / 2` },
+    { label: "Yaxshiroq so’zlar", cell: (r) => `${r.pic.words} ta` },
+    { label: "Vaqtdan foydalanish", cell: timesOf },
+    { label: "Skeletga qaradingiz", cell: (r) => `${r.peeks} marta` },
+  ];
+  return (
+    <>
+      <Bubble>{before ? "Mana natijangiz, 4-darsdagi birinchi to’liq javobingiz bilan yonma-yon:" : "Mana javobingiz:"}</Bubble>
+      <Card className="space-y-3 !p-4" data-testid="p12-final-result">
+        <table className="w-full text-left text-label" data-testid="p12-compare">
+          <thead>
+            <tr className="text-fg-muted">
+              <th className="py-1 pr-2 font-medium" />
+              {before && <th className="px-2 py-1 font-medium">4-dars</th>}
+              <th className="px-2 py-1 font-medium">Yakuniy sinov</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.label} className="border-t border-line">
+                <th scope="row" className="py-1.5 pr-2 font-medium">
+                  {row.label}
+                </th>
+                {before && <td className="px-2 py-1.5 tabular-nums text-fg-muted">{row.cell(before)}</td>}
+                <td className="px-2 py-1.5 font-semibold tabular-nums">{row.cell(now)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="space-y-1.5">
+          <Row ok={now.pic.onTime} testId="p12-row-ontime">Ikkinchi rasmga o’z vaqtida o’tdingiz</Row>
+          <Row ok={now.pic.difference} testId="p12-row-difference">Farq aytildi</Row>
+        </div>
+        {now.peeks > 0 && (
+          <p className="border-l-2 border-mark px-2 text-body" data-testid="p12-final-peeked">
+            Imtihonda bu tugma bo’lmaydi. Keyingi safar qaramasdan urinib ko’ring.
+          </p>
+        )}
+        <Hints r={now} task={task} />
+      </Card>
+    </>
+  );
+}
+
+/* ───────────────────────── lesson 5 · exam-day rules ───────────────────────── */
+
+const RULE_ICONS: Record<string, "clock" | "layers" | "retry" | "mic" | "quote" | "info" | "book"> = {
+  contrast: "clock",
+  difference: "clock",
+  finish: "clock",
+  cut: "clock",
+  unsure: "info",
+  type: "quote",
+  unclear: "info",
+  forgot: "retry",
+  grammar: "mic",
+  prep: "book",
+  early: "layers",
+};
+
+/** 5.1: the rule cards (the same cards as Parts 2 and 3); tapping one opens its sheet on the same screen. */
+function RuleCards() {
+  const [open, setOpen] = useState<string | null>(null);
+  const [seen, setSeen] = useState<Record<string, boolean>>({});
+  const rule = PART12_RULES.find((r) => r.id === open);
+  return (
+    <>
+      <ul className="lesson-pop grid w-full grid-cols-1 gap-2" data-testid="rule-cards">
+        {PART12_RULES.map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(r.id);
+                setSeen((s) => ({ ...s, [r.id]: true }));
+              }}
+              data-testid={`rule-${r.id}`}
+              className="flex min-h-14 w-full items-center gap-3 rounded-tile bg-card px-4 py-3 text-left shadow-card transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-well text-fg-muted">
+                <Icon name={RULE_ICONS[r.id] ?? "info"} size={18} />
+              </span>
+              <span className="min-w-0 flex-1 text-lead font-medium">{r.title}</span>
+              {seen[r.id] ? <Icon name="check" size={16} className="shrink-0" /> : <Icon name="chevronDown" size={16} className="-rotate-90 shrink-0 text-fg-subtle" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {rule && <RuleSheet12 rule={rule} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+/** The English words as spoken (no “…”, the “/” between two phrases as a pause). */
+const spoken = (words: string) => words.replace(/…/g, "").replace(/\s*\/\s*/g, ", ").trim();
+
+/**
+ * 5.2: one rule opened. The fix as a message, the exact English words in a card (speaker button), the amber consequence
+ * line, “Misolni tinglash” (the example plays under its pictures and question), “Mashq: gapni ayting” (a free speech
+ * check; where the browser cannot listen, the student's “Aytdim” counts), and “Yopish”.
+ */
+function RuleSheet12({ rule, onClose }: { rule: Part12Rule; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const speech = useSpeechCheck();
+  const [phase, setPhase] = useState<"idle" | "listening" | "done">("idle");
+  const [ok, setOk] = useState(false);
+  const heard = useRef<string | null>(null);
+  const stopRequested = useRef(false);
+  const judged = useRef(false);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const judge = (text: string | null) => {
+    if (judged.current) return;
+    judged.current = true;
+    setOk(!text?.trim() ? true : matchShare(spoken(rule.words ?? ""), text) >= PASS_SHARE);
+    setPhase("done");
+  };
+  const startSay = () => {
+    heard.current = null;
+    stopRequested.current = false;
+    judged.current = false;
+    if (speech.supported) {
+      speech.start((text) => {
+        heard.current = text;
+        if (stopRequested.current) judge(text);
+      });
+    }
+    setPhase("listening");
+  };
+  const stopSay = () => {
+    stopRequested.current = true;
+    if (!speech.supported) return judge(null);
+    if (heard.current !== null) return judge(heard.current);
+    speech.stop();
+    // Some browsers never report the end: do not wait for ever.
+    window.setTimeout(() => judge(heard.current), 1500);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-fg/30 sm:items-center" data-testid="rule-sheet">
+      <div role="dialog" aria-modal="true" aria-label={rule.title} className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-t-2xl bg-card shadow-card sm:rounded-2xl">
+        <div className="flex shrink-0 items-center justify-between px-4 pt-3">
+          <h2 className="text-title font-semibold">{rule.title}</h2>
+          <button
+            ref={closeRef}
+            type="button"
+            aria-label="Yopish"
+            onClick={onClose}
+            className="inline-flex size-11 items-center justify-center rounded-full text-fg-muted hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Icon name="cross" size={20} />
+          </button>
+        </div>
+        <div className="space-y-3 overflow-y-auto px-4 pb-5">
+          <p className="rounded-2xl rounded-bl-md bg-well px-4 py-2.5 text-lead" data-testid="rule-fix">
+            {rule.fix}
+          </p>
+          {rule.words && (
+            <Card className="w-full !p-4 sm:!p-4" data-testid="rule-words">
+              <div className="flex items-start gap-2">
+                <p lang="en" className="min-w-0 flex-1 text-body italic">
+                  {rule.words}
+                </p>
+                <SpeakButton size="sm" variant="quiet" text={spoken(rule.words)} rate={0.85} testId="p12-say">
+                  {" "}
+                </SpeakButton>
+              </div>
+            </Card>
+          )}
+          {rule.consequence && (
+            <p data-testid="rule-consequence" className="rounded-tile border-l-2 border-mark bg-well px-3 py-2 text-label">
+              {rule.consequence}
+            </p>
+          )}
+          {rule.words && rule.example && (
+            <div className="space-y-2" data-testid="rule-example">
+              <Pictures pair={rule.example.pair} label={rule.example.label} question={rule.example.question} />
+              <SpeakButton size="sm" variant="light" text={spoken(rule.words)} rate={0.9} testId="rule-listen">
+                Misolni tinglash
+              </SpeakButton>
+            </div>
+          )}
+          {rule.words && (
+            <div className="space-y-2">
+              {phase === "idle" && (
+                <PillAction size="lg" icon="mic" className="w-full" onClick={startSay} testId="rule-practice">
+                  Mashq: gapni ayting
+                </PillAction>
+              )}
+              {phase === "listening" && (
+                <PillAction size="lg" icon="stop" className="w-full" onClick={stopSay} testId="rule-done">
+                  {speech.supported ? "Tayyor" : "Aytdim"}
+                </PillAction>
+              )}
+              {phase === "done" && (
+                <>
+                  <p className={cx("rounded-lg px-3 py-2 text-body", ok ? "bg-good" : "border-l-2 border-mark")} data-testid="rule-result" data-ok={ok}>
+                    {ok ? "Zo’r! Aynan shunday ayting." : "Yana bir marta urinib ko’ring: gapni to’liq ayting."}
+                  </p>
+                  <PillAction variant="light" icon="retry" onClick={() => setPhase("idle")} testId="rule-again">
+                    Qayta urinish
+                  </PillAction>
+                </>
+              )}
+            </div>
+          )}
+          <PillAction size="lg" variant="light" className="w-full" onClick={onClose} testId="rule-close">
+            Yopish
+          </PillAction>
+        </div>
+      </div>
     </div>
   );
 }

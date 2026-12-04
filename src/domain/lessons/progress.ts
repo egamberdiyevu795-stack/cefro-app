@@ -42,6 +42,7 @@ export function clearPart12RetryResults(screenId: string, answers: Record<string
   const next = { ...answers };
   if (screenId === "p12-2-6") delete next["p12-2-say"];
   if (screenId === "p12-3-5-1") for (const id of ["p12-3-say-1", "p12-3-say-2", "p12-3-say-3"]) delete next[id];
+  if (screenId === "p12-6-yakuniy") delete next["p12-6-final"];
   return next;
 }
 

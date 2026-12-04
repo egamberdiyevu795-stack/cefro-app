@@ -257,6 +257,21 @@ describe("Part 1.2 lessons 0–3 (E1)", () => {
     for (const text of PIECE_TEXT) expect(source, text).toContain(text);
   });
 
+  it("the agreed wording for text the spec does not give: 3.2 feedback, one time for “difference”, the late-switch hint", () => {
+    const source = readFileSync(join(process.cwd(), "src/features/lesson-flow/Part12Pieces.tsx"), "utf8");
+    for (const text of [
+      "Bu sabab haqidagi savol.",
+      "Bu tanlash haqidagi savol.",
+      "Bu o’zingiz haqingizdagi savol.",
+      "“difference” — 0:30 gacha",
+      "Farq haqidagi gapni 0:30 da boshlang",
+      "Birinchi rasm haqidagi gapni 0:15 gacha tugating, keyin ayting: “In contrast, the second picture shows…”",
+    ])
+      expect(source, text).toContain(text);
+    expect(source).not.toMatch(/0:35|savoli\./);
+    expect(source).toContain('(t.heard.at["difference"] ?? Infinity) <= 30');
+  });
+
   it("feedback depends on the pick, in green or with the amber line (never red)", () => {
     const first = (id: string, answers: Record<string, string>) => msgsOf(screen("part-1-2-lesson-1", id).items(ctx(answers)))[0];
     expect(first("p12-1-3", { "p12-1-closer": "b" })).toMatchObject({

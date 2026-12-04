@@ -885,7 +885,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
     watch: WATCH_PICTURE,
     onEnd: (t) => {
       if (t.checked) {
-        const r = { contrast: (t.heard.at["in contrast"] ?? Infinity) <= 20, difference: (t.heard.at["difference"] ?? Infinity) <= 35 };
+        const r = { contrast: (t.heard.at["in contrast"] ?? Infinity) <= 20, difference: (t.heard.at["difference"] ?? Infinity) <= 30 };
         setResult(r);
         onDone(encodeTimedRead(r.contrast, r.difference));
       } else setSelf({ contrast: false, difference: false });
@@ -919,7 +919,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
             “In contrast” — 0:20 gacha
           </Tick>
           <Tick checked={self.difference} onChange={(v) => setSelf({ ...self, difference: v })} testId="p12-tick-difference">
-            “difference” — 0:35 gacha
+            “difference” — 0:30 gacha
           </Tick>
           <PillAction
             size="lg"
@@ -937,7 +937,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
       {result && (
         <Card className="space-y-1.5 !p-4" data-testid="p12-result">
           <Row ok={result.contrast}>“In contrast” — 0:20 gacha</Row>
-          <Row ok={result.difference}>“difference” — 0:35 gacha</Row>
+          <Row ok={result.difference}>“difference” — 0:30 gacha</Row>
         </Card>
       )}
     </div>
@@ -1084,7 +1084,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
             {result.seconds < 30 && <Hint title="Javob biroz qisqa">Har bir rasmdagi odamlar qanday ko’rinishini ham ayting: “They appear to be…”, “they seem to be…”.</Hint>}
             {result.seconds >= 45 && <Hint title="Vaqt tugadi">Farq haqidagi gapni 0:30 da boshlang: “The most striking difference is that…”</Hint>}
             {result.contrastAt !== null && result.contrastAt > 20 && (
-              <Hint title="Ikkinchi rasmga kech o’tdingiz">0:15 da gapingizni tugating va ayting: “In contrast, the second picture shows…”</Hint>
+              <Hint title="Ikkinchi rasmga kech o’tdingiz">Birinchi rasm haqidagi gapni 0:15 gacha tugating, keyin ayting: “In contrast, the second picture shows…”</Hint>
             )}
           </div>
           <div className="flex flex-wrap gap-2 pt-2">
@@ -1111,6 +1111,13 @@ const TYPE_BUTTONS: Array<{ key: PatternKey; label: string }> = PATTERNS.map((p)
 function bolded(text: string): React.ReactNode {
   return text.split("**").map((part, i) => (i % 2 === 1 ? <mark key={i} className="rounded bg-good px-0.5 font-semibold text-fg">{part}</mark> : part));
 }
+
+/** A wrong pick: the right type in one line. */
+const WRONG_TYPE: Record<PatternKey, string> = {
+  sabab: "Bu sabab haqidagi savol.",
+  tanlash: "Bu tanlash haqidagi savol.",
+  ozim: "Bu o’zingiz haqingizdagi savol.",
+};
 
 function TypeQuiz({ saved, onDone }: { saved?: string; onDone: (result: string) => void }) {
   const stored = decodeQuiz(saved);
@@ -1191,7 +1198,7 @@ function TypeQuiz({ saved, onDone }: { saved?: string; onDone: (result: string) 
                 </p>
               ) : (
                 <p className="border-l-2 border-mark pl-2 text-body" data-testid="p12-quiz-wrong">
-                  Bu {patternOf(q.type).label} savoli.
+                  {WRONG_TYPE[q.type]}
                 </p>
               )}
               <PillAction size="md" variant="light" icon="chevronRight" onClick={next} testId="p12-quiz-next">

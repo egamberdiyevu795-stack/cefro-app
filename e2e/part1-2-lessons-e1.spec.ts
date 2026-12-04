@@ -114,6 +114,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await page.getByTestId("p12-tick-contrast").check();
   await page.getByTestId("p12-selfcheck-confirm").click();
   await expect(page.getByTestId("p12-result")).toContainText("“In contrast” — 0:20 gacha");
+  await expect(page.getByTestId("p12-result")).toContainText("“difference” — 0:30 gacha");
   await next(page);
 
   // 2.6 · a new pair: 10 s preparation, then 45 s speaking; the skeleton is one tap away for 5 s.
@@ -172,6 +173,8 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   for (let i = 0; i < 6; i++) {
     await expect(page.getByTestId("p12-quiz-step")).toHaveText(`Savol ${i + 1}/6`);
     await page.getByTestId("p12-type-tanlash").click();
+    if (i === 0) await expect(page.getByTestId("p12-quiz-wrong")).toHaveText("Bu sabab haqidagi savol.");
+    if (i === 2) await expect(page.getByTestId("p12-quiz-wrong")).toHaveText("Bu o’zingiz haqingizdagi savol.");
     await page.getByTestId("p12-quiz-next").click();
   }
   await expect(page.getByTestId("p12-rule-card")).toContainText("Qanday taniymiz?");

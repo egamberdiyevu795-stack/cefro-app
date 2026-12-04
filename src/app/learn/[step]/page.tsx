@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { LESSON_FLOWS, examFromDays, getLessonFlow, previousLesson, type IntroContext, type IntroExam } from "@/content/lesson-flow";
+import { skipsPart11Intro } from "@/content/lesson-flow/part1-1-pieces";
 import { skipsPart12Intro } from "@/content/lesson-flow/part1-2-pieces";
 import { introExamFor } from "@/server/lesson-flow/intro-exam";
 import { readPart2Start } from "@/server/lesson-flow/part2-start";
@@ -97,8 +98,12 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   const part12 = flow.step.startsWith("part-1-2-");
   const skipIntro = part12 && skipsPart12Intro(intro.exam, serverProgress);
   if (flow.step === "part-1-2-lesson-0" && skipIntro) redirect(mockLink(withDays("/learn/part-1-2-lesson-1", query, mock), mock));
+  // Part 1.1 lesson 0 is the same: shown once, skipped for 1-day plans and returning students.
+  const skipIntro11 = flow.step.startsWith("part-1-1-") && skipsPart11Intro(intro.exam, serverProgress);
+  if (flow.step === "part-1-1-lesson-0" && skipIntro11) redirect(mockLink(withDays("/learn/part-1-1-lesson-1", query, mock), mock));
   let prev = flow.step === "part-3-lesson-1" && oneDay ? null : previousLesson(flow.step);
   if (prev === "part-1-2-lesson-0" && skipIntro) prev = null;
+  if (prev === "part-1-1-lesson-0" && skipIntro11) prev = null;
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {

@@ -31,7 +31,9 @@ import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } fro
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
 import { MUTE_KEY, playSound } from "./sounds";
+import { PART11_MAP_PARTS, Part11View } from "./Part11Pieces";
 import { Part12AnswerMap, Part12View } from "./Part12Pieces";
+import { part11Open } from "@/content/lesson-flow/part1-1-pieces";
 import { part12Open } from "@/content/lesson-flow/part1-2-pieces";
 
 /** The questions of a pinned card, passed from the server (the speaking tasks are not loaded in the browser). */
@@ -228,7 +230,7 @@ export function LessonPlayer({
     if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
     if (store.lesson6) setLesson6(store.lesson6);
     if (step === "part-3-lesson-6") setLesson4(store.finishedResults?.["part-3-lesson-4"]?.answers["p3-4-result"]);
-    if (step.startsWith("part-1-2-")) setFinishedAnswers(Object.fromEntries(Object.entries(store.finishedResults ?? {}).map(([s, r]) => [s, r.answers])));
+    if (step.startsWith("part-1-2-") || step.startsWith("part-1-1-")) setFinishedAnswers(Object.fromEntries(Object.entries(store.finishedResults ?? {}).map(([s, r]) => [s, r.answers])));
     if (store.done[step] && store.finishedAnswers?.[step]) setAnswers(store.finishedAnswers[step]);
     const finishedResult = store.done[step] ? store.finishedResults?.[step] : undefined;
     if (finishedResult) {
@@ -476,7 +478,7 @@ function TopBar({
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-body font-semibold">{flow.title ?? "CEFRO qanday o’rgatadi"}</p>
           <p className="text-caption text-fg-muted" data-testid="lesson-step">
-            {cardProgress ? `Mavzu ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
+            {cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
           </p>
         </div>
         <button
@@ -514,6 +516,7 @@ function TopBar({
         <ProgressBar value={(position + 1) / total} label="Dars qadamlari" />
       )}
       {screen.part12Map && <Part12AnswerMap map={screen.part12Map} />}
+      {screen.part11Map && <Part12AnswerMap map={screen.part11Map} parts={PART11_MAP_PARTS} />}
       {answerBar && <AnswerBar screen={screen} seconds={screen.timer ?? 0} />}
       {screen.answerMap && <AnswerMap map={screen.answerMap} />}
     </header>
@@ -838,7 +841,7 @@ function ScreenView({
   const blocked = !revisit && ((!!choice && !!choice.retry && !solved[choice.id]) || round.some((item) => !solved[item.id]));
   // A screen that moves on by itself (a pick, a passed round) has no button; back on it, "Davom etish" moves on.
   const buttonLabel = screen.button?.(ctx) ?? (revisit && !last ? "Davom etish" : undefined);
-  const showButton = !!buttonLabel && delivered && !blocked && !part12Open(items, ctx, revisit);
+  const showButton = !!buttonLabel && delivered && !blocked && !part12Open(items, ctx, revisit) && !part11Open(items, ctx, revisit);
   const notReady = screen.ready ? !screen.ready(ctx) : false;
 
   return (
@@ -1193,6 +1196,8 @@ function ItemView({
       return <BridgeMapPeek ctx={ctx} />;
     case "p12":
       return <Part12View item={item} ctx={ctx} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
+    case "p11":
+      return <Part11View item={item} saved={item.id ? ctx.answers[item.id] : undefined} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
     case "folded":
       return <details className="lesson-pop max-w-[95%] rounded-tile bg-card p-4" data-testid="folded-middle"><summary className="cursor-pointer text-body font-semibold">{item.label}</summary><p className="mt-3 text-body" lang="en">{item.text}</p></details>;
     case "bridge-attempt":

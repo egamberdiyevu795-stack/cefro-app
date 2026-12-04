@@ -5,7 +5,7 @@ import { PART2_MAP, mapStates, previousLesson } from "./map";
 
 describe("the Darslar map", () => {
   it("lists every Part 2 lesson flow, in order (0–9, lesson 3 in two parts)", () => {
-    expect(PART2_MAP.map((l) => l.step)).toEqual(LESSON_FLOWS.filter((f) => f.step !== "intro").map((f) => f.step));
+    expect(PART2_MAP.map((l) => l.step)).toEqual(LESSON_FLOWS.filter((f) => f.step.startsWith("part-2")).map((f) => f.step));
   });
 
   it("done / current / next: the first unfinished lesson is current, even after a gap", () => {

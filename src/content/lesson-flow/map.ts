@@ -27,16 +27,31 @@ export const PART2_MAP: readonly MapLesson[] = [
   { step: "part-2-lesson-8", label: "9-dars", title: "Yakuniy sinov", minutes: 5 },
 ];
 
+/** The Part 3 "Darslar" map: lessons 0–6 in order (lesson 2 has two parts), with the times of lesson 0's roadmap and the spec's status table. */
+export const PART3_MAP: readonly MapLesson[] = [
+  { step: "part-3-lesson-0", label: "0-dars", title: "Part 3 haqida", minutes: 1 },
+  { step: "part-3-lesson-1", label: "1-dars", title: "Ikki sir", minutes: 3 },
+  { step: "part-3-lesson-2a", label: "2-dars", part: "1-qism", title: "Skelet", minutes: 8 },
+  { step: "part-3-lesson-2b", label: "2-dars", part: "2-qism", title: "Skelet", minutes: 11 },
+  { step: "part-3-lesson-3", label: "3-dars", title: "Fikrni kengaytirish", minutes: 6 },
+  { step: "part-3-lesson-4", label: "4-dars", title: "To’liq javob", minutes: 7 },
+  { step: "part-3-lesson-5", label: "5-dars", title: "Imtihon kuni qoidalari", minutes: 2 },
+  { step: "part-3-lesson-6", label: "6-dars", title: "Mashq va yakuniy sinov", minutes: 15 },
+];
+
 export type MapState = "done" | "current" | "next";
 
 /** done = finished; current = the first unfinished lesson (the one to do now); next = the ones after it. */
-export function mapStates(done: Readonly<Record<string, unknown>>): MapState[] {
-  const first = PART2_MAP.findIndex((l) => !done[l.step]);
-  return PART2_MAP.map((l, i) => (done[l.step] ? "done" : i === first ? "current" : "next"));
+export function mapStates(done: Readonly<Record<string, unknown>>, map: readonly MapLesson[] = PART2_MAP): MapState[] {
+  const first = map.findIndex((l) => !done[l.step]);
+  return map.map((l, i) => (done[l.step] ? "done" : i === first ? "current" : "next"));
 }
 
 /** The lesson before this one (‹ on a lesson's first screen opens it), or null for the first lesson and the intro. */
 export function previousLesson(step: string): string | null {
-  const i = PART2_MAP.findIndex((l) => l.step === step);
-  return i > 0 ? PART2_MAP[i - 1].step : null;
+  for (const map of [PART2_MAP, PART3_MAP]) {
+    const i = map.findIndex((l) => l.step === step);
+    if (i >= 0) return i > 0 ? map[i - 1].step : null;
+  }
+  return null;
 }

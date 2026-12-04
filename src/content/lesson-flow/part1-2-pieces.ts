@@ -42,6 +42,8 @@ export type PairKey = "A" | "B" | "C" | "D" | "E" | "G";
  * Pair A is shown gym first, so the spec's model answer ("The first picture depicts … a spacious gym") matches it. Each
  * pair is shown in the spec's order ("supermarket vs open-air market": the supermarket first).
  * Pair G (reading a book vs watching TV) has no reading picture yet: the app's "board games or TV" pictures stand in.
+ * TODO(pair G): needs a correct "reading a book" picture (the pair's first picture); until it exists no lesson uses pair G
+ * (lesson 6's final test uses pair B instead, see FULL_TASKS.g).
  */
 export const PAIRS: Record<PairKey, [Part12Picture, Part12Picture]> = {
   A: [
@@ -430,11 +432,14 @@ export const FULL_TASKS: Record<FullTaskKey, FullTask> = {
     q5: { text: "What are the advantages of online learning?", type: "sabab", short: "What are the advantages of…?", afzallik: true },
     q6: { text: "Do you prefer studying online or in a classroom?", type: "tanlash", short: "Do you prefer…?" },
   },
+  // TODO(pair G): the final test was written for pair G (reading a book vs watching TV, "What are the benefits of reading
+  // books?" / "Which do you prefer in your free time: reading or watching TV?"). Pair G still lacks its "reading a book"
+  // picture, so the final test uses pair B (plane vs train) with two new questions until that picture exists.
   g: {
     key: "g",
-    pair: "G",
-    q5: { text: "What are the benefits of reading books?", type: "sabab", short: "What are the benefits of…?", afzallik: true },
-    q6: { text: "Which do you prefer in your free time: reading or watching TV?", type: "tanlash", short: "Which do you prefer…?" },
+    pair: "B",
+    q5: { text: "What are the benefits of travelling by train?", type: "sabab", short: "What are the benefits of…?", afzallik: true },
+    q6: { text: "Which do you prefer: travelling by plane or by train?", type: "tanlash", short: "Which do you prefer…?" },
   },
 };
 

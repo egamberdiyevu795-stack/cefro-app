@@ -12,8 +12,8 @@ import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 export const metadata: Metadata = { title: "Darslar" };
 
 /*
- * The Darslar tab: the speaking course part by part (features/lessons/SpeakingCourse). Part 2 opens its lessons map
- * (/learn) with the student's progress; Part 3 its own (/learn/part-3); the other parts are "Tez kunda".
+ * The Darslar tab: the speaking course part by part (features/lessons/SpeakingCourse). Part 1 opens its two lessons maps
+ * (/learn?part=1.1 and /learn?part=1.2), Part 2 its own (/learn) and Part 3 (/learn/part-3), each with the student's progress; only the introduction is "Tez kunda".
  *
  * `?mock=1` (mock mode): the same page, every link keeps ?mock=1, nothing read on the server.
  */
@@ -31,7 +31,7 @@ export default async function LessonsPage(props: PageProps<"/lessons">) {
   }
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/lessons">
-      <SpeakingCourse part2Href={mockLink("/learn", mock)} part3Href={mockLink("/learn/part-3", mock)} owner={owner} demo={mock} server={server} />
+      <SpeakingCourse part11Href={mockLink("/learn?part=1.1", mock)} part12Href={mockLink("/learn?part=1.2", mock)} part2Href={mockLink("/learn", mock)} part3Href={mockLink("/learn/part-3", mock)} owner={owner} demo={mock} server={server} />
     </AppShell>
   );
 }

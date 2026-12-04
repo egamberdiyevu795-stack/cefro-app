@@ -189,15 +189,20 @@ test.describe("no control that does nothing", () => {
     await expect(page.getByRole("link", { name: "Darslar", exact: true })).toHaveAttribute("href", "/lessons?mock=1");
   });
 
-  test("the Lessons tab opens Darslar: Part 2 and Part 3 open their lessons maps, the other parts are grey", async ({ page }) => {
+  test("the Lessons tab opens Darslar: Part 1 (1.1 and 1.2), Part 2 and Part 3 open their lessons maps, only the introduction is grey", async ({ page }) => {
     await page.goto("/dashboard?mock=1");
     await page.getByRole("link", { name: "Darslar", exact: true }).click();
     await expect(page).toHaveURL(/\/lessons\?mock=1$/);
     await expect(page.getByRole("heading", { name: "Darslar", level: 1 })).toBeVisible();
-    for (const id of ["intro", "part1"]) {
-      await expect(page.getByTestId(`course-${id}`)).toContainText("Tez kunda");
-      await expect(page.getByTestId(`course-${id}`).getByRole("link")).toHaveCount(0);
-    }
+    await expect(page.getByTestId("course-intro")).toContainText("Tez kunda");
+    await expect(page.getByTestId("course-intro").getByRole("link")).toHaveCount(0);
+    await expect(page.getByTestId("course-part1")).not.toContainText("Tez kunda");
+    await expect(page.getByTestId("part11-lessons-link")).toHaveAttribute("href", "/learn?part=1.1&mock=1");
+    await expect(page.getByTestId("part12-lessons-link")).toHaveAttribute("href", "/learn?part=1.2&mock=1");
+    await page.getByTestId("part12-lessons-link").click();
+    await expect(page).toHaveURL(/\/learn\?part=1\.2&mock=1$/);
+    await expect(page.getByTestId("lessons-map").locator("li[data-step]")).toHaveCount(7);
+    await page.goto("/lessons?mock=1");
     await page.getByTestId("part2-lessons-link").click();
     await expect(page).toHaveURL(/\/learn\?mock=1$/);
     await expect(page.getByTestId("lessons-map")).toBeVisible();

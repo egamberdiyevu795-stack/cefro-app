@@ -273,7 +273,7 @@ test("Part 1.1 lesson 6 on a 1-day plan: only the final test", async ({ page }) 
   await expect(page.getByText("Endi yakuniy sinov.", { exact: false })).toBeVisible();
 });
 
-test("the Part 1.1 map: lessons 0–6, the answers sheet; the Darslar tab keeps Part 1 hidden", async ({ page }) => {
+test("the Part 1.1 map: lessons 0–6, the answers sheet; the Darslar tab links to it", async ({ page }) => {
   await page.goto("/learn?part=1.1&mock=1");
   await expect(page.getByTestId("lessons-map")).toContainText("Part 1.1");
   await expect(page.locator("[data-step]")).toHaveCount(7);
@@ -291,8 +291,10 @@ test("the Part 1.1 map: lessons 0–6, the answers sheet; the Darslar tab keeps 
   await page.getByTestId("lesson-exit").click();
   await expect(page).toHaveURL(/part=1\.1/);
 
-  // Part 1 stays "Tez kunda" in the Darslar tab: no link to its map
+  // Part 1 is open in the Darslar tab: both halves link to their maps
   await page.goto("/lessons?mock=1");
-  await expect(page.locator('a[href*="part=1.1"]')).toHaveCount(0);
-  await expect(page.locator('a[href*="part-1-1"]')).toHaveCount(0);
+  await expect(page.getByTestId("part11-lessons-link")).toHaveAttribute("href", "/learn?part=1.1&mock=1");
+  await expect(page.getByTestId("part12-lessons-link")).toHaveAttribute("href", "/learn?part=1.2&mock=1");
+  await page.getByTestId("part11-lessons-link").click();
+  await expect(page.getByTestId("lessons-map")).toContainText("Part 1.1");
 });

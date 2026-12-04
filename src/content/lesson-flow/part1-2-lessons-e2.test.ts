@@ -65,7 +65,7 @@ const SPEC: Record<string, Record<string, string[]>> = {
       "Endi skelet va qoliplarni har xil rasmlarda sinaymiz. Har birida imtihondagidek: 3 ta savol, ketma-ket.",
       "1 · Oson — healthy vs fast food",
       "2 · O’rtacha — online vs classroom learning",
-      "3 · Yakuniy sinov — reading vs watching TV",
+      "3 · Yakuniy sinov — plane vs train",
       "Har safar yordam kamayib boradi. Oxirgi mavzu — yakuniy sinov: xuddi imtihondagidek, deyarli yordamsiz.",
     ],
     "p12-6-yakuniy": [
@@ -208,7 +208,7 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
       ["C", "Why do some people prefer shopping at a supermarket?", "sabab", "Which do you prefer: a supermarket or an open-air market?", "tanlash"],
       ["D", "Why do many people try to eat healthy food?", "sabab", "When did you last eat fast food?", "ozim"],
       ["E", "What are the advantages of online learning?", "sabab", "Do you prefer studying online or in a classroom?", "tanlash"],
-      ["G", "What are the benefits of reading books?", "sabab", "Which do you prefer in your free time: reading or watching TV?", "tanlash"],
+      ["B", "What are the benefits of travelling by train?", "sabab", "Which do you prefer: travelling by plane or by train?", "tanlash"],
     ]);
     const tasks = (s: string) => piecesOf(s).flatMap((p) => (p.piece.type === "full-task" ? [[p.id, p.piece.task, p.piece.help, p.piece.note ?? null]] : []));
     expect(tasks("part-1-2-lesson-4")).toEqual([[LESSON4_TASK_ID, "c", "lesson4", null]]);
@@ -219,8 +219,8 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
     ]);
     // Each task's pictures stay above it.
     expect(piecesOf("part-1-2-lesson-4").flatMap((p) => (p.piece.type === "pictures" ? [p.piece.pair] : []))).toEqual(["C"]);
-    expect(piecesOf("part-1-2-lesson-6").flatMap((p) => (p.piece.type === "pictures" ? [p.piece.pair] : []))).toEqual(["D", "E", "G"]);
-    for (const p of [...PAIRS.C, ...PAIRS.D, ...PAIRS.E, ...PAIRS.G]) expect(readFileSync(join(process.cwd(), "public", p.src), "utf8")).toContain("<svg");
+    expect(piecesOf("part-1-2-lesson-6").flatMap((p) => (p.piece.type === "pictures" ? [p.piece.pair] : []))).toEqual(["D", "E", "B"]);
+    for (const p of [...PAIRS.C, ...PAIRS.D, ...PAIRS.E, ...PAIRS.B]) expect(readFileSync(join(process.cwd(), "public", p.src), "utf8")).toContain("<svg");
   });
 
   it("every task holds the black button back until it is done; no warm-ups; timers start on a tap (inside the task)", () => {

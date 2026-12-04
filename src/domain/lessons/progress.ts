@@ -61,6 +61,10 @@ export function clearLessonRetryResults(step: string, screenId: string, results:
     const answers = { ...results.answers };
     if (screenId === "p11-2-4b") delete answers["p11-2-say"];
     if (screenId === "p11-3-r3") delete answers["p11-3-r3"];
+    // Lesson 4: a hidden round again clears that part's result; lesson 6: the final test again clears its answer.
+    if (screenId === "p11-4-h1") delete answers["p11-4-h1"];
+    if (screenId === "p11-4-h2") delete answers["p11-4-h2"];
+    if (screenId === "p11-6-final") delete answers["p11-6-final"];
     return { ...results, answers };
   }
   if (step.startsWith("part-1-2-")) return { ...results, answers: clearPart12RetryResults(screenId, results.answers) };

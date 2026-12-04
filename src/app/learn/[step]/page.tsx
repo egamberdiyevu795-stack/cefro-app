@@ -126,7 +126,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       intro={intro}
       tasks={tasks}
       nextHref={mockLink(flow.next.href, mock)}
-      exitHref={mockLink(part12 ? "/learn?part=1.2" : "/learn", mock)}
+      exitHref={mockLink(part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
       prevHref={prev ? mockLink(`/learn/${prev}?at=end`, mock) : undefined}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}

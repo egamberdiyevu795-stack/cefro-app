@@ -28,6 +28,8 @@ export default async function LessonsMapPage(props: PageProps<"/learn">) {
     if (userId) server = await readLessonProgress(userId);
   }
   // `?part=1.2`: the Part 1.2 lessons map (a Part 1.2 lesson's ✕ comes back here).
-  const part = (Array.isArray(query.part) ? query.part[0] : query.part) === "1.2" ? "1.2" : 2;
+  // `?part=1.1`: the Part 1.1 lessons map (reachable by URL only until Part 1 is opened in the Darslar tab).
+  const wanted = Array.isArray(query.part) ? query.part[0] : query.part;
+  const part = wanted === "1.2" ? "1.2" : wanted === "1.1" ? "1.1" : 2;
   return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} server={server} part={part} />;
 }

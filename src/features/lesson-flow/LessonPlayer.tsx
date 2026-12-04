@@ -32,6 +32,9 @@ import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/p
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
 import { MUTE_KEY, playSound } from "./sounds";
 import { PART11_MAP_PARTS, Part11View } from "./Part11Pieces";
+import { MyAnswersSheet } from "./Part11Answers";
+import { PART11_RULES } from "@/content/lesson-flow/part1-1-practice";
+import { mockLink } from "@/features/demo/demo-mode";
 import { Part12AnswerMap, Part12View } from "./Part12Pieces";
 import { part11Open } from "@/content/lesson-flow/part1-1-pieces";
 import { part12Open } from "@/content/lesson-flow/part1-2-pieces";
@@ -197,9 +200,10 @@ export function LessonPlayer({
   const cards = useMemo(() => {
     const order: string[] = [];
     const of: Record<string, number[]> = {};
+    const group = screens[index]?.cardGroup;
     for (const v of visible) {
       const c = screens[v].card;
-      if (!c) continue;
+      if (!c || screens[v].cardGroup !== group) continue;
       if (!of[c]) {
         order.push(c);
         of[c] = [];
@@ -207,7 +211,7 @@ export function LessonPlayer({
       of[c].push(v);
     }
     return { order, of };
-  }, [visible, screens]);
+  }, [visible, screens, index]);
   const cardProgress =
     cards.order.length > 1
       ? {
@@ -683,6 +687,7 @@ function ScreenView({
   const [shown, setShown] = useState(0);
   const [fullOpen, setFullOpen] = useState(false);
   const [cheatOpen, setCheatOpen] = useState(false);
+  const [myOpen, setMyOpen] = useState(false);
   const [extras, setExtras] = useState<Item[]>(() => revisited?.extras ?? []);
   const [solved, setSolved] = useState<Record<string, boolean>>(() => revisited?.solved ?? {});
   const [wrongOptions, setWrongOptions] = useState<Record<string, string[]>>({});
@@ -889,7 +894,20 @@ function ScreenView({
         {!delivered && <Typing />}
         </div>
       </div>
-      {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} rules={items.some((i) => i.kind === "rules" && i.set === "part3") ? PART3_RULES : undefined} />}
+      {cheatOpen && (
+        <CheatSheet
+          onClose={() => setCheatOpen(false)}
+          rules={items.some((i) => i.kind === "rules" && i.set === "part3") ? PART3_RULES : items.some((i) => i.kind === "p11" && i.piece.type === "rules11") ? PART11_RULES : undefined}
+          extra={
+            items.some((i) => i.kind === "p11" && i.piece.type === "rules11") ? (
+              <PillAction size="md" variant="light" onClick={() => setMyOpen(true)} testId="cheat-my-answers">
+                Mening javoblarim
+              </PillAction>
+            ) : undefined
+          }
+        />
+      )}
+      {myOpen && <MyAnswersSheet onClose={() => setMyOpen(false)} />}
       {fullOpen && <FullAnswerSheet includeQ3={screen.savol3 === "done"} details={ctx.details} extras={ctx.extras} onClose={() => setFullOpen(false)} />}
       {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
       {(buttonLabel || (screen.finish && smallHref) || screen.later) && (
@@ -914,6 +932,11 @@ function ScreenView({
           {showButton && screen.fullAnswer && (
             <PillAction size="lg" variant="light" className="w-full" onClick={() => setFullOpen(true)} testId="lesson-full-answer">
               To’liq javobimni ko’rish
+            </PillAction>
+          )}
+          {showButton && screen.myAnswers && (
+            <PillAction size="lg" variant="light" className="w-full" onClick={() => setMyOpen(true)} testId="lesson-my-answers">
+              Mening javoblarim
             </PillAction>
           )}
           {showButton && screen.cheatSheet && (
@@ -942,7 +965,7 @@ function ScreenView({
             </Link>
           )}
           {screen.later && delivered && (
-            <Link href={nextHref} data-testid="lesson-later" className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
+            <Link href={screen.laterHref ? mockLink(screen.laterHref, demo) : nextHref} data-testid="lesson-later" className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               Keyinroq davom etaman
             </Link>
           )}
@@ -1197,7 +1220,7 @@ function ItemView({
     case "p12":
       return <Part12View item={item} ctx={ctx} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
     case "p11":
-      return <Part11View item={item} saved={item.id ? ctx.answers[item.id] : undefined} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
+      return <Part11View item={item} answers={ctx.answers} saved={item.id ? ctx.answers[item.id] : undefined} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
     case "folded":
       return <details className="lesson-pop max-w-[95%] rounded-tile bg-card p-4" data-testid="folded-middle"><summary className="cursor-pointer text-body font-semibold">{item.label}</summary><p className="mt-3 text-body" lang="en">{item.text}</p></details>;
     case "bridge-attempt":

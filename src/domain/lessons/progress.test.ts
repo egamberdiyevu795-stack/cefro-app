@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearBridgeRetryResults, mergeProgress, parseProgress, parseResume } from "./progress";
+import { clearBridgeRetryResults, clearLessonRetryResults, mergeProgress, parseProgress, parseResume } from "./progress";
 
 const R = (index: number, at: number) => ({ index, completed: ["a"], answers: { q: "b" }, mistakes: {}, roundPeeks: { 2: 1 }, practice: {}, at });
 
@@ -27,5 +27,19 @@ describe("lesson progress", () => {
       "bridge-forgive-prep": "done",
       "bridge-forgive-attempt": "no-yes",
     })).toEqual({ "bridge-disagreement-speak": "yes-yes" });
+  });
+
+  it("clears only the milestone result checked by each retry", () => {
+    const state = { answers: { "q3-speak": "passed", "happy-speak": "done", other: "keep" }, roundPeeks: { 2: 4, 3: 1, 5: 2 }, practice: { happy: 118, team: 121 } };
+    expect(clearLessonRetryResults("part-2-lesson-2", "l2-7", state)).toEqual({ ...state, roundPeeks: { 2: 4, 5: 2 } });
+    expect(clearLessonRetryResults("part-2-lesson-3b", "l3b-4", state)).toEqual({ ...state, roundPeeks: { 2: 4, 5: 2 } });
+    expect(clearLessonRetryResults("part-2-lesson-4", "l4-5", state)).toEqual({ ...state, roundPeeks: { 2: 4, 5: 2 } });
+    expect(clearLessonRetryResults("part-2-lesson-4", "l4-6", state)).toEqual({ ...state, roundPeeks: { 2: 4, 3: 1 } });
+    expect(clearLessonRetryResults("part-2-lesson-5", "l5-3", state)).toEqual({ ...state, answers: { "happy-speak": "done", other: "keep" } });
+    expect(clearLessonRetryResults("part-2-lesson-6", "l6-happy-speak", state)).toEqual({
+      ...state,
+      answers: { "q3-speak": "passed", other: "keep" },
+      practice: { team: 121 },
+    });
   });
 });

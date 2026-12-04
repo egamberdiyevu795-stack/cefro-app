@@ -35,6 +35,34 @@ export function clearBridgeRetryResults(answers: Record<string, string>): Record
   return next;
 }
 
+export interface RetryResults {
+  answers: Record<string, string>;
+  roundPeeks: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
+  practice: Record<string, number>;
+}
+
+/** Clear only the result used by the milestone a retry is checking. */
+export function clearLessonRetryResults(step: string, screenId: string, results: RetryResults): RetryResults {
+  if (step === "part-2-lesson-bridge") return { ...results, answers: clearBridgeRetryResults(results.answers) };
+
+  const answers = { ...results.answers };
+  const roundPeeks = { ...results.roundPeeks };
+  const practice = { ...results.practice };
+
+  if (step === "part-2-lesson-2" || step === "part-2-lesson-3b") delete roundPeeks[3];
+  else if (step === "part-2-lesson-4") delete roundPeeks[screenId === "l4-6" ? 5 : 3];
+  else if (step === "part-2-lesson-5") delete answers["q3-speak"];
+  else if (step === "part-2-lesson-6") {
+    const card = /^l6-(.+)-speak$/.exec(screenId)?.[1];
+    if (card) {
+      delete practice[card];
+      delete answers[`${card}-speak`];
+    }
+  }
+
+  return { answers, roundPeeks, practice };
+}
+
 /** The lesson steps progress is kept for (the intro and Part 2 lessons 0–8). Anything else is refused. */
 export const PROGRESS_STEPS = [
   "intro",

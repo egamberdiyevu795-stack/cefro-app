@@ -27,7 +27,23 @@ interface Store {
   lesson6?: Lesson6Record;
   /** Completed bridge lessons keep their result so the finish screen stays truthful when reopened. */
   finishedAnswers?: Record<string, Record<string, string>>;
+  /** Finished milestone lessons keep the checks that decided the message shown when reopened. */
+  finishedResults?: Record<string, FinishedResult>;
 }
+
+export interface FinishedResult {
+  answers: Record<string, string>;
+  roundPeeks: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
+  practice: Record<string, number>;
+}
+
+const MILESTONE_STEPS = new Set([
+  "part-2-lesson-2",
+  "part-2-lesson-3b",
+  "part-2-lesson-4",
+  "part-2-lesson-5",
+  "part-2-lesson-6",
+]);
 
 const key = (owner: string) => `cefro-lessons:${owner}`;
 const EMPTY: Store = { done: {}, resume: {} };
@@ -37,7 +53,7 @@ export function readStore(owner: string): Store {
     const raw = window.localStorage.getItem(key(owner));
     if (!raw) return { ...EMPTY, done: {}, resume: {} };
     const v = JSON.parse(raw) as Partial<Store>;
-    return { done: v.done ?? {}, resume: v.resume ?? {}, details: v.details, extras: v.extras, lesson6: v.lesson6, finishedAnswers: v.finishedAnswers ?? {} };
+    return { done: v.done ?? {}, resume: v.resume ?? {}, details: v.details, extras: v.extras, lesson6: v.lesson6, finishedAnswers: v.finishedAnswers ?? {}, finishedResults: v.finishedResults ?? {} };
   } catch {
     return { ...EMPTY, done: {}, resume: {} };
   }
@@ -97,11 +113,17 @@ export function readResume(owner: string, step: string): Resume | undefined {
 }
 
 /** The lesson's last screen was reached: it is finished, and its next opening starts from the beginning. */
-export function markDone(owner: string, step: string, answers?: Record<string, string>): void {
+export function markDone(owner: string, step: string, result?: FinishedResult): void {
   writeStore(owner, (s) => {
     const resume = { ...s.resume };
     delete resume[step];
-    return { ...s, done: { ...s.done, [step]: s.done[step] ?? Date.now() }, resume, ...(answers && step === "part-2-lesson-bridge" && { finishedAnswers: { ...s.finishedAnswers, [step]: answers } }) };
+    return {
+      ...s,
+      done: { ...s.done, [step]: s.done[step] ?? Date.now() },
+      resume,
+      ...(result && step === "part-2-lesson-bridge" && { finishedAnswers: { ...s.finishedAnswers, [step]: result.answers } }),
+      ...(result && MILESTONE_STEPS.has(step) && { finishedResults: { ...s.finishedResults, [step]: result } }),
+    };
   });
   if (!syncs(owner)) return;
   if (resumeTimers[step] !== undefined) {

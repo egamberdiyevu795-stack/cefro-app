@@ -1,4 +1,4 @@
-import { NOTEBOOK, ROUND_1_MSG, msgs } from "./shared";
+import { milestoneMessage, NOTEBOOK, ROUND_1_MSG, msgs } from "./shared";
 import type { LessonFlow, Screen } from "./types";
 
 /** Lesson 3b: BOSHI is done, O’RTASI in progress; the timer is at 0:40 (the first half of the MIDDLE). */
@@ -57,8 +57,9 @@ export const PART2_LESSON_3B: LessonFlow = {
       ortasi: "done",
       timer: 70,
       button: () => "4-darsga o’tish",
-      items: () => [
-        { kind: "msg", tone: "good", text: "Eng muhim qism tayyor! Ballni ko’taradigan barcha grammatika endi sizda." },
+      retry: { label: "Yana urinish", screenId: "l3b-4", when: ({ roundPeeks }) => roundPeeks[3] !== 0 },
+      items: (ctx) => [
+        milestoneMessage(ctx.roundPeeks[3] === 0, "Eng muhim qism tayyor! Ballni ko’taradigan barcha grammatika endi sizda."),
         NOTEBOOK("O’RTASI ni"),
         { kind: "notebook", part: "middle" },
         { kind: "msg", text: "Keyingi darsda — OXIRI. U savolga qarab o’zgaradi." },

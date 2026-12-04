@@ -171,7 +171,7 @@ type StepId = (typeof STEPS)[number]["id"];
  * otherwise the student ticks them. Not scored, nothing is sent, the recording is thrown away. Never blocks: once the
  * check is shown the lesson goes on; "Qayta urinish" is only offered.
  */
-export function SpeakFormula({ onDone }: { onDone: () => void }) {
+export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) {
   const recorder = useAudioRecorder();
   const speech = useSpeechCheck();
   const [phase, setPhase] = useState<Phase>("idle");
@@ -207,7 +207,7 @@ export function SpeakFormula({ onDone }: { onDone: () => void }) {
       const r = checkQ3(text);
       setFound({ people: r.people, because: r.because, example: r.example });
       setPhase("result");
-      onDone();
+      onDone(STEPS.every((step) => r[step.id]));
     } else setPhase("selfcheck");
   }, [speech.supported, onDone]);
 
@@ -253,7 +253,7 @@ export function SpeakFormula({ onDone }: { onDone: () => void }) {
   const confirmSelf = () => {
     setFound(ticked);
     setPhase("result");
-    onDone();
+    onDone(STEPS.every((step) => ticked[step.id]));
   };
 
   const short = seconds < Q3_MIN_SECONDS;

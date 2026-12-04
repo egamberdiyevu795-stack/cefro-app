@@ -1,5 +1,5 @@
 import { extrasReady } from "@/domain/part2/chunk-rounds";
-import { FAILURE, HAPPY_DAY, NOTEBOOK, ROUND_1_MSG, msgs } from "./shared";
+import { FAILURE, HAPPY_DAY, milestoneMessage, NOTEBOOK, ROUND_1_MSG, msgs } from "./shared";
 import type { LessonFlow, Screen } from "./types";
 
 /** Lesson 4: BOSHI and O’RTASI are done, OXIRI in progress; the timer is at 1:10. */
@@ -103,8 +103,9 @@ export const PART2_LESSON_4: LessonFlow = {
       timer: 90,
       fullAnswer: true,
       button: () => "5-darsga o’tish",
-      items: () => [
-        { kind: "msg", tone: "good", text: "Hikoyangiz to’liq tayyor! 1 daqiqa 30 soniya." },
+      retry: { label: "Yana urinish", screenId: (ctx) => (ctx.roundPeeks[3] === 0 ? "l4-6" : "l4-5"), when: ({ roundPeeks }) => roundPeeks[3] !== 0 || roundPeeks[5] !== 0 },
+      items: (ctx) => [
+        milestoneMessage(ctx.roundPeeks[3] === 0 && ctx.roundPeeks[5] === 0, "Hikoyangiz to’liq tayyor! 1 daqiqa 30 soniya."),
         { kind: "msg", text: "Endi faqat bitta narsa qoldi: 3-savol, oxirgi 30 soniya. Shundan so’ng javobingiz to’liq 2 daqiqa bo’ladi." },
         NOTEBOOK("OXIRI ni"),
         { kind: "notebook", part: "end" },

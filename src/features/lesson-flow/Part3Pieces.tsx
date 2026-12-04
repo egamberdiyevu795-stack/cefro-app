@@ -5,6 +5,7 @@ import { Card, Icon, PillAction, cx } from "@/components/ds";
 import { part3AudioSrc, PART3_AUDIO } from "@/content/lesson-flow/part3-audio";
 import { getPart3Card } from "@/content/lesson-flow/part3-cards";
 import { MODEL_CARD_1, SKELETON, SLOT_LABEL, SLOT_LABEL_CHOICE, type SkelSeg } from "@/content/lesson-flow/part3-skeleton";
+import { REASON_CHIPS } from "@/content/lesson-flow/part3-shared";
 import type { AnswerMapState, Part3PartLabel } from "@/content/lesson-flow/types";
 import { formatClock } from "@/domain/part2/answer";
 
@@ -16,7 +17,7 @@ import { formatClock } from "@/domain/part2/answer";
 const wordKey = (word: string) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 
 /** One FOR or AGAINST point: every word with a known meaning is a button; the tapped one is reported up. */
-function Point({ text, meanings, tap, open, highlight, onTap }: { text: string; meanings: Record<string, string>; tap: boolean; open: string | null; highlight: boolean; onTap: (key: string) => void }) {
+function Point({ text, meanings, tap, open, highlight, reasons, onTap }: { text: string; meanings: Record<string, string>; tap: boolean; open: string | null; highlight: boolean; reasons: boolean; onTap: (key: string) => void }) {
   return (
     <li className={cx("rounded-lg px-1.5 py-0.5 text-body", highlight && "bg-well font-semibold")} data-highlight={highlight || undefined} lang="en">
       {text.split(" ").map((word, i) => {
@@ -33,7 +34,21 @@ function Point({ text, meanings, tap, open, highlight, onTap }: { text: string; 
           </span>
         );
       })}
+      {reasons && <MiniChips />}
     </li>
+  );
+}
+
+/** The 5 ready reasons as small chips under a point (lesson 6, the easy card). */
+export function MiniChips() {
+  return (
+    <span className="mt-0.5 flex flex-wrap gap-1" data-testid="p3-mini-chips" lang="uz">
+      {REASON_CHIPS.map((chip) => (
+        <span key={chip.word} className="rounded-full bg-well px-1.5 text-caption font-normal text-fg-muted">
+          {chip.word}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -55,7 +70,7 @@ function TapWord({ word, wordId, active, onTap }: { word: string; wordId: string
  * The task card in full: the statement, FOR and AGAINST (two columns on phones, stacked under 340 px). Tapping a word
  * with a known meaning shows its Uzbek meaning under the card (lessons only; the scored retest and mocks never use this).
  */
-export function TaskCard({ cardId, title, highlight, tapWords = true }: { cardId: string; title?: string; highlight?: string; tapWords?: boolean }) {
+export function TaskCard({ cardId, title, highlight, tapWords = true, reasons = false }: { cardId: string; title?: string; highlight?: string; tapWords?: boolean; reasons?: boolean }) {
   const task = getPart3Card(cardId);
   const [open, setOpen] = useState<string | null>(null);
   const onTap = (key: string) => setOpen((o) => (o === key ? null : key));
@@ -64,7 +79,7 @@ export function TaskCard({ cardId, title, highlight, tapWords = true }: { cardId
       <p className="text-caption font-semibold tracking-wide text-fg-muted">{label}</p>
       <ul className="mt-0.5 space-y-0.5">
         {points.map((point) => (
-          <Point key={point} text={point} meanings={task.meanings} tap={tapWords} open={open} highlight={highlight === point} onTap={onTap} />
+          <Point key={point} text={point} meanings={task.meanings} tap={tapWords} open={open} highlight={highlight === point} reasons={reasons} onTap={onTap} />
         ))}
       </ul>
     </div>

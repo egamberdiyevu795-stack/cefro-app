@@ -49,6 +49,7 @@ const MILESTONE_STEPS = new Set([
   "part-3-lesson-2b",
   "part-3-lesson-3",
   "part-3-lesson-4",
+  "part-3-lesson-6",
 ]);
 
 const key = (owner: string) => `cefro-lessons:${owner}`;

@@ -24,8 +24,9 @@ import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula } from "./LessonChunks";
 import { BridgeAttempt, BridgeMap, BridgeMapPeek, CheatSheet, FinalCompare, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { AnswerMap, RecordingCard, SkeletonCard, TaskCard } from "./Part3Pieces";
-import { AnswerView, BuildView, FlipView, MyAnswer, PrepMinute, ReasonsCard, ResultView, SayView } from "./Part3Speaking";
+import { AnswerView, BuildView, CompareView, FlipView, MyAnswer, PrepMinute, ReasonsCard, ResultView, SayView } from "./Part3Speaking";
 import { skeletonRound } from "@/content/lesson-flow/part3-skeleton";
+import { PART3_RULES } from "@/content/lesson-flow/part3-rules";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
@@ -159,6 +160,8 @@ export function LessonPlayer({
   // Lessons 6 and 8: the free checks of each whole answer (this lesson), and what lesson 6 left for lesson 8 (this browser).
   const [checks, setChecks] = useState<Record<string, AnswerCheck>>({});
   const [lesson6, setLesson6] = useState<LessonContext["lesson6"]>(undefined);
+  // Lesson 4's stored result (this browser), for lesson 6's side-by-side comparison.
+  const [lesson4, setLesson4] = useState<string | undefined>(undefined);
   // Totals of the lesson for the "lesson done" log; the clock starts when the lesson appears.
   const totals = useRef({ peeks: 0, retries: 0, rounds: 0, openedAt: 0 });
   const finished = useRef(false);
@@ -179,8 +182,8 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(
-    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6 }),
-    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6],
+    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4 }),
+    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4],
   );
   const screens = flow.screens;
   // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.
@@ -222,6 +225,7 @@ export function LessonPlayer({
     if (typedDetails) setDetails((d) => ({ ...d, ...typedDetails }));
     if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
     if (store.lesson6) setLesson6(store.lesson6);
+    if (step === "part-3-lesson-6") setLesson4(store.finishedResults?.["part-3-lesson-4"]?.answers["p3-4-result"]);
     if (store.done[step] && store.finishedAnswers?.[step]) setAnswers(store.finishedAnswers[step]);
     const finishedResult = store.done[step] ? store.finishedResults?.[step] : undefined;
     if (finishedResult) {
@@ -879,10 +883,10 @@ function ScreenView({
         {!delivered && <Typing />}
         </div>
       </div>
-      {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} />}
+      {cheatOpen && <CheatSheet onClose={() => setCheatOpen(false)} rules={items.some((i) => i.kind === "rules" && i.set === "part3") ? PART3_RULES : undefined} />}
       {fullOpen && <FullAnswerSheet includeQ3={screen.savol3 === "done"} details={ctx.details} extras={ctx.extras} onClose={() => setFullOpen(false)} />}
       {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
-      {(buttonLabel || (screen.finish && smallHref)) && (
+      {(buttonLabel || (screen.finish && smallHref) || screen.later) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
           {buttonLabel && !showButton && (
             <span aria-hidden="true" className="invisible block h-11" />
@@ -929,6 +933,11 @@ function ScreenView({
           {screen.finish && delivered && smallHref && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               {smallLabel ?? "Keyinroq davom etaman"}
+            </Link>
+          )}
+          {screen.later && delivered && (
+            <Link href={nextHref} data-testid="lesson-later" className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
+              Keyinroq davom etaman
             </Link>
           )}
         </footer>
@@ -1227,9 +1236,9 @@ function ItemView({
     case "role-form":
       return <RoleForm role={ctx.role} onRole={onRole} />;
     case "rules":
-      return <RulesView />;
+      return <RulesView rules={item.set === "part3" ? PART3_RULES : undefined} />;
     case "p3-task":
-      return <TaskCard cardId={item.card} title={item.title} highlight={item.highlight} tapWords={item.tapWords} />;
+      return <TaskCard cardId={item.card} title={item.title} highlight={item.highlight} tapWords={item.tapWords} reasons={item.reasons} />;
     case "p3-audio":
       return <RecordingCard audio={item.audio} speaker={item.speaker} text={item.text} seconds={item.seconds} />;
     case "p3-skeleton":
@@ -1260,11 +1269,13 @@ function ItemView({
     case "p3-say":
       return revisit ? null : <SayView cardId={item.card} points={item.points} onDone={(r, f) => onP3Task(item, r, f)} />;
     case "p3-prep":
-      return revisit ? null : <PrepMinute cardId={item.card} onDone={(r, f) => onP3Task(item, r, f)} />;
+      return revisit ? null : <PrepMinute cardId={item.card} mode={item.mode} onDone={(r, f) => onP3Task(item, r, f)} />;
     case "p3-answer":
-      return revisit ? null : <AnswerView cardId={item.card} prep={ctx.answers["p3-4-prep"]} onDone={(r, f) => onP3Task(item, r, f)} />;
+      return revisit ? null : <AnswerView cardId={item.card} prep={ctx.answers[item.prep ?? "p3-4-prep"]} mode={item.mode} onDone={(r, f) => onP3Task(item, r, f)} />;
     case "p3-result":
-      return <ResultView answer={ctx.answers["p3-4-result"] ?? ctx.answers["p3-4-answer"]} onChange={(r, f) => !revisit && onP3Task(item, r, f)} />;
+      return <ResultView answer={item.from ? (ctx.answers[item.id] ?? ctx.answers[item.from]) : (ctx.answers["p3-4-result"] ?? ctx.answers["p3-4-answer"])} onChange={(r, f) => !revisit && onP3Task(item, r, f)} />;
+    case "p3-compare":
+      return <CompareView answer={ctx.answers[item.id] ?? ctx.answers[item.from]} lesson4={ctx.lesson4} onChange={(r, f) => !revisit && onP3Task(item, r, f)} />;
     case "p3-flip": {
       const prep = ctx.answers["p3-4-prep"];
       return revisit ? null : <FlipView side={prep?.startsWith("d") ? "disadvantages" : "advantages"} onDone={(r, f) => onP3Task(item, r, f)} />;

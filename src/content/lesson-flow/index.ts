@@ -1,4 +1,8 @@
 import { INTRO_FLOW } from "./intro";
+import { PART11_LESSON_0 } from "./part1-1-lesson-0";
+import { PART11_LESSON_1 } from "./part1-1-lesson-1";
+import { PART11_LESSON_2 } from "./part1-1-lesson-2";
+import { PART11_LESSON_3 } from "./part1-1-lesson-3";
 import { PART12_LESSON_0 } from "./part1-2-lesson-0";
 import { PART12_LESSON_1 } from "./part1-2-lesson-1";
 import { PART12_LESSON_2 } from "./part1-2-lesson-2";
@@ -36,6 +40,10 @@ export const LESSON_FLOWS: readonly LessonFlow[] = [
   PART12_LESSON_4,
   PART12_LESSON_5,
   PART12_LESSON_6,
+  PART11_LESSON_0,
+  PART11_LESSON_1,
+  PART11_LESSON_2,
+  PART11_LESSON_3,
   PART2_LESSON_0,
   PART2_LESSON_1,
   PART2_LESSON_2,
@@ -66,4 +74,4 @@ export { RULES, type Rule, type RuleIcon } from "./rules";
 export { SHERBEK, startSentenceTexts } from "./part2-lesson-2";
 export { LESSONS_OF_PART } from "./types";
 export { examFromDays, examPlan, minutesPerDay } from "./exam-plan";
-export { PART12_MAP, PART2_MAP, PART3_MAP, mapStates, previousLesson, type MapLesson, type MapState } from "./map";
+export { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, previousLesson, type MapLesson, type MapState } from "./map";

@@ -76,10 +76,10 @@ const MAP_PARTS = [
 ] as const;
 
 /** 4-SAVOL · 5-SAVOL · 6-SAVOL under the top bar: grey = not reached, blue = done or in progress. */
-export function Part12AnswerMap({ map }: { map: Part12MapState }) {
+export function Part12AnswerMap({ map, parts = MAP_PARTS }: { map: readonly ("done" | "progress" | undefined)[]; parts?: readonly { name: string; time: string }[] }) {
   return (
     <ol aria-label="Javob xaritasi" className="mt-2 grid grid-cols-3 gap-1" data-testid="p12-answer-map">
-      {MAP_PARTS.map((part, i) => {
+      {parts.map((part, i) => {
         const state = map[i];
         return (
           <li key={part.name} className="min-w-0" data-state={state ?? "empty"} aria-current={state === "progress" ? "step" : undefined}>
@@ -343,7 +343,7 @@ function ModelCard({ text, green, seconds }: { text: string; green: string[]; se
 }
 
 /** The 45-second bar with its two marks (0:15, 0:30); filled blue as far as `elapsed`. */
-function TimeBar({ elapsed, total = 45, marks = [15, 30] }: { elapsed: number; total?: number; marks?: number[] }) {
+export function TimeBar({ elapsed, total = 45, marks = [15, 30] }: { elapsed: number; total?: number; marks?: number[] }) {
   return (
     <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-well" data-testid="p12-time-bar" aria-hidden="true">
       <span className="block h-full bg-accent" style={{ width: `${Math.min(100, (elapsed / total) * 100)}%` }} />
@@ -376,7 +376,7 @@ function TimeMarks() {
 }
 
 /** A grey pill above the timer at a time mark (“0:15 → Ikkinchi rasm”). No sound. */
-function Banner({ text }: { text: string }) {
+export function Banner({ text }: { text: string }) {
   return (
     <p role="status" className="inline-flex rounded-full bg-well px-3 py-1 text-label font-semibold" data-testid="p12-banner">
       {text}
@@ -476,7 +476,7 @@ const TRIES_BEFORE_CONTINUE = 3;
  * peek; a run with a peek ends with “Ko’rishsiz yana bir marta”, and after 3 tries “Davom etish” appears too. The speech
  * check passes a sentence at ~80% of its words heard; where it cannot listen, the student taps “Hammasini aytdim”.
  */
-function Rounds({ text, rounds, stop, saved, onDone }: { text: string; rounds: Array<1 | 2 | 3>; stop?: boolean; saved?: string; onDone: (result: string) => void }) {
+export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; rounds: Array<1 | 2 | 3>; stop?: boolean; saved?: string; onDone: (result: string) => void }) {
   const speech = useSpeechCheck();
   const sentences = markedSentences(text);
   const [at, setAt] = useState(0);
@@ -784,7 +784,7 @@ export interface Take {
  * One timed answer: an optional preparation countdown, then speaking (recorded for “Yozuvimni tinglash” and listened to
  * for the free check) until the time is up or “To’xtatish”. Starts only on a tap.
  */
-function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: number; watch: string[]; onEnd: (take: Take) => void }) {
+export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: number; watch: string[]; onEnd: (take: Take) => void }) {
   const speech = useTimedSpeech();
   const recorder = useAudioRecorder();
   const [phase, setPhase] = useState<TakePhase>("idle");
@@ -850,7 +850,7 @@ function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: number; w
 }
 
 /** A result row: ✓ on the soft green, or ! with the thin amber line. */
-function Row({ ok, children, testId }: { ok: boolean; children: React.ReactNode; testId?: string }) {
+export function Row({ ok, children, testId }: { ok: boolean; children: React.ReactNode; testId?: string }) {
   return (
     <p className={cx("flex items-start gap-2 rounded-lg px-2 py-1.5 text-body", ok ? "bg-good" : "border-l-2 border-mark")} data-testid={testId} data-ok={ok}>
       <span aria-hidden="true" className="w-3 shrink-0 font-semibold">
@@ -862,7 +862,7 @@ function Row({ ok, children, testId }: { ok: boolean; children: React.ReactNode;
   );
 }
 
-function Hint({ title, children }: { title: string; children: React.ReactNode }) {
+export function Hint({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <details className="rounded-tile bg-well px-3 py-2" data-testid="p12-hint">
       <summary className="cursor-pointer text-label font-semibold">{title} ⌄</summary>
@@ -871,7 +871,7 @@ function Hint({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-function Tick({ checked, onChange, children, testId }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; testId: string }) {
+export function Tick({ checked, onChange, children, testId }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; testId: string }) {
   return (
     <label className="flex min-h-11 items-center gap-3 text-body">
       <input type="checkbox" className="size-5" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />
@@ -880,7 +880,7 @@ function Tick({ checked, onChange, children, testId }: { checked: boolean; onCha
   );
 }
 
-function Clock({ label, elapsed, total }: { label: string; elapsed: number; total: number }) {
+export function Clock({ label, elapsed, total }: { label: string; elapsed: number; total: number }) {
   return (
     <p className="flex items-baseline justify-between text-label text-fg-muted">
       <span className="font-medium text-fg">{label}</span>

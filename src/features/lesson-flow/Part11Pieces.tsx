@@ -1,0 +1,569 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
+import type { Item } from "@/content/lesson-flow";
+import {
+  BUILD_EXTRA,
+  BUILD_ORDER,
+  BUILD_SENTENCES,
+  FORMULA,
+  HOW_TO_FIND,
+  MISSING_SET_1,
+  MISSING_SET_2,
+  decodeQuiz,
+  decodeTake11,
+  encodeQuiz,
+  encodeTake11,
+  ownSentence,
+  recallText,
+  strongCount,
+  structureOf,
+  threeHeard,
+  type Facts,
+  type FormulaPart,
+  type StructureNo,
+} from "@/content/lesson-flow/part1-1-pieces";
+import { heardPhrase } from "@/domain/part2/speech-match";
+import { formatClock } from "@/domain/part2/answer";
+import { useSpeechCheck } from "@/features/part2/speech";
+import { Banner, Clock, Rounds, Row, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
+import { HelpNotice, SpeakButton } from "./LessonHelp";
+
+/*
+ * Part 1.1 lessons (questions 1–3): the pieces of lessons 2 and 3, in the same design language as Part 1.2 (white cards on the
+ * grey page, soft green behind right answers, a thin amber line beside a problem, never red). Every check is free and runs in
+ * this browser; where it cannot listen, the student ticks the same rows. Timers start only on a tap. The voice is the browser's.
+ */
+
+/** 1-SAVOL · 2-SAVOL · 3-SAVOL (30 s each) for the answer map under the top bar. */
+export const PART11_MAP_PARTS = [
+  { name: "1-SAVOL", time: "0:30" },
+  { name: "2-SAVOL", time: "0:30" },
+  { name: "3-SAVOL", time: "0:30" },
+] as const;
+
+type Part11Item = Extract<Item, { kind: "p11" }>;
+
+/** The student's facts (typed in lesson 3). They live in this tab only (session storage): nothing the student says or types is sent anywhere. */
+const FACTS_KEY = "cefro-p11-facts";
+function loadFacts(): Facts {
+  try {
+    return JSON.parse(window.sessionStorage.getItem(FACTS_KEY) ?? "{}") as Facts;
+  } catch {
+    return {};
+  }
+}
+function saveFacts(facts: Facts): void {
+  try {
+    window.sessionStorage.setItem(FACTS_KEY, JSON.stringify(facts));
+  } catch {
+    // Not remembered; the sentences use Sherbek's words again.
+  }
+}
+const clean = (text: string) => text.replace(/[{}]/g, "");
+
+export function Part11View({ item, onDone, onReset, saved }: { item: Part11Item; onDone: (result: string) => void; onReset: () => void; saved?: string }) {
+  const p = item.piece;
+  switch (p.type) {
+    case "baseline":
+      return <Baseline watch={p.watch} saved={saved} onDone={onDone} />;
+    case "tagged":
+      return <Tagged question={p.question} sentences={p.sentences} />;
+    case "quiz":
+      return <Quiz saved={saved} onDone={onDone} />;
+    case "build":
+      return <Build saved={saved} onDone={onDone} />;
+    case "say":
+      return <Say watch={p.watch} sentences={p.sentences} saved={saved} onDone={onDone} onReset={onReset} />;
+    case "structure":
+      return <StructureCard n={p.n} />;
+    case "own":
+      return <Own n={p.n} saved={saved} onDone={onDone} />;
+    case "recall":
+      return <Rounds text={recallText(loadFacts())} rounds={p.rounds} stop={p.stop} saved={saved} onDone={onDone} />;
+  }
+}
+
+/* ───────────────────────── 2.1 and 2.4 · one timed answer ───────────────────────── */
+
+/** 5 s of preparation (a countdown), then 30 s of speaking with the 0:20 banner: the clock part of a take. */
+function TakeClock({ phase, t, onStop }: { phase: string; t: number; onStop: () => void }) {
+  return (
+    <>
+      {phase === "prep" && (
+        <div className="mt-3">
+          <Clock label="Tayyorlanish" elapsed={5 - t} total={5} />
+          <ProgressBar value={t / 5} label="Tayyorlanish vaqti" className="mt-2" />
+        </div>
+      )}
+      {phase === "speak" && (
+        <div className="mt-3">
+          <div className="min-h-8">{t >= 20 && <Banner text="0:20 → Tugating" />}</div>
+          <Clock label="Javobingiz" elapsed={t} total={30} />
+          <TimeBar elapsed={t} total={30} marks={[20]} />
+          <PillAction size="lg" variant="light" icon="stop" className="mt-3 w-full" onClick={onStop} testId="p11-take-stop">
+            To’xtatish
+          </PillAction>
+        </div>
+      )}
+    </>
+  );
+}
+
+const firstHeard = (take: Take, watch: string[]) => watch.some((w) => (take.heard.at[w] ?? Infinity) <= 5);
+
+function Baseline({ watch, saved, onDone }: { watch: string[]; saved?: string; onDone: (result: string) => void }) {
+  const [done, setDone] = useState(!!saved);
+  const [playback, setPlayback] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const take = useTake({
+    prep: 5,
+    speak: 30,
+    watch,
+    onEnd: (t) => {
+      setPlayback(t.playback);
+      setDone(true);
+      // Saved next to the lesson progress, not shown: no judgment before teaching.
+      onDone(encodeTake11({ seconds: t.seconds, first: t.checked && firstHeard(t, watch), strong: t.checked ? strongCount(t.heard.text) : 0, three: false, heard: t.checked }));
+    },
+  });
+  return (
+    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-baseline" data-phase={done ? "saved" : take.phase}>
+      {!done && take.phase === "idle" && (
+        <PillAction size="lg" icon="mic" className="w-full" onClick={take.start} testId="p11-start">
+          Tayyorlanishni boshlash
+        </PillAction>
+      )}
+      {!done && <TakeClock phase={take.phase} t={take.elapsed} onStop={() => void take.stop()} />}
+      {done && (
+        <Card className="space-y-2 !p-4" data-testid="p11-saved">
+          <p className="text-body">Saqlandi. Oxirgi darsda solishtiramiz.</p>
+          {playback && (
+            <PillAction size="md" variant="light" icon="play" onClick={() => setListening((v) => !v)} testId="p11-playback">
+              Yozuvimni tinglash
+            </PillAction>
+          )}
+          {playback && listening && <audio controls autoPlay src={playback} className="mt-2 w-full" />}
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function Say({ watch, sentences, saved, onDone, onReset }: { watch: string[]; sentences: string[]; saved?: string; onDone: (result: string) => void; onReset: () => void }) {
+  const [result, setResult] = useState(() => decodeTake11(saved));
+  const [self, setSelf] = useState<{ first: boolean; three: boolean; seconds: number } | null>(null);
+  const [playback, setPlayback] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const finish = (r: { seconds: number; first: boolean; three: boolean; strong: number; heard: boolean }) => {
+    const encoded = encodeTake11(r);
+    setResult(decodeTake11(encoded));
+    onDone(encoded);
+  };
+  const take = useTake({
+    prep: 5,
+    speak: 30,
+    watch,
+    onEnd: (t) => {
+      setPlayback(t.playback);
+      if (t.checked) finish({ seconds: t.seconds, first: firstHeard(t, watch), three: threeHeard(t.heard.text, sentences), strong: strongCount(t.heard.text), heard: true });
+      else setSelf({ first: false, three: false, seconds: t.seconds });
+    },
+  });
+  const again = () => {
+    setResult(null);
+    setSelf(null);
+    setPlayback(null);
+    setListening(false);
+    take.reset();
+    onReset();
+  };
+  const busy = !result && !self;
+  return (
+    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-say" data-phase={result ? "result" : self ? "selfcheck" : take.phase}>
+      {busy && take.phase === "idle" && (
+        <PillAction size="lg" icon="mic" className="w-full" onClick={take.start} testId="p11-start">
+          Tayyorlanishni boshlash
+        </PillAction>
+      )}
+      {busy && <TakeClock phase={take.phase} t={take.elapsed} onStop={() => void take.stop()} />}
+      {self && !result && (
+        <Card className="space-y-1 !p-4" data-testid="p11-selfcheck">
+          <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p11-tick-first">
+            Birinchi gapda javob
+          </Tick>
+          <Tick checked={self.three} onChange={(v) => setSelf({ ...self, three: v })} testId="p11-tick-three">
+            3 ta gap
+          </Tick>
+          <PillAction size="lg" className="mt-2 w-full" onClick={() => finish({ seconds: self.seconds, first: self.first, three: self.three, strong: 0, heard: false })} testId="p11-selfcheck-confirm">
+            Tekshirish
+          </PillAction>
+        </Card>
+      )}
+      {result && (
+        <>
+          <Card className="space-y-1.5 !p-4" data-testid="p11-result">
+            <Row ok={result.first} testId="p11-row-first">Birinchi gapda javob</Row>
+            <Row ok={result.three} testId="p11-row-three">3 ta gap</Row>
+            <p className="flex items-center gap-2 px-2 pt-1 text-label text-fg-muted" data-testid="p11-row-time">
+              <Icon name="clock" size={16} /> Vaqt: {formatClock(Math.round(result.seconds))} / 0:30
+            </p>
+          </Card>
+          <div className="flex flex-wrap gap-2">
+            {playback && (
+              <PillAction size="md" variant="light" icon="play" onClick={() => setListening((v) => !v)} testId="p11-playback">
+                Yozuvimni tinglash
+              </PillAction>
+            )}
+            <PillAction size="md" variant="light" icon="retry" onClick={again} testId="p11-again">
+              Qayta urinish
+            </PillAction>
+          </div>
+          {playback && listening && <audio controls autoPlay src={playback} className="w-full" />}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── 2.2 · the formula on an example ───────────────────────── */
+
+function Tagged({ question, sentences }: { question: string; sentences: readonly string[] }) {
+  return (
+    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p11-tagged">
+      <p lang="en" className="text-lead font-semibold">
+        “{question}”
+      </p>
+      <ol className="mt-2 space-y-1.5" lang="en">
+        {sentences.map((text, i) => (
+          <li key={text} className="flex items-start gap-2 text-body">
+            <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-caption font-semibold text-on-primary" aria-label={FORMULA[i]}>
+              {i + 1}
+            </span>
+            <span>{text}</span>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+/* ───────────────────────── 2.3 · what's missing ───────────────────────── */
+
+function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => void }) {
+  const stored = decodeQuiz(saved);
+  const [set, setSet] = useState<1 | 2>(stored?.set2 !== undefined ? 2 : 1);
+  const [index, setIndex] = useState(0);
+  const [pick, setPick] = useState<FormulaPart | null>(null);
+  const [rights, setRights] = useState(0);
+  const [first, setFirst] = useState(stored?.set1 ?? 0);
+  const [summary, setSummary] = useState<number | null>(stored ? (stored.set2 ?? stored.set1) : null);
+  const [howTo, setHowTo] = useState(false);
+  const items = set === 1 ? MISSING_SET_1 : MISSING_SET_2;
+  const item = items[index];
+  const right = pick === item.missing;
+
+  const choose = (part: FormulaPart) => {
+    if (pick) return;
+    setPick(part);
+    if (part === item.missing) setRights((n) => n + 1);
+  };
+  const next = () => {
+    if (index + 1 < items.length) {
+      setIndex(index + 1);
+      setPick(null);
+      return;
+    }
+    const total = rights;
+    setPick(null);
+    setSummary(total);
+    if (set === 1 && total <= 1) {
+      // 1 or 0 right: how to find the missing part, then a second set (never a third).
+      setFirst(total);
+      setHowTo(true);
+    } else onDone(set === 1 ? encodeQuiz(total) : encodeQuiz(first, total));
+  };
+  const startSecond = () => {
+    setSet(2);
+    setIndex(0);
+    setRights(0);
+    setSummary(null);
+    setHowTo(false);
+  };
+
+  if (summary !== null) {
+    return (
+      <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-quiz" data-phase={howTo ? "how-to" : "done"}>
+        <p className="px-1 text-body font-semibold" data-testid="p11-quiz-score">
+          {summary} / 3 to’g’ri
+        </p>
+        {howTo && (
+          <>
+            <Card className="!p-4 sm:!p-4" data-testid="p11-how-to">
+              <p className="text-body font-semibold">Qanday topaman?</p>
+              <ul className="mt-1 space-y-1 text-body">
+                {HOW_TO_FIND.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </Card>
+            <PillAction size="lg" className="w-full" onClick={startSecond} testId="p11-quiz-second">
+              Keyingisi
+            </PillAction>
+          </>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-quiz" data-phase="question" data-set={set}>
+      <p className="px-1 text-label font-semibold text-fg-muted" data-testid="p11-quiz-header">
+        {index + 1}/3
+      </p>
+      <Card className="!p-4 sm:!p-4">
+        <p lang="en" className="text-lead font-semibold">
+          “{item.question}”
+        </p>
+        <p lang="en" className="mt-2 text-body">
+          {item.answer}
+        </p>
+      </Card>
+      <div className="flex flex-col gap-2">
+        {FORMULA.map((part) => (
+          <button
+            key={part}
+            type="button"
+            disabled={!!pick}
+            onClick={() => choose(part)}
+            data-testid={`p11-quiz-${part === "Sabab yoki fikr" ? "sabab" : part.toLowerCase()}`}
+            className={cx(
+              "w-full rounded-tile border border-line bg-card px-4 py-3 text-left text-lead font-medium hover:bg-well disabled:cursor-default",
+              pick === part && (part === item.missing ? "bg-good" : "border-l-2 border-mark"),
+            )}
+          >
+            {part}
+          </button>
+        ))}
+      </div>
+      {pick && (
+        <>
+          <Row ok={right} testId="p11-quiz-line">
+            {right ? `To’g’ri! ${item.line}` : item.line}
+          </Row>
+          <PillAction size="lg" className="w-full" onClick={next} testId="p11-quiz-next">
+            Keyingisi
+          </PillAction>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── 2.4 · build it ───────────────────────── */
+
+function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => void }) {
+  const [placed, setPlaced] = useState(saved ? 3 : 0);
+  const [note, setNote] = useState<string | null>(null);
+  const [faded, setFaded] = useState(false);
+  const all = [...BUILD_SENTENCES, BUILD_EXTRA];
+  const tap = (index: number) => {
+    if (index === 3) {
+      setFaded(true);
+      setNote("Bu umumiy gap, sizning javobingiz emas.");
+    } else if (index === placed) {
+      setNote(null);
+      setPlaced(placed + 1);
+      if (placed + 1 === 3) onDone("ok");
+    } else setNote(`Avval ${placed + 1}-qism: ${FORMULA[placed]}.`);
+  };
+  return (
+    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-build" data-placed={placed}>
+      <ol className="space-y-1.5" lang="en" aria-label="Javob">
+        {FORMULA.map((part, i) => (
+          <li key={part} className={cx("flex items-start gap-2 rounded-tile px-3 py-2 text-body", i < placed ? "bg-good" : "bg-well text-fg-muted")} data-testid={`p11-slot-${i + 1}`}>
+            <span className="font-semibold">{i + 1}</span>
+            <span>{i < placed ? all[i] : <span lang="uz">{part}</span>}</span>
+          </li>
+        ))}
+      </ol>
+      {placed < 3 && (
+        <div className="flex flex-col gap-2" lang="en">
+          {BUILD_ORDER.filter((i) => i === 3 || i >= placed).map((i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => tap(i)}
+              disabled={i === 3 && faded}
+              data-testid={`p11-chip-${i + 1}`}
+              className="w-full rounded-tile border border-line bg-card px-4 py-3 text-left text-body hover:bg-well disabled:opacity-50"
+            >
+              {all[i]}
+            </button>
+          ))}
+        </div>
+      )}
+      {note && (
+        <Row ok={false} testId="p11-build-note">
+          {note}
+        </Row>
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── 3.x · a structure, and the student's own sentence ───────────────────────── */
+
+function StructureCard({ n }: { n: StructureNo }) {
+  const s = structureOf(n);
+  return (
+    <Card className="lesson-pop max-w-[95%] space-y-2 !p-4 sm:!p-4" data-testid="p11-structure" data-structure={n}>
+      <div className="flex flex-col items-start gap-1.5" lang="en">
+        {s.examples.map((example) => (
+          <SpeakButton key={example} size="sm" variant="light" text={example} rate={0.85} testId="p11-say">
+            {example}
+          </SpeakButton>
+        ))}
+      </div>
+      {s.notes.map((line) => (
+        <p key={line} className="text-body">
+          {line}
+        </p>
+      ))}
+    </Card>
+  );
+}
+
+/** The sentence with the facts as brand chips. */
+function Marked({ text }: { text: string }) {
+  return (
+    <span lang="en">
+      {text.split(/(\{\{[^}]*\}\})/).map((part, i) =>
+        part.startsWith("{{") ? (
+          <mark key={i} className="rounded bg-accent/10 px-0.5 font-semibold text-fg">
+            {part.slice(2, -2)}
+          </mark>
+        ) : (
+          part
+        ),
+      )}
+    </span>
+  );
+}
+
+function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (result: string) => void }) {
+  const s = structureOf(n);
+  const speech = useSpeechCheck();
+  const [facts, setFacts] = useState<Facts>(() => (typeof window === "undefined" ? {} : loadFacts()));
+  const [phase, setPhase] = useState<"idle" | "result">(saved ? "result" : "idle");
+  const [heardOk, setHeardOk] = useState<boolean | null>(saved ? saved === "h" : null);
+  const [tapOnly, setTapOnly] = useState(false);
+  const attempts = useRef(0);
+  const filled = s.fields.every((f) => facts[f.key]?.trim());
+  const set = (key: string, value: string) => {
+    const next = { ...facts, [key]: clean(value) };
+    setFacts(next);
+    saveFacts(next);
+  };
+  const useExample = () => {
+    const next = { ...facts, ...Object.fromEntries(s.fields.map((f) => [f.key, f.example])) };
+    setFacts(next);
+    saveFacts(next);
+  };
+  const check = (heard: string) => {
+    attempts.current += 1;
+    if (heard.trim() === "") {
+      setTapOnly(true);
+      return;
+    }
+    const ok = s.watch.every((w) => heardPhrase(heard, w));
+    setHeardOk(ok);
+    if (ok) {
+      setPhase("result");
+      onDone("h");
+    }
+  };
+  const noCheck = speech.ready && (!speech.supported || tapOnly);
+  return (
+    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-own" data-phase={phase} data-structure={n}>
+      <Card className="space-y-3 !p-4 sm:!p-4">
+        {s.fields.map((f) => (
+          <label key={f.key} className="block">
+            <span className="text-label font-semibold">{f.label}</span>
+            <input
+              type="text"
+              lang="en"
+              value={facts[f.key] ?? ""}
+              placeholder={f.example}
+              onChange={(e) => set(f.key, e.target.value)}
+              disabled={phase === "result"}
+              data-testid={`p11-field-${f.key}`}
+              className="mt-1 block min-h-11 w-full rounded-tile border border-line bg-card px-3 text-body"
+            />
+            {f.chips && (
+              <span className="mt-1.5 flex flex-wrap gap-1.5" lang="en">
+                {f.chips.map((chip) => (
+                  <button key={chip} type="button" onClick={() => set(f.key, chip)} disabled={phase === "result"} className="rounded-full bg-well px-2.5 py-1 text-label hover:bg-line">
+                    {chip}
+                  </button>
+                ))}
+              </span>
+            )}
+          </label>
+        ))}
+        {phase !== "result" && (
+          <PillAction size="md" variant="light" onClick={useExample} testId="p11-use-example">
+            Misolni ishlatish
+          </PillAction>
+        )}
+      </Card>
+      <Card className="!p-4 sm:!p-4" data-testid="p11-own-sentence">
+        <p className="text-lead font-semibold">
+          <Marked text={ownSentence(n, facts)} />
+        </p>
+      </Card>
+      {phase !== "result" && (
+        <div className="space-y-2">
+          {noCheck && <HelpNotice>Gapni ovoz chiqarib ayting, keyin “Aytdim” ni bosing.</HelpNotice>}
+          {heardOk === false && !speech.listening && (
+            <Row ok={false} testId="p11-own-miss">
+              {s.watch.map((w) => `“${w}”`).join(" + ")}
+            </Row>
+          )}
+          {speech.listening && (
+            <p role="status" className="flex items-center gap-2 px-1 text-label font-medium">
+              <span className="size-2 animate-pulse rounded-full bg-mark" aria-hidden="true" />
+              Yozilmoqda… Tugatgach “To’xtatish” ni bosing.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {noCheck ? (
+              <PillAction icon="check" disabled={!filled} onClick={() => { setPhase("result"); onDone("t"); }} testId="p11-own-tap">
+                Aytdim
+              </PillAction>
+            ) : speech.listening ? (
+              <PillAction icon="stop" onClick={speech.stop} testId="p11-own-stop">
+                To’xtatish
+              </PillAction>
+            ) : (
+              <PillAction icon="mic" disabled={!filled || !speech.ready} onClick={() => speech.start(check)} testId="p11-own-say">
+                Aytish
+              </PillAction>
+            )}
+            {heardOk === false && !speech.listening && (
+              <PillAction variant="light" icon="chevronRight" onClick={() => { setPhase("result"); onDone("s"); }} testId="p11-own-skip">
+                Davom etish
+              </PillAction>
+            )}
+          </div>
+        </div>
+      )}
+      {phase === "result" && (
+        <Row ok testId="p11-own-ok">
+          {s.watch.map((w) => `“${w}”`).join(" + ")}
+        </Row>
+      )}
+    </div>
+  );
+}
+

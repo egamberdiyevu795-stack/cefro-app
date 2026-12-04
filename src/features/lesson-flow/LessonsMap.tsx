@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import type { LessonProgress } from "@/domain/lessons/progress";
 import { DemoLabel, Icon, ProgressBar, cx } from "@/components/ds";
-import { PART2_MAP, mapStates, type MapState } from "@/content/lesson-flow/map";
+import { PART12_MAP, PART2_MAP, mapStates, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
 import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
 
@@ -40,12 +40,13 @@ export function useLessonProgress(owner: string, server?: LessonProgress): { don
 const STATE_TEXT: Record<MapState, string> = { done: "Tugallangan", current: "Hozirgi dars", next: "Navbatda" };
 
 /**
- * "Darslar": Part 2 lessons 0–8 as done / current / next. Finished lessons open again at any time; the current one opens
+ * "Darslar": Part 2 lessons 0–8 (or Part 1.2 lessons 0–6) as done / current / next. Finished lessons open again at any time; the current one opens
  * where it was left; the next ones are listed, in order, but open once the ones before them are done.
  */
-export function LessonsMap({ owner, demo, backHref, server }: { owner: string; demo: boolean; backHref: string; server?: LessonProgress }) {
+export function LessonsMap({ owner, demo, backHref, server, part = "2" }: { owner: string; demo: boolean; backHref: string; server?: LessonProgress; part?: "2" | "1.2" }) {
   const progress = useLessonProgress(owner, server);
-  const states = mapStates(progress?.done ?? {});
+  const MAP = part === "1.2" ? PART12_MAP : PART2_MAP;
+  const states = mapStates(progress?.done ?? {}, MAP);
   const doneCount = states.filter((s) => s === "done").length;
   const href = (step: string) => mockLink(`/learn/${step}`, demo);
   return (
@@ -65,16 +66,16 @@ export function LessonsMap({ owner, demo, backHref, server }: { owner: string; d
 
         <section className="rounded-tile bg-card p-4 shadow-card">
           <p className="flex items-baseline justify-between text-body font-semibold">
-            <span>Part 2</span>
+            <span>Part {part}</span>
             <span className="text-label font-medium text-fg-muted tabular-nums" data-testid="map-count">
-              {progress ? `${doneCount} / ${PART2_MAP.length} tugallandi` : " "}
+              {progress ? `${doneCount} / ${MAP.length} tugallandi` : " "}
             </span>
           </p>
-          <ProgressBar value={doneCount / PART2_MAP.length} label="Part 2 darslari" className="mt-2" />
+          <ProgressBar value={doneCount / MAP.length} label={`Part ${part} darslari`} className="mt-2" />
         </section>
 
-        <ol className="mt-4 space-y-2" aria-label="Part 2 darslari">
-          {PART2_MAP.map((lesson, i) => {
+        <ol className="mt-4 space-y-2" aria-label={`Part ${part} darslari`}>
+          {MAP.map((lesson, i) => {
             const state = states[i];
             const started = progress?.started.has(lesson.step) ?? false;
             const body = (

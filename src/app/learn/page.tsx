@@ -10,7 +10,8 @@ import type { LessonProgress } from "@/domain/lessons/progress";
 export const metadata: Metadata = { title: "Darslar" };
 
 /*
- * "Darslar": the lessons map (from the dashboard and from a lesson's ✕). Part 2 lessons 0–8 as done / current / next,
+ * "Darslar": the lessons map (from the dashboard and from a lesson's ✕). Part 2 lessons 0–8 (or with `?part=1.2` Part 1.2
+ * lessons 0–6) as done / current / next,
  * from this browser's lesson progress (features/lesson-flow/progress.ts), kept per student. `?mock=1` keeps every link
  * in mock mode and reads nothing on the server.
  */
@@ -26,5 +27,7 @@ export default async function LessonsMapPage(props: PageProps<"/learn">) {
     owner = userId ?? "anon";
     if (userId) server = await readLessonProgress(userId);
   }
-  return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} server={server} />;
+  // `?part=1.2`: the Part 1.2 lessons map (a Part 1.2 lesson's ✕ comes back here).
+  const part = (Array.isArray(query.part) ? query.part[0] : query.part) === "1.2" ? "1.2" : "2";
+  return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} server={server} part={part} />;
 }

@@ -10,7 +10,15 @@ import type { IntroExam, Item, LessonContext } from "./types";
  */
 
 /** The Part 1.1 lesson steps progress is kept for (lesson 7, the paid scored test, comes later; lessons 4–6 are G2). */
-export const PART11_STEPS: readonly string[] = ["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-3"];
+export const PART11_STEPS: readonly string[] = [
+  "part-1-1-lesson-0",
+  "part-1-1-lesson-1",
+  "part-1-1-lesson-2",
+  "part-1-1-lesson-3",
+  "part-1-1-lesson-4",
+  "part-1-1-lesson-5",
+  "part-1-1-lesson-6",
+];
 
 /** 1-SAVOL · 2-SAVOL · 3-SAVOL (30 s each). Grey = not reached, blue = done or in progress. */
 export type Part11MapState = [MapState11, MapState11, MapState11];
@@ -34,7 +42,19 @@ export type Part11Piece =
   /** 3.x: the student's own sentence with their facts, said aloud. */
   | { type: "own"; n: StructureNo }
   /** 3.7: the five own sentences, full → first letters → hidden. */
-  | { type: "recall"; rounds: Array<1 | 2 | 3>; stop?: boolean };
+  | { type: "recall"; rounds: Array<1 | 2 | 3>; stop?: boolean }
+  /** 4.2: build the answer to one of the 10 questions from the sentence bank, with the student's facts. */
+  | { type: "build4"; q: number }
+  /** 4.2: say it (5 s + 30 s), round 1 with the text visible, round 2 with first letters only. */
+  | { type: "take4"; q: number; round: 1 | 2 }
+  /** 4.3: the five questions of a part in random order, the answer hidden. */
+  | { type: "hidden"; part: 1 | 2 }
+  /** 6.2: one set of three questions (1 · Oson, 2 · O’rtacha, 3 · Yakuniy sinov). */
+  | { type: "set6"; set: 1 | 2 | 3 }
+  /** 6.3: the final test next to the lesson 2 answer. */
+  | { type: "compare6" }
+  /** 5.1: the rule cards of the exam day. */
+  | { type: "rules11" };
 
 export const piece = (p: Part11Piece, id = ""): Item => ({ kind: "p11", piece: p, id });
 

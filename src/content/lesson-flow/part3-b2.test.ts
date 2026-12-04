@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LESSON_FLOWS, getLessonFlow, type Item, type LessonContext, type LessonFlow } from "./index";
-import { PART3_B2_LEFT_FOR_B3, PART3_B2_SPEC_TEXT } from "./part3-b2-spec-text";
+import { PART3_B2_SPEC_TEXT } from "./part3-b2-spec-text";
 import { COPY } from "./part3-b2-copy";
 import { getPart3Card } from "./part3-cards";
 import { REASON_CHIPS } from "./part3-shared";
@@ -49,13 +49,13 @@ const failed4: LessonContext = { ...base, answers: { "p3-4-prep": "d-f01-a02", "
 const everything = [allText(flow3, [base, passed3, failed3]), allText(flow4, [base, passed4, failed4]), copyText()].join("\n");
 
 describe("Part 3 lessons 3 and 4 (B2)", () => {
-  it("are registered after 2b, in order, lesson 3 → 4 → home (B3 adds lesson 5)", () => {
-    expect(LESSON_FLOWS.map((l) => l.step).slice(-3)).toEqual(["part-3-lesson-2b", "part-3-lesson-3", "part-3-lesson-4"]);
+  it("are registered after 2b, in order, lesson 3 → 4 → 5 (B3)", () => {
+    expect(LESSON_FLOWS.map((l) => l.step).slice(-5, -2)).toEqual(["part-3-lesson-2b", "part-3-lesson-3", "part-3-lesson-4"]);
     expect(getLessonFlow("part-3-lesson-2b")!.next.href).toBe("/learn/part-3-lesson-3");
     expect(flow3.next.href).toBe("/learn/part-3-lesson-4");
     expect(flow3.screens.at(-1)!.button!(base)).toBe("4-darsga o’tish");
-    expect(flow4.next.href).toBe("/dashboard");
-    expect(flow4.screens.at(-1)!.button!(base)).toBe("Bosh sahifaga");
+    expect(flow4.next).toEqual({ href: "/learn/part-3-lesson-5", small: { label: "Keyinroq davom etaman", href: "/dashboard" } });
+    expect(flow4.screens.at(-1)!.button!(base)).toBe("5-darsga o’tish");
     expect(flow4.screens.at(-1)!.finish).toBe(true);
     for (const step of ["part-3-lesson-3", "part-3-lesson-4"]) {
       expect(isProgressStep(step)).toBe(true);
@@ -65,10 +65,9 @@ describe("Part 3 lessons 3 and 4 (B2)", () => {
     expect(flow4.number).toBe(4);
   });
 
-  it("every Uzbek string of the spec is on a screen word for word (lesson 4's link to lesson 5 waits for B3)", () => {
+  it("every Uzbek string of the spec is on a screen word for word ", () => {
     const missing = PART3_B2_SPEC_TEXT.filter((text) => !everything.includes(text));
     expect(missing).toEqual([]);
-    for (const text of PART3_B2_LEFT_FOR_B3) expect(everything.includes(text)).toBe(false);
   });
 
   it("every apostrophe in the lessons is the ’ of the spec", () => {

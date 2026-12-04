@@ -4,7 +4,7 @@
  *
  * `meanings`: the Uzbek meaning a student sees when they tap a word of a FOR or AGAINST point (lessons only, never in a
  * scored retest or a mock). Written once per card, keyed by the lower-case English word. UMID TO CHECK every Uzbek
- * meaning below; cards 3–7 get theirs in the lessons that use them.
+ * meaning below; card 3 (lessons 3 and 4) is checked too; cards 4–7 get theirs in the lessons that use them.
  */
 export interface Part3Card {
   id: string;
@@ -69,7 +69,24 @@ export const PART3_CARDS: readonly Part3Card[] = [
     statement: "Public transport in cities should be free.",
     forPoints: ["less traffic", "cleaner air", "helps poor families"],
     againstPoints: ["very expensive for the government", "buses become overcrowded", "higher taxes for everyone"],
-    meanings: {},
+    meanings: {
+      less: "kamroq",
+      traffic: "tirbandlik",
+      cleaner: "tozaroq",
+      air: "havo",
+      helps: "yordam beradi",
+      poor: "kambag’al",
+      families: "oilalar",
+      very: "juda",
+      expensive: "qimmat",
+      government: "hukumat",
+      buses: "avtobuslar",
+      become: "bo’lmoq",
+      overcrowded: "haddan tashqari gavjum",
+      higher: "yuqoriroq",
+      taxes: "soliqlar",
+      everyone: "hamma",
+    },
   },
   {
     id: "p3-card-4",

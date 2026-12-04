@@ -145,6 +145,23 @@ export type Item =
   | { kind: "p3-skeleton"; parts: Part3PartLabel[]; fill: "preview" | "gaps" | "ideas" | "parens"; audio?: { audio: string; seconds: number } }
   /** One memorising round of some parts of the skeleton: full (1) → first letters (2) → hidden (3). The ideas stay visible. */
   | { kind: "p3-round"; id: string; round: 1 | 2 | 3; parts: Part3PartLabel[]; advance?: boolean }
+  /*
+   * Part 3 lessons 3 and 4 (B2). Each screen of speaking or tapping is one self-contained piece that reports its result with `onTaskDone`.
+   * `p3-reasons`: the 5 ready reasons as chips with one worked example. `p3-build`: tap the full sentence, then a reason
+   * (step 2 opens when step 1 is right; `advance` moves on when both are done). `p3-say`: say each point as a full sentence + reason
+   * (free check, self-check where there is no speech recognition). `p3-prep`: the one-minute preparation (timer starts on tap).
+   * `p3-answer`: the 2-minute answer. `p3-result`: its free checks and hints. `p3-flip`: the other side's conclusion.
+   * `p3-map`: the answer map in the chat. `p3-my-answer`: the student's answer, folded.
+   */
+  | { kind: "p3-reasons"; example: string }
+  | { kind: "p3-build"; id: string; card: string; point: string; step1: Part3BuildStep; step2: Part3BuildStep; advance?: boolean }
+  | { kind: "p3-say"; id: string; card: string; points: Part3SayPoint[] }
+  | { kind: "p3-prep"; id: string; card: string; advance?: boolean }
+  | { kind: "p3-answer"; id: string; card: string; advance?: boolean }
+  | { kind: "p3-result"; id: string; card: string }
+  | { kind: "p3-flip"; id: string; card: string; advance?: boolean }
+  | { kind: "p3-map"; map: AnswerMapState }
+  | { kind: "p3-my-answer"; card: string }
   | {
       kind: "choice";
       id: string;
@@ -155,6 +172,16 @@ export type Item =
       retry?: boolean;
       layout: "row" | "stack";
     };
+
+/** One step of a `p3-build` point: the question (a chat message), the options and what each says. */
+export interface Part3BuildStep {
+  prompt: string;
+  options: Array<{ label: string; /** A small grey chip (the reason's kind). */ chip?: string; correct: boolean; /** Green line when picked and right; amber line when wrong. */ note?: string }>;
+}
+export interface Part3SayPoint {
+  side: "FOR" | "AGAINST";
+  point: string;
+}
 
 export type Part3PartLabel = "KIRISH" | "TARAFDOR" | "QARSHI" | "XULOSA";
 

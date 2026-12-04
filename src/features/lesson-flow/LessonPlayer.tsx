@@ -24,6 +24,7 @@ import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula } from "./LessonChunks";
 import { BridgeAttempt, BridgeMap, BridgeMapPeek, CheatSheet, FinalCompare, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { AnswerMap, RecordingCard, SkeletonCard, TaskCard } from "./Part3Pieces";
+import { AnswerView, BuildView, FlipView, MyAnswer, PrepMinute, ReasonsCard, ResultView, SayView } from "./Part3Speaking";
 import { skeletonRound } from "@/content/lesson-flow/part3-skeleton";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
@@ -797,6 +798,18 @@ function ScreenView({
     },
     [muted, onAnswer, onNext, reduce],
   );
+  /** A Part 3 tapping or speaking piece is complete (`final`: the first time; later calls only update what it kept). */
+  const p3TaskDone = useCallback(
+    (item: { id: string; advance?: boolean }, result: string, final = true) => {
+      if (final) {
+        playSound("correct", muted);
+        setSolved((s) => ({ ...s, [item.id]: true }));
+      }
+      onAnswer(item.id, result, false);
+      if (final && item.advance) window.setTimeout(onNext, reduce ? 0 : 900);
+    },
+    [muted, onAnswer, onNext, reduce],
+  );
   /** The Q3 speaking check was shown (never blocks after that). */
   const taskDone = useCallback(
     (id: string, result?: string) => {
@@ -812,8 +825,9 @@ function ScreenView({
   const pinned = pin ? tasks[pin.taskId] : undefined;
   const choice = items.find((i): i is Extract<Item, { kind: "choice" }> => i.kind === "choice");
   // A round, the flip drill or the speaking check holds the black button back until it is passed (they all have a tap-to-confirm way through).
-  const round = items.filter((i): i is Extract<Item, { kind: "round" | "flip" | "speak" | "prep" | "practice" | "bridge-attempt" | "p3-round" }> =>
-    i.kind === "round" || i.kind === "flip" || i.kind === "speak" || i.kind === "prep" || i.kind === "practice" || i.kind === "bridge-attempt" || i.kind === "p3-round",
+  const round = items.filter((i): i is Extract<Item, { kind: "round" | "flip" | "speak" | "prep" | "practice" | "bridge-attempt" | "p3-round" | "p3-build" | "p3-say" | "p3-prep" | "p3-answer" | "p3-flip" }> =>
+    i.kind === "round" || i.kind === "flip" || i.kind === "speak" || i.kind === "prep" || i.kind === "practice" || i.kind === "bridge-attempt" || i.kind === "p3-round" ||
+    i.kind === "p3-build" || i.kind === "p3-say" || i.kind === "p3-prep" || i.kind === "p3-answer" || i.kind === "p3-flip",
   );
   // A reading or round screen (the student reads their own text aloud): the pinned card folds to one line.
   const reading = items.some((i) => i.kind === "round" || i.kind === "p3-round" || i.kind === "flip" || (i.kind === "start" && i.mode === "personal"));
@@ -851,6 +865,7 @@ function ScreenView({
             onExtras={onExtras}
             onRoundPassed={roundPassed}
             onP3Round={p3RoundPassed}
+            onP3Task={p3TaskDone}
             onTaskDone={taskDone}
             onTaskRetry={(id) => { setSolved((s) => ({ ...s, [id]: false })); onAnswer(id, "", false); }}
             onPractice={onPractice}
@@ -1069,6 +1084,7 @@ function ItemView({
   onExtras,
   onRoundPassed,
   onP3Round,
+  onP3Task,
   onTaskDone,
   onTaskRetry,
   onPractice,
@@ -1087,6 +1103,7 @@ function ItemView({
   onExtras: (patch: ExtraDetails) => void;
   onRoundPassed: (item: Extract<Item, { kind: "round" | "flip" }>, stats: RoundStats) => void;
   onP3Round: (item: Extract<Item, { kind: "p3-round" }>, stats: RoundStats) => void;
+  onP3Task: (item: { id: string; advance?: boolean }, result: string, final?: boolean) => void;
   onTaskDone: (id: string, result?: string) => void;
   onTaskRetry: (id: string) => void;
   onPractice: (card: string, seconds: number) => void;
@@ -1126,7 +1143,7 @@ function ItemView({
               <li key={line.text} className="flex items-start gap-2 text-body">
                 {line.mark && <Icon name={line.mark === "check" ? "check" : "cross"} size={16} className={cx("mt-0.5 shrink-0", line.mark === "cross" ? "text-mark" : "text-fg")} />}
                 {line.mark && <span className="sr-only">{line.mark === "check" ? "To’g’ri:" : "Xato:"}</span>}
-                <span>{line.text}</span>
+                <span>{richText(line.text)}</span>
               </li>
             ))}
           </ul>
@@ -1234,6 +1251,27 @@ function ItemView({
           onPassed={(stats) => onP3Round(item, stats)}
         />
       );
+    case "p3-reasons":
+      return <ReasonsCard example={item.example} />;
+    case "p3-map":
+      return <AnswerMap map={item.map} />;
+    case "p3-my-answer":
+      return <MyAnswer cardId={item.card} prep={ctx.answers["p3-4-prep"]} />;
+    // The pieces that ask something start again from the top on a screen already done (its messages and task card stay).
+    case "p3-build":
+      return revisit ? null : <BuildView id={item.id} steps={[item.step1, item.step2]} onDone={(r, f) => onP3Task(item, r, f)} />;
+    case "p3-say":
+      return revisit ? null : <SayView cardId={item.card} points={item.points} onDone={(r, f) => onP3Task(item, r, f)} />;
+    case "p3-prep":
+      return revisit ? null : <PrepMinute cardId={item.card} onDone={(r, f) => onP3Task(item, r, f)} />;
+    case "p3-answer":
+      return revisit ? null : <AnswerView cardId={item.card} prep={ctx.answers["p3-4-prep"]} onDone={(r, f) => onP3Task(item, r, f)} />;
+    case "p3-result":
+      return <ResultView answer={ctx.answers["p3-4-result"] ?? ctx.answers["p3-4-answer"]} onChange={(r, f) => !revisit && onP3Task(item, r, f)} />;
+    case "p3-flip": {
+      const prep = ctx.answers["p3-4-prep"];
+      return revisit ? null : <FlipView side={prep?.startsWith("d") ? "disadvantages" : "advantages"} onDone={(r, f) => onP3Task(item, r, f)} />;
+    }
     case "round":
       return (
         <StartRound

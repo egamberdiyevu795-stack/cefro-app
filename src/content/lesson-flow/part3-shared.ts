@@ -24,3 +24,12 @@ export const ROUND_MSG = {
   2: "Zo’r, 1-bosqich tayyor! Endi skelet so’zlarining faqat bosh harflari qoldi. Xotiradan aytib ko’ring.",
   3: "✓ 2-bosqich tayyor! Oxirgi bosqich: skelet butunlay yashirin, faqat fikrlar qoldi.",
 } as const;
+
+/** The 5 ready reasons (lesson 3.1; "Yordam" in 3.3 shows them again). Word = the kind in Uzbek, hint = its English words. */
+export const REASON_CHIPS: ReadonlyArray<{ word: string; hint: string }> = [
+  { word: "vaqt", hint: "saves / wastes time" },
+  { word: "pul", hint: "saves / costs money" },
+  { word: "sog’liq", hint: "good / bad for health" },
+  { word: "kelajak", hint: "education, jobs" },
+  { word: "xavfsizlik", hint: "safety" },
+];

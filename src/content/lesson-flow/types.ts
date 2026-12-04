@@ -262,6 +262,12 @@ export interface Screen {
   cheatSheet?: boolean;
   /** A small "Keyinroq davom etaman" link under the button of a screen that is not the last (Part 3, lesson 6: after each card). */
   later?: boolean;
+  /** Where that “later” link goes (default: the lesson's next link). Part 1.1, lesson 4: after the first part it goes to the home page. */
+  laterHref?: string;
+  /** Header counting: only the screens of the same group count their cards (lesson 4: “Savol 1/5” in each part). */
+  cardGroup?: string;
+  /** A grey “Mening javoblarim” button: the sheet with the student's 10 answers (Part 1.1). */
+  myAnswers?: boolean;
   /** A secondary repeat action on the completion screen. */
   retry?: { label: string; screenId: string | ((ctx: LessonContext) => string); when: (ctx: LessonContext) => boolean };
   /** Part 1.2: the answer map (4-SAVOL · 5-SAVOL · 6-SAVOL) under the top bar. */

@@ -39,7 +39,8 @@ const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, numb
 });
 
 const flow = (step: string) => getLessonFlow(step)!;
-const LESSONS = PART11_STEPS.map(flow);
+const G1_STEPS = PART11_STEPS.slice(0, 4);
+const LESSONS = G1_STEPS.map(flow);
 
 /** Everything a student can read in lessons 0–3: every screen under several answers, buttons, and the piece data. */
 function everything(): string {
@@ -69,17 +70,18 @@ function everything(): string {
 
 describe("Part 1.1 lessons 0–3: registration", () => {
   it("has the four lessons with their titles, numbers and next links", () => {
-    expect(LESSONS.map((f) => f.step)).toEqual(PART11_STEPS);
+    expect(LESSONS.map((f) => f.step)).toEqual(G1_STEPS);
     expect(LESSONS.map((f) => f.title)).toEqual(["Part 1.1 · 0-dars", "Part 1.1 · 1-dars", "Part 1.1 · 2-dars", "Part 1.1 · 3-dars"]);
     expect(LESSONS.map((f) => f.number)).toEqual([0, 1, 2, 3]);
     expect(LESSONS[0].next.href).toBe("/learn/part-1-1-lesson-1");
     expect(LESSONS[1].next).toMatchObject({ href: "/learn/part-1-1-lesson-2", small: { href: "/dashboard" } });
     expect(LESSONS[2].next).toMatchObject({ href: "/learn/part-1-1-lesson-3", small: { href: "/dashboard" } });
-    expect(LESSONS[3].next.href).toBe("/dashboard");
+    expect(LESSONS[3].next).toMatchObject({ href: "/learn/part-1-1-lesson-4", small: { href: "/dashboard" } });
     for (const f of LESSONS) expect(LESSON_FLOWS.includes(f)).toBe(true);
   });
   it("is progress-tracked and has unique screen ids", () => {
     for (const s of PART11_STEPS) expect(isProgressStep(s)).toBe(true);
+    expect(PART11_STEPS).toHaveLength(7);
     for (const f of LESSONS) {
       const ids = f.screens.map((s) => s.id);
       expect(new Set(ids).size).toBe(ids.length);

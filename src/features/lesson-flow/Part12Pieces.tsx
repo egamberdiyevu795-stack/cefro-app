@@ -1923,7 +1923,7 @@ const spoken = (words: string) => words.replace(/…/g, "").replace(/\s*\/\s*/g,
  * line, “Misolni tinglash” (the example plays under its pictures and question), “Mashq: gapni ayting” (a free speech
  * check; where the browser cannot listen, the student's “Aytdim” counts), and “Yopish”.
  */
-function RuleSheet12({ rule, onClose }: { rule: Part12Rule; onClose: () => void }) {
+export function RuleSheet12({ rule, onClose }: { rule: Pick<Part12Rule, "title" | "fix" | "words" | "consequence" | "example"> & { question?: string }; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const speech = useSpeechCheck();
   const [phase, setPhase] = useState<"idle" | "listening" | "done">("idle");
@@ -2002,9 +2002,17 @@ function RuleSheet12({ rule, onClose }: { rule: Part12Rule; onClose: () => void 
               {rule.consequence}
             </p>
           )}
-          {rule.words && rule.example && (
+          {rule.words && (rule.example || rule.question) && (
             <div className="space-y-2" data-testid="rule-example">
-              <Pictures pair={rule.example.pair} label={rule.example.label} question={rule.example.question} />
+              {rule.example ? (
+                <Pictures pair={rule.example.pair} label={rule.example.label} question={rule.example.question} />
+              ) : (
+                <Card className="w-full !p-4 sm:!p-4">
+                  <p lang="en" className="text-lead font-semibold">
+                    “{rule.question}”
+                  </p>
+                </Card>
+              )}
               <SpeakButton size="sm" variant="light" text={spoken(rule.words)} rate={0.9} testId="rule-listen">
                 Misolni tinglash
               </SpeakButton>

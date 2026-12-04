@@ -29,6 +29,7 @@ import { formatClock } from "@/domain/part2/answer";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { Banner, Clock, Rounds, Row, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
 import { HelpNotice, SpeakButton } from "./LessonHelp";
+import { BuildAnswer, Compare6, Hidden4, Rules11, Set6, Take4 } from "./Part11Answers";
 
 /*
  * Part 1.1 lessons (questions 1–3): the pieces of lessons 2 and 3, in the same design language as Part 1.2 (white cards on the
@@ -63,7 +64,7 @@ function saveFacts(facts: Facts): void {
 }
 const clean = (text: string) => text.replace(/[{}]/g, "");
 
-export function Part11View({ item, onDone, onReset, saved }: { item: Part11Item; onDone: (result: string) => void; onReset: () => void; saved?: string }) {
+export function Part11View({ item, onDone, onReset, saved, answers }: { item: Part11Item; onDone: (result: string) => void; onReset: () => void; saved?: string; answers: Record<string, string> }) {
   const p = item.piece;
   switch (p.type) {
     case "baseline":
@@ -82,6 +83,18 @@ export function Part11View({ item, onDone, onReset, saved }: { item: Part11Item;
       return <Own n={p.n} saved={saved} onDone={onDone} />;
     case "recall":
       return <Rounds text={recallText(loadFacts())} rounds={p.rounds} stop={p.stop} saved={saved} onDone={onDone} />;
+    case "build4":
+      return <BuildAnswer q={p.q} saved={saved} onDone={onDone} onReset={onReset} />;
+    case "take4":
+      return <Take4 q={p.q} round={p.round} saved={saved} onDone={onDone} onReset={onReset} />;
+    case "hidden":
+      return <Hidden4 part={p.part} saved={saved} onDone={onDone} />;
+    case "set6":
+      return <Set6 set={p.set} saved={saved} onDone={onDone} />;
+    case "compare6":
+      return <Compare6 answers={answers} />;
+    case "rules11":
+      return <Rules11 />;
   }
 }
 

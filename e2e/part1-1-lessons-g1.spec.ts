@@ -234,7 +234,8 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   await next(page);
   await expect(page.getByText("✓ Tabriklayman! 5 ta kuchli tuzilmani o’z gaplaringizda ishlata olasiz.")).toBeVisible();
   await expect(page.getByTestId("lesson-retry")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Bosh sahifaga" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
+  await expect(page.getByRole("link", { name: "4-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-1-lesson-4/);
+  await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
 });
 
 test("Part 1.1 lesson 3: all five right at the first try skips the second set; a peek in round 3 gives no congratulation", async ({ page }) => {

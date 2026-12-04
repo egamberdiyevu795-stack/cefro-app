@@ -863,7 +863,7 @@ export function RulesView({ rules = RULES }: { rules?: readonly Rule[] }) {
 }
 
 /** The exam-day rules as a cheat sheet: every rule's fix and exact words on one page. */
-export function CheatSheet({ onClose, rules = RULES }: { onClose: () => void; rules?: readonly Rule[] }) {
+export function CheatSheet({ onClose, rules = RULES, extra }: { onClose: () => void; rules?: readonly Rule[]; extra?: React.ReactNode }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     closeRef.current?.focus();
@@ -900,6 +900,7 @@ export function CheatSheet({ onClose, rules = RULES }: { onClose: () => void; ru
               )}
             </li>
           ))}
+          {extra && <li>{extra}</li>}
         </ul>
       </div>
     </div>

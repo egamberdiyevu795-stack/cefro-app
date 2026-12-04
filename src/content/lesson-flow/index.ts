@@ -14,6 +14,10 @@ import { PART2_LESSON_BRIDGE } from "./part2-lesson-bridge";
 import { PART2_LESSON_6 } from "./part2-lesson-6";
 import { PART2_LESSON_7 } from "./part2-lesson-7";
 import { PART2_LESSON_8 } from "./part2-lesson-8";
+import { PART3_LESSON_0 } from "./part3-lesson-0";
+import { PART3_LESSON_1 } from "./part3-lesson-1";
+import { PART3_LESSON_2A } from "./part3-lesson-2a";
+import { PART3_LESSON_2B } from "./part3-lesson-2b";
 import type { LessonFlow } from "./types";
 
 export const LESSON_FLOWS: readonly LessonFlow[] = [
@@ -33,6 +37,10 @@ export const LESSON_FLOWS: readonly LessonFlow[] = [
   PART2_LESSON_6,
   PART2_LESSON_7,
   PART2_LESSON_8,
+  PART3_LESSON_0,
+  PART3_LESSON_1,
+  PART3_LESSON_2A,
+  PART3_LESSON_2B,
 ];
 
 export function getLessonFlow(step: string): LessonFlow | undefined {
@@ -44,4 +52,4 @@ export { RULES, type Rule, type RuleIcon } from "./rules";
 export { SHERBEK, startSentenceTexts } from "./part2-lesson-2";
 export { LESSONS_OF_PART } from "./types";
 export { examFromDays, examPlan, minutesPerDay } from "./exam-plan";
-export { PART2_MAP, mapStates, previousLesson, type MapLesson, type MapState } from "./map";
+export { PART2_MAP, PART3_MAP, mapStates, previousLesson, type MapLesson, type MapState } from "./map";

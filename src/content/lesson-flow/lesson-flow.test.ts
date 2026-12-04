@@ -15,7 +15,7 @@ const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, numb
 
 describe("lesson flows", () => {
   it("has the intro and Part 2 lessons 0 to 8 (3 in two halves)", () => {
-    expect(LESSON_FLOWS.filter((f) => !f.step.startsWith("part-1-2")).map((f) => f.step)).toEqual([
+    expect(LESSON_FLOWS.filter((f) => !f.step.startsWith("part-1-2") && !f.step.startsWith("part-3")).map((f) => f.step)).toEqual([
       "intro",
       "part-2-lesson-0",
       "part-2-lesson-1",
@@ -46,7 +46,7 @@ describe("lesson flows", () => {
         if (screen.pinned) expect(getSpeakingTask(screen.pinned.taskId)).toBeDefined();
         const chosen = screen.pinnedFor?.(ctx());
         if (chosen) expect(getSpeakingTask(chosen.taskId)).toBeDefined();
-        const moving = screen.items(ctx()).find((i) => (i.kind === "choice" || i.kind === "round" || i.kind === "flip") && i.advance);
+        const moving = screen.items(ctx()).find((i) => (i.kind === "choice" || i.kind === "round" || i.kind === "flip" || i.kind === "p3-round") && i.advance);
         // A screen either has a button or moves on by a pick (or a passed round).
         expect(Boolean(screen.button) || Boolean(moving)).toBe(true);
       }

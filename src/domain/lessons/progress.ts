@@ -62,6 +62,7 @@ export function clearLessonRetryResults(step: string, screenId: string, results:
 
   if (step === "part-2-lesson-2" || step === "part-2-lesson-3b") delete roundPeeks[3];
   else if (step === "part-2-lesson-4") delete roundPeeks[screenId === "l4-6" ? 5 : 3];
+  else if (step === "part-3-lesson-2b") delete answers["p3-2b-r3"];
   else if (step === "part-2-lesson-5") delete answers["q3-speak"];
   else if (step === "part-2-lesson-6") {
     const card = /^l6-(.+)-speak$/.exec(screenId)?.[1];
@@ -74,7 +75,7 @@ export function clearLessonRetryResults(step: string, screenId: string, results:
   return { answers, roundPeeks, practice };
 }
 
-/** The lesson steps progress is kept for (the intro and Part 2 lessons 0–8). Anything else is refused. */
+/** The lesson steps progress is kept for (the intro, Part 2 lessons 0–8 and Part 3 lessons 0–6). Anything else is refused. */
 export const PROGRESS_STEPS = [
   "intro",
   "part-2-lesson-0",
@@ -88,6 +89,14 @@ export const PROGRESS_STEPS = [
   "part-2-lesson-6",
   "part-2-lesson-7",
   "part-2-lesson-8",
+  "part-3-lesson-0",
+  "part-3-lesson-1",
+  "part-3-lesson-2a",
+  "part-3-lesson-2b",
+  "part-3-lesson-3",
+  "part-3-lesson-4",
+  "part-3-lesson-5",
+  "part-3-lesson-6",
 ] as const;
 export const isProgressStep = (step: unknown): step is string =>
   typeof step === "string" && ((PROGRESS_STEPS as readonly string[]).includes(step) || PART12_STEPS.includes(step));

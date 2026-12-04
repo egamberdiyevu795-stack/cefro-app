@@ -132,6 +132,17 @@ export type Item =
   | { kind: "role-form" }
   /** Lesson 7: the eight tappable rule cards. */
   | { kind: "rules" }
+  /*
+   * Part 3 pieces (shared; Part 1.1 reuses them). The cards are CEFRO's own practice cards (part3-cards.ts).
+   * `p3-task`: the task card in full (statement, FOR and AGAINST), words tap for their Uzbek meaning; `highlight` marks one point.
+   */
+  | { kind: "p3-task"; card: string; title?: string; highlight?: string; tapWords?: boolean }
+  /** An example answer's recording (a placeholder file until Umid sends it) with its English text shown under it. */
+  | { kind: "p3-audio"; audio: string; speaker?: string; text: string; seconds?: number }
+  /** The skeleton (or some of its parts): `preview` = only the shape, `gaps` = readable with grey gap chips, `ideas` = filled from card 1, `parens` = gaps as ( ). */
+  | { kind: "p3-skeleton"; parts: Part3PartLabel[]; fill: "preview" | "gaps" | "ideas" | "parens"; audio?: { audio: string; seconds: number } }
+  /** One memorising round of some parts of the skeleton: full (1) → first letters (2) → hidden (3). The ideas stay visible. */
+  | { kind: "p3-round"; id: string; round: 1 | 2 | 3; parts: Part3PartLabel[]; advance?: boolean }
   | {
       kind: "choice";
       id: string;
@@ -142,6 +153,16 @@ export type Item =
       retry?: boolean;
       layout: "row" | "stack";
     };
+
+export type Part3PartLabel = "KIRISH" | "TARAFDOR" | "QARSHI" | "XULOSA";
+
+/** The answer map (Part 3, from lesson 2): the four parts, grey = not reached, blue = done or in progress; markers at 1:00 and 1:45. */
+export interface AnswerMapState {
+  parts: [MapPartState, MapPartState, MapPartState, MapPartState];
+  /** Seconds spoken so far ("Javobingiz 0:00 / 2:00"). */
+  seconds?: number;
+}
+export type MapPartState = "done" | "progress" | undefined;
 
 export interface Pinned {
   /** The speaking task whose card is pinned (`getSpeakingTask`). */
@@ -179,6 +200,10 @@ export interface Screen {
    * ("Mavzu 2/4") and in a segmented progress bar, and the answer map starts again (grey, 0:00) for each card.
    */
   card?: string;
+  /** Part 3: the answer map under the top bar. */
+  answerMap?: AnswerMapState;
+  /** Part 3: a small grey link that jumps to another screen of the lesson and keeps `answerId` = "skipped" (2b: "Hozir daftarim yo’q"). */
+  skipTo?: { label: string; screenId: string; answerId: string };
   pinned?: Pinned;
   /** The pinned card when it depends on the student (lesson 8: a card not practised in lesson 6); any Part 2 card. */
   pinnedFor?: (ctx: LessonContext) => Pinned;

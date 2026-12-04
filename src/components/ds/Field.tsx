@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cx } from "./cx";
 import { FOCUS_RING } from "./styles";
+import { LogoLockup } from "./LogoLockup";
 
 /**
  * A labelled text field: muted label above, a 44 px pill input (border `fg-subtle`, 3.64:1 on the card: an input
@@ -47,11 +48,12 @@ export function Notice({ tone = "status", className, children, ...rest }: React.
   );
 }
 
-/** The CEFRO wordmark as a link (dashboard, task pages, the signed-out pages). */
+/** The CEFRO logo (mark + wordmark) as a link (dashboard, task pages, the signed-out pages). */
 export function WordmarkLink({ href, className = "flex" }: { href: string; className?: string }) {
   return (
-    <Link href={href} className={cx("min-h-11 items-center text-body font-semibold tracking-[0.08em] text-fg", FOCUS_RING, className)}>
-      CEFRO
+    <Link href={href} className={cx("min-h-11 items-center text-fg", FOCUS_RING, className)}>
+      <LogoLockup className="h-6 w-auto" />
+      <span className="sr-only">CEFRO</span>
     </Link>
   );
 }

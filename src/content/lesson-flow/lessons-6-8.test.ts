@@ -19,7 +19,7 @@ describe("lessons 6, 7 and 8", () => {
   const visible = (c: LessonContext) => l6().screens.filter((sc) => !sc.skip?.(c));
 
   it("are in the lesson list, and lead into each other: bridge → practice → exam rules → final test", () => {
-    const steps = LESSON_FLOWS.map((f) => f.step);
+    const steps = LESSON_FLOWS.filter((f) => !f.step.startsWith("part-3")).map((f) => f.step);
     expect(steps.slice(-4)).toEqual(["part-2-lesson-bridge", "part-2-lesson-6", "part-2-lesson-7", "part-2-lesson-8"]);
     expect(getLessonFlow("part-2-lesson-5")!.next.href).toBe("/learn/part-2-lesson-bridge");
     expect(l6().next.href).toBe("/learn/part-2-lesson-7");

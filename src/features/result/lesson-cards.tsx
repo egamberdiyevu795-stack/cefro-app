@@ -1,3 +1,4 @@
+import type { Lesson7Outcome } from "./lesson7";
 import { Card, CardHeader, Icon, PillButton } from "@/components/ds";
 import { Action, type ActionTarget } from "./sections";
 import { FinishPart2Link } from "./FinishPart2Link";
@@ -106,4 +107,37 @@ export function RetestCard({ onCompareEntry, homeHref, className }: { onCompareE
       </div>
     </Card>
   );
+}
+
+/** Part 1.1 / 1.2 lesson 7: one comparison line with the earliest scored attempt of this part. Never says "failed". */
+export function Lesson7Card({ outcome, onCompare, className }: { outcome: Lesson7Outcome; onCompare: ActionTarget | null; className?: string }) {
+  return (
+    <Card aria-labelledby="lesson7-title" className={className} data-testid="lesson7-card">
+      <CardHeader id="lesson7-title" title="7-dars: yakuniy sinov" />
+      <p className="text-body text-fg" data-testid="lesson7-line">
+        {lesson7Line(outcome)}
+      </p>
+      {onCompare && (
+        <div className="mt-4">
+          <Action target={onCompare} variant="primary" icon="layers" className="w-full sm:w-auto">
+            Birinchi javob bilan solishtirish
+          </Action>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** The one comparison line (also read by the tests). */
+export function lesson7Line(outcome: Lesson7Outcome): string {
+  switch (outcome.kind) {
+    case "first":
+      return "Bu — shu qism bo’yicha birinchi baholangan javobingiz. Keyingi urinishda uni shu natija bilan solishtiramiz.";
+    case "better":
+      return `Birinchi baholangan javobingiz: ${outcome.before} / ${outcome.max}. Hozir: ${outcome.after} / ${outcome.max}. Ball oshdi.`;
+    case "not_better":
+      return outcome.before !== null && outcome.after !== null && outcome.max !== null
+        ? `Birinchi baholangan javobingiz: ${outcome.before} / ${outcome.max}. Hozir: ${outcome.after} / ${outcome.max}. Ball hali oshmadi: pastdagi eng katta tuzatishdan boshlang.`
+        : "Natijani birinchi baholangan javobingiz bilan solishtirib bo’lmadi. Pastdagi eng katta tuzatishdan boshlang.";
+  }
 }

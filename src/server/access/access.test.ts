@@ -6,6 +6,7 @@ import { GET as getSettings } from "@/app/api/admin/settings/route";
 import { GET as searchRoute } from "@/app/api/admin/users/route";
 import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
 import { practiceSessions, speakingAttempts, speakingTasks, users } from "@/server/db/schema";
+import { lesson7AiOn } from "./access-store";
 import { startOrResumeMock } from "@/server/sessions/mock-service";
 import { jar } from "../../../test/next-headers-mock";
 import {
@@ -17,7 +18,7 @@ import {
   saveAccessSettings,
   setAccessLimitsForTesting,
 } from "./access-store";
-import { adminRoleOf, changeAccess, listManagers, recentGrants, searchStudents, usageStats, type Admin } from "./admin";
+import { adminRoleOf, changeAccess, listLesson7Ai, listManagers, recentGrants, searchStudents, usageStats, type Admin } from "./admin";
 
 const OWNER = "o0o0o0o0-o0o0-4o0o-8o0o-o0o0o0o0o0o0".replace(/o/g, "0");
 const STUDENT = "s1s1s1s1-s1s1-4s1s-8s1s-s1s1s1s1s1s1".replace(/s/g, "1");
@@ -134,5 +135,28 @@ describe("the admin panel", () => {
   it("the routes answer 404 to anyone who is not an admin", async () => {
     expect((await searchRoute(new Request("http://localhost/api/admin/users?q=a"))).status).toBe(404);
     expect((await getSettings()).status).toBe(404);
+  });
+});
+
+describe("AI-scored lesson 7 (the owner's switch)", () => {
+  it("is off by default, the owner switches it on and off per student, it is logged and listed", async () => {
+    expect(await lesson7AiOn(STUDENT)).toBe(false);
+    expect(await lesson7AiOn(null)).toBe(false);
+    expect(await listLesson7Ai(NOW)).toEqual([]);
+    const row = await changeAccess(owner, STUDENT, { lesson7Ai: true }, NOW);
+    expect(row.lesson7Ai).toBe(true);
+    expect(await lesson7AiOn(STUDENT)).toBe(true);
+    expect((await listLesson7Ai(NOW)).map((r) => r.email)).toEqual(["aziza@example.com"]);
+    const [line] = await recentGrants();
+    expect(line.change).toEqual({ lesson7Ai: true });
+    await changeAccess(owner, STUDENT, { lesson7Ai: false }, NOW);
+    expect(await lesson7AiOn(STUDENT)).toBe(false);
+    expect(await listLesson7Ai(NOW)).toEqual([]);
+  });
+
+  it("an access manager cannot switch it", async () => {
+    const manager: Admin = { userId: STUDENT, email: "aziza@example.com", role: "manager" };
+    await expect(changeAccess(manager, STUDENT, { lesson7Ai: true }, NOW)).rejects.toMatchObject({ status: 403 });
+    expect(await lesson7AiOn(STUDENT)).toBe(false);
   });
 });

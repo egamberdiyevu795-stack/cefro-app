@@ -19,7 +19,7 @@ export const PART12_LESSON_6: LessonFlow = {
   step: "part-1-2-lesson-6",
   title: "Part 1.2 · 6-dars",
   number: 6,
-  next: { href: "/dashboard", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
+  next: { href: "/learn/part-1-2-lesson-7", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
   screens: [
     {
       id: "p12-6-1",
@@ -63,7 +63,7 @@ export const PART12_LESSON_6: LessonFlow = {
       id: "p12-6-done",
       part12Map: DONE,
       finish: true,
-      button: () => "Bosh sahifaga",
+      button: () => "7-darsga o’tish",
       retry: { label: "Yana urinish", screenId: "p12-6-yakuniy", when: (ctx) => !lesson6Passed(ctx) },
       // The first message depends on the final test (no claim the student hasn't just shown).
       items: (ctx: LessonContext) => [

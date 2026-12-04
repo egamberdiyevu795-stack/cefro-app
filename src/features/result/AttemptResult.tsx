@@ -14,6 +14,8 @@ import { isEvaluated, practiceHref, type EvaluatedAttempt } from "@/features/spe
 import { lessonForResult, lessonHref } from "@/features/lessons/choose";
 import { ComparisonResult, type ComparedAttempt } from "./comparison";
 import { attemptAudioUrl, resultSourceFromAttempt } from "./from-attempt";
+import { Lesson7Card } from "./lesson-cards";
+import { lesson7FixLesson, lesson7Outcome, type Lesson7Part } from "./lesson7";
 import { FailedResult, NotScoredResult, ScoredResult, ScoringResult } from "./sections";
 import { resultPageState, type BandLabel } from "./view-model";
 
@@ -32,8 +34,14 @@ export function AttemptResult({
   bandLabels,
   yourTeacher = null,
   retest = null,
+  lesson7 = null,
   retryNote = null,
 }: {
+  /**
+   * Coming from Part 1.1 / 1.2 lesson 7 (?lesson=7, only where the owner switched it on): the earliest scored attempt of this
+   * part to compare with (null: there is none). Absent when the page was not opened from lesson 7.
+   */
+  lesson7?: { part: Lesson7Part; entry: AttemptView | null } | null;
   /** Next to "Shu maqsad bilan qayta urinish" on a mock answer: the retries left; null: nothing shown. */
   retryNote?: string | null;
   /**
@@ -111,7 +119,8 @@ export function AttemptResult({
     window.scrollTo({ top: 0 });
   }, [comparing, attempt.status]);
 
-  const retryWithGoal = () => router.push(practiceHref(task.id, { retry: attempt.id }));
+  // Lesson 7: "Qayta urinish" is the same test again (the same set), not a goal retry of this answer.
+  const retryWithGoal = () => router.push(practiceHref(task.id, lesson7 ? { lesson: 7 } : { retry: attempt.id }));
   // Record again: a retry stays a retry of the attempt it came from (same goal).
   const recordAgain = practiceHref(task.id, attempt.previousAttemptId ? { retry: attempt.previousAttemptId } : {});
 
@@ -123,7 +132,8 @@ export function AttemptResult({
     );
   }
 
-  const comparedWith = comparing === "entry" ? retest?.entry : previous;
+  const entryAttempt = retest?.entry ?? lesson7?.entry ?? null;
+  const comparedWith = comparing === "entry" ? entryAttempt : previous;
   if (comparing && comparedWith && isEvaluated(comparedWith) && isEvaluated(attempt)) {
     const before = compared(comparedWith);
     const after = compared(attempt);
@@ -175,7 +185,32 @@ export function AttemptResult({
       );
     }
     case "scored": {
-      const lesson = source.evaluation ? lessonForResult(source.evaluation.result) : null;
+      const lesson = source.evaluation && !lesson7 ? lessonForResult(source.evaluation.result) : null;
+      let lesson7Link: { href: string; title: string } | null = null;
+      let lesson7Card: React.ReactNode = null;
+      if (lesson7) {
+        const now = isEvaluated(attempt) ? compared(attempt) : null;
+        const first = lesson7.entry && isEvaluated(lesson7.entry) ? compared(lesson7.entry) : null;
+        const band = (c: ComparedAttempt | null) => (c ? { band: c.result.scoring.band, max: c.result.scoring.band_max } : null);
+        const outcome = lesson7Outcome(band(first), band(now), !!lesson7.entry);
+        if (outcome.kind !== "better" && now) {
+          const fixLesson = lesson7FixLesson(lesson7.part, now.result.scoring.biggest_fix);
+          lesson7Link = { href: `/learn/${fixLesson.step}`, title: fixLesson.title };
+        }
+        lesson7Card = (
+          <Lesson7Card
+            outcome={outcome}
+            onCompare={
+              first && now && lesson7.entry && lesson7.entry.id !== attempt.id
+                ? () => {
+                    setComparing("entry");
+                    track("comparison_viewed", { taskId: task.id, attemptId: attempt.id, properties: { previousAttemptId: lesson7.entry!.id, entry: true } });
+                  }
+                : null
+            }
+          />
+        );
+      }
       return (
         <ScoredResult
           view={view.view}
@@ -184,8 +219,9 @@ export function AttemptResult({
           audio={audio}
           retryHref={retryWithGoal}
           retryNote={retryNote}
+          lesson7Card={lesson7Card}
           helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }}
-          lesson={lesson ? { href: lessonHref(lesson, { attempt: attempt.id }), title: lesson.title } : null}
+          lesson={lesson7 ? lesson7Link : lesson ? { href: lessonHref(lesson, { attempt: attempt.id }), title: lesson.title } : null}
           retest={
             retest
               ? {

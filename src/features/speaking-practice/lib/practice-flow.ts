@@ -47,8 +47,9 @@ export interface MockAttemptKey {
 }
 
 /** Practice page links. `retry` is an attempt id, or (mock) a fixture anchor with its run. */
-export function practiceHref(taskId: string, options: { mock?: boolean; retry?: string; run?: number } = {}): string {
+export function practiceHref(taskId: string, options: { mock?: boolean; retry?: string; run?: number; lesson?: 7 } = {}): string {
   const params = new URLSearchParams();
+  if (options.lesson) params.set("lesson", String(options.lesson));
   if (options.mock) params.set("mock", "1");
   if (options.retry) params.set("retry", options.retry);
   if (options.retry && options.run) params.set("run", String(options.run));

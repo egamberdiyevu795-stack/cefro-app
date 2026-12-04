@@ -201,7 +201,7 @@ test.describe("no control that does nothing", () => {
     await expect(page.getByTestId("part12-lessons-link")).toHaveAttribute("href", "/learn?part=1.2&mock=1");
     await page.getByTestId("part12-lessons-link").click();
     await expect(page).toHaveURL(/\/learn\?part=1\.2&mock=1$/);
-    await expect(page.getByTestId("lessons-map").locator("li[data-step]")).toHaveCount(7);
+    await expect(page.getByTestId("lessons-map").locator("li[data-step]")).toHaveCount(8);
     await page.goto("/lessons?mock=1");
     await page.getByTestId("part2-lessons-link").click();
     await expect(page).toHaveURL(/\/learn\?mock=1$/);

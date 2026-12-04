@@ -43,7 +43,10 @@ export function Part1Experience({
   lock = null,
   timeScale = 1,
   embedded = null,
+  lesson = null,
 }: {
+  /** Opened from lesson 7 (`?lesson=7`): after scoring, the result page compares with the first scored attempt. */
+  lesson?: 7 | null;
   /** Inside the full mock: starts by itself, hands its recording to the mock's runner, opens no session or result. */
   embedded?: EmbeddedPart | null;
   /** Pilot consent: why this caller may not record (null: they may). Locked: the brief shows the lock, no Start. */
@@ -113,6 +116,7 @@ export function Part1Experience({
         sessionIdRef={sessionIdRef}
         timeScale={embedded ? (embedded.timeScale ?? 1) : isMock ? timeScale : 1}
         embedded={embedded}
+        lesson={lesson}
         onDropGoal={retryOf ? () => setRetryOf(null) : undefined}
         onRestart={() => setRun((n) => n + 1)}
         lock={lock}
@@ -142,7 +146,9 @@ function Part1Run({
   onDropGoal,
   onRestart,
   embedded,
+  lesson,
 }: {
+  lesson: 7 | null;
   embedded: EmbeddedPart | null;
   task: PublicSpeakingTask;
   sequence: QuestionSequenceTask;
@@ -180,13 +186,13 @@ function Part1Run({
         clientAttemptId: result.key,
         questionOffsetsMs: result.offsetsMs,
       });
-      router.push(`/result/${encodeURIComponent(attempt.id)}`);
+      router.push(`/result/${encodeURIComponent(attempt.id)}${lesson === 7 ? "?lesson=7" : ""}`);
     } catch (error) {
       const message = error instanceof ApiError ? error.userMessage : "Javobingizni yuborishda xato yuz berdi.";
       track("upload_failed", { taskId: task.id, properties: { code: error instanceof ApiError ? error.code : "unknown" } });
       setUpload({ kind: "failed", message });
     }
-  }, [task.id, sessionIdRef, retryOfId, router, track]);
+  }, [task.id, sessionIdRef, retryOfId, router, track, lesson]);
 
   const onFinished = useCallback(
     (result: QuestionSequenceResult) => {

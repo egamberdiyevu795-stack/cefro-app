@@ -14,6 +14,7 @@ import { isTaskLive } from "@/config/part-live";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { parseLockPreview } from "@/domain/consent";
 import { practiceLockFor } from "@/server/access/practice-lock";
+import { lesson7AiOn } from "@/server/access/access-store";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { PART11_BANK_ENTRY_ID } from "@/content/speaking/part1/part1-1-sets";
 import { pickPart11SetForUser } from "@/server/sessions/mock-service";
@@ -36,6 +37,7 @@ export async function generateMetadata(props: PageProps<"/practice/speaking/[tas
  *   ?mock=1&retry=<demo key>              a mock retry of a demo result of this task (server/demo/demo-data.ts)
  *   In mock mode, Finish opens this task's demo result (a retry of a fixture: the saved runs' retry result).
  *   ?lesson=8            opened from Part 2 lesson 8 (the retest): the result page compares with the entry test
+ *   ?lesson=7            opened from Part 1.1 / 1.2 lesson 7 (the scored test): the result page compares with the first scored attempt
  *   ?flags=off            every feature flag off
  *   ?mock=1&consent=waiting|withdrawn|guest   mock mode: preview the locked screen (pilot consent). Nothing is read.
  *
@@ -88,6 +90,9 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
     ? parseLockPreview(one(query.consent))
     : await practiceLockFor(await findCurrentUserId(), "practice", { retryOf: retry ?? null, lesson8: one(query.lesson) === "8" });
 
+  // `?lesson=7` counts only where the owner switched "AI baholi 7-dars" on for this student (and never in mock mode).
+  const lesson7 = !mock && one(query.lesson) === "7" && (await lesson7AiOn(await findCurrentUserId())) ? 7 : null;
+
   if (speakingTask.delivery) {
     const scale = Number(one(query.timeScale));
     return (
@@ -100,6 +105,7 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
           retryAttemptId={!mock && retry ? retry : null}
           lock={lock}
           timeScale={mock && scale > 0 && scale <= 1 ? scale : 1}
+          lesson={lesson7}
         />
       </AppShell>
     );

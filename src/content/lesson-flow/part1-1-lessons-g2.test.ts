@@ -71,7 +71,7 @@ describe("Part 1.1 lessons 4–6: registration and map", () => {
     expect(G2.map((s) => flow(s).number)).toEqual([4, 5, 6]);
     expect(flow(G2[0]).next).toMatchObject({ href: "/learn/part-1-1-lesson-5", small: { href: "/dashboard" } });
     expect(flow(G2[1]).next).toMatchObject({ href: "/learn/part-1-1-lesson-6", small: { href: "/dashboard" } });
-    expect(flow(G2[2]).next).toMatchObject({ href: "/dashboard", small: { label: "To’liq baho olish: Part 1 mock" } });
+    expect(flow(G2[2]).next).toMatchObject({ href: "/learn/part-1-1-lesson-7", small: { label: "To’liq baho olish: Part 1 mock" } });
     expect(flow(G2[0]).cardLabel).toBe("Savol");
     expect(flow(G2[2]).cardLabel).toBe("To’plam");
     for (const s of G2) {
@@ -80,7 +80,7 @@ describe("Part 1.1 lessons 4–6: registration and map", () => {
       const ids = flow(s).screens.map((sc) => sc.id);
       expect(new Set(ids).size).toBe(ids.length);
     }
-    expect(PART11_MAP.map((l) => l.step)).toEqual(["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-3", ...G2]);
+    expect(PART11_MAP.map((l) => l.step)).toEqual(["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-3", ...G2, "part-1-1-lesson-7"]);
   });
   it("lesson 3's last button goes to lesson 4", () => {
     const last = flow("part-1-1-lesson-3").screens.at(-1)!;
@@ -130,6 +130,8 @@ describe("Part 1.1 lessons 4–6: spec text word for word", () => {
     flow(G2[2]).screens.map((s) => s.items(ctx({ "p11-2-base": encodeTake11({ seconds: 14, first: true, strong: 0, three: false, heard: true }), "p11-6-final": encodeSet([{ first: true, strong: 2, peeks: 0, seconds: 26 }, { first: true, strong: 1, peeks: 0, seconds: 24 }, { first: true, strong: 2, peeks: 0, seconds: 27 }]) }))),
     BANK,
     PART11_RULES,
+    // "Bosh sahifaga" now ends lesson 7 (its self-check ending); lesson 6's last button leads to lesson 7.
+    flow("part-1-1-lesson-7").screens.map((sc) => sc.button?.(ctx())),
     flow(G2[2]).next,
     flow(G2[0]).next,
   ]);

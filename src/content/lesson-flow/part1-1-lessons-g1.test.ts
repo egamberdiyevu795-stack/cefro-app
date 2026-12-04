@@ -81,14 +81,14 @@ describe("Part 1.1 lessons 0–3: registration", () => {
   });
   it("is progress-tracked and has unique screen ids", () => {
     for (const s of PART11_STEPS) expect(isProgressStep(s)).toBe(true);
-    expect(PART11_STEPS).toHaveLength(7);
+    expect(PART11_STEPS).toHaveLength(8);
     for (const f of LESSONS) {
       const ids = f.screens.map((s) => s.id);
       expect(new Set(ids).size).toBe(ids.length);
       expect(f.screens.filter((s) => s.finish).length).toBeLessThanOrEqual(1);
     }
   });
-  it("map lists lessons 0–6 in order with the roadmap's names and times", () => {
+  it("map lists lessons 0–7 in order with the roadmap's names and times", () => {
     expect(PART11_MAP.map((l) => [l.label, l.title, l.minutes])).toEqual([
       ["0-dars", "Part 1.1 haqida", 1],
       ["1-dars", "Ikki sir", 3],
@@ -97,6 +97,7 @@ describe("Part 1.1 lessons 0–3: registration", () => {
       ["4-dars", "Mening javoblarim", 18],
       ["5-dars", "Imtihon kuni qoidalari", 2],
       ["6-dars", "Mashq va yakuniy sinov", 8],
+      ["7-dars", "Yakuniy sinov", undefined],
     ]);
     expect(previousLesson("part-1-1-lesson-0")).toBeNull();
     expect(previousLesson("part-1-1-lesson-3")).toBe("part-1-1-lesson-2");

@@ -301,3 +301,10 @@ export async function retryNoteFor(userId: string, now = new Date()): Promise<st
   if (note.kind === "none") return CREDITS_COPY.retryNone;
   return null;
 }
+
+/** Is "AI-scored lesson 7" on for this account (the owner's switch on /admin)? Off for visitors and when unsure. */
+export async function lesson7AiOn(userId: string | null): Promise<boolean> {
+  if (!userId) return false;
+  const row = await (await getDb()).select({ on: users.lesson7Ai }).from(users).where(eq(users.id, userId)).get();
+  return row?.on ?? false;
+}

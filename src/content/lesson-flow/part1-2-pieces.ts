@@ -25,6 +25,7 @@ export const PART12_STEPS: readonly string[] = [
   "part-1-2-lesson-4",
   "part-1-2-lesson-5",
   "part-1-2-lesson-6",
+  "part-1-2-lesson-7",
 ];
 
 /* ───────────────────────── pictures ───────────────────────── */
@@ -479,6 +480,8 @@ export function decodeFull(v: string | undefined): FullResult | null {
 
 /** Answer ids: lesson 4's whole answer, and lesson 6's three tasks. */
 export const LESSON4_TASK_ID = "p12-4-task";
+/** Lesson 7 (the free self-check): the final task's answer id. */
+export const LESSON7_SELF_ID = "p12-7-final";
 export const LESSON6_TASK_IDS = { easy: "p12-6-easy", normal: "p12-6-normal", final: "p12-6-final" } as const;
 
 /** Lesson 4's whole answer, as lesson 6 reads it (kept with the finished lesson in this browser). */

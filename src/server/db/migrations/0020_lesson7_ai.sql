@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `lesson7_ai` integer DEFAULT false NOT NULL;

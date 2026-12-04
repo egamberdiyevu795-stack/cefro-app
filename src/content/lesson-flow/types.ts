@@ -1,5 +1,6 @@
 import type { ChunkId } from "@/domain/part2/answer";
 import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
+import type { Part11MapState, Part11Piece } from "./part1-1-pieces";
 import type { Part12MapState, Part12Piece } from "./part1-2-pieces";
 
 /*
@@ -113,6 +114,8 @@ export type Item =
   | { kind: "folded"; label: string; text: string }
   /** A Part 1.2 piece (part1-2-pieces.ts); one with a non-empty `id` holds the black button back until it is done. */
   | { kind: "p12"; id: string; piece: Part12Piece }
+  /** A Part 1.1 piece (part1-1-pieces.ts), the same way. */
+  | { kind: "p11"; id: string; piece: Part11Piece }
   | { kind: "bridge-attempt"; id: string; phrases?: [string, string] }
   /** Lesson 4: the same END for the opposite outcome, only the changing words ( ? ). */
   | { kind: "flip"; id: string; advance?: boolean }
@@ -263,6 +266,8 @@ export interface Screen {
   retry?: { label: string; screenId: string | ((ctx: LessonContext) => string); when: (ctx: LessonContext) => boolean };
   /** Part 1.2: the answer map (4-SAVOL · 5-SAVOL · 6-SAVOL) under the top bar. */
   part12Map?: Part12MapState;
+  /** Part 1.1: 1-SAVOL · 2-SAVOL · 3-SAVOL under the top bar. */
+  part11Map?: Part11MapState;
 }
 
 export interface LessonFlow {
@@ -275,6 +280,8 @@ export interface LessonFlow {
   /** Where the last screen's button goes, and the optional small link. */
   next: { href: string; small?: { label: string; href: string } };
   screens: Screen[];
+  /** What the header counts when screens carry `card` keys ("Mavzu 2/4"); Part 1.1 lesson 3: "Tuzilma 1/5". */
+  cardLabel?: string;
 }
 
 export const LESSONS_OF_PART = 9;

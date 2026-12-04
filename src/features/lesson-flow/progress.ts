@@ -33,6 +33,8 @@ interface Store {
 
 export interface FinishedResult {
   answers: Record<string, string>;
+  /** Wrong picks on retry tasks (Part 3 lesson 1's result line). */
+  mistakes?: Record<string, number>;
   roundPeeks: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
   practice: Record<string, number>;
 }
@@ -43,6 +45,8 @@ const MILESTONE_STEPS = new Set([
   "part-2-lesson-4",
   "part-2-lesson-5",
   "part-2-lesson-6",
+  "part-3-lesson-1",
+  "part-3-lesson-2b",
 ]);
 
 const key = (owner: string) => `cefro-lessons:${owner}`;

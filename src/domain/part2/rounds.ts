@@ -17,6 +17,10 @@ export interface Token {
   cue: boolean;
   /** Slot-change drills: the number (1–5) of the changing slot this word starts, matching its row in "Yordam". */
   badge?: number;
+  /** Part 3: a part label (KIRISH …), always shown. */
+  label?: boolean;
+  /** Part 3: a word of the student's own idea (a brand chip), always shown. */
+  idea?: boolean;
 }
 
 const wordsOf = (text: string): string[] => text.split(/\s+/).filter(Boolean);

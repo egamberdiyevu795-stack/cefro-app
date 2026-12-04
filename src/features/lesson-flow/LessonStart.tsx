@@ -354,6 +354,8 @@ function RoundWord({ token, open }: { token: Token; open: boolean }) {
       <RoundWord token={{ ...token, badge: undefined }} open={open} />
     </>
   );
+  if (token.label) return <span className="mr-1 block pt-1 text-caption font-semibold tracking-wide text-fg-muted first:pt-0">{token.word}</span>;
+  if (token.idea) return <span className="rounded bg-accent/15 px-1">{token.word}</span>;
   if (!token.hidden || open) return <span>{token.word}</span>;
   if (token.shown === "( ? )" || token.shown === "") return <span className="text-fg-muted">{token.shown}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
@@ -395,6 +397,8 @@ export function StartRound({
   priorPeeks,
   onPassed,
   initiallyPassed = false,
+  content,
+  peekRule = false,
 }: {
   /** 1 read aloud, 2 first letters, 3 every word hidden (each round harder than the one before). */
   round: 1 | 2 | 3;
@@ -412,9 +416,16 @@ export function StartRound({
   onPassed: (stats: RoundStats) => void;
   /** Coming back to a round already passed (‹ back): it shows as passed and asks for nothing again. */
   initiallyPassed?: boolean;
+  /**
+   * Part 3: the sentences and words of this round, from the skeleton (instead of the Part 2 chunk). Such a round has no
+   * voice button and follows the peek rule: a round where "Ko’rish" was used ends with "Ko’rishsiz yana bir marta".
+   */
+  content?: { texts: string[]; tokens: Token[][] };
+  /** Rounds 2–3 follow the peek rule (the MIDDLE drill's, and every Part 3 round). */
+  peekRule?: boolean;
 }) {
   const speech = useSpeechCheck();
-  const { texts, tokens } = roundContent({ round, chunk, flip, topic, details, extras });
+  const { texts, tokens } = content ?? roundContent({ round, chunk, flip, topic, details, extras });
   const [passed, setPassed] = useState<boolean[]>(() => texts.map(() => initiallyPassed));
   // Tries in a row where the check heard nothing at all (a muted or blocked microphone, not the student).
   const [emptyTries, setEmptyTries] = useState(0);
@@ -428,6 +439,7 @@ export function StartRound({
   const [done, setDone] = useState(initiallyPassed);
   // The MIDDLE drill (lessons 3a and 3b): reads of round 1 so far, and tries of rounds 2–3 that used "Ko’rish".
   const middle = !flip && (chunk === "middle1" || chunk === "middle2");
+  const peekRepeat = middle || peekRule;
   const [reads, setReads] = useState(0);
   const [tries, setTries] = useState(0);
   const [repeatOffer, setRepeatOffer] = useState<{ method: "speech" | "tap"; matchPct: number | null; allPeeks: number } | null>(null);
@@ -464,7 +476,7 @@ export function StartRound({
     }
     // MIDDLE rounds 2 and 3: a round where "Ko’rish" was used ends with "Ko’rishsiz yana bir marta" (after 3 tries,
     // "Davom etish" too). Only a round done with no peek moves on by itself.
-    if (middle && (round === 2 || round === 3) && peeks + extraPeeks > 0) {
+    if (peekRepeat && (round === 2 || round === 3) && peeks + extraPeeks > 0) {
       setPassed(texts.map(() => true));
       setTries((t) => t + 1);
       setRepeatOffer({ method, matchPct, allPeeks });
@@ -552,7 +564,7 @@ export function StartRound({
   const canRestart = !done && !repeatOffer && !speech.listening && (tried || passed.some(Boolean));
   const failedTry = tried && !done && !repeatOffer && !speech.listening && !showList;
   const sentenceLabel = (i: number) => `${i + 1}-gap`;
-  const showAgain = done && !middle && round === 3 && manyPeeks(priorPeeks + peeks);
+  const showAgain = done && !peekRepeat && round === 3 && manyPeeks(priorPeeks + peeks);
 
   return (
     <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>
@@ -659,7 +671,7 @@ export function StartRound({
       {!done && !repeatOffer && !silentOffer && speech.ready && (
         <div className="flex flex-wrap items-center gap-2">
           {round === 1 ? (
-            <SpeakButton text={texts.join(" ")} stopRef={stopVoiceRef} />
+            !content && <SpeakButton text={texts.join(" ")} stopRef={stopVoiceRef} />
           ) : (
             <PillAction variant="quiet" icon="eyeOff" onClick={peek} disabled={peeking} testId="round-peek">
               Ko’rish

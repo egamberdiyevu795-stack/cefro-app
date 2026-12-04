@@ -23,6 +23,8 @@ import type { RoundStats } from "@/domain/part2/round-log";
 import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula } from "./LessonChunks";
 import { BridgeAttempt, BridgeMap, BridgeMapPeek, CheatSheet, FinalCompare, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
+import { AnswerMap, RecordingCard, SkeletonCard, TaskCard } from "./Part3Pieces";
+import { skeletonRound } from "@/content/lesson-flow/part3-skeleton";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
@@ -221,6 +223,7 @@ export function LessonPlayer({
     const finishedResult = store.done[step] ? store.finishedResults?.[step] : undefined;
     if (finishedResult) {
       setAnswers(finishedResult.answers);
+      setMistakes(finishedResult.mistakes ?? {});
       setRoundPeeks(finishedResult.roundPeeks);
       setPractice(finishedResult.practice);
     }
@@ -280,7 +283,7 @@ export function LessonPlayer({
     if (!restored || finished.current) return;
     if (atLast) {
       finished.current = true;
-      markDone(owner, step, { answers, roundPeeks, practice });
+      markDone(owner, step, { answers, mistakes, roundPeeks, practice });
       return;
     }
     saveResume(owner, step, { index, completed: Object.keys(completed), answers, mistakes, roundPeeks, practice, role, at: Date.now() });
@@ -322,6 +325,13 @@ export function LessonPlayer({
     setAnswers(cleared.answers);
     setRoundPeeks(cleared.roundPeeks);
     setPractice(cleared.practice);
+    goTo(target);
+  };
+  /** A small "later" link (Part 3, 2b: "Hozir daftarim yo’q"): remembers the choice and jumps to another screen of the lesson. */
+  const jump = (screenId: string, answerId: string) => {
+    const target = screens.findIndex((s) => s.id === screenId);
+    if (target < 0) return;
+    setAnswers((a) => ({ ...a, [answerId]: "skipped" }));
     goTo(target);
   };
   const onBack = () => {
@@ -408,6 +418,7 @@ export function LessonPlayer({
             }}
             onRole={setRole}
             onRetry={retryScreen}
+            onJump={jump}
             onNext={onNext}
           />
         ) : (
@@ -493,6 +504,7 @@ function TopBar({
         <ProgressBar value={(position + 1) / total} label="Dars qadamlari" />
       )}
       {answerBar && <AnswerBar screen={screen} seconds={screen.timer ?? 0} />}
+      {screen.answerMap && <AnswerMap map={screen.answerMap} />}
     </header>
   );
 }
@@ -622,6 +634,7 @@ function ScreenView({
   onCheck,
   onRole,
   onRetry,
+  onJump,
   onNext,
 }: {
   screen: Screen;
@@ -648,6 +661,7 @@ function ScreenView({
   onCheck: (check: AnswerCheck) => void;
   onRole: (role: string) => void;
   onRetry: (id: string) => void;
+  onJump: (screenId: string, answerId: string) => void;
   onNext: () => void;
 }) {
   // A screen already done comes back as it was left: every message, the right answer picked (and its green replies).
@@ -767,6 +781,16 @@ function ScreenView({
     },
     [muted, onNext, onRoundDone, reduce],
   );
+  /** A Part 3 round passed: the peeks it took are kept as the answer ("peek-0" = none), nothing goes to the Part 2 log. */
+  const p3RoundPassed = useCallback(
+    (item: Extract<Item, { kind: "p3-round" }>, stats: RoundStats) => {
+      playSound("correct", muted);
+      setSolved((s) => ({ ...s, [item.id]: true }));
+      onAnswer(item.id, `peek-${stats.peeks}`, false);
+      if (item.advance) window.setTimeout(onNext, reduce ? 0 : 900);
+    },
+    [muted, onAnswer, onNext, reduce],
+  );
   /** The Q3 speaking check was shown (never blocks after that). */
   const taskDone = useCallback(
     (id: string, result?: string) => {
@@ -782,11 +806,11 @@ function ScreenView({
   const pinned = pin ? tasks[pin.taskId] : undefined;
   const choice = items.find((i): i is Extract<Item, { kind: "choice" }> => i.kind === "choice");
   // A round, the flip drill or the speaking check holds the black button back until it is passed (they all have a tap-to-confirm way through).
-  const round = items.filter((i): i is Extract<Item, { kind: "round" | "flip" | "speak" | "prep" | "practice" | "bridge-attempt" }> =>
-    i.kind === "round" || i.kind === "flip" || i.kind === "speak" || i.kind === "prep" || i.kind === "practice" || i.kind === "bridge-attempt",
+  const round = items.filter((i): i is Extract<Item, { kind: "round" | "flip" | "speak" | "prep" | "practice" | "bridge-attempt" | "p3-round" }> =>
+    i.kind === "round" || i.kind === "flip" || i.kind === "speak" || i.kind === "prep" || i.kind === "practice" || i.kind === "bridge-attempt" || i.kind === "p3-round",
   );
   // A reading or round screen (the student reads their own text aloud): the pinned card folds to one line.
-  const reading = items.some((i) => i.kind === "round" || i.kind === "flip" || (i.kind === "start" && i.mode === "personal"));
+  const reading = items.some((i) => i.kind === "round" || i.kind === "p3-round" || i.kind === "flip" || (i.kind === "start" && i.mode === "personal"));
   const blocked = !revisit && ((!!choice && !!choice.retry && !solved[choice.id]) || round.some((item) => !solved[item.id]));
   // A screen that moves on by itself (a pick, a passed round) has no button; back on it, "Davom etish" moves on.
   const buttonLabel = screen.button?.(ctx) ?? (revisit && !last ? "Davom etish" : undefined);
@@ -820,6 +844,7 @@ function ScreenView({
             onDetails={onDetails}
             onExtras={onExtras}
             onRoundPassed={roundPassed}
+            onP3Round={p3RoundPassed}
             onTaskDone={taskDone}
             onTaskRetry={(id) => { setSolved((s) => ({ ...s, [id]: false })); onAnswer(id, "", false); }}
             onPractice={onPractice}
@@ -873,6 +898,16 @@ function ScreenView({
               {screen.retry.label}
             </PillAction>
           )}
+          {screen.skipTo && delivered && !revisit && (
+            <button
+              type="button"
+              onClick={() => onJump(screen.skipTo!.screenId, screen.skipTo!.answerId)}
+              data-testid="lesson-skip"
+              className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg"
+            >
+              {screen.skipTo.label}
+            </button>
+          )}
           {screen.finish && delivered && smallHref && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               {smallLabel ?? "Keyinroq davom etaman"}
@@ -910,7 +945,7 @@ function revisitState(screen: Screen, ctx: LessonContext): { picked: string | nu
   let picked: string | null = null;
   const extras: Item[] = [];
   for (const item of items) {
-    if (item.kind === "round" || item.kind === "flip" || item.kind === "speak" || item.kind === "prep" || item.kind === "practice") solved[item.id] = true;
+    if (item.kind === "round" || item.kind === "flip" || item.kind === "speak" || item.kind === "prep" || item.kind === "practice" || item.kind === "p3-round") solved[item.id] = true;
     if (item.kind === "bridge-attempt" && ctx.answers[item.id]) solved[item.id] = true;
     if (item.kind === "choice") {
       const answer = ctx.answers[item.id];
@@ -1027,6 +1062,7 @@ function ItemView({
   onDetails,
   onExtras,
   onRoundPassed,
+  onP3Round,
   onTaskDone,
   onTaskRetry,
   onPractice,
@@ -1044,6 +1080,7 @@ function ItemView({
   onDetails: (patch: StartDetails) => void;
   onExtras: (patch: ExtraDetails) => void;
   onRoundPassed: (item: Extract<Item, { kind: "round" | "flip" }>, stats: RoundStats) => void;
+  onP3Round: (item: Extract<Item, { kind: "p3-round" }>, stats: RoundStats) => void;
   onTaskDone: (id: string, result?: string) => void;
   onTaskRetry: (id: string) => void;
   onPractice: (card: string, seconds: number) => void;
@@ -1169,6 +1206,26 @@ function ItemView({
       return <RoleForm role={ctx.role} onRole={onRole} />;
     case "rules":
       return <RulesView />;
+    case "p3-task":
+      return <TaskCard cardId={item.card} title={item.title} highlight={item.highlight} tapWords={item.tapWords} />;
+    case "p3-audio":
+      return <RecordingCard audio={item.audio} speaker={item.speaker} text={item.text} seconds={item.seconds} />;
+    case "p3-skeleton":
+      return <SkeletonCard parts={item.parts} fill={item.fill} audio={item.audio} />;
+    case "p3-round":
+      return (
+        <StartRound
+          round={item.round}
+          topic={START_TOPIC}
+          details={ctx.details}
+          card="part3-skeleton"
+          priorPeeks={0}
+          content={skeletonRound(item.parts, item.round)}
+          peekRule
+          initiallyPassed={revisit}
+          onPassed={(stats) => onP3Round(item, stats)}
+        />
+      );
     case "round":
       return (
         <StartRound

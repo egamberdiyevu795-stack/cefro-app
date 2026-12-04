@@ -1,6 +1,6 @@
 import { decodePrep, decodeTake, otherSide, takePassed } from "@/domain/part3/answer-check";
 import type { Item, LessonContext, LessonFlow } from "./types";
-import { MAP_ALL, card, msg, task } from "./part3-shared";
+import { MAP_ALL, NEXT_SMALL, card, msg, task } from "./part3-shared";
 
 const P = "p3-card-3";
 
@@ -25,8 +25,7 @@ export const PART3_LESSON_4: LessonFlow = {
   step: "part-3-lesson-4",
   title: "Part 3 · 4-dars",
   number: 4,
-  // B3 adds lesson 5: its link replaces "Bosh sahifaga" here (→ /learn/part-3-lesson-5, "5-darsga o’tish" and the small "Keyinroq davom etaman").
-  next: { href: "/dashboard" },
+  next: { href: "/learn/part-3-lesson-5", small: NEXT_SMALL },
   screens: [
     {
       id: "p3-4-1",
@@ -74,7 +73,7 @@ export const PART3_LESSON_4: LessonFlow = {
     {
       id: "p3-4-done",
       finish: true,
-      button: () => "Bosh sahifaga",
+      button: () => "5-darsga o’tish",
       retry: { label: "Yana urinish", screenId: "p3-4-prep", when: (ctx) => !l4Passed(ctx) },
       items: (ctx) => [
         ...(l4Passed(ctx) ? [{ kind: "p3-map", map: { ...MAP_ALL, seconds: 120 } } as Item] : []),

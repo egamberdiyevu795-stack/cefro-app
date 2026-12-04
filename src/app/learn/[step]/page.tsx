@@ -81,7 +81,11 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       if (!userId || !(await hasSeenIntro(userId))) redirect("/learn/intro");
     }
   }
-  const prev = previousLesson(flow.step);
+  const intro = await introContext(query, mock);
+  // Part 3 lesson 0 (the welcome) is for the student with time to spare: the 1-day plan goes straight to lesson 1.
+  const oneDay = intro.exam.kind === "tomorrow" || intro.exam.kind === "today";
+  if (flow.step === "part-3-lesson-0" && oneDay) redirect(mockLink("/learn/part-3-lesson-1", mock) + (mock && one(query.days) ? `&days=${encodeURIComponent(one(query.days)!)}` : ""));
+  const prev = flow.step === "part-3-lesson-1" && oneDay ? null : previousLesson(flow.step);
   const serverProgress = userId ? await readLessonProgress(userId) : undefined;
 
   const tasks: PinnedTasks = {};
@@ -102,7 +106,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       step={flow.step}
       owner={mock ? "demo" : (userId ?? "anon")}
       serverProgress={serverProgress}
-      intro={await introContext(query, mock)}
+      intro={intro}
       tasks={tasks}
       nextHref={mockLink(flow.next.href, mock)}
       exitHref={mockLink("/learn", mock)}

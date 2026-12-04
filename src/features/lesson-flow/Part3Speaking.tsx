@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, Segmented, cx } from "@/components/ds";
-import { COPY } from "@/content/lesson-flow/part3-b2-copy";
+import { COMPARE_COPY, COPY } from "@/content/lesson-flow/part3-b2-copy";
 import { getPart3Card } from "@/content/lesson-flow/part3-cards";
 import { FLIP_EXAMPLE } from "@/content/lesson-flow/part3-lesson-4";
 import { REASON_CHIPS } from "@/content/lesson-flow/part3-shared";
-import type { AnswerMapState, Part3BuildStep, Part3SayPoint } from "@/content/lesson-flow/types";
+import type { AnswerMapState, Part3BuildStep, Part3Mode, Part3SayPoint } from "@/content/lesson-flow/types";
 import { formatClock } from "@/domain/part2/answer";
 import { heardPhrase } from "@/domain/part2/speech-match";
 import {
@@ -20,13 +20,14 @@ import {
   hintsFor,
   isRepeated,
   otherSide,
+  reasonCount,
   type AnswerChecks,
   type Lesson4Take,
 } from "@/domain/part3/answer-check";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
 import { HelpNotice, micMessage } from "./LessonHelp";
-import { AnswerMap, SkeletonCard, TaskCard } from "./Part3Pieces";
+import { AnswerMap, MiniChips, SkeletonCard, TaskCard } from "./Part3Pieces";
 
 /*
  * Part 3 lessons 3 and 4: the tapping and speaking pieces (B2). Everything here is free: the browser's own speech check
@@ -457,7 +458,9 @@ const toggle = (list: number[], i: number): number[] => (list.includes(i) ? list
  * mark a choice (2 FOR, 2 AGAINST), a switch marks the concluding side. "Gapirishni boshlash" can come before the minute ends; at 0:00
  * speaking starts by itself, as in the exam.
  */
-export function PrepMinute({ cardId, onDone }: { cardId: string; onDone: Done }) {
+const LESSON4_MODE: Part3Mode = { help: "none", ticks: true, banners: true };
+
+export function PrepMinute({ cardId, mode = LESSON4_MODE, onDone }: { cardId: string; mode?: Part3Mode; onDone: Done }) {
   const card = getPart3Card(cardId);
   const [started, setStarted] = useState(false);
   const [left, setLeft] = useState(PREP_SECONDS);
@@ -465,6 +468,7 @@ export function PrepMinute({ cardId, onDone }: { cardId: string; onDone: Done })
   const [againstPicks, setAgainstPicks] = useState<number[]>([]);
   const [side, setSide] = useState<"advantages" | "disadvantages">("advantages");
   const [sheet, setSheet] = useState(false);
+  const [help, setHelp] = useState(false);
   const closeSheet = useCallback(() => setSheet(false), [setSheet]);
   const finished = useRef(false);
   const latest = useRef({ forPicks, againstPicks, side });
@@ -497,8 +501,8 @@ export function PrepMinute({ cardId, onDone }: { cardId: string; onDone: Done })
       <li key={text}>
         <button
           type="button"
-          disabled={!started}
-          aria-pressed={on}
+          disabled={!started || !mode.ticks}
+          aria-pressed={mode.ticks ? on : undefined}
           data-testid={`p3-prep-point-${text.replace(/\s+/g, "-")}`}
           onClick={() => set(toggle(picks, i))}
           className={cx("w-full rounded-lg px-1.5 py-0.5 text-left text-body", on ? "bg-good font-semibold" : "hover:bg-well", "disabled:cursor-default disabled:hover:bg-transparent")}
@@ -507,6 +511,7 @@ export function PrepMinute({ cardId, onDone }: { cardId: string; onDone: Done })
           {on && <Icon name="check" size={12} className="mr-1 inline" />}
           {text}
         </button>
+        {mode.help === "always" && <MiniChips />}
       </li>
     );
   };
@@ -526,13 +531,15 @@ export function PrepMinute({ cardId, onDone }: { cardId: string; onDone: Done })
             {COPY.prepStart}
           </PillAction>
         ) : (
-          <p className="mt-3 text-label font-semibold text-fg-muted" data-testid="p3-prep-count">
-            {COPY.prepCount(forPicks.length, againstPicks.length)}
-          </p>
+          mode.ticks && (
+            <p className="mt-3 text-label font-semibold text-fg-muted" data-testid="p3-prep-count">
+              {COPY.prepCount(forPicks.length, againstPicks.length)}
+            </p>
+          )
         )}
       </Card>
       {!started ? (
-        <TaskCard cardId={cardId} tapWords />
+        <TaskCard cardId={cardId} tapWords reasons={mode.help === "always"} />
       ) : (
         <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p3-prep-card">
           <p className="text-body font-semibold" lang="en">{card.statement}</p>
@@ -546,17 +553,19 @@ export function PrepMinute({ cardId, onDone }: { cardId: string; onDone: Done })
               <ul className="mt-0.5 space-y-0.5">{card.againstPoints.map((t, i) => point(t, i, againstPicks, setAgainstPicks))}</ul>
             </div>
           </div>
-          <div className="mt-3">
-            <Segmented
-              name="p3-side"
-              value={side}
-              onChange={setSide}
-              options={[
-                { value: "advantages", label: COPY.advantages },
-                { value: "disadvantages", label: COPY.disadvantages },
-              ]}
-            />
-          </div>
+          {mode.ticks && (
+            <div className="mt-3">
+              <Segmented
+                name="p3-side"
+                value={side}
+                onChange={setSide}
+                options={[
+                  { value: "advantages", label: COPY.advantages },
+                  { value: "disadvantages", label: COPY.disadvantages },
+                ]}
+              />
+            </div>
+          )}
         </Card>
       )}
       {started && left > 0 && (
@@ -567,6 +576,16 @@ export function PrepMinute({ cardId, onDone }: { cardId: string; onDone: Done })
           <PillAction size="md" variant="light" icon="eyeOff" className="w-full" onClick={() => setSheet(true)} testId="p3-peek">
             {COPY.skeletonPeek}
           </PillAction>
+          {mode.help === "tap" && (
+            <PillAction size="md" variant="light" className="w-full" onClick={() => setHelp((h) => !h)} testId="p3-help">
+              {COPY.help}
+            </PillAction>
+          )}
+          {help && (
+            <Card className="!p-4 sm:!p-4">
+              <ReasonChips />
+            </Card>
+          )}
         </div>
       )}
       {sheet && <SkeletonSheet onClose={closeSheet} />}
@@ -588,9 +607,10 @@ const cardText = (cardId: string): string => {
   return [c.statement, ...c.forPoints, ...c.againstPoints].join(" ");
 };
 
-export function AnswerView({ cardId, prep, onDone }: { cardId: string; prep: string | undefined; onDone: Done }) {
+export function AnswerView({ cardId, prep, mode = LESSON4_MODE, onDone }: { cardId: string; prep: string | undefined; mode?: Part3Mode; onDone: Done }) {
   const [peeks, setPeeks] = useState(0);
   const [sheet, setSheet] = useState(false);
+  const [help, setHelp] = useState(false);
   const closeSheet = useCallback(() => setSheet(false), [setSheet]);
   const peeksRef = useRef(0);
   const card = getPart3Card(cardId);
@@ -598,7 +618,7 @@ export function AnswerView({ cardId, prep, onDone }: { cardId: string; prep: str
   const take = useTake(150, (t) => {
     const text = t.text;
     const checks = text !== null ? checkAnswer(text, cardText(cardId)) : { both: false, reasons: false, conclusion: false, own: false };
-    onDone(encodeTake({ seconds: t.seconds, peeks: peeksRef.current, heard: text !== null, checks, repeated: text !== null && isRepeated(text, cardText(cardId)) }), true);
+    onDone(encodeTake({ seconds: t.seconds, peeks: peeksRef.current, heard: text !== null, checks, repeated: text !== null && isRepeated(text, cardText(cardId)), ...(text !== null && { reasonCount: reasonCount(text) }) }), true);
   });
 
   // Arriving from the preparation (the student tapped, or the minute ran out) speaking starts by itself; anywhere else it waits for a tap.
@@ -620,7 +640,7 @@ export function AnswerView({ cardId, prep, onDone }: { cardId: string; prep: str
   };
   const recording = take.phase === "recording";
   const sawOtherHand = heardPhrase(take.live, "on the other hand");
-  const banner = take.elapsed >= 105 ? COPY.banner2 : take.elapsed >= 60 && !sawOtherHand ? COPY.banner1 : null;
+  const banner = !mode.banners ? null : take.elapsed >= 105 ? COPY.banner2 : take.elapsed >= 60 && !sawOtherHand ? COPY.banner1 : null;
 
   return (
     <div className="space-y-3" data-testid="p3-answer" data-phase={take.phase} data-peeks={peeks}>
@@ -652,11 +672,17 @@ export function AnswerView({ cardId, prep, onDone }: { cardId: string; prep: str
               <PillAction size="md" variant="light" icon="eyeOff" className="w-full" onClick={peek} testId="p3-peek">
                 {COPY.skeletonPeek}
               </PillAction>
+              {mode.help === "tap" && (
+                <PillAction size="md" variant="light" className="w-full" onClick={() => setHelp((h) => !h)} testId="p3-help">
+                  {COPY.help}
+                </PillAction>
+              )}
               <PillAction size="md" variant="light" icon="retry" className="w-full" onClick={() => void take.reset()} testId="p3-answer-restart">
                 {COPY.retry}
               </PillAction>
             </>
           )}
+          {recording && help && <ReasonChips />}
         </div>
         <MicNotice problem={take.micProblem} />
       </Card>
@@ -722,6 +748,106 @@ export function ResultView({ answer, onChange }: { answer: string | undefined; o
           <span className="tabular-nums">{COPY.time(formatClock(Math.round(take.seconds)))}</span>
           {take.peeks > 0 && <span> · {COPY.peeked(take.peeks)}</span>}
         </p>
+      </Card>
+      {hints.length > 0 && (
+        <ul className="space-y-2" data-testid="p3-hints">
+          {hints.map((h) => (
+            <Hint key={h} id={h} />
+          ))}
+        </ul>
+      )}
+      {p3Memory.url && (
+        <div>
+          <PillAction size="md" variant="light" icon="sound" onClick={() => setListening((l) => !l)} testId="p3-listen">
+            {COPY.listen}
+          </PillAction>
+          {listening && <audio controls src={p3Memory.url} className="mt-2 w-full" data-testid="practice-playback" />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── lesson 6.3: the final test next to lesson 4 ───────────────────────── */
+
+/**
+ * The final test's result: a table of the checks, lesson 4's take beside the final one (only the final column where lesson 4
+ * was skipped or is not stored on this device). Where nothing was heard the final column is the student's own ticks.
+ */
+export function CompareView({ answer, lesson4, onChange }: { answer: string | undefined; lesson4: string | undefined; onChange: Done }) {
+  const taken = decodeTake(answer);
+  const before = decodeTake(lesson4);
+  const [ticks, setTicks] = useState(taken?.checks ?? { both: false, reasons: false, conclusion: false, own: false });
+  const [listening, setListening] = useState(false);
+  const take: Lesson4Take | null = taken && { ...taken, checks: taken.heard ? taken.checks : ticks };
+  const encoded = take ? encodeTake(take) : null;
+  useEffect(() => {
+    if (encoded) onChange(encoded, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encoded]);
+  if (!take) return null;
+
+  const mark = (ok: boolean) => (
+    <span className={cx("inline-flex items-center gap-1", !ok && "text-mark")} data-ok={ok ? "yes" : "no"}>
+      <Icon name={ok ? "check" : "alert"} size={16} />
+      <span className="sr-only">{ok ? "Bor" : "Yo’q"}</span>
+    </span>
+  );
+  const rows: Array<[keyof AnswerChecks, string]> = [
+    ["both", COPY.checkBoth],
+    ["conclusion", COPY.checkConclusion],
+    ["own", COPY.checkOwn],
+  ];
+  const count = (t: Lesson4Take) => (t.heard && t.reasonCount !== undefined ? String(t.reasonCount) : mark(t.checks.reasons));
+  const hints = hintsFor(take);
+  const th = "px-2 py-1 text-left text-label font-semibold text-fg-muted";
+  const td = "px-2 py-2 text-body";
+  return (
+    <div className="space-y-3" data-testid="p3-compare" data-heard={take.heard ? "yes" : "no"} data-has-lesson4={before ? "yes" : "no"}>
+      <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">
+        <table className="w-full">
+          <thead>
+            <tr>
+              <th className={th} />
+              {before && <th className={th}>{COMPARE_COPY.lesson4}</th>}
+              <th className={th}>{COMPARE_COPY.final}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-testid="p3-cmp-both">
+              <td className={td}>{COPY.checkBoth}</td>
+              {before && <td className={td}>{mark(before.checks.both)}</td>}
+              <td className={td}>{take.heard ? mark(take.checks.both) : <input type="checkbox" className="size-5" checked={ticks.both} onChange={(e) => setTicks((t) => ({ ...t, both: e.target.checked }))} aria-label={COPY.checkBoth} data-testid="tick-both" />}</td>
+            </tr>
+            <tr data-testid="p3-cmp-reasons">
+              <td className={td}>{COMPARE_COPY.checkReasonsCount}</td>
+              {before && <td className={td}>{count(before)}</td>}
+              <td className={td}>{take.heard ? count(take) : <input type="checkbox" className="size-5" checked={ticks.reasons} onChange={(e) => setTicks((t) => ({ ...t, reasons: e.target.checked }))} aria-label={COPY.checkReasons} data-testid="tick-reasons" />}</td>
+            </tr>
+            {rows.slice(1).map(([key, label]) => (
+              <tr key={key} data-testid={`p3-cmp-${key}`}>
+                <td className={td}>{label}</td>
+                {before && <td className={td}>{mark(before.checks[key])}</td>}
+                <td className={td}>{take.heard ? mark(take.checks[key]) : <input type="checkbox" className="size-5" checked={ticks[key]} onChange={(e) => setTicks((t) => ({ ...t, [key]: e.target.checked }))} aria-label={label} data-testid={`tick-${key}`} />}</td>
+              </tr>
+            ))}
+            <tr data-testid="p3-cmp-time">
+              <td className={td}>Vaqt</td>
+              {before && <td className={cx(td, "tabular-nums")}>{formatClock(Math.round(before.seconds))}</td>}
+              <td className={cx(td, "tabular-nums")}>{formatClock(Math.round(take.seconds))}</td>
+            </tr>
+            <tr data-testid="p3-cmp-peeks">
+              <td className={td}>Skeletga qaradingiz</td>
+              {before && <td className={td}>{COMPARE_COPY.times(before.peeks)}</td>}
+              <td className={td}>{COMPARE_COPY.times(take.peeks)}</td>
+            </tr>
+          </tbody>
+        </table>
+        {take.peeks > 0 && (
+          <p className="mt-3 text-label text-fg-muted" data-testid="p3-peek-note">
+            {COMPARE_COPY.peekNote}
+          </p>
+        )}
       </Card>
       {hints.length > 0 && (
         <ul className="space-y-2" data-testid="p3-hints">

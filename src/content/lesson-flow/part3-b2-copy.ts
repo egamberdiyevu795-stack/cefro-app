@@ -66,3 +66,12 @@ export const COPY = {
   // NEW (existing words of the app, "Tekshirish" is Part 2's self-check button)
   check: "Tekshirish",
 } as const;
+
+/** Lesson 6.3: the final test next to lesson 4 (docs/lessons/part3-screens.md). */
+export const COMPARE_COPY = {
+  checkReasonsCount: "Sabablar (soni)",
+  lesson4: "4-dars",
+  final: "Yakuniy sinov",
+  times: (n: number) => `${n} marta`,
+  peekNote: "Imtihonda bu tugma bo’lmaydi. Keyingi safar qaramasdan urinib ko’ring.",
+};

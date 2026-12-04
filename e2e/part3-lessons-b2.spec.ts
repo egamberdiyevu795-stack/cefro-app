@@ -126,7 +126,7 @@ test("lesson 3: with fewer than 2 good points there is no congratulation, only a
   await expect(page.getByTestId("p3-say-header")).toHaveText("Fikr 1/3");
 });
 
-test("lesson 4: the minute waits for the tap, the answer is timed with the map, the checks and hints are free, the other side's conclusion, an honest milestone, then home", async ({ page }) => {
+test("lesson 4: the minute waits for the tap, the answer is timed with the map, the checks and hints are free, the other side's conclusion, an honest milestone, then lesson 5", async ({ page }) => {
   await page.goto("/learn/part-3-lesson-4?mock=1");
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-3-lesson-4");
   await expect(page.getByTestId("p3-task")).toContainText("Public transport in cities should be free.");
@@ -204,15 +204,15 @@ test("lesson 4: the minute waits for the tap, the answer is timed with the map, 
   await expect(page.getByText("✓ Zo’r! Endi xulosani istalgan tomonga aytishingiz mumkin.")).toBeVisible();
   await next(page);
 
-  // 4.6: all four checks ✓, so the milestone is earned; the last button goes home until lesson 5 exists.
+  // 4.6: all four checks ✓, so the milestone is earned; the last button opens lesson 5, with the small way home.
   await screenIs(page, "p3-4-done");
   await expect(page.getByTestId("answer-map")).toContainText("2:00 / 2:00");
   await expect(page.getByTestId("answer-map").locator("li[data-state=done]")).toHaveCount(4);
   await expect(page.getByText("✓ Tabriklayman! Birinchi to’liq Part 3 javobingiz tayyor: 2 daqiqa.")).toBeVisible();
   await expect(page.getByTestId("p3-my-answer")).toContainText("To’liq javobimni ko’rish");
   await expect(page.getByTestId("lesson-retry")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Bosh sahifaga" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
-  await expect(page.getByRole("link", { name: "5-darsga o’tish" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "5-darsga o’tish" })).toHaveAttribute("href", /^\/learn\/part-3-lesson-5(\?|$)/);
+  await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
   await noHorizontalOverflow(page);
 });
 

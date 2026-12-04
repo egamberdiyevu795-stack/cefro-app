@@ -126,7 +126,7 @@ export function markDone(owner: string, step: string, result?: FinishedResult): 
       done: { ...s.done, [step]: s.done[step] ?? Date.now() },
       resume,
       ...(result && step === "part-2-lesson-bridge" && { finishedAnswers: { ...s.finishedAnswers, [step]: result.answers } }),
-      ...(result && MILESTONE_STEPS.has(step) && { finishedResults: { ...s.finishedResults, [step]: result } }),
+      ...(result && (MILESTONE_STEPS.has(step) || step.startsWith("part-1-2-")) && { finishedResults: { ...s.finishedResults, [step]: result } }),
     };
   });
   if (!syncs(owner)) return;

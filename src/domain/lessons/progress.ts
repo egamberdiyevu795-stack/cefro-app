@@ -3,6 +3,8 @@
  * (users.lesson_progress, JSON) and cached in their browser. Pure: parsing, checking and merging, no storage.
  */
 
+import { PART12_STEPS } from "@/content/lesson-flow/part1-2-pieces";
+
 /** Where an unfinished lesson was left: the screen and everything the student did on the way to it. */
 export interface Resume {
   /** The screen index (in the lesson's own screen list) to reopen at. */
@@ -35,6 +37,14 @@ export function clearBridgeRetryResults(answers: Record<string, string>): Record
   return next;
 }
 
+/** Part 1.2: a retry from a lesson's last screen clears only the spoken results its milestone is checking. */
+export function clearPart12RetryResults(screenId: string, answers: Record<string, string>): Record<string, string> {
+  const next = { ...answers };
+  if (screenId === "p12-2-6") delete next["p12-2-say"];
+  if (screenId === "p12-3-5-1") for (const id of ["p12-3-say-1", "p12-3-say-2", "p12-3-say-3"]) delete next[id];
+  return next;
+}
+
 export interface RetryResults {
   answers: Record<string, string>;
   roundPeeks: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
@@ -44,6 +54,7 @@ export interface RetryResults {
 /** Clear only the result used by the milestone a retry is checking. */
 export function clearLessonRetryResults(step: string, screenId: string, results: RetryResults): RetryResults {
   if (step === "part-2-lesson-bridge") return { ...results, answers: clearBridgeRetryResults(results.answers) };
+  if (step.startsWith("part-1-2-")) return { ...results, answers: clearPart12RetryResults(screenId, results.answers) };
 
   const answers = { ...results.answers };
   const roundPeeks = { ...results.roundPeeks };
@@ -87,7 +98,8 @@ export const PROGRESS_STEPS = [
   "part-3-lesson-5",
   "part-3-lesson-6",
 ] as const;
-export const isProgressStep = (step: unknown): step is string => typeof step === "string" && (PROGRESS_STEPS as readonly string[]).includes(step);
+export const isProgressStep = (step: unknown): step is string =>
+  typeof step === "string" && ((PROGRESS_STEPS as readonly string[]).includes(step) || PART12_STEPS.includes(step));
 
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1e14;

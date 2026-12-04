@@ -29,6 +29,8 @@ import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } fro
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
 import { MUTE_KEY, playSound } from "./sounds";
+import { Part12AnswerMap, Part12View } from "./Part12Pieces";
+import { part12Open } from "@/content/lesson-flow/part1-2-pieces";
 
 /** The questions of a pinned card, passed from the server (the speaking tasks are not loaded in the browser). */
 export type PinnedTasks = Record<string, { title: string; prompts: string[] }>;
@@ -503,6 +505,7 @@ function TopBar({
       ) : (
         <ProgressBar value={(position + 1) / total} label="Dars qadamlari" />
       )}
+      {screen.part12Map && <Part12AnswerMap map={screen.part12Map} />}
       {answerBar && <AnswerBar screen={screen} seconds={screen.timer ?? 0} />}
       {screen.answerMap && <AnswerMap map={screen.answerMap} />}
     </header>
@@ -814,7 +817,7 @@ function ScreenView({
   const blocked = !revisit && ((!!choice && !!choice.retry && !solved[choice.id]) || round.some((item) => !solved[item.id]));
   // A screen that moves on by itself (a pick, a passed round) has no button; back on it, "Davom etish" moves on.
   const buttonLabel = screen.button?.(ctx) ?? (revisit && !last ? "Davom etish" : undefined);
-  const showButton = !!buttonLabel && delivered && !blocked;
+  const showButton = !!buttonLabel && delivered && !blocked && !part12Open(items, ctx, revisit);
   const notReady = screen.ready ? !screen.ready(ctx) : false;
 
   return (
@@ -1159,6 +1162,8 @@ function ItemView({
       return <BridgeMap ctx={ctx} />;
     case "bridge-map-peek":
       return <BridgeMapPeek ctx={ctx} />;
+    case "p12":
+      return <Part12View item={item} ctx={ctx} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
     case "folded":
       return <details className="lesson-pop max-w-[95%] rounded-tile bg-card p-4" data-testid="folded-middle"><summary className="cursor-pointer text-body font-semibold">{item.label}</summary><p className="mt-3 text-body" lang="en">{item.text}</p></details>;
     case "bridge-attempt":

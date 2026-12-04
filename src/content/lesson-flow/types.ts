@@ -46,6 +46,8 @@ export interface LessonContext {
   lesson6?: Lesson6Record;
   /** Part 1.2: the answers of finished lessons, by step (kept in this browser): lesson 6 compares with lesson 4. */
   finished?: Record<string, Record<string, string>>;
+  /** Part 3 lesson 6: what lesson 4 kept in this browser (its `p3-4-result`), for the side-by-side result. */
+  lesson4?: string;
 }
 
 /** The free checks of one whole answer (lessons 6 and 8): no AI, nothing sent. */
@@ -133,12 +135,12 @@ export type Item =
   /** Lesson 6, Team card: the role to pick. */
   | { kind: "role-form" }
   /** Lesson 7: the eight tappable rule cards. */
-  | { kind: "rules" }
+  | { kind: "rules"; /** Part 3 lesson 5: its nine rules (part3-rules.ts) instead of Part 2's eight. */ set?: "part3" }
   /*
    * Part 3 pieces (shared; Part 1.1 reuses them). The cards are CEFRO's own practice cards (part3-cards.ts).
    * `p3-task`: the task card in full (statement, FOR and AGAINST), words tap for their Uzbek meaning; `highlight` marks one point.
    */
-  | { kind: "p3-task"; card: string; title?: string; highlight?: string; tapWords?: boolean }
+  | { kind: "p3-task"; card: string; title?: string; highlight?: string; tapWords?: boolean; /** The 5 ready-reason chips under every point (lesson 6, easy card). */ reasons?: boolean }
   /** An example answer's recording (a placeholder file until Umid sends it) with its English text shown under it. */
   | { kind: "p3-audio"; audio: string; speaker?: string; text: string; seconds?: number }
   /** The skeleton (or some of its parts): `preview` = only the shape, `gaps` = readable with grey gap chips, `ideas` = filled from card 1, `parens` = gaps as ( ). */
@@ -156,9 +158,11 @@ export type Item =
   | { kind: "p3-reasons"; example: string }
   | { kind: "p3-build"; id: string; card: string; point: string; step1: Part3BuildStep; step2: Part3BuildStep; advance?: boolean }
   | { kind: "p3-say"; id: string; card: string; points: Part3SayPoint[] }
-  | { kind: "p3-prep"; id: string; card: string; advance?: boolean }
-  | { kind: "p3-answer"; id: string; card: string; advance?: boolean }
-  | { kind: "p3-result"; id: string; card: string }
+  | { kind: "p3-prep"; id: string; card: string; advance?: boolean; mode?: Part3Mode }
+  | { kind: "p3-answer"; id: string; card: string; advance?: boolean; mode?: Part3Mode; /** The answer id of the preparation this answer follows (default: lesson 4's). */ prep?: string }
+  | { kind: "p3-result"; id: string; card: string; /** The answer id this result judges (default: lesson 4's). */ from?: string }
+  /** Lesson 6.3: the final test's checks next to lesson 4's (only the final column when lesson 4 has none). */
+  | { kind: "p3-compare"; id: string; card: string; from: string }
   | { kind: "p3-flip"; id: string; card: string; advance?: boolean }
   | { kind: "p3-map"; map: AnswerMapState }
   | { kind: "p3-my-answer"; card: string }
@@ -172,6 +176,17 @@ export type Item =
       retry?: boolean;
       layout: "row" | "stack";
     };
+
+/**
+ * How much help a card gives (lesson 6, spec 6.2): `help` = the 5 ready reasons under every point ("always"), one tap away
+ * ("tap") or none; `ticks` = the points tap to mark a choice (and the side switch); `banners` = the 1:00 and 1:45 lines.
+ * Lesson 4 (no mode) = ticks and banners, no reason chips. "Skeletni ko’rish" is always one tap away.
+ */
+export interface Part3Mode {
+  help: "always" | "tap" | "none";
+  ticks: boolean;
+  banners: boolean;
+}
 
 /** One step of a `p3-build` point: the question (a chat message), the options and what each says. */
 export interface Part3BuildStep {
@@ -242,6 +257,8 @@ export interface Screen {
   skip?: (ctx: LessonContext) => boolean;
   /** A grey “Shpargalka” button next to the black one: the exam-day rules on one sheet (lesson 7). */
   cheatSheet?: boolean;
+  /** A small "Keyinroq davom etaman" link under the button of a screen that is not the last (Part 3, lesson 6: after each card). */
+  later?: boolean;
   /** A secondary repeat action on the completion screen. */
   retry?: { label: string; screenId: string | ((ctx: LessonContext) => string); when: (ctx: LessonContext) => boolean };
   /** Part 1.2: the answer map (4-SAVOL · 5-SAVOL · 6-SAVOL) under the top bar. */

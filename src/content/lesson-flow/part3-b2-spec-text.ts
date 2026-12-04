@@ -88,6 +88,3 @@ export const PART3_B2_SPEC_TEXT: readonly string[] = [
   "Endi uni har xil mavzularda sinab ko’ramiz: osondan qiyinga.",
   "To’liq javobimni ko’rish",
 ];
-
-/** Spec strings that lesson 4 does not show yet: B3 adds lesson 5, and its last button goes home until then (see the PR). */
-export const PART3_B2_LEFT_FOR_B3: readonly string[] = ["5-darsga o’tish", "Keyinroq davom etaman"];

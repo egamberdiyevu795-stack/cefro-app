@@ -66,6 +66,11 @@ export function clearLessonRetryResults(step: string, screenId: string, results:
   else if (step === "part-3-lesson-2b") delete answers["p3-2b-r3"];
   else if (step === "part-3-lesson-3") delete answers["p3-3-say"];
   else if (step === "part-3-lesson-4") for (const id of ["p3-4-prep", "p3-4-answer", "p3-4-result", "p3-4-flip"]) delete answers[id];
+  else if (step === "part-3-lesson-6") {
+    // A retry (from a card's result or from the end screen back to the final test) clears that card's take only.
+    const n = /^p3-6-(\d)-/.exec(screenId)?.[1];
+    if (n) for (const part of ["prep", "answer", "result"]) delete answers[`p3-6-${n}-${part}`];
+  }
   else if (step === "part-2-lesson-5") delete answers["q3-speak"];
   else if (step === "part-2-lesson-6") {
     const card = /^l6-(.+)-speak$/.exec(screenId)?.[1];

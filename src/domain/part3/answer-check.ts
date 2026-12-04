@@ -76,9 +76,10 @@ export const otherSide = (side: "advantages" | "disadvantages"): "advantages" | 
 /**
  * What lesson 4 keeps (lesson answers are short ids: letters, digits, - and _ only, so nothing the student said is stored):
  *   p3-4-prep    "<a|d>-f<for picks>-a<against picks>[-auto]"  side chosen, points ticked (0-2 each), -auto = the minute ran out
- *   p3-4-answer  "t<seconds>-k<peeks>-h<1|0>-b<0|1>-r<0|1>-c<0|1>-o<0|1>-x<0|1>"  the take (x1 = repeats the screen) (h1 = heard by the browser) and its four checks
+ *   p3-4-answer  "t<seconds>-k<peeks>-h<1|0>-b<0|1>-r<0|1>-c<0|1>-o<0|1>-x<0|1>[-n<reasons>]"  the take (x1 = repeats the screen, n = reasons heard) (h1 = heard by the browser) and its four checks
  *   p3-4-result  the same as p3-4-answer after the student's own ticks (where nothing could be heard); lesson 6 reads this one
  *   p3-4-flip    "ok" | "no"  the other side's conclusion
+ *   Lesson 6 keeps the same shapes: p3-6-<1|2|3>-prep, p3-6-<n>-answer, p3-6-<n>-result.
  */
 export interface Lesson4Take {
   seconds: number;
@@ -87,15 +88,17 @@ export interface Lesson4Take {
   checks: AnswerChecks;
   /** The answer repeats the screen's words (heard, long enough, little of its own): the "Ekrandagi gaplar takrorlandi" hint. */
   repeated: boolean;
+  /** How many reasons were heard ("because" / "which means"); only where the browser heard the answer. Lesson 6 shows it next to lesson 4's. */
+  reasonCount?: number;
 }
 
 export const encodeTake = (t: Lesson4Take): string =>
-  `t${Math.round(t.seconds)}-k${t.peeks}-h${t.heard ? 1 : 0}-b${+t.checks.both}-r${+t.checks.reasons}-c${+t.checks.conclusion}-o${+t.checks.own}-x${t.repeated ? 1 : 0}`;
+  `t${Math.round(t.seconds)}-k${t.peeks}-h${t.heard ? 1 : 0}-b${+t.checks.both}-r${+t.checks.reasons}-c${+t.checks.conclusion}-o${+t.checks.own}-x${t.repeated ? 1 : 0}${t.reasonCount === undefined ? "" : `-n${Math.min(99, t.reasonCount)}`}`;
 
 export function decodeTake(id: string | undefined): Lesson4Take | null {
-  const m = /^t(\d+)-k(\d+)-h([01])-b([01])-r([01])-c([01])-o([01])-x([01])$/.exec(id ?? "");
+  const m = /^t(\d+)-k(\d+)-h([01])-b([01])-r([01])-c([01])-o([01])-x([01])(?:-n(\d+))?$/.exec(id ?? "");
   if (!m) return null;
-  return { seconds: Number(m[1]), peeks: Number(m[2]), heard: m[3] === "1", checks: { both: m[4] === "1", reasons: m[5] === "1", conclusion: m[6] === "1", own: m[7] === "1" }, repeated: m[8] === "1" };
+  return { seconds: Number(m[1]), peeks: Number(m[2]), heard: m[3] === "1", checks: { both: m[4] === "1", reasons: m[5] === "1", conclusion: m[6] === "1", own: m[7] === "1" }, repeated: m[8] === "1", ...(m[9] !== undefined && { reasonCount: Number(m[9]) }) };
 }
 
 export const takePassed = (t: Lesson4Take | null): boolean => !!t && t.checks.both && t.checks.reasons && t.checks.conclusion && t.checks.own;

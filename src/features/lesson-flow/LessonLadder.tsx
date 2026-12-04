@@ -830,14 +830,14 @@ function RuleSheet({ rule, onClose }: { rule: Rule; onClose: () => void }) {
 }
 
 /** Lesson 7: eight tappable rule cards (design-system icons); tapping one opens its sheet on the same screen. */
-export function RulesView() {
+export function RulesView({ rules = RULES }: { rules?: readonly Rule[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [seen, setSeen] = useState<Record<string, boolean>>({});
-  const rule = RULES.find((r) => r.id === open);
+  const rule = rules.find((r) => r.id === open);
   return (
     <>
       <ul className="lesson-pop grid w-full grid-cols-1 gap-2" data-testid="rule-cards">
-        {RULES.map((r) => (
+        {rules.map((r) => (
           <li key={r.id}>
             <button
               type="button"
@@ -863,7 +863,7 @@ export function RulesView() {
 }
 
 /** The exam-day rules as a cheat sheet: every rule's fix and exact words on one page. */
-export function CheatSheet({ onClose }: { onClose: () => void }) {
+export function CheatSheet({ onClose, rules = RULES }: { onClose: () => void; rules?: readonly Rule[] }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     closeRef.current?.focus();
@@ -887,7 +887,7 @@ export function CheatSheet({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <ul className="space-y-3 overflow-y-auto px-4 pb-5">
-          {RULES.map((r) => (
+          {rules.map((r) => (
             <li key={r.id}>
               <p className="flex items-center gap-2 text-caption font-semibold tracking-wide text-fg-muted">
                 <Icon name={r.icon} size={14} /> {r.title}

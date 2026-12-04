@@ -88,13 +88,16 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       if (!userId || !(await hasSeenIntro(userId))) redirect("/learn/intro");
     }
   }
-  const serverProgress = userId ? await readLessonProgress(userId) : undefined;
   const intro = await introContext(query, mock);
+  // Part 3 lesson 0 (the welcome) is for the student with time to spare: the 1-day plan goes straight to lesson 1.
+  const oneDay = intro.exam.kind === "tomorrow" || intro.exam.kind === "today";
+  if (flow.step === "part-3-lesson-0" && oneDay) redirect(mockLink(withDays("/learn/part-3-lesson-1", query, mock), mock));
+  const serverProgress = userId ? await readLessonProgress(userId) : undefined;
   // Part 1.2 lesson 0 is shown once: skipped for 1-day plans and returning students (and then no ‹ back to it).
   const part12 = flow.step.startsWith("part-1-2-");
   const skipIntro = part12 && skipsPart12Intro(intro.exam, serverProgress);
   if (flow.step === "part-1-2-lesson-0" && skipIntro) redirect(mockLink(withDays("/learn/part-1-2-lesson-1", query, mock), mock));
-  let prev = previousLesson(flow.step);
+  let prev = flow.step === "part-3-lesson-1" && oneDay ? null : previousLesson(flow.step);
   if (prev === "part-1-2-lesson-0" && skipIntro) prev = null;
 
   const tasks: PinnedTasks = {};

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import type { LessonProgress } from "@/domain/lessons/progress";
 import { DemoLabel, Icon, ProgressBar, cx } from "@/components/ds";
-import { PART2_MAP, PART3_MAP, mapStates, type MapState } from "@/content/lesson-flow/map";
+import { PART12_MAP, PART2_MAP, PART3_MAP, mapStates, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
 import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
 
@@ -40,16 +40,17 @@ export function useLessonProgress(owner: string, server?: LessonProgress): { don
 const STATE_TEXT: Record<MapState, string> = { done: "Tugallangan", current: "Hozirgi dars", next: "Navbatda" };
 
 /**
- * "Darslar": Part 2 lessons 0–8 as done / current / next. Finished lessons open again at any time; the current one opens
+ * "Darslar": Part 2 lessons 0–8 (or Part 1.2 lessons 0–6) as done / current / next. Finished lessons open again at any time; the current one opens
  * where it was left; the next ones are listed, in order, but open once the ones before them are done.
  */
-export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = false }: { owner: string; demo: boolean; backHref: string; server?: LessonProgress; part?: 2 | 3; oneDay?: boolean }) {
+export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = false }: { owner: string; demo: boolean; backHref: string; server?: LessonProgress; part?: 2 | 3 | "1.2"; oneDay?: boolean }) {
   const progress = useLessonProgress(owner, server);
   const title = `Part ${part}`;
   // Part 3's lesson 0 (the welcome) is left out for a 1-day plan and for a student already past it: any later Part 3 lesson done or started.
   const welcome = PART3_MAP[0].step;
   const returning = !!progress && PART3_MAP.slice(1).some((l) => progress.done[l.step] || progress.started.has(l.step));
-  const MAP = part === 3 ? PART3_MAP.filter((l) => l.step !== welcome || (!oneDay && (!returning || !!progress?.done[welcome]))) : PART2_MAP;
+  const MAP =
+    part === 3 ? PART3_MAP.filter((l) => l.step !== welcome || (!oneDay && (!returning || !!progress?.done[welcome]))) : part === "1.2" ? PART12_MAP : PART2_MAP;
   const states = mapStates(progress?.done ?? {}, MAP);
   const doneCount = states.filter((s) => s === "done").length;
   const href = (step: string) => mockLink(`/learn/${step}`, demo);

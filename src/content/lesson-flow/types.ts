@@ -44,6 +44,8 @@ export interface LessonContext {
   checks?: Record<string, AnswerCheck>;
   /** What lesson 6 left for lesson 8 (kept in this browser): the cards practised and the first whole answer's checks. */
   lesson6?: Lesson6Record;
+  /** Part 1.2: the answers of finished lessons, by step (kept in this browser): lesson 6 compares with lesson 4. */
+  finished?: Record<string, Record<string, string>>;
   /** Part 3 lesson 6: what lesson 4 kept in this browser (its `p3-4-result`), for the side-by-side result. */
   lesson4?: string;
 }

@@ -213,8 +213,8 @@ describe("Part 1.2 lessons 0–3 (E1)", () => {
     expect(steps.slice(0, 5)).toEqual(["intro", ...STEPS]);
     expect(STEPS.map((s) => flow(s).title)).toEqual(["Part 1.2 · 0-dars", "Part 1.2 · 1-dars", "Part 1.2 · 2-dars", "Part 1.2 · 3-dars"]);
     expect(STEPS.map((s) => flow(s).number)).toEqual([0, 1, 2, 3]);
-    expect(STEPS.map((s) => flow(s).next.href)).toEqual(["/learn/part-1-2-lesson-1", "/learn/part-1-2-lesson-2", "/learn/part-1-2-lesson-3", "/dashboard"]);
-    expect(PART12_STEPS).toEqual(STEPS);
+    expect(STEPS.map((s) => flow(s).next.href)).toEqual(["/learn/part-1-2-lesson-1", "/learn/part-1-2-lesson-2", "/learn/part-1-2-lesson-3", "/learn/part-1-2-lesson-4"]);
+    expect(PART12_STEPS.slice(0, 4)).toEqual(STEPS);
   });
 
   it("has the spec's screens in order, with the spec's buttons", () => {
@@ -234,9 +234,9 @@ describe("Part 1.2 lessons 0–3 (E1)", () => {
     expect(buttons("part-1-2-lesson-1")).toEqual(["Boshladik!", null, "2-sir", null, "Keyingisi", "Davom etish", "2-darsga o’tish"]);
     expect(buttons("part-1-2-lesson-2")).toEqual(["Skeletni ko’rish", "Misolni ko’rish", "Yodlashni boshlash", "Davom etish", "Davom etish", "Davom etish", "Davom etish", "Davom etish", "3-darsga o’tish"]);
     expect(buttons("part-1-2-lesson-3")).toEqual([
-      "Mashq qilish", "Qoliplarni ko’rish", "Keyingisi", "Keyingisi", "Yodlashni boshlash", "Davom etish", "Davom etish", "Davom etish", "Keyingi savol", "Keyingi savol", "Davom etish", "Bosh sahifaga",
+      "Mashq qilish", "Qoliplarni ko’rish", "Keyingisi", "Keyingisi", "Yodlashni boshlash", "Davom etish", "Davom etish", "Davom etish", "Keyingi savol", "Keyingi savol", "Davom etish", "4-darsga o’tish",
     ]);
-    expect(STEPS.slice(1).map((s) => flow(s).next.small?.label ?? null)).toEqual(["Keyinroq davom etaman", "Keyinroq davom etaman", null]);
+    expect(STEPS.slice(1).map((s) => flow(s).next.small?.label ?? null)).toEqual(["Keyinroq davom etaman", "Keyinroq davom etaman", "Keyinroq davom etaman"]);
     expect(flow("part-1-2-lesson-3").screens.filter((sc) => sc.title).map((sc) => sc.title)).toEqual(["Qolip 1/3", "Qolip 2/3", "Qolip 3/3"]);
   });
 
@@ -257,19 +257,20 @@ describe("Part 1.2 lessons 0–3 (E1)", () => {
     for (const text of PIECE_TEXT) expect(source, text).toContain(text);
   });
 
-  it("the agreed wording for text the spec does not give: 3.2 feedback, one time for “difference”, the late-switch hint", () => {
+  it("the agreed wording for text the spec does not give: 3.2 feedback, the late-switch hint; “difference” by 0:35 (the spec's check), started at 0:30 (2.6 hint)", () => {
     const source = readFileSync(join(process.cwd(), "src/features/lesson-flow/Part12Pieces.tsx"), "utf8");
     for (const text of [
       "Bu sabab haqidagi savol.",
       "Bu tanlash haqidagi savol.",
       "Bu o’zingiz haqingizdagi savol.",
-      "“difference” — 0:30 gacha",
+      "“difference” — 0:35 gacha",
       "Farq haqidagi gapni 0:30 da boshlang",
       "Birinchi rasm haqidagi gapni 0:15 gacha tugating, keyin ayting: “In contrast, the second picture shows…”",
     ])
       expect(source, text).toContain(text);
-    expect(source).not.toMatch(/0:35|savoli\./);
-    expect(source).toContain('(t.heard.at["difference"] ?? Infinity) <= 30');
+    expect(source).not.toMatch(/“difference” — 0:30|savoli\./);
+    expect(source.match(/“difference” — 0:35 gacha/g)).toHaveLength(2);
+    expect(source).toContain('(t.heard.at["difference"] ?? Infinity) <= 35');
   });
 
   it("feedback depends on the pick, in green or with the amber line (never red)", () => {

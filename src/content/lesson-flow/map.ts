@@ -39,6 +39,17 @@ export const PART3_MAP: readonly MapLesson[] = [
   { step: "part-3-lesson-6", label: "6-dars", title: "Mashq va yakuniy sinov", minutes: 15 },
 ];
 
+/** The Part 1.2 "Darslar" map: lessons 0–6 in order, with the names and times of lesson 0's roadmap (lesson 7 comes later). */
+export const PART12_MAP: readonly MapLesson[] = [
+  { step: "part-1-2-lesson-0", label: "0-dars", title: "Part 1.2 haqida", minutes: 1 },
+  { step: "part-1-2-lesson-1", label: "1-dars", title: "Ikki sir", minutes: 4 },
+  { step: "part-1-2-lesson-2", label: "2-dars", title: "Rasm skeleti", minutes: 14 },
+  { step: "part-1-2-lesson-3", label: "3-dars", title: "Uchta savol turi", minutes: 12 },
+  { step: "part-1-2-lesson-4", label: "4-dars", title: "To’liq 1.2", minutes: 5 },
+  { step: "part-1-2-lesson-5", label: "5-dars", title: "Imtihon kuni qoidalari", minutes: 2 },
+  { step: "part-1-2-lesson-6", label: "6-dars", title: "Mashq va yakuniy sinov", minutes: 12 },
+];
+
 export type MapState = "done" | "current" | "next";
 
 /** done = finished; current = the first unfinished lesson (the one to do now); next = the ones after it. */
@@ -49,7 +60,7 @@ export function mapStates(done: Readonly<Record<string, unknown>>, map: readonly
 
 /** The lesson before this one (‹ on a lesson's first screen opens it), or null for the first lesson and the intro. */
 export function previousLesson(step: string): string | null {
-  for (const map of [PART2_MAP, PART3_MAP]) {
+  for (const map of [PART12_MAP, PART2_MAP, PART3_MAP]) {
     const i = map.findIndex((l) => l.step === step);
     if (i >= 0) return i > 0 ? map[i - 1].step : null;
   }

@@ -114,7 +114,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await page.getByTestId("p12-tick-contrast").check();
   await page.getByTestId("p12-selfcheck-confirm").click();
   await expect(page.getByTestId("p12-result")).toContainText("“In contrast” — 0:20 gacha");
-  await expect(page.getByTestId("p12-result")).toContainText("“difference” — 0:30 gacha");
+  await expect(page.getByTestId("p12-result")).toContainText("“difference” — 0:35 gacha");
   await next(page);
 
   // 2.6 · a new pair: 10 s preparation, then 45 s speaking; the skeleton is one tap away for 5 s.
@@ -228,7 +228,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await answer(true, true, "ozim");
   await expect(page.getByText("✓ Tabriklayman! Endi qo’shimcha savollarga 30 soniyada javob berishni bilasiz.")).toBeVisible();
   await noHorizontalOverflow(page);
-  await expect(page.getByRole("link", { name: "Bosh sahifaga" })).toHaveAttribute("href", "/dashboard?mock=1");
+  await expect(page.getByRole("link", { name: "4-darsga o’tish" })).toHaveAttribute("href", "/learn/part-1-2-lesson-4?mock=1");
   await expect
     .poll(() => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("cefro-lessons:demo") ?? "{}").done ?? {})))
     .toEqual(expect.arrayContaining(["part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2", "part-1-2-lesson-3"]));

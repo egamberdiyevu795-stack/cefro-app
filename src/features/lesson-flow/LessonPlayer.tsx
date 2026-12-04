@@ -160,6 +160,8 @@ export function LessonPlayer({
   // Lessons 6 and 8: the free checks of each whole answer (this lesson), and what lesson 6 left for lesson 8 (this browser).
   const [checks, setChecks] = useState<Record<string, AnswerCheck>>({});
   const [lesson6, setLesson6] = useState<LessonContext["lesson6"]>(undefined);
+  // Part 1.2: the answers of finished lessons (lesson 6 compares with lesson 4), from this browser.
+  const [finishedAnswers, setFinishedAnswers] = useState<LessonContext["finished"]>(undefined);
   // Lesson 4's stored result (this browser), for lesson 6's side-by-side comparison.
   const [lesson4, setLesson4] = useState<string | undefined>(undefined);
   // Totals of the lesson for the "lesson done" log; the clock starts when the lesson appears.
@@ -182,8 +184,8 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(
-    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4 }),
-    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4],
+    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finished: finishedAnswers }),
+    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finishedAnswers],
   );
   const screens = flow.screens;
   // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.
@@ -226,6 +228,7 @@ export function LessonPlayer({
     if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
     if (store.lesson6) setLesson6(store.lesson6);
     if (step === "part-3-lesson-6") setLesson4(store.finishedResults?.["part-3-lesson-4"]?.answers["p3-4-result"]);
+    if (step.startsWith("part-1-2-")) setFinishedAnswers(Object.fromEntries(Object.entries(store.finishedResults ?? {}).map(([s, r]) => [s, r.answers])));
     if (store.done[step] && store.finishedAnswers?.[step]) setAnswers(store.finishedAnswers[step]);
     const finishedResult = store.done[step] ? store.finishedResults?.[step] : undefined;
     if (finishedResult) {

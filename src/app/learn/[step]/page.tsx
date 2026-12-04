@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { LESSON_FLOWS, examFromDays, getLessonFlow, previousLesson, type IntroContext, type IntroExam } from "@/content/lesson-flow";
+import { skipsPart12Intro } from "@/content/lesson-flow/part1-2-pieces";
 import { introExamFor } from "@/server/lesson-flow/intro-exam";
 import { readPart2Start } from "@/server/lesson-flow/part2-start";
 import { getSpeakingTask } from "@/content/speaking";
@@ -49,6 +50,12 @@ async function introContext(query: Query, mock: boolean): Promise<IntroContext> 
   return { exam: await introExamFor(await findCurrentUserId()) };
 }
 
+/** Mock mode keeps a made-up exam date (`?days=`) on the way to another lesson. */
+function withDays(href: string, query: Query, mock: boolean): string {
+  const days = one(query.days);
+  return mock && days !== undefined ? `${href}?days=${encodeURIComponent(days)}` : href;
+}
+
 /** What lessons 2–4 saved for the student: the five START details and grade/hours/university. */
 async function savedPart2() {
   const userId = await findCurrentUserId();
@@ -84,9 +91,14 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   const intro = await introContext(query, mock);
   // Part 3 lesson 0 (the welcome) is for the student with time to spare: the 1-day plan goes straight to lesson 1.
   const oneDay = intro.exam.kind === "tomorrow" || intro.exam.kind === "today";
-  if (flow.step === "part-3-lesson-0" && oneDay) redirect(mockLink("/learn/part-3-lesson-1", mock) + (mock && one(query.days) ? `&days=${encodeURIComponent(one(query.days)!)}` : ""));
-  const prev = flow.step === "part-3-lesson-1" && oneDay ? null : previousLesson(flow.step);
+  if (flow.step === "part-3-lesson-0" && oneDay) redirect(mockLink(withDays("/learn/part-3-lesson-1", query, mock), mock));
   const serverProgress = userId ? await readLessonProgress(userId) : undefined;
+  // Part 1.2 lesson 0 is shown once: skipped for 1-day plans and returning students (and then no ‹ back to it).
+  const part12 = flow.step.startsWith("part-1-2-");
+  const skipIntro = part12 && skipsPart12Intro(intro.exam, serverProgress);
+  if (flow.step === "part-1-2-lesson-0" && skipIntro) redirect(mockLink(withDays("/learn/part-1-2-lesson-1", query, mock), mock));
+  let prev = flow.step === "part-3-lesson-1" && oneDay ? null : previousLesson(flow.step);
+  if (prev === "part-1-2-lesson-0" && skipIntro) prev = null;
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {
@@ -109,7 +121,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       intro={intro}
       tasks={tasks}
       nextHref={mockLink(flow.next.href, mock)}
-      exitHref={mockLink("/learn", mock)}
+      exitHref={mockLink(part12 ? "/learn?part=1.2" : "/learn", mock)}
       prevHref={prev ? mockLink(`/learn/${prev}?at=end`, mock) : undefined}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}

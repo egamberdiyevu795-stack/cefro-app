@@ -51,8 +51,7 @@ export const PART12_LESSON_3: LessonFlow = {
   step: "part-1-2-lesson-3",
   title: "Part 1.2 · 3-dars",
   number: 3,
-  // Lesson 4 comes with the next lessons (E2): until then the last button goes home.
-  next: { href: "/dashboard" },
+  next: { href: "/learn/part-1-2-lesson-4", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
       id: "p12-3-1",
@@ -84,7 +83,7 @@ export const PART12_LESSON_3: LessonFlow = {
       id: "p12-3-done",
       part12Map: MAP,
       finish: true,
-      button: () => "Bosh sahifaga",
+      button: () => "4-darsga o’tish",
       retry: { label: "Yana urinish", screenId: "p12-3-5-1", when: (ctx) => !followUpsPassed(ctx, SAY_IDS) },
       // The first message depends on the 3.5 result.
       items: (ctx: LessonContext) => [

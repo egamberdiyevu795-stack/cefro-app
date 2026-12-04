@@ -35,6 +35,8 @@ import {
   encodeTimedRead,
   markedSentences,
   patternOf,
+  followOpenings,
+  AFZALLIK_OPENING,
   plainText,
   said,
   segments,
@@ -1421,9 +1423,15 @@ const checkPictureTake = (take: Take): PicCheck => ({
 });
 
 function checkFollowTake(take: Take, q: FollowQuestion): FollowCheck {
-  const opening = patternOf(q.type).opening;
-  return { pattern: said(take.heard.text, opening), first: (take.heard.at[opening] ?? Infinity) <= 5, seconds: take.seconds };
+  const openings = followOpenings(q);
+  return {
+    pattern: openings.some((o) => said(take.heard.text, o)),
+    first: Math.min(...openings.map((o) => take.heard.at[o] ?? Infinity)) <= 5,
+    seconds: take.seconds,
+  };
 }
+
+const FULL_OPENINGS = [...OPENINGS, AFZALLIK_OPENING];
 
 interface SelfRows {
   pic?: { both: boolean; skeleton: boolean; words: string[]; onTime: boolean; difference: boolean };
@@ -1511,8 +1519,8 @@ function FullTaskView({
   };
   const runs = [
     useTake({ prep: 10, speak: 45, watch: WATCH_PICTURE, onEnd: (take) => after(0, take) }),
-    useTake({ prep: 5, speak: 30, watch: OPENINGS, onEnd: (take) => after(1, take) }),
-    useTake({ prep: 5, speak: 30, watch: OPENINGS, onEnd: (take) => after(2, take) }),
+    useTake({ prep: 5, speak: 30, watch: FULL_OPENINGS, onEnd: (take) => after(1, take) }),
+    useTake({ prep: 5, speak: 30, watch: FULL_OPENINGS, onEnd: (take) => after(2, take) }),
   ];
 
   function ask(i: number) {

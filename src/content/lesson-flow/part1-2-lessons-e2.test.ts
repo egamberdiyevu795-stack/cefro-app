@@ -14,6 +14,7 @@ import {
   encodeFull,
   finalPassed,
   fullHints,
+  followOpenings,
   part12Open,
   skipsPart12Intro,
   type FullResult,
@@ -250,14 +251,28 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
     expect(all).toEqual([
       { title: "Vaqt tugadi", text: "Birinchi gapda savolga javob bering, keyin tushuntiring. Vaqt kam bo’lsa, “For instance” gapini tashlab keting." },
       { title: "Faqat bitta rasm", text: "Rasm savolida ikkala rasmni ham ayting: birinchisini to’liq, keyin “In contrast, the second picture shows…”" },
-      { title: "Boshqa qolip kerak edi", text: "“Which do you prefer…?” — bu Tanlash savoli: “If I had to choose, I would definitely go for…”" },
+      { title: "Boshqa qolip kerak edi", text: "“Which do you prefer…?” — bu tanlash haqidagi savol: “If I had to choose, I would definitely go for…”" },
       { title: "Javob biroz qisqa", text: "Qolipdagi ikkinchi gapni ham ayting: “Another key reason is that…” yoki “Although…”" },
     ]);
     // The other question types get the same line with their own pattern.
     expect(fullHints(full({ f5: { pattern: false }, f6: { pattern: false } }), FULL_TASKS.d).map((h) => h.text)).toEqual([
-      "“Why do many people…?” — bu Sabab savoli: “I believe the main reason is that…”",
-      "“When did you last…?” — bu O’zingiz haqingizda savoli: “The last time I…”",
+      "“Why do many people…?” — bu sabab haqidagi savol: “I believe the main reason is that…”",
+      "“When did you last…?” — bu o’zingiz haqingizdagi savol: “The last time I…”",
     ]);
+    // “What are the advantages / benefits of…?” get the afzallik frame.
+    const both = full({ f5: { pattern: false }, f6: { pattern: false } });
+    expect(fullHints(both, FULL_TASKS.e).map((h) => h.text)).toEqual([
+      "“What are the advantages of…?” — bu afzallik haqidagi savol: “One clear advantage is that…”",
+      "“Do you prefer…?” — bu tanlash haqidagi savol: “If I had to choose, I would definitely go for…”",
+    ]);
+    expect(fullHints(both, FULL_TASKS.g).map((h) => h.text)).toEqual([
+      "“What are the benefits of…?” — bu afzallik haqidagi savol: “One clear advantage is that…”",
+      "“Which do you prefer…?” — bu tanlash haqidagi savol: “If I had to choose, I would definitely go for…”",
+    ]);
+    // The free check hears the afzallik frame (and still the sabab one) on those questions only.
+    expect(followOpenings(FULL_TASKS.e.q5)).toEqual(["one clear advantage is", "the main reason is"]);
+    expect(followOpenings(FULL_TASKS.g.q5)).toEqual(["one clear advantage is", "the main reason is"]);
+    expect(followOpenings(FULL_TASKS.c.q5)).toEqual(["the main reason is"]);
   });
 
   it("honest milestones: lesson 6 says “better than lesson 4” only when every row is ✓ or improved", () => {

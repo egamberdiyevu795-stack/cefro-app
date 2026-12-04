@@ -396,6 +396,8 @@ export interface FollowQuestion {
   type: PatternKey;
   /** How the question starts (the 3.1 card's way of naming it), for the “Boshqa qolip kerak edi” hint. */
   short: string;
+  /** “What are the advantages / benefits of…?”: a sabab question answered with “One clear advantage is that…”. */
+  afzallik?: true;
 }
 
 export type FullTaskKey = "c" | "d" | "e" | "g";
@@ -425,13 +427,13 @@ export const FULL_TASKS: Record<FullTaskKey, FullTask> = {
   e: {
     key: "e",
     pair: "E",
-    q5: { text: "What are the advantages of online learning?", type: "sabab", short: "What are the advantages of…?" },
+    q5: { text: "What are the advantages of online learning?", type: "sabab", short: "What are the advantages of…?", afzallik: true },
     q6: { text: "Do you prefer studying online or in a classroom?", type: "tanlash", short: "Do you prefer…?" },
   },
   g: {
     key: "g",
     pair: "G",
-    q5: { text: "What are the benefits of reading books?", type: "sabab", short: "What are the benefits of…?" },
+    q5: { text: "What are the benefits of reading books?", type: "sabab", short: "What are the benefits of…?", afzallik: true },
     q6: { text: "Which do you prefer in your free time: reading or watching TV?", type: "tanlash", short: "Which do you prefer…?" },
   },
 };
@@ -477,11 +479,24 @@ export const LESSON6_TASK_IDS = { easy: "p12-6-easy", normal: "p12-6-normal", fi
 /** Lesson 4's whole answer, as lesson 6 reads it (kept with the finished lesson in this browser). */
 export const lesson4Result = (ctx: Pick<LessonContext, "finished">): FullResult | null => decodeFull(ctx.finished?.["part-1-2-lesson-4"]?.[LESSON4_TASK_ID]);
 
-/** The words that open each pattern, as the “Boshqa qolip kerak edi” hint gives them. */
-const OPENERS: Record<PatternKey, string> = {
-  sabab: "I believe the main reason is that…",
-  tanlash: "If I had to choose, I would definitely go for…",
-  ozim: "The last time I…",
+/** Each kind of qo’shimcha savol, as the “Boshqa qolip kerak edi” hint names it, and the words that open its answer. */
+type FollowKind = PatternKey | "afzallik";
+const FOLLOW_KINDS: Record<FollowKind, { label: string; opener: string }> = {
+  sabab: { label: "bu sabab haqidagi savol", opener: "I believe the main reason is that…" },
+  tanlash: { label: "bu tanlash haqidagi savol", opener: "If I had to choose, I would definitely go for…" },
+  ozim: { label: "bu o’zingiz haqingizdagi savol", opener: "The last time I…" },
+  afzallik: { label: "bu afzallik haqidagi savol", opener: "One clear advantage is that…" },
+};
+
+/** The afzallik frame's opening words (heard = the right pattern, as is the sabab opening). */
+export const AFZALLIK_OPENING = "one clear advantage is";
+
+/** The openings that count as the right pattern for this question. */
+export const followOpenings = (q: FollowQuestion): string[] => (q.afzallik ? [AFZALLIK_OPENING, patternOf(q.type).opening] : [patternOf(q.type).opening]);
+
+const followHint = (q: FollowQuestion): string => {
+  const k = FOLLOW_KINDS[q.afzallik ? "afzallik" : q.type];
+  return `“${q.short}” — ${k.label}: “${k.opener}”`;
 };
 
 export interface FullHint {
@@ -496,7 +511,7 @@ export function fullHints(r: FullResult, task: FullTask): FullHint[] {
     hints.push({ title: "Vaqt tugadi", text: "Birinchi gapda savolga javob bering, keyin tushuntiring. Vaqt kam bo’lsa, “For instance” gapini tashlab keting." });
   if (!r.pic.both) hints.push({ title: "Faqat bitta rasm", text: "Rasm savolida ikkala rasmni ham ayting: birinchisini to’liq, keyin “In contrast, the second picture shows…”" });
   for (const [q, f] of [[task.q5, r.f5], [task.q6, r.f6]] as const)
-    if (!f.pattern) hints.push({ title: "Boshqa qolip kerak edi", text: `“${q.short}” — bu ${patternOf(q.type).label} savoli: “${OPENERS[q.type]}”` });
+    if (!f.pattern) hints.push({ title: "Boshqa qolip kerak edi", text: followHint(q) });
   if (r.f5.seconds < 15 || r.f6.seconds < 15)
     hints.push({ title: "Javob biroz qisqa", text: "Qolipdagi ikkinchi gapni ham ayting: “Another key reason is that…” yoki “Although…”" });
   return hints;

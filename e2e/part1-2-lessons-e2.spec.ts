@@ -103,7 +103,7 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
   await expect(page.getByTestId("p12-result-all")).toContainText("Yaxshiroq so’zlar: 1 ta · Skeletga qaradingiz: 0 marta");
   const hint = page.getByTestId("p12-hint").filter({ hasText: "Boshqa qolip kerak edi" });
   await hint.locator("summary").click();
-  await expect(hint).toContainText("“Which do you prefer…?” — bu Tanlash savoli: “If I had to choose, I would definitely go for…”");
+  await expect(hint).toContainText("“Which do you prefer…?” — bu tanlash haqidagi savol: “If I had to choose, I would definitely go for…”");
   await expect(page.getByText("Bu tekshiruv javobingiz tuzilishini ko’radi. Grammatika va lug’atingizni baholamaydi.")).toBeVisible();
   await expect(page.getByTestId("p12-again")).toBeVisible();
   await noHorizontalOverflow(page);

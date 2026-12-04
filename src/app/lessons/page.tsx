@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Darslar" };
 
 /*
  * The Darslar tab: the speaking course part by part (features/lessons/SpeakingCourse). Part 2 opens its lessons map
- * (/learn) with the student's progress; the other parts are "Tez kunda".
+ * (/learn) with the student's progress; Part 3 its own (/learn/part-3); the other parts are "Tez kunda".
  *
  * `?mock=1` (mock mode): the same page, every link keeps ?mock=1, nothing read on the server.
  */
@@ -31,7 +31,7 @@ export default async function LessonsPage(props: PageProps<"/lessons">) {
   }
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/lessons">
-      <SpeakingCourse part2Href={mockLink("/learn", mock)} owner={owner} demo={mock} server={server} />
+      <SpeakingCourse part2Href={mockLink("/learn", mock)} part3Href={mockLink("/learn/part-3", mock)} owner={owner} demo={mock} server={server} />
     </AppShell>
   );
 }

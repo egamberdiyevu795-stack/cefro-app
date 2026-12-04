@@ -64,7 +64,7 @@ export function useSpeechCheck() {
     return () => rec.current?.stop();
   }, []);
 
-  const start = useCallback((done: (text: string) => void) => {
+  const start = useCallback((done: (text: string) => void, onText?: (text: string) => void) => {
     const Ctor = recognitionCtor();
     if (!Ctor) return;
     // Reading aloud starts: any voice still playing stops (it would be heard as the student).
@@ -84,6 +84,7 @@ export function useSpeechCheck() {
       heard.current = Array.from(event.results)
         .map((res) => res[0]?.transcript ?? "")
         .join(" ");
+      onText?.(heard.current);
     };
     r.onerror = (event) => {
       setError(speechErrorOf(event.error));

@@ -1,5 +1,6 @@
 import type { ChunkId } from "@/domain/part2/answer";
 import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
+import type { Part12MapState, Part12Piece } from "./part1-2-pieces";
 
 /*
  * Lesson-flow content (Version 2 teaching mode): the one-time CEFRO intro and Part 2 lessons 0 and 1.
@@ -106,6 +107,8 @@ export type Item =
   | { kind: "bridge-map" }
   | { kind: "bridge-map-peek" }
   | { kind: "folded"; label: string; text: string }
+  /** A Part 1.2 piece (part1-2-pieces.ts); one with a non-empty `id` holds the black button back until it is done. */
+  | { kind: "p12"; id: string; piece: Part12Piece }
   | { kind: "bridge-attempt"; id: string; phrases?: [string, string] }
   /** Lesson 4: the same END for the opposite outcome, only the changing words ( ? ). */
   | { kind: "flip"; id: string; advance?: boolean }
@@ -187,6 +190,8 @@ export interface Screen {
   cheatSheet?: boolean;
   /** A secondary repeat action on the completion screen. */
   retry?: { label: string; screenId: string | ((ctx: LessonContext) => string); when: (ctx: LessonContext) => boolean };
+  /** Part 1.2: the answer map (4-SAVOL · 5-SAVOL · 6-SAVOL) under the top bar. */
+  part12Map?: Part12MapState;
 }
 
 export interface LessonFlow {

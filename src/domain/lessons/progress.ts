@@ -63,6 +63,8 @@ export function clearLessonRetryResults(step: string, screenId: string, results:
   if (step === "part-2-lesson-2" || step === "part-2-lesson-3b") delete roundPeeks[3];
   else if (step === "part-2-lesson-4") delete roundPeeks[screenId === "l4-6" ? 5 : 3];
   else if (step === "part-3-lesson-2b") delete answers["p3-2b-r3"];
+  else if (step === "part-3-lesson-3") delete answers["p3-3-say"];
+  else if (step === "part-3-lesson-4") for (const id of ["p3-4-prep", "p3-4-answer", "p3-4-result", "p3-4-flip"]) delete answers[id];
   else if (step === "part-2-lesson-5") delete answers["q3-speak"];
   else if (step === "part-2-lesson-6") {
     const card = /^l6-(.+)-speak$/.exec(screenId)?.[1];

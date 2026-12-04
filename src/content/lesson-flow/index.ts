@@ -18,6 +18,8 @@ import { PART3_LESSON_0 } from "./part3-lesson-0";
 import { PART3_LESSON_1 } from "./part3-lesson-1";
 import { PART3_LESSON_2A } from "./part3-lesson-2a";
 import { PART3_LESSON_2B } from "./part3-lesson-2b";
+import { PART3_LESSON_3 } from "./part3-lesson-3";
+import { PART3_LESSON_4 } from "./part3-lesson-4";
 import type { LessonFlow } from "./types";
 
 export const LESSON_FLOWS: readonly LessonFlow[] = [
@@ -41,6 +43,8 @@ export const LESSON_FLOWS: readonly LessonFlow[] = [
   PART3_LESSON_1,
   PART3_LESSON_2A,
   PART3_LESSON_2B,
+  PART3_LESSON_3,
+  PART3_LESSON_4,
 ];
 
 export function getLessonFlow(step: string): LessonFlow | undefined {

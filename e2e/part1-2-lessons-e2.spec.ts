@@ -138,7 +138,7 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-6");
   await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 1/3");
   await expect(page.getByTestId("card-progress").locator("> span")).toHaveCount(3);
-  await expect(page.getByText("3 · Yakuniy sinov — reading vs watching TV")).toBeVisible();
+  await expect(page.getByText("3 · Yakuniy sinov — plane vs train")).toBeVisible();
   await next(page);
 
   // Task 1 · Oson (pair D): picture-word chips and the question type named.
@@ -163,7 +163,7 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
   await expect(page.getByTestId("p12-task-note")).toHaveText("2/3 tayyor");
   await next(page);
 
-  // Task 3 · Yakuniy sinov (pair G): no banners, no words, no type; one look at the skeleton is counted.
+  // Task 3 · Yakuniy sinov (pair B): no banners, no words, no type; one look at the skeleton is counted.
   await onScreen(page, "p12-6-yakuniy");
   await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 3/3");
   await expect(page.getByText("Endi yakuniy sinov. Yordam deyarli yo’q", { exact: false })).toBeVisible();
@@ -238,7 +238,7 @@ test("1-day plan: lesson 0 is skipped (no ‹ back to it), and lesson 6 is only 
   await page.goto("/learn/part-1-2-lesson-6?mock=1&days=1");
   await onScreen(page, "p12-6-yakuniy");
   await expect(page.getByTestId("lesson-step")).toHaveText("Qadam 1/2");
-  await expect(page.getByTestId("p12-pictures")).toHaveAttribute("data-pair", "G");
+  await expect(page.getByTestId("p12-pictures")).toHaveAttribute("data-pair", "B");
 
   // Any other plan sees lesson 0.
   await page.goto("/learn/part-1-2-lesson-0?mock=1&days=7");

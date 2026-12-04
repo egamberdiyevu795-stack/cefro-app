@@ -29,7 +29,7 @@ export const PART12_LESSON_6: LessonFlow = {
         ...msgs("Endi skelet va qoliplarni har xil rasmlarda sinaymiz. Har birida imtihondagidek: 3 ta savol, ketma-ket."),
         {
           kind: "card",
-          lines: [{ text: "1 · Oson — healthy vs fast food" }, { text: "2 · O’rtacha — online vs classroom learning" }, { text: "3 · Yakuniy sinov — reading vs watching TV" }],
+          lines: [{ text: "1 · Oson — healthy vs fast food" }, { text: "2 · O’rtacha — online vs classroom learning" }, { text: "3 · Yakuniy sinov — plane vs train" }],
         },
         ...msgs("Har safar yordam kamayib boradi. Oxirgi mavzu — yakuniy sinov: xuddi imtihondagidek, deyarli yordamsiz."),
       ],
@@ -54,7 +54,8 @@ export const PART12_LESSON_6: LessonFlow = {
       button: () => "Davom etish",
       items: () => [
         ...msgs("Endi yakuniy sinov. Yordam deyarli yo’q: so’zlar ham, savol turi ham ko’rsatilmaydi. Skeletga qarash mumkin, lekin imtihonda bunday tugma bo’lmaydi, shuning uchun qaramaslikka harakat qiling."),
-        piece({ type: "pictures", pair: "G" }),
+        // TODO(pair G): back to pair "G" once its "reading a book" picture exists (see FULL_TASKS.g).
+        piece({ type: "pictures", pair: "B" }),
         piece({ type: "full-task", task: "g", help: "final" }, LESSON6_TASK_IDS.final),
       ],
     },

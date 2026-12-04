@@ -36,7 +36,7 @@ function allText(flow: LessonFlow): string {
 describe("Part 3 lessons 0–2b (B1)", () => {
   it("are registered in order, each linking to the next, and progress is kept for them", () => {
     const steps = LESSON_FLOWS.map((l) => l.step);
-    expect(steps.slice(-4)).toEqual([...STEPS]);
+    expect(steps.filter((s) => s.startsWith("part-3-lesson-")).slice(0, 4)).toEqual([...STEPS]);
     expect(flows.map((f) => f.next.href)).toEqual(["/learn/part-3-lesson-1", "/learn/part-3-lesson-2a", "/learn/part-3-lesson-2b", "/learn/part-3-lesson-3"]);
     for (const s of PART3_MAP) expect(isProgressStep(s.step)).toBe(true);
   });

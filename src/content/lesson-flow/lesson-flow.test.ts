@@ -46,7 +46,7 @@ describe("lesson flows", () => {
         if (screen.pinned) expect(getSpeakingTask(screen.pinned.taskId)).toBeDefined();
         const chosen = screen.pinnedFor?.(ctx());
         if (chosen) expect(getSpeakingTask(chosen.taskId)).toBeDefined();
-        const moving = screen.items(ctx()).find((i) => (i.kind === "choice" || i.kind === "round" || i.kind === "flip" || i.kind === "p3-round") && i.advance);
+        const moving = screen.items(ctx()).find((i) => "advance" in i && i.advance);
         // A screen either has a button or moves on by a pick (or a passed round).
         expect(Boolean(screen.button) || Boolean(moving)).toBe(true);
       }

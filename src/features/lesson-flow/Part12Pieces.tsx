@@ -873,13 +873,16 @@ function Clock({ label, elapsed, total }: { label: string; elapsed: number; tota
 
 /* ───────────────────────── 2.5 · read against the clock ───────────────────────── */
 
+/** The time-mark phrases listened for (2.5 and 2.6). */
+const WATCH_PICTURE = ["in contrast", "difference"];
+
 function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string) => void }) {
   const [result, setResult] = useState(() => decodeTimedRead(saved));
   const [self, setSelf] = useState<{ contrast: boolean; difference: boolean } | null>(null);
   const take = useTake({
     prep: 0,
     speak: 45,
-    watch: ["in contrast", "difference"],
+    watch: WATCH_PICTURE,
     onEnd: (t) => {
       if (t.checked) {
         const r = { contrast: (t.heard.at["in contrast"] ?? Infinity) <= 20, difference: (t.heard.at["difference"] ?? Infinity) <= 35 };
@@ -942,8 +945,6 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
 }
 
 /* ───────────────────────── 2.6 · rasm savoli on a new pair ───────────────────────── */
-
-const WATCH_PICTURE = ["in contrast", "difference"];
 
 function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (result: string) => void; onReset: () => void }) {
   const [result, setResult] = useState<PictureResult | null>(() => decodePicture(saved));

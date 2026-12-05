@@ -103,11 +103,17 @@ describe("Part 1.2 pictures: licence fields (docs/part1-plan.md §1, Pictures)",
     }
   });
 
-  it("each picture's file says it is CEFRO's own artwork, with no text drawn in it", () => {
+  it("each picture is CEFRO's own drawing with no text in it, or one of the owner's photos as a real WebP file", () => {
     for (const image of part12.flatMap((t) => t.images!)) {
-      const svg = fs.readFileSync(path.join(PUBLIC_DIR, image.src), "utf8");
-      expect(svg).toContain("© 2026 CEFRO. All rights reserved.");
-      expect(svg).not.toMatch(/<text\b/);
+      const file = fs.readFileSync(path.join(PUBLIC_DIR, image.src));
+      if (image.src.endsWith(".svg")) {
+        expect(file.toString("utf8")).toContain("© 2026 CEFRO. All rights reserved.");
+        expect(file.toString("utf8")).not.toMatch(/<text\b/);
+      } else {
+        expect(image.src).toMatch(/\.webp$/);
+        expect(file.subarray(8, 12).toString("ascii")).toBe("WEBP");
+        expect(image.licence).toMatch(/owner's approval/);
+      }
     }
   });
 });

@@ -1,3 +1,4 @@
+import { OWNER_PHOTOS } from "@/content/speaking/part1/photos";
 import type { IntroExam, Item, LessonContext } from "./types";
 
 /*
@@ -33,79 +34,56 @@ export const PART12_STEPS: readonly string[] = [
 export interface Part12Picture {
   src: string;
   alt: string;
+  width: number;
+  height: number;
 }
 
 /** The spec's picture pairs: A, B (lessons 1–3), C (lesson 4), D, E and G (lesson 6). F is kept for the later lesson 7. */
 export type PairKey = "A" | "B" | "C" | "D" | "E" | "G";
 
+const svg = (file: string, alt: string): Part12Picture => ({ src: `/tasks/part1/${file}`, alt, width: 480, height: 360 });
+const photo = (key: keyof typeof OWNER_PHOTOS): Part12Picture => {
+  const { src, alt, width, height } = OWNER_PHOTOS[key];
+  return { src, alt, width, height };
+};
+
 /**
- * The app's existing Part 1.2 pictures (public/tasks/part1/, CEFRO's own illustrations; real photos replace them later).
+ * The Part 1.2 pictures (public/tasks/part1/). B, C, D, E and G are the owner's photos (2026-12-05, listed in
+ * public/tasks/README.md); A has no photo yet and keeps CEFRO's own illustrations.
  * Pair A is shown gym first, so the spec's model answer ("The first picture depicts … a spacious gym") matches it. Each
- * pair is shown in the spec's order ("supermarket vs open-air market": the supermarket first).
- * Pair G (reading a book vs watching TV) has no reading picture yet: the app's "board games or TV" pictures stand in.
- * TODO(pair G): needs a correct "reading a book" picture (the pair's first picture); until it exists no lesson uses pair G
- * (lesson 6's final test uses pair B instead, see FULL_TASKS.g).
+ * pair is shown in the spec's order ("supermarket vs open-air market": the supermarket first; "reading a book vs watching
+ * TV": the book first).
  */
 export const PAIRS: Record<PairKey, [Part12Picture, Part12Picture]> = {
   A: [
-    {
-      src: "/tasks/part1/indoor-gym.svg",
-      alt: "Inside a bright gym: a row of running machines in front of big windows. A young woman in sports clothes with a towel round her neck stands next to one of them, holding a water bottle.",
-    },
-    {
-      src: "/tasks/part1/outdoor-running.svg",
-      alt: "Outdoors in the countryside: a young man in a red T-shirt and shorts runs along a winding path between green hills and trees on a sunny day.",
-    },
+    svg(
+      "indoor-gym.svg",
+      "Inside a bright gym: a row of running machines in front of big windows. A young woman in sports clothes with a towel round her neck stands next to one of them, holding a water bottle.",
+    ),
+    svg(
+      "outdoor-running.svg",
+      "Outdoors in the countryside: a young man in a red T-shirt and shorts runs along a winding path between green hills and trees on a sunny day.",
+    ),
   ],
   B: [
-    {
-      src: "/tasks/part1/plane-window.svg",
-      alt: "Inside a plane: a woman sits in a window seat under the luggage lockers and looks out of a small round window at white clouds and the tip of the wing.",
-    },
-    {
-      src: "/tasks/part1/train-window.svg",
-      alt: "Inside a train: a young man sits at a small table with a cup of tea and looks out of a large window at green hills, trees and a river going past.",
-    },
+    photo("plane"),
+    photo("train"),
   ],
   C: [
-    {
-      src: "/tasks/part1/supermarket.svg",
-      alt: "Inside a large supermarket: long shelves full of packets and bottles under bright ceiling lights. A man pushes a full shopping trolley along the aisle towards the checkouts.",
-    },
-    {
-      src: "/tasks/part1/local-market.svg",
-      alt: "An open-air market: a seller in an apron stands behind a wooden stall with boxes of tomatoes, apples and green vegetables under a striped awning. A woman with a cloth bag points at the fruit.",
-    },
+    photo("supermarket"),
+    photo("market"),
   ],
   D: [
-    {
-      src: "/tasks/part1/healthy-salad.svg",
-      alt: "At home in a bright kitchen: a young woman sits at a table with a big bowl of fresh salad (green leaves, tomatoes, cucumber) and a glass of water. A plant stands on the table.",
-    },
-    {
-      src: "/tasks/part1/fast-food.svg",
-      alt: "In a fast-food café: three young friends sit side by side at a table with burgers, boxes of chips and big paper cups of drink with straws. One of them holds a burger.",
-    },
+    photo("cooking"),
+    photo("fastFood"),
   ],
   E: [
-    {
-      src: "/tasks/part1/home-laptop.svg",
-      alt: "At home in his room: a young man sits alone at a desk with a laptop and headphones round his neck, next to a desk lamp and a mug. A bookshelf and a window are behind him.",
-    },
-    {
-      src: "/tasks/part1/classroom-tablets.svg",
-      alt: "In a classroom: two students sit at their desks in front of a green board, each working on a tablet. A wall clock hangs above the board.",
-    },
+    photo("online"),
+    photo("classroom"),
   ],
   G: [
-    {
-      src: "/tasks/part1/board-game.svg",
-      alt: "Three friends sit round a table playing a board game with coloured squares, small playing pieces and two dice. The friend in the middle raises a hand to throw the dice.",
-    },
-    {
-      src: "/tasks/part1/tv-family.svg",
-      alt: "In a living room, seen from behind: a mother, a father and a child sit on a sofa watching a big TV on the wall, which shows a picture of mountains. A lamp stands beside the TV.",
-    },
+    photo("reading"),
+    photo("tv"),
   ],
 };
 
@@ -433,14 +411,11 @@ export const FULL_TASKS: Record<FullTaskKey, FullTask> = {
     q5: { text: "What are the advantages of online learning?", type: "sabab", short: "What are the advantages of…?", afzallik: true },
     q6: { text: "Do you prefer studying online or in a classroom?", type: "tanlash", short: "Do you prefer…?" },
   },
-  // TODO(pair G): the final test was written for pair G (reading a book vs watching TV, "What are the benefits of reading
-  // books?" / "Which do you prefer in your free time: reading or watching TV?"). Pair G still lacks its "reading a book"
-  // picture, so the final test uses pair B (plane vs train) with two new questions until that picture exists.
   g: {
     key: "g",
-    pair: "B",
-    q5: { text: "What are the benefits of travelling by train?", type: "sabab", short: "What are the benefits of…?", afzallik: true },
-    q6: { text: "Which do you prefer: travelling by plane or by train?", type: "tanlash", short: "Which do you prefer…?" },
+    pair: "G",
+    q5: { text: "What are the benefits of reading books?", type: "sabab", short: "What are the benefits of…?", afzallik: true },
+    q6: { text: "Which do you prefer in your free time: reading or watching TV?", type: "tanlash", short: "Which do you prefer…?" },
   },
 };
 

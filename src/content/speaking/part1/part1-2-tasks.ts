@@ -1,9 +1,10 @@
 import type { LicensedImage, SpeakingTask } from "@/domain/speaking/task";
+import { OWNER_PHOTOS } from "./photos";
 import { PART1_QUESTION_AUDIO, part1AudioDir } from "./question-audio";
 
 /**
  * Part 1.2 tasks made from the teacher's list (part1-2-bank.ts), each with our own two pictures (public/tasks/part1/,
- * CEFRO's original illustrations, 2026-11-21). Same shape, timings and wording rules as b1-part1-2-shopping.ts:
+ * CEFRO's original illustrations, 2026-11-21; plane/train, food and learning use the owner's photos from version 2, 2026-12-05). Same shape, timings and wording rules as b1-part1-2-shopping.ts:
  * Question 4 is the exam's own "What can you see in these pictures?", Questions 5 and 6 are the list's (after its fixes).
  * Left out of the bank on purpose: "supermarket-or-open-air-market" (same topic as b1-part1-2-shopping) and
  * "car-or-public-transport" (too close to the official sample's "walking over driving", decision 9).
@@ -35,6 +36,8 @@ function picture(file: string, alt: string): LicensedImage {
 
 interface Part12Spec {
   slug: string;
+  /** Bump when the questions or pictures change (its audio folder moves with it). */
+  version: number;
   title: string;
   topic: string;
   /** Questions 5 and 6. */
@@ -46,12 +49,12 @@ interface Part12Spec {
 
 function part12Task(spec: Part12Spec): SpeakingTask {
   const id = `b1-part1-2-${spec.slug}`;
-  const audio = part1AudioDir(id, 1);
+  const audio = part1AudioDir(id, spec.version);
   const prompts = [QUESTION_4, ...spec.questions];
   const g = spec.guidance;
   return {
     id,
-    version: 1,
+    version: spec.version,
     level: "B1",
     part: 1,
     taskType: "picture_questions",
@@ -89,6 +92,7 @@ function part12Task(spec: Part12Spec): SpeakingTask {
 
 export const b1Part12Sports = part12Task({
   slug: "indoor-outdoor-sports",
+  version: 1,
   title: "Sport outside or in a gym",
   topic: "Sport",
   questions: ["What are the advantages of indoor sports?", "Do you prefer outdoor sports or indoor sports?"],
@@ -114,23 +118,15 @@ export const b1Part12Sports = part12Task({
 
 export const b1Part12PlaneOrTrain = part12Task({
   slug: "plane-or-train",
+  version: 2,
   title: "By plane or by train",
   topic: "Travel",
   questions: ["What are the advantages of travelling by plane?", "Why do some people prefer travelling by train?"],
-  images: [
-    picture(
-      "plane-window.svg",
-      "Inside a plane: a woman sits in a window seat under the luggage lockers and looks out of a small round window at white clouds and the tip of the wing.",
-    ),
-    picture(
-      "train-window.svg",
-      "Inside a train: a young man sits at a small table with a cup of tea and looks out of a large window at green hills, trees and a river going past.",
-    ),
-  ],
+  images: [OWNER_PHOTOS.plane, OWNER_PHOTOS.train],
   guidance: {
-    pictureA: "a woman in a window seat inside a plane, looking out of a small round window at clouds and the wing.",
-    pictureB: "a young man at a table inside a train with a cup of tea, looking out of a big window at green hills, trees and a river.",
-    contrasts: "in the sky vs on the ground, clouds vs hills and a river, a small window vs a big one, a narrow seat vs a table.",
+    pictureA: "a man with grey hair and glasses in a window seat on a plane, working on a laptop with a paper cup of coffee.",
+    pictureB: "a young man alone on a blue seat in a train, looking out of a big window at the railway tracks and a red train on the next line.",
+    contrasts: "in the sky vs on the ground, working on a laptop vs looking out of the window, a small round window vs a big one, an older man vs a young man.",
     q5: "about the advantages of flying (e.g. fast, long distances, other countries, saves time, comfortable on long trips).",
     q6: "why some people prefer trains (e.g. the view, cheaper, more space, can walk around, stations in the city centre, no airport checks, afraid of flying, better for the environment).",
     vocabulary: "fast, comfortable, ticket, seat, view, journey, airport, station, delay, cheap, expensive, environment.",
@@ -139,23 +135,15 @@ export const b1Part12PlaneOrTrain = part12Task({
 
 export const b1Part12HealthyOrFastFood = part12Task({
   slug: "healthy-or-fast-food",
+  version: 2,
   title: "Healthy food or fast food",
   topic: "Food",
   questions: ["Why do many people try to eat healthy food?", "Why do some people choose fast food?"],
-  images: [
-    picture(
-      "healthy-salad.svg",
-      "At home in a bright kitchen: a young woman sits at a table with a big bowl of fresh salad (green leaves, tomatoes, cucumber) and a glass of water. A plant stands on the table.",
-    ),
-    picture(
-      "fast-food.svg",
-      "In a fast-food café: three young friends sit side by side at a table with burgers, boxes of chips and big paper cups of drink with straws. One of them holds a burger.",
-    ),
-  ],
+  images: [OWNER_PHOTOS.cooking, OWNER_PHOTOS.fastFood],
   guidance: {
-    pictureA: "a young woman at home with a big bowl of fresh salad and a glass of water.",
-    pictureB: "three young friends in a fast-food café with burgers, chips and paper cups of drink.",
-    contrasts: "alone vs with friends, at home vs in a café, salad and water vs burgers, chips and sweet drinks, fresh vs fried.",
+    pictureA: "a young man at home in a bright kitchen cutting fresh vegetables (peppers, tomatoes, salad leaves) to cook a meal.",
+    pictureB: "a young man outdoors at a table under trees holding a big burger, with chips, a glass of orange juice and a cup of cola.",
+    contrasts: "cooking vs eating, at home vs outdoors, fresh vegetables vs a burger, chips and sweet drinks, home-made vs fast food.",
     q5: "why people try to eat healthily (e.g. health, energy, weight, doctors' advice, sport, living longer, looking good).",
     q6: "why some people choose fast food (e.g. quick, cheap, tasty, no time to cook, open late, eating with friends).",
     vocabulary: "healthy, fresh, vegetables, vitamins, fried, fat, sugar, quick, tasty, cheap, cook, diet.",
@@ -164,23 +152,15 @@ export const b1Part12HealthyOrFastFood = part12Task({
 
 export const b1Part12OnlineOrClassroom = part12Task({
   slug: "online-or-classroom",
+  version: 2,
   title: "Learning online or in class",
   topic: "Education",
   questions: ["What are the advantages of online learning?", "Why do some students prefer studying in a classroom?"],
-  images: [
-    picture(
-      "classroom-tablets.svg",
-      "In a classroom: two students sit at their desks in front of a green board, each working on a tablet. A wall clock hangs above the board.",
-    ),
-    picture(
-      "home-laptop.svg",
-      "At home in his room: a young man sits alone at a desk with a laptop and headphones round his neck, next to a desk lamp and a mug. A bookshelf and a window are behind him.",
-    ),
-  ],
+  images: [OWNER_PHOTOS.classroom, OWNER_PHOTOS.online],
   guidance: {
-    pictureA: "two students at desks in a classroom in front of a board, each working on a tablet.",
-    pictureB: "a young man alone at home at a desk with a laptop and headphones, a lamp and a mug.",
-    contrasts: "at school vs at home, with other students vs alone, tablets vs a laptop, a board and a clock vs a bookshelf and a lamp.",
+    pictureA: "a teacher at a green board in a classroom, pointing at it; children at their desks, two of them raising their hands.",
+    pictureB: "a woman at home at a desk watching an online lesson on a computer screen, where a teacher writes on a green board.",
+    contrasts: "at school vs at home, a teacher in the room vs on a screen, many children vs one person alone, raising hands vs watching.",
     q5: "about the advantages of online learning (e.g. study at home, no travel, choose your own time, watch lessons again, cheaper, courses from other countries).",
     q6: "why some students prefer a classroom (e.g. a teacher to ask, friends, discipline and a timetable, fewer distractions, speaking practice, better internet at school).",
     vocabulary: "teacher, classmates, lesson, online, internet, laptop, timetable, concentrate, distract, travel, flexible, practice.",
@@ -189,6 +169,7 @@ export const b1Part12OnlineOrClassroom = part12Task({
 
 export const b1Part12BoardGamesOrTv = part12Task({
   slug: "board-games-or-tv",
+  version: 1,
   title: "Board games or TV",
   topic: "Free time",
   questions: [

@@ -10,7 +10,7 @@ export function Part2Progress({ owner, server }: { owner: string; demo: boolean;
   const done = mapStates(progress?.done ?? {}).filter((s) => s === "done").length;
   return (
     <span className="block text-caption text-fg-muted" data-testid="part2-progress">
-      {progress === null || done === 0 ? `${PART2_MAP.length} ta qisqa dars` : done === PART2_MAP.length ? "Hammasi tugallandi" : `${done} / ${PART2_MAP.length} tugallandi`}
+      {done} / {PART2_MAP.length} tugallandi
     </span>
   );
 }

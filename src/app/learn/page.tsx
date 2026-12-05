@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
+import { Part1Index } from "@/features/lessons/Part1Index";
 import { LessonsMap } from "@/features/lesson-flow/LessonsMap";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { findCurrentUserId } from "@/server/identity/current-user";
@@ -30,6 +31,9 @@ export default async function LessonsMapPage(props: PageProps<"/learn">) {
   // `?part=1.2`: the Part 1.2 lessons map (a Part 1.2 lesson's ✕ comes back here).
   // `?part=1.1`: the Part 1.1 lessons map (reachable by URL only until Part 1 is opened in the Darslar tab).
   const wanted = Array.isArray(query.part) ? query.part[0] : query.part;
+  if (wanted === "1") {
+    return <Part1Index owner={owner} server={server} demo={mock} backHref={mockLink("/lessons", mock)} part11Href={mockLink("/learn?part=1.1", mock)} part12Href={mockLink("/learn?part=1.2", mock)} />;
+  }
   const part = wanted === "1.2" ? "1.2" : wanted === "1.1" ? "1.1" : 2;
   return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} server={server} part={part} />;
 }

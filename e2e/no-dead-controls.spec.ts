@@ -197,6 +197,8 @@ test.describe("no control that does nothing", () => {
     await expect(page.getByTestId("course-intro")).toContainText("Tez kunda");
     await expect(page.getByTestId("course-intro").getByRole("link")).toHaveCount(0);
     await expect(page.getByTestId("course-part1")).not.toContainText("Tez kunda");
+    await expect(page.getByTestId("part1-lessons-link")).toHaveAttribute("href", "/learn?part=1&mock=1");
+    await page.getByTestId("part1-lessons-link").click();
     await expect(page.getByTestId("part11-lessons-link")).toHaveAttribute("href", "/learn?part=1.1&mock=1");
     await expect(page.getByTestId("part12-lessons-link")).toHaveAttribute("href", "/learn?part=1.2&mock=1");
     await page.getByTestId("part12-lessons-link").click();

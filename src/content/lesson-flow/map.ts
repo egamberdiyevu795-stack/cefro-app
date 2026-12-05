@@ -79,3 +79,18 @@ export function previousLesson(step: string): string | null {
   }
   return null;
 }
+
+/** Roadmap minutes of the lessons not finished yet, in these maps. Lessons without a roadmap time (the scored test) are left out, not guessed. */
+export function minutesLeft(done: Readonly<Record<string, unknown>>, maps: readonly (readonly MapLesson[])[]): number {
+  return maps.reduce((sum, map) => sum + map.reduce((n, l) => n + (done[l.step] || l.minutes === undefined ? 0 : l.minutes), 0), 0);
+}
+
+/** "~25 daqiqa qoldi", "~1 soat 20 daqiqa qoldi", "~2 soat qoldi" (rounded to the nearest 5 minutes, at least 5); null when nothing is left. */
+export function timeLeftText(minutes: number): string | null {
+  if (minutes <= 0) return null;
+  const m = Math.max(5, Math.round(minutes / 5) * 5);
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+  const text = h === 0 ? `${rest} daqiqa` : rest === 0 ? `${h} soat` : `${h} soat ${rest} daqiqa`;
+  return `~${text} qoldi`;
+}

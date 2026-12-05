@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { LessonProgress } from "@/domain/lessons/progress";
 import { DemoLabel, Icon, ProgressBar, cx } from "@/components/ds";
-import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, type MapState } from "@/content/lesson-flow/map";
+import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, timeLeftText, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
 import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
 import { MyAnswersSheet } from "./Part11Answers";
@@ -55,6 +55,7 @@ export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = f
     part === 3 ? PART3_MAP.filter((l) => l.step !== welcome || (!oneDay && (!returning || !!progress?.done[welcome]))) : part === "1.2" ? PART12_MAP : part === "1.1" ? PART11_MAP : PART2_MAP;
   const states = mapStates(progress?.done ?? {}, MAP);
   const doneCount = states.filter((s) => s === "done").length;
+  const timeLeft = progress ? timeLeftText(minutesLeft(progress.done, [MAP])) : null;
   const href = (step: string) => mockLink(`/learn/${step}`, demo);
   return (
     <div className="min-h-dvh bg-page font-ui text-fg" data-testid="lessons-map">
@@ -78,6 +79,11 @@ export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = f
               {progress ? `${doneCount} / ${MAP.length} tugallandi` : " "}
             </span>
           </p>
+          {timeLeft && (
+            <p className="mt-0.5 text-caption text-fg-muted" data-testid="map-time-left">
+              {timeLeft}
+            </p>
+          )}
           <ProgressBar value={doneCount / MAP.length} label={`${title} darslari`} className="mt-2" />
         </section>
 

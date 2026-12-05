@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LESSON_FLOWS } from "./index";
 import { REMAINING_LESSON_MINUTES } from "./exam-plan";
-import { PART2_MAP, mapStates, previousLesson } from "./map";
+import { PART11_MAP, PART12_MAP, PART2_MAP, mapStates, minutesLeft, previousLesson, timeLeftText } from "./map";
 
 describe("the Darslar map", () => {
   it("lists every Part 2 lesson flow, in order (0–9, lesson 3 in two parts)", () => {
@@ -31,5 +31,23 @@ describe("the Darslar map", () => {
     ]);
     expect(REMAINING_LESSON_MINUTES).toBe(60);
     expect(PART2_MAP.at(-1)).toMatchObject({ step: "part-2-lesson-8", title: "Yakuniy sinov" });
+  });
+});
+
+describe("time left on the Darslar maps", () => {
+  it("adds the roadmap minutes of unfinished lessons; lessons without a time (the scored test) are left out", () => {
+    expect(minutesLeft({}, [PART11_MAP])).toBe(46);
+    expect(minutesLeft({}, [PART11_MAP, PART12_MAP])).toBe(96);
+    expect(minutesLeft({ "part-1-1-lesson-4": 1, "part-1-1-lesson-7": 1 }, [PART11_MAP])).toBe(28);
+    expect(minutesLeft(Object.fromEntries(PART11_MAP.map((l) => [l.step, 1])), [PART11_MAP])).toBe(0);
+  });
+
+  it("rounds to the nearest 5 minutes, at least 5, and says hours past 60", () => {
+    expect(timeLeftText(0)).toBeNull();
+    expect(timeLeftText(1)).toBe("~5 daqiqa qoldi");
+    expect(timeLeftText(46)).toBe("~45 daqiqa qoldi");
+    expect(timeLeftText(73)).toBe("~1 soat 15 daqiqa qoldi");
+    expect(timeLeftText(96)).toBe("~1 soat 35 daqiqa qoldi");
+    expect(timeLeftText(118)).toBe("~2 soat qoldi");
   });
 });

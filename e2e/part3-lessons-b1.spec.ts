@@ -72,11 +72,11 @@ test("lessons 0 and 1: method, roadmap, two secrets with honest feedback", async
 
 test("lessons 2a and 2b: the skeleton, three rounds that get harder, the notebook and an honest milestone", async ({ page }) => {
   await page.goto("/learn/part-3-lesson-2a?mock=1");
-  // The answer map from the first screen: 0:00 / 2:00 and the markers at 1:00 and 1:45.
-  await expect(page.getByTestId("answer-map")).toContainText("0:00 / 2:00");
+  // The answer map from the first screen: "0 soniya tayyor" (no clock) and the markers at 1:00 and 1:45.
+  await expect(page.getByTestId("answer-map")).toContainText("0 soniya tayyor");
   await expect(page.getByTestId("answer-map-markers")).toContainText("1:00");
   await expect(page.getByTestId("answer-map-markers")).toContainText("1:45");
-  await expect(page.getByTestId("answer-map").locator("li")).toHaveText(["KIRISH", "TARAFDOR", "QARSHI", "XULOSA"]);
+  await expect(page.getByTestId("answer-map").locator("li")).toHaveText(["Kirish", "Tarafdor", "Qarshi", "Xulosa"]);
   await expect(page.getByTestId("p3-skeleton")).toHaveAttribute("data-fill", "gaps");
   await expect(page.getByTestId("p3-skeleton").locator("[data-score-line]")).toHaveCount(7);
   await expect(page.getByTestId("p3-skeleton")).toContainText("{advantages / disadvantages}");

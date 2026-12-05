@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Card, DemoLabel, Icon, PillAction, PillButton, ProgressBar, cx } from "@/components/ds";
+import { Card, DemoLabel, Icon, PillAction, PillButton, cx } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import {
   SHERBEK,
@@ -17,7 +17,6 @@ import {
   type Pinned,
   type Screen,
 } from "@/content/lesson-flow";
-import { formatClock } from "@/domain/part2/answer";
 import { START_TOPIC, type ExtraDetails, type StartDetails } from "@/domain/part2/start-details";
 import type { RoundStats } from "@/domain/part2/round-log";
 import { logLesson, logRound } from "@/features/part2/log";
@@ -85,12 +84,12 @@ function markHistory(mark: HistoryMark, mode: "push" | "replace", url?: string):
   }
 }
 
-/** The answer bar's parts and their times in the 2 minutes (BOSHI 0:15 · O’RTASI 1:10 · OXIRI 1:30 · 3-SAVOL 2:00). */
+/** The answer map's parts and where they sit in the 2 minutes (Boshi 0:15 · O’rtasi 1:10 · Oxiri 1:30 · 3-savol 2:00); sentence-case labels. */
 const TRACKER = [
-  { name: "BOSHI", from: 0, to: 15 },
-  { name: "O’RTASI", from: 15, to: 70 },
-  { name: "OXIRI", from: 70, to: 90 },
-  { name: "3-SAVOL", from: 90, to: 120 },
+  { name: "Boshi", from: 0, to: 15 },
+  { name: "O’rtasi", from: 15, to: 70 },
+  { name: "Oxiri", from: 70, to: 90 },
+  { name: "3-savol", from: 90, to: 120 },
 ] as const;
 /** The answer bar is shown from lesson 2 (where the answer starts being built). */
 const ANSWER_BAR_FROM = 2;
@@ -514,13 +513,13 @@ function TopBar({
           data-testid="card-progress"
         >
           {cardProgress.segments.map((share, i) => (
-            <span key={i} className="block h-1 flex-1 overflow-hidden rounded-full bg-well">
-              {share > 0 && <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.round(share * 100)}%` }} />}
+            <span key={i} className="block h-0.5 flex-1 overflow-hidden rounded-full bg-well">
+              {share > 0 && <span className="block h-full rounded-full bg-fg-subtle" style={{ width: `${Math.round(share * 100)}%` }} />}
             </span>
           ))}
         </div>
       ) : (
-        <ProgressBar value={(position + 1) / total} label="Dars qadamlari" />
+        <LessonBar value={(position + 1) / total} label="Dars qadamlari" />
       )}
       {screen.part12Map && <Part12AnswerMap map={screen.part12Map} />}
       {screen.part11Map && <Part12AnswerMap map={screen.part11Map} parts={PART11_MAP_PARTS} />}
@@ -531,9 +530,22 @@ function TopBar({
 }
 
 /**
- * One labelled bar for the answer being built (from lesson 2): "Javobingiz 0:15 / 2:00", then the four parts side by
- * side, each with its own label under it. Grey = not reached; blue = done (full) or in progress (partly filled, and the
- * part marked as the current one). A part not yet reached is never blue.
+ * The lesson's own progress bar (item 30): 2px, neutral grey. Colour belongs to the answer map alone, so the screen has
+ * one coloured bar and the eye goes to it.
+ */
+function LessonBar({ value, label }: { value: number; label: string }) {
+  const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
+  return (
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-0.5 w-full overflow-hidden rounded-full bg-well" data-testid="lesson-bar">
+      <div className="h-full rounded-full bg-fg-subtle" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/**
+ * One labelled bar for the answer being built (from lesson 2): "Javobingiz · 15 soniya tayyor" (what is covered, not a
+ * clock that reads as a running timer), then the four parts side by side as 8px segments, each with its own sentence-case
+ * label under it. Grey = not reached; blue = done (full) or in progress (partly filled; the current part's label is bold).
  */
 function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
   const states = [screen.boshi, screen.ortasi, screen.oxiri, screen.savol3];
@@ -541,8 +553,8 @@ function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
     <div className="mt-2" data-testid="timer-bar">
       <p className="flex items-baseline justify-between text-caption text-fg-muted">
         <span className="font-medium text-fg">Javobingiz</span>
-        <span className="tabular-nums">
-          {formatClock(seconds)} / 2:00
+        <span className="tabular-nums" data-testid="timer-covered">
+          {seconds} soniya tayyor
         </span>
       </p>
       <ol aria-label="Javob qismlari" className="mt-1 grid grid-cols-4 gap-1" data-testid="answer-tracker">
@@ -552,20 +564,18 @@ function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
           const share = state === "done" ? 1 : state === "progress" ? Math.min(0.9, Math.max(0.2, (seconds - part.from) / (part.to - part.from))) : 0;
           return (
             <li key={part.name} className="min-w-0" data-state={state ?? "empty"} aria-current={state === "progress" ? "step" : undefined}>
-              <span className={cx("block h-1.5 overflow-hidden rounded-full bg-well", state === "progress" && "ring-1 ring-accent ring-offset-1 ring-offset-page")}>
+              <span className={cx("block h-2 overflow-hidden rounded-full bg-well", state === "progress" && "ring-1 ring-accent ring-offset-1 ring-offset-page")}>
                 {share > 0 && <span className="block h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />}
               </span>
               <span
                 className={cx(
-                  "mt-1 flex items-center justify-center gap-0.5 text-[0.6875rem] tracking-wide",
-                  state === "progress" ? "font-semibold text-fg" : state === "done" ? "font-medium text-fg" : "font-medium text-fg-muted",
+                  "mt-1 flex items-center justify-center gap-0.5 text-[0.6875rem]",
+                  state === "progress" ? "font-bold text-fg" : state === "done" ? "font-normal text-fg" : "font-normal text-fg-muted",
                 )}
               >
                 {state === "done" && <Icon name="check" size={10} className="shrink-0" />}
                 {state === "progress" && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
                 <span className="truncate">{part.name}</span>
-                {/* A part not reached yet shows only its time budget, in grey (3-SAVOL: 0:30). */}
-                {!state && part.name === "3-SAVOL" && <span className="shrink-0 tabular-nums text-fg-muted">0:30</span>}
                 {state === "done" && <span className="sr-only">tayyor</span>}
                 {state === "progress" && <span className="sr-only">hozir shu qism</span>}
               </span>

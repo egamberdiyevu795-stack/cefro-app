@@ -32,7 +32,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await open(page, "part-2-lesson-3a");
   await expect(page.getByTestId("warmup")).toHaveCount(0);
   await expect(page.getByText("Endi javobingizning eng muhim qismi — O’RTASI.", { exact: false })).toBeVisible();
-  await expect(timer(page)).toContainText("0:15 / 2:00");
+  await expect(timer(page)).toContainText("15 soniya tayyor");
   await next(page);
   await expect(page.getByTestId("lesson-next")).toBeDisabled();
   await page.getByTestId("grade-9th").click();
@@ -76,7 +76,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await expect(hiddenPart(page, 3, "9th")).toHaveCount(1);
   await say(page); // round 3
   await next(page);
-  await expect(timer(page)).toContainText("0:40 / 2:00");
+  await expect(timer(page)).toContainText("40 soniya tayyor");
   await expect(page.getByTestId("notebook-middle1")).toContainText("studied for 2 hours every day");
 
   // 3b: its own text, three rounds, then straight to the milestone (no join round).
@@ -89,7 +89,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await next(page);
   await expect(page.getByText("Endi ikkala qismni birga, bir nafasda ayting.")).toHaveCount(0);
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-screen", "l3b-done");
-  await expect(timer(page)).toContainText("1:10 / 2:00");
+  await expect(timer(page)).toContainText("70 soniya tayyor");
   await expect(page.getByTestId("notebook-middle")).toContainText("Back in 9th grade");
 
   // 4: no warm-up, university, END rounds, the flip drill on the failure card, the full answer.
@@ -112,7 +112,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await expect(page.getByTestId("flip-help").getByTestId("slot-badge")).toHaveCount(5);
   await say(page); // the flip drill moves on by itself
   await next(page);
-  await expect(timer(page)).toContainText("1:30 / 2:00");
+  await expect(timer(page)).toContainText("90 soniya tayyor");
   await page.getByTestId("lesson-full-answer").click();
   const full = page.getByTestId("full-answer");
   await expect(full).toContainText("accepted to Westminster");
@@ -134,7 +134,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await expect(page.getByTestId("speak-result")).toBeVisible();
   await expect(page.getByTestId("speak-short")).toBeVisible(); // under 20 seconds: told so, never blocked
   await next(page);
-  await expect(timer(page)).toContainText("2:00 / 2:00");
+  await expect(timer(page)).toContainText("120 soniya tayyor");
   await expect(page.getByTestId("lesson-full-answer")).toBeVisible();
 });
 

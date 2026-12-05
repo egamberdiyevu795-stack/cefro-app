@@ -202,7 +202,7 @@ const LOCK_TITLE: Record<RecordingLock, string> = {
   no_mocks: CREDITS_COPY.noMocksTitle,
   no_retries: CREDITS_COPY.noRetriesTitle,
   mock_needs_account: "Mock uchun hisob kerak",
-  practice_limit: "Bugungi bepul urinishlar tugadi",
+  practice_limit: "Balans yetarli emas",
   scoring_needs_account: COST_COPY.accountTitle,
   ai_paused: COST_COPY.pausedTitle,
   budget_reached: COST_COPY.budgetTitle,
@@ -268,7 +268,7 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
         ) : ACCESS_LOCKS.includes(lock) ? (
           <>
             <PillButton href={mock ? SUPPORT_DEMO_HREF : SUPPORT_HREF} size="lg" className="w-full sm:w-auto">
-              Telegram orqali yozish
+              Admin bilan bog’lanish
             </PillButton>
             <PillButton href={keep(lessonsHref)} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
               Dars o’qish

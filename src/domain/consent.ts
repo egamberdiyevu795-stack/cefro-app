@@ -54,7 +54,7 @@ export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
   no_mocks: CREDITS_COPY.noMocks,
   no_retries: CREDITS_COPY.noRetries,
   mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
-  practice_limit: "Har kuni bir nechta bepul javob yozib olishingiz mumkin. Bugungi limit to’ldi, ertaga yana yangilanadi. Ko’proq kerak bo’lsa, Telegram orqali yozing.",
+  practice_limit: "Javobingizni yozib olish uchun balansingiz yetarli emas. Davom etish uchun admin bilan Telegram orqali bog’laning.",
   scoring_needs_account: COST_COPY.accountRequired,
   ai_paused: COST_COPY.paused,
   budget_reached: COST_COPY.budgetReached,

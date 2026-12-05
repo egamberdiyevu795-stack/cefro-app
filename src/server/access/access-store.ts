@@ -228,7 +228,7 @@ export async function assertPracticeAllowance(userId: string, now = new Date()):
     throw new HttpError(
       429,
       "practice_allowance_reached",
-      "Har kuni bir nechta bepul javob yozib olishingiz mumkin. Bugungi limit to’ldi, ertaga yana yangilanadi. Ko’proq kerak bo’lsa, Telegram orqali yozing.",
+      "Javobingizni yozib olish uchun balansingiz yetarli emas. Davom etish uchun admin bilan Telegram orqali bog’laning.",
       secondsToTomorrow(now),
     );
   }

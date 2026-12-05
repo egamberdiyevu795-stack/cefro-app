@@ -12,3 +12,13 @@ export function LogoLockup({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** The mark alone (speech-bubble C + orange dot), square, for the side rail where the full wordmark does not fit. */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="106 106 300 300" className={className} aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M401.6,220 A150,150 0 0 0 106,256 L106,386 Q106,406 126,406 L256,406 A150,150 0 0 0 401.6,292 L316,292 A70,70 0 1 1 316,220 Z" />
+      <circle cx="256" cy="256" r="32" fill="#F26A21" />
+    </svg>
+  );
+}

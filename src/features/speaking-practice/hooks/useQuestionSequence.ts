@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { QuestionSequenceTask } from "@/domain/speaking/question-sequence";
 import { playChime, primeChime, releaseChime } from "../lib/chime";
+import { QuestionAudioPlayer } from "../lib/browser-voice";
 import { CuePlayer, type CueResult } from "../lib/cue-player";
 import { PausableRecorder, type PausedRecording } from "../lib/pausable-recorder";
 import { createSequenceState, cueFor, sequenceReducer, type AudioCue, type AudioFailure } from "../lib/question-sequence-machine";
@@ -58,7 +59,7 @@ export function useQuestionSequence({
   const [recorderState, setRecorderState] = useState<RecorderState>("inactive");
   const [stream, setStream] = useState<MediaStream | null>(null);
 
-  const cuePlayerRef = useRef<CuePlayer | null>(null);
+  const cuePlayerRef = useRef<QuestionAudioPlayer | null>(null);
   const playingKeyRef = useRef<string | null>(null);
   const recorderRef = useRef<Promise<PausableRecorder | null> | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -133,7 +134,7 @@ export function useQuestionSequence({
       playingKeyRef.current = key;
       if (cue === "intro") {
         // The spoken introduction, then the sample chime ("start speaking when you hear this sound"). Never recorded.
-        void player.play(task.intro!.audio).then(async (result) => {
+        void player.play(task.intro!.audio, task.intro!.text).then(async (result) => {
           if (!result.ok && result.reason === "superseded") return;
           if (!result.ok) callbacksRef.current.onAudioFailure?.({ index: 0, cue: "intro", reason: result.reason });
           await playChime();
@@ -146,19 +147,19 @@ export function useQuestionSequence({
         void playChime().then(() => handleCueEnded(index, cue, { ok: true }));
         return;
       }
-      void player.play(task.questions[index]!.audio).then((result) => handleCueEnded(index, cue, result));
+      void player.play(task.questions[index]!.audio, task.questions[index]!.text).then((result) => handleCueEnded(index, cue, result));
     },
     [task, handleCueEnded],
   );
 
   const start = useCallback(() => {
     // Everything that needs the student's tap happens here.
-    cuePlayerRef.current = new CuePlayer(audio ?? new Audio());
+    cuePlayerRef.current = new QuestionAudioPlayer(new CuePlayer(audio ?? new Audio()), task.audioSource.kind === "browser", timeScale);
     primeChime();
     recorderRef.current = requestRecorder();
     playCue(0, task.intro ? "intro" : "question");
     dispatch({ type: "start" });
-  }, [requestRecorder, playCue, task.intro, audio]);
+  }, [requestRecorder, playCue, task.intro, task.audioSource.kind, timeScale, audio]);
 
   // Play the cue the current step needs (the first one was already started by the tap).
   useEffect(() => {

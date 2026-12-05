@@ -1,3 +1,4 @@
+import type { QuestionAudioSource } from "@/domain/speaking/question-sequence";
 import type { LicensedImage, SpeakingTask } from "@/domain/speaking/task";
 import { OWNER_PHOTOS } from "./photos";
 import { PART1_QUESTION_AUDIO, part1AudioDir } from "./question-audio";
@@ -34,10 +35,18 @@ function picture(file: string, alt: string): LicensedImage {
   return { ...CEFRO_PICTURE, src: `/tasks/part1/${file}`, sourceUrl: `public/tasks/part1/${file}`, alt };
 }
 
+/** Tasks without recordings: the browser's own voice reads the questions (the same wording the pre-generated tasks speak). */
+const BROWSER_VOICE: QuestionAudioSource = {
+  kind: "browser",
+  description: "No recordings: the student's browser reads each question aloud with its own voice (speechSynthesis). The text is also on screen.",
+};
+
 interface Part12Spec {
   slug: string;
   /** Bump when the questions or pictures change (its audio folder moves with it). */
   version: number;
+  /** "browser": no recordings; the browser's voice reads the questions (the practice player speaks the text). */
+  voice?: "browser";
   title: string;
   topic: string;
   /** Questions 5 and 6. */
@@ -49,7 +58,9 @@ interface Part12Spec {
 
 function part12Task(spec: Part12Spec): SpeakingTask {
   const id = `b1-part1-2-${spec.slug}`;
+  const browserVoice = spec.voice === "browser";
   const audio = part1AudioDir(id, spec.version);
+  const file = (name: string) => (browserVoice ? "" : `${audio}/${name}.wav`);
   const prompts = [QUESTION_4, ...spec.questions];
   const g = spec.guidance;
   return {
@@ -69,13 +80,13 @@ function part12Task(spec: Part12Spec): SpeakingTask {
     speakingSeconds: 105,
     delivery: {
       firstQuestionNumber: 4,
-      intro: { text: INTRO, audio: `${audio}/intro.wav` },
+      intro: { text: INTRO, audio: file("intro") },
       questions: [
-        { text: prompts[0]!, audio: `${audio}/q4.wav`, prepSeconds: 10, speakingSeconds: 45, partialHint: "talk about both pictures" },
-        { text: prompts[1]!, audio: `${audio}/q5.wav`, prepSeconds: 5, speakingSeconds: 30 },
-        { text: prompts[2]!, audio: `${audio}/q6.wav`, prepSeconds: 5, speakingSeconds: 30 },
+        { text: prompts[0]!, audio: file("q4"), prepSeconds: 10, speakingSeconds: 45, partialHint: "talk about both pictures" },
+        { text: prompts[1]!, audio: file("q5"), prepSeconds: 5, speakingSeconds: 30 },
+        { text: prompts[2]!, audio: file("q6"), prepSeconds: 5, speakingSeconds: 30 },
       ],
-      audioSource: PART1_QUESTION_AUDIO,
+      audioSource: browserVoice ? BROWSER_VOICE : PART1_QUESTION_AUDIO,
     },
     evaluatorGuidance: [
       `Picture A shows ${g.pictureA}`,
@@ -196,6 +207,44 @@ export const b1Part12BoardGamesOrTv = part12Task({
   },
 });
 
+/** Pair F: private car vs public transport (the owner's photos; the questions are CEFRO's own wording, not the teacher list's). */
+export const b1Part12CarOrTransport = part12Task({
+  slug: "car-or-public-transport",
+  version: 1,
+  voice: "browser",
+  title: "By car or by public transport",
+  topic: "Transport",
+  questions: ["What are the advantages of having your own car?", "Why do many people prefer to travel by bus or by metro?"],
+  images: [OWNER_PHOTOS.car, OWNER_PHOTOS.bus],
+  guidance: {
+    pictureA: "a smiling young man with a beard driving a car with one hand on the steering wheel, holding a paper cup of coffee.",
+    pictureB: "a young woman with headphones and a sports bag standing in a city bus, holding a handrail and a water bottle, with other passengers behind her.",
+    contrasts: "driving alone vs standing with other passengers, a car vs a bus, a steering wheel vs a handrail, a private seat vs a crowded bus.",
+    q5: "about the advantages of having your own car (e.g. you leave when you want, door to door, comfortable, carry things, private, faster, good for long trips or with family).",
+    q6: "why many people prefer public transport (e.g. cheaper, no parking or petrol, no traffic stress, can read or listen to music on the way, better for the environment, stops near home and work).",
+    vocabulary: "own car, driver, passengers, traffic, petrol, parking, ticket, stop, crowded, convenient, cheap, expensive, environment.",
+  },
+});
+
+/** Free time at different ages: children in a sandbox vs older friends having tea (the owner's photos; CEFRO's own questions). */
+export const b1Part12FreeTimeAges = part12Task({
+  slug: "free-time-different-ages",
+  version: 1,
+  voice: "browser",
+  title: "Free time at different ages",
+  topic: "Free time",
+  questions: ["Why is it important for children to have time to play?", "How do you think older people should spend their free time?"],
+  images: [OWNER_PHOTOS.sandbox, OWNER_PHOTOS.tea],
+  guidance: {
+    pictureA: "three small children playing with toy trucks and cars in a wooden sandbox in a park, with a climbing frame and trees behind them.",
+    pictureB: "three older friends, two men and a woman, sitting on a sofa in a living room and talking over cups of tea, with a pie and biscuits on the table.",
+    contrasts: "children vs older people, outdoors in a park vs indoors in a living room, playing with toys vs talking over tea, sand vs a sofa.",
+    q5: "why children need time to play (e.g. fun, exercise and fresh air, learning and imagination, making friends, learning to share, being happy, growing up healthy).",
+    q6: "for the student's own opinion about how older people should spend their free time, with a reason (e.g. meet friends, walk in the park, read, grow flowers, spend time with grandchildren, hobbies, stay active). Any sensible opinion with a reason is on topic.",
+    vocabulary: "play, toys, friends, fresh air, imagination, grandchildren, retired, relax, hobby, chat, active, healthy, lonely.",
+  },
+});
+
 /** The new Part 1.2 tasks, in the order the task list shows them (after b1-part1-2-shopping). */
 export const PART12_NEW_TASKS: readonly SpeakingTask[] = [
   b1Part12Sports,
@@ -203,4 +252,6 @@ export const PART12_NEW_TASKS: readonly SpeakingTask[] = [
   b1Part12HealthyOrFastFood,
   b1Part12OnlineOrClassroom,
   b1Part12BoardGamesOrTv,
+  b1Part12CarOrTransport,
+  b1Part12FreeTimeAges,
 ];

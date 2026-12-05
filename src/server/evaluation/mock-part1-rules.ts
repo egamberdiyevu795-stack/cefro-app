@@ -60,6 +60,16 @@ export const MOCK_PART1_KEYWORDS: Record<string, readonly (readonly string[])[]>
     ["board", "games", "talk", "together", "think", "fun", "screen", "communicate"],
     ["tv", "relax", "news", "films", "information", "easy", "alone", "programmes"],
   ],
+  "b1-part1-2-car-or-public-transport": [
+    ["picture", "pictures", "first", "second", "car", "bus", "driving", "drives", "coffee", "passengers", "handrail", "bag"],
+    ["own", "car", "comfortable", "freedom", "leave", "door", "faster", "luggage", "private", "family", "drive"],
+    ["bus", "metro", "cheaper", "traffic", "parking", "petrol", "environment", "read", "music", "stop", "relax"],
+  ],
+  "b1-part1-2-free-time-different-ages": [
+    ["picture", "pictures", "first", "second", "children", "kids", "sandbox", "toys", "tea", "friends", "sofa", "older"],
+    ["children", "play", "fun", "learn", "friends", "imagination", "exercise", "fresh", "happy", "share", "grow"],
+    ["older", "elderly", "grandchildren", "friends", "walk", "park", "read", "hobby", "relax", "active", "garden", "tea"],
+  ],
 };
 
 /** Words of each picture of Part 1.2's Question 4, per task. A task with no entry skips the both-pictures check. */
@@ -87,6 +97,14 @@ const PICTURE_WORDS: Record<string, readonly (readonly string[])[]> = {
   "b1-part1-2-board-games-or-tv": [
     ["tv", "television", "sofa", "family", "watching", "watch"],
     ["board", "game", "dice", "table", "playing", "friends"],
+  ],
+  "b1-part1-2-car-or-public-transport": [
+    ["car", "driving", "drives", "driver", "coffee", "steering", "wheel", "jacket"],
+    ["bus", "passengers", "handrail", "bag", "headphones", "standing", "bottle", "public"],
+  ],
+  "b1-part1-2-free-time-different-ages": [
+    ["children", "kids", "boys", "sandbox", "sand", "toys", "trucks", "park", "playing"],
+    ["older", "elderly", "tea", "sofa", "friends", "talking", "cups", "living"],
   ],
 };
 

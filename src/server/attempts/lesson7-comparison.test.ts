@@ -100,3 +100,18 @@ describe("lesson 7: the comparison with the earliest scored attempt of the part"
     expect(lesson7Outcome(null, bandOf(only), false).kind).toBe("first");
   });
 });
+
+describe("the two newest Part 1.2 tasks (browser voice) go through the real pipeline with the mock providers", () => {
+  it.each(["b1-part1-2-car-or-public-transport", "b1-part1-2-free-time-different-ages"])("%s is scored on the Part 1.2 rubric", async (taskId) => {
+    transcription.transcribe.mockResolvedValueOnce({
+      text: "In the first picture a man is driving a car and he has a coffee. In the second picture a woman is standing in a bus. Because it is faster and I prefer my own car, but the bus is cheaper and the children and friends have fun in the park.",
+      language: "en",
+    });
+    const created = await createAttempt({ ...attemptInput(taskId), questionOffsetsMs: [0, 40_000, 70_000] }, { isLive: live });
+    await processAttempt(created.id);
+    const view = await getAttemptViewForUser(USER, created.id);
+    expect(view.status).toBe("completed");
+    expect((view.evaluation!.result as MultilevelResult).rubric_id).toBe("multilevel-q4-6");
+    expect((view.evaluation!.result as MultilevelResult).scoring.band).toBeGreaterThanOrEqual(1);
+  });
+});

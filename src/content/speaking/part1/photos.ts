@@ -65,6 +65,30 @@ export const OWNER_PHOTOS = {
     801,
     "In a classroom: a teacher stands at a green board with numbers on it and points at it. Children sit at their desks, seen from behind; two of them raise their hands.",
   ),
+  car: photo(
+    "driving-car.webp",
+    612,
+    408,
+    "Inside a car, seen from the side: a smiling young man with a beard and a blue jacket drives with one hand on the steering wheel and holds a paper cup of coffee in the other hand. A bag is on the seat beside him.",
+  ),
+  bus: photo(
+    "bus-commute.webp",
+    1200,
+    800,
+    "Inside a city bus: a young woman with headphones round her neck and a sports bag over her shoulder stands holding a handrail with one hand and a green water bottle in the other. Other passengers sit behind her.",
+  ),
+  sandbox: photo(
+    "sandbox-kids.webp",
+    1200,
+    800,
+    "Outdoors in a park: three small children play with toy trucks and cars in a wooden sandbox. One boy sits on the edge, one leans over a toy truck and one kneels in the sand. A wooden climbing frame and tall trees are behind them.",
+  ),
+  tea: photo(
+    "elderly-tea.webp",
+    1200,
+    675,
+    "In a living room: three older friends, two men and a woman, sit on a sofa and talk over cups of tea. A teapot, a pie and biscuits are on the table in front of them.",
+  ),
   reading: photo(
     "reading-library.webp",
     1200,

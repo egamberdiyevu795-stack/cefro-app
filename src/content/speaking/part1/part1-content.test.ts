@@ -18,6 +18,9 @@ const PART1_TASKS = [
   ...PART1_RETIRED_TASKS.map(toQuestionSequenceTask),
   getPart1Task(part11SetId([4, 13, 9]))!,
 ];
+/** Tasks with pre-generated recordings; the others (audio source "browser") are read aloud by the browser's own voice. */
+const RECORDED = PART1_TASKS.filter((t) => t.audioSource.kind !== "browser");
+const BROWSER_VOICE = PART1_TASKS.filter((t) => t.audioSource.kind === "browser");
 /** Where a task's audio lives: its own folder, or the bank's (shared by every Part 1.1 set). */
 const audioDirOf = (task: { id: string; version: number }) => (isPart11BankTaskId(task.id) ? PART11_BANK_AUDIO_DIR : `/audio/speaking/part1/${task.id}/v${task.version}`);
 
@@ -43,12 +46,13 @@ describe("Part 1 content: official timings (docs/part1-plan.md §1, decision 13)
 
   it.each(PART1_TASKS.map((t) => [t.id, t] as const))("%s: opens with a spoken introduction that ends with the chime sample", (_id, task) => {
     expect(task.intro?.text).toMatch(/Start speaking when you hear this sound\.$/);
+    if (task.audioSource.kind === "browser") return; // read by the browser's voice: no file
     expect(task.intro?.audio).toBe(`${audioDirOf(task)}/intro.wav`);
     expect(PART1_AUDIO_FILES.find((f) => f.path === task.intro!.audio)?.text).toBe(task.intro!.text);
   });
 
-  it("one task list entry for Part 1.1 (the question bank), then six Part 1.2 picture tasks", () => {
-    expect(LISTED_TASKS.map((t) => t.part)).toEqual(["1.1", "1.2", "1.2", "1.2", "1.2", "1.2", "1.2"]);
+  it("one task list entry for Part 1.1 (the question bank), then eight Part 1.2 picture tasks", () => {
+    expect(LISTED_TASKS.map((t) => t.part)).toEqual(["1.1", "1.2", "1.2", "1.2", "1.2", "1.2", "1.2", "1.2", "1.2"]);
     expect(LISTED_TASKS[0]!.questions.map((q) => q.text)).toEqual(PART11_DEFAULT_SET.map((n) => part11Question(n)!.text));
   });
 
@@ -119,20 +123,20 @@ describe("Part 1.2 pictures: licence fields (docs/part1-plan.md §1, Pictures)",
 });
 
 describe("Part 1 content: audio files", () => {
-  it.each(PART1_TASKS.map((t) => [t.id, t] as const))("%s: every question audio exists under public/", (_id, task) => {
+  it.each(RECORDED.map((t) => [t.id, t] as const))("%s: every question audio exists under public/", (_id, task) => {
     for (const src of task.questions.map((q) => q.audio)) {
       expect(src.startsWith("/")).toBe(true);
       expect(fs.existsSync(path.join(PUBLIC_DIR, src)), src).toBe(true);
     }
   });
 
-  it.each(PART1_TASKS.map((t) => [t.id, t] as const))("%s: each question has its own audio file", (_id, task) => {
+  it.each(RECORDED.map((t) => [t.id, t] as const))("%s: each question has its own audio file", (_id, task) => {
     const files = task.questions.map((q) => q.audio);
     expect(new Set(files).size).toBe(files.length);
   });
 
   it("the question audio is text-to-speech and records its voice and licence (decision 16)", () => {
-    for (const task of PART1_TASKS) {
+    for (const task of RECORDED) {
       expect(task.audioSource.kind).toBe("tts");
       expect(task.audioSource.voice).toMatch(/CC BY 4\.0/);
       expect(task.audioSource.description.length).toBeGreaterThan(0);
@@ -141,7 +145,7 @@ describe("Part 1 content: audio files", () => {
 
   it("each question's audio was made from its current text (change the wording → run scripts/make-part1-question-audio.mjs)", () => {
     const made = new Map(PART1_AUDIO_FILES.map((f) => [f.path, f.text]));
-    for (const task of PART1_TASKS) {
+    for (const task of RECORDED) {
       for (const q of task.questions) {
         // The voice reads the list's "a / b" as "a or b" (Part 1.1 bank); every other text is spoken as written.
         expect(made.get(q.audio), q.audio).toBe(spokenQuestionText(q.text));
@@ -150,7 +154,7 @@ describe("Part 1 content: audio files", () => {
       }
     }
     // One file per question and one introduction per fixed task, plus the bank's 30 questions and its introduction.
-    const fixed = [...LISTED_TASKS, ...PART1_RETIRED_TASKS.map(toQuestionSequenceTask)].filter((t) => !isPart11BankTaskId(t.id));
+    const fixed = [...LISTED_TASKS, ...PART1_RETIRED_TASKS.map(toQuestionSequenceTask)].filter((t) => !isPart11BankTaskId(t.id) && t.audioSource.kind !== "browser");
     expect(made.size).toBe(fixed.reduce((n, t) => n + t.questions.length + 1, 0) + part11BankAudioTexts().length);
     for (const f of part11BankAudioTexts()) expect(made.get(f.path), f.path).toBe(f.text);
   });
@@ -161,7 +165,7 @@ describe("Part 1 content: audio files", () => {
       expect(buf.subarray(0, 4).toString("ascii")).toBe("RIFF");
       return (buf.length - 44) / buf.readUInt32LE(28);
     };
-    for (const task of PART1_TASKS) {
+    for (const task of RECORDED) {
       expect(seconds(task.intro!.audio)).toBeGreaterThan(5);
       expect(seconds(task.intro!.audio)).toBeLessThan(25);
       for (const q of task.questions) {
@@ -172,6 +176,16 @@ describe("Part 1 content: audio files", () => {
         expect(seconds, q.audio).toBeGreaterThan(0.9);
         expect(seconds, q.audio).toBeLessThan(8);
       }
+    }
+  });
+
+  it("the two newest Part 1.2 tasks have no recordings: the browser's voice reads them, and they say so (no files, nothing in the audio manifest)", () => {
+    expect(BROWSER_VOICE.map((t) => t.id)).toEqual(["b1-part1-2-car-or-public-transport", "b1-part1-2-free-time-different-ages"]);
+    for (const task of BROWSER_VOICE) {
+      expect(task.audioSource.description).toMatch(/browser/i);
+      expect([task.intro!.audio, ...task.questions.map((q) => q.audio)]).toEqual(["", "", "", ""]);
+      expect(PART1_AUDIO_FILES.some((f) => f.path.includes(task.id))).toBe(false);
+      expect(fs.existsSync(path.join(PUBLIC_DIR, "audio", "speaking", "part1", task.id))).toBe(false);
     }
   });
 

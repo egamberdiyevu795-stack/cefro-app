@@ -57,7 +57,8 @@ describe.each(PARTS)("$step", ({ step, prev, map, steps, start }) => {
 });
 
 describe("Part 1.2 lesson 7 task", () => {
-  it("is a real Part 1.2 task (pair F has none yet)", () => {
+  it("is pair F, car vs public transport, a real Part 1.2 task", () => {
+    expect(PART12_LESSON7_TASK).toBe("b1-part1-2-car-or-public-transport");
     const task = getSpeakingTask(PART12_LESSON7_TASK);
     expect(task?.part).toBe(1);
     expect(task?.level).toBe("B1");

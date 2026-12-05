@@ -110,7 +110,6 @@ export function LessonPlayer({
   tasks,
   nextHref,
   exitHref,
-  prevHref,
   smallHref,
   recordIntro = false,
   recordDetails = false,
@@ -131,8 +130,6 @@ export function LessonPlayer({
   nextHref: string;
   /** ✕: the "Darslar" map. */
   exitHref: string;
-  /** ‹ on the first screen: the previous lesson (opened at its last screen); none for the first lesson and the intro. */
-  prevHref?: string;
   smallHref?: string;
   /** Real mode, intro only: finishing it is stored for the student, so the intro is not shown again. */
   recordIntro?: boolean;
@@ -352,17 +349,18 @@ export function LessonPlayer({
     setAnswers((a) => ({ ...a, [answerId]: "skipped" }));
     goTo(target);
   };
+  // "Orqaga" and ‹ (shown from step 2 on): one step back. Each step is a history entry, so this is the same as the
+  // browser's and the phone's back button, and the two always stay in step.
   const onBack = () => {
-    if (position > 0) {
-      const mark = historyMark();
-      // The history entry is this screen's own: step back through it, so the phone's back button stays in step.
-      if (mark && mark.step === step && mark.index === index) window.history.back();
-      else {
-        const to = visible[position - 1];
-        setIndex(to);
-        markHistory({ step, index: to }, "replace");
-      }
-    } else router.push(prevHref ?? exitHref);
+    if (position === 0) return;
+    const mark = historyMark();
+    // The history entry is this screen's own: step back through it, so the phone's back button stays in step.
+    if (mark && mark.step === step && mark.index === index) window.history.back();
+    else {
+      const to = visible[position - 1];
+      setIndex(to);
+      markHistory({ step, index: to }, "replace");
+    }
   };
   // ✕: straight out on the first screen and on a finished lesson; otherwise asked first (where they are is kept anyway).
   const onExit = () => {
@@ -398,7 +396,6 @@ export function LessonPlayer({
           onMute={toggleMute}
           onBack={onBack}
           onExit={onExit}
-          backLabel={position > 0 ? "Oldingi qadam" : prevHref ? "Oldingi dars" : "Darslar"}
           position={position}
           total={visible.length}
           cardProgress={cardProgress}
@@ -438,6 +435,8 @@ export function LessonPlayer({
             onRetry={retryScreen}
             onJump={jump}
             onNext={onNext}
+            onBack={position > 0 ? onBack : undefined}
+            topBarTitle={topBarTitleOf(flow)}
           />
         ) : (
           <div className="min-h-0 flex-1" aria-busy="true" />
@@ -448,8 +447,14 @@ export function LessonPlayer({
   );
 }
 
+/** What the top bar says as its title. */
+const topBarTitleOf = (flow: LessonFlow): string => flow.title ?? "CEFRO qanday o’rgatadi";
+
 const ROUND_BUTTON =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+/** The top-left ‹ (item 35): a dark 24px icon in a 44×44px tap area. */
+const BACK_BUTTON =
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function TopBar({
   flow,
@@ -458,7 +463,6 @@ function TopBar({
   onMute,
   onBack,
   onExit,
-  backLabel,
   position,
   total,
   cardProgress,
@@ -469,7 +473,6 @@ function TopBar({
   onMute: () => void;
   onBack: () => void;
   onExit: () => void;
-  backLabel: string;
   position: number;
   total: number;
   cardProgress?: { number: number; total: number; segments: number[] };
@@ -478,11 +481,16 @@ function TopBar({
   return (
     <header className="shrink-0 pt-2">
       <div className="flex h-12 items-center gap-1">
-        <button type="button" onClick={onBack} aria-label={backLabel} className={ROUND_BUTTON} data-testid="lesson-back">
-          <Icon name="chevronLeft" size={22} />
-        </button>
+        {position > 0 ? (
+          <button type="button" onClick={onBack} aria-label="Oldingi qadam" className={BACK_BUTTON} data-testid="lesson-back">
+            <Icon name="chevronLeft" size={24} />
+          </button>
+        ) : (
+          // Step 1 has nothing to go back to (✕ exits): the place stays, so the title does not move.
+          <span className="size-11 shrink-0" aria-hidden="true" />
+        )}
         <div className="min-w-0 flex-1 text-center">
-          <p className="truncate text-body font-semibold">{flow.title ?? "CEFRO qanday o’rgatadi"}</p>
+          <p className="truncate text-body font-semibold">{topBarTitleOf(flow)}</p>
           <p className="text-caption text-fg-muted" data-testid="lesson-step">
             {cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
           </p>
@@ -667,6 +675,8 @@ function ScreenView({
   onRetry,
   onJump,
   onNext,
+  onBack,
+  topBarTitle,
 }: {
   screen: Screen;
   /** The student already moved on from this screen (‹ back, or a resumed lesson): shown whole, nothing asked again. */
@@ -694,6 +704,10 @@ function ScreenView({
   onRetry: (id: string) => void;
   onJump: (screenId: string, answerId: string) => void;
   onNext: () => void;
+  /** One step back ("Orqaga"); absent on step 1. */
+  onBack?: () => void;
+  /** The top bar's title (a screen title that only repeats it is not shown again). */
+  topBarTitle: string;
 }) {
   // A screen already done comes back as it was left: every message, the right answer picked (and its green replies).
   const revisited = useMemo(() => (revisit ? revisitState(screen, ctx) : null), [revisit, screen, ctx]);
@@ -861,6 +875,19 @@ function ScreenView({
   const buttonLabel = screen.button?.(ctx) ?? (revisit && !last ? "Davom etish" : undefined);
   const showButton = !!buttonLabel && delivered && !blocked && !part12Open(items, ctx, revisit) && !part11Open(items, ctx, revisit);
   const notReady = screen.ready ? !screen.ready(ctx) : false;
+  // "Orqaga" next to the black button, from step 2 on. Screens with recording controls keep only the top ‹.
+  const showBack = !!onBack && !hasRecordingControls(items);
+  const withBack = (button: React.ReactNode) =>
+    showBack ? (
+      <div className="flex gap-2">
+        <PillAction size="lg" variant="outline" className="basis-1/3" onClick={onBack} testId="lesson-back-button">
+          Orqaga
+        </PillAction>
+        <div className="flex basis-2/3 [&>*]:w-full">{button}</div>
+      </div>
+    ) : (
+      button
+    );
 
   return (
     <>
@@ -880,7 +907,7 @@ function ScreenView({
         data-testid="lesson-chat"
       >
         <div ref={content} className="space-y-3">
-        {screen.title && <h1 className="text-title font-semibold tracking-[-0.01em]">{screen.title}</h1>}
+        {screen.title && !repeatsTopBar(screen.title, topBarTitle) && <h1 className="text-title font-semibold tracking-[-0.01em]">{screen.title}</h1>}
         {items.slice(0, count).map((item, i) => (
           <ItemView
             key={i}
@@ -929,19 +956,21 @@ function ScreenView({
             <span aria-hidden="true" className="invisible block h-11" />
           )}
           {showButton &&
-            (last && recordIntro ? (
-              <PillAction size="lg" className="w-full" onClick={finishIntro} disabled={!hydrated || leaving} testId="lesson-next">
-                {leaving ? "Yuklanmoqda…" : buttonLabel}
-              </PillAction>
-            ) : last ? (
-              <PillButton href={nextHref} size="lg" className={cx("w-full", leaving && "pointer-events-none opacity-60")} onClick={() => setLeaving(true)}>
-                {leaving ? "Yuklanmoqda…" : buttonLabel}
-              </PillButton>
-            ) : (
-              <PillAction size="lg" className="w-full" onClick={goNext} disabled={!hydrated || notReady || leaving} testId="lesson-next">
-                {buttonLabel}
-              </PillAction>
-            ))}
+            withBack(
+              last && recordIntro ? (
+                <PillAction size="lg" className="w-full" onClick={finishIntro} disabled={!hydrated || leaving} testId="lesson-next">
+                  {leaving ? "Yuklanmoqda…" : buttonLabel}
+                </PillAction>
+              ) : last ? (
+                <PillButton href={nextHref} size="lg" className={cx("w-full", leaving && "pointer-events-none opacity-60")} onClick={() => setLeaving(true)}>
+                  {leaving ? "Yuklanmoqda…" : buttonLabel}
+                </PillButton>
+              ) : (
+                <PillAction size="lg" className="w-full" onClick={goNext} disabled={!hydrated || notReady || leaving} testId="lesson-next">
+                  {buttonLabel}
+                </PillAction>
+              ),
+            )}
           {showButton && screen.fullAnswer && (
             <PillAction size="lg" variant="light" className="w-full" onClick={() => setFullOpen(true)} testId="lesson-full-answer">
               To’liq javobimni ko’rish
@@ -985,6 +1014,22 @@ function ScreenView({
         </footer>
       )}
     </>
+  );
+}
+
+/** The screen title is not repeated as a heading under the top bar when the top bar already says it. */
+function repeatsTopBar(title: string, topBarTitle: string): boolean {
+  const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return plain(title) === plain(topBarTitle);
+}
+
+/** Lesson pieces with recording controls (they sit at the bottom of the screen): such screens keep only the top ‹. */
+const RECORDING_KINDS = new Set<Item["kind"]>(["speak", "practice", "prep", "bridge-attempt", "p3-say", "p3-answer", "p3-prep", "p3-flip"]);
+const RECORDING_P11 = new Set(["baseline", "say", "own", "take4", "set6"]);
+const RECORDING_P12 = new Set(["timed-read", "picture-task", "follow-up", "full-task"]);
+function hasRecordingControls(items: readonly Item[]): boolean {
+  return items.some(
+    (i) => RECORDING_KINDS.has(i.kind) || (i.kind === "p11" && RECORDING_P11.has(i.piece.type)) || (i.kind === "p12" && RECORDING_P12.has(i.piece.type)),
   );
 }
 

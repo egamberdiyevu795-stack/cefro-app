@@ -1,5 +1,6 @@
 "use client";
 
+import { lessonsMapHref } from "@/features/lessons/part-map";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { DemoLabel } from "@/components/ds";
@@ -445,7 +446,7 @@ export function PracticeExperience({
     case "retryBrief": {
       const isRetry = phase.kind === "retryBrief" && state.retryOf !== null;
       const microphone = lock ? (
-        <RecordingLockedState lock={lock} mock={isMock} signInNext={`/practice/speaking/${encodeURIComponent(task.id)}`} />
+        <RecordingLockedState lock={lock} lessonsHref={lessonsMapHref(task)} mock={isMock} signInNext={`/practice/speaking/${encodeURIComponent(task.id)}`} />
       ) : goalLoad.kind === "loading" ? (
           <RetryGoalLoading />
         ) : goalLoad.kind === "failed" || goalLoad.kind === "slow" ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { lessonsMapHref } from "@/features/lessons/part-map";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DemoLabel } from "@/components/ds";
@@ -281,7 +282,7 @@ function Part1Run({
         ready={ready}
         microphone={
           lock ? (
-            <RecordingLockedState lock={lock} mock={isMock} signInNext={`/practice/speaking/${encodeURIComponent(task.id)}`} />
+            <RecordingLockedState lock={lock} lessonsHref={lessonsMapHref(task)} mock={isMock} signInNext={`/practice/speaking/${encodeURIComponent(task.id)}`} />
           ) : goalLoading ? <RetryGoalLoading /> : failure ? <MicrophoneState kind={failure} onRetry={onRestart} /> : undefined
         }
       />

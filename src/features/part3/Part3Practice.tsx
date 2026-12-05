@@ -271,7 +271,7 @@ export function Part3Practice({
     content = <PracticeLayout task={<StatementCard task={task} chosen={chosen} />} step={<MicrophoneCard kind={micError} onRetry={retryMicrophone} />} />;
   } else if (phase.kind === "brief") {
     const microphone = lock ? (
-      <RecordingLockedState lock={lock} mock={!isReal} signInNext={part3RealPracticeHref(task.id)} />
+      <RecordingLockedState lock={lock} lessonsHref="/learn/part-3" mock={!isReal} signInNext={part3RealPracticeHref(task.id)} />
     ) : recorder.status === "requesting" ? (
         <MicrophoneState kind="asking" onRetry={retryMicrophone} />
       ) : micError ? (

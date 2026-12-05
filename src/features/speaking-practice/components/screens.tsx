@@ -202,7 +202,7 @@ const LOCK_TITLE: Record<RecordingLock, string> = {
   no_mocks: CREDITS_COPY.noMocksTitle,
   no_retries: CREDITS_COPY.noRetriesTitle,
   mock_needs_account: "Mock uchun hisob kerak",
-  practice_limit: "Bugungi mashq tugadi",
+  practice_limit: "Balans yetarli emas",
   scoring_needs_account: COST_COPY.accountTitle,
   ai_paused: COST_COPY.pausedTitle,
   budget_reached: COST_COPY.budgetTitle,
@@ -226,8 +226,11 @@ const SUPPORT_DEMO_HREF = `${SUPPORT_HREF}?mock=1`;
  * guest, otherwise "Dars o’qish" (the approved lessons, real content, while they wait). Normal use never offers demo
  * data; mock mode (`?mock=1`) shows "Namuna natijani ko’rish" there instead. Nothing here can unlock recording:
  * only the owner can, with scripts/set-consent.mjs.
+ *
+ * `lessonsHref`: where "Dars o’qish" goes. The task's own part map when the caller knows the part (lessonsMapHref),
+ * otherwise the Darslar tab.
  */
-export function RecordingLockedState({ lock, signInNext, mock = false }: { lock: RecordingLock; signInNext: string; mock?: boolean }) {
+export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHref = "/lessons" }: { lock: RecordingLock; signInNext: string; mock?: boolean; lessonsHref?: string }) {
   const next = encodeURIComponent(signInNext);
   const keep = (href: string) => (mock ? `${href}${href.includes("?") ? "&" : "?"}mock=1` : href);
   return (
@@ -254,20 +257,20 @@ export function RecordingLockedState({ lock, signInNext, mock = false }: { lock:
             <PillButton href={keep("/pricing")} size="lg" className="w-full sm:w-auto">
               {CREDITS_COPY.seePrices}
             </PillButton>
-            <PillButton href={keep("/lessons")} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+            <PillButton href={keep(lessonsHref)} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
               Dars o’qish
             </PillButton>
           </>
         ) : WAIT_LOCKS.includes(lock) ? (
-          <PillButton href={keep("/lessons")} size="lg" icon="book" className="w-full sm:w-auto">
+          <PillButton href={keep(lessonsHref)} size="lg" icon="book" className="w-full sm:w-auto">
             Dars o’qish
           </PillButton>
         ) : ACCESS_LOCKS.includes(lock) ? (
           <>
             <PillButton href={mock ? SUPPORT_DEMO_HREF : SUPPORT_HREF} size="lg" className="w-full sm:w-auto">
-              Telegram orqali yozish
+              Admin bilan bog’lanish
             </PillButton>
-            <PillButton href={keep("/lessons")} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+            <PillButton href={keep(lessonsHref)} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
               Dars o’qish
             </PillButton>
           </>
@@ -285,7 +288,7 @@ export function RecordingLockedState({ lock, signInNext, mock = false }: { lock:
             Namuna natijani ko’rish
           </PillButton>
         ) : (
-          <PillButton href="/lessons" size="lg" icon="book" className="w-full sm:w-auto">
+          <PillButton href={keep(lessonsHref)} size="lg" icon="book" className="w-full sm:w-auto">
             Dars o’qish
           </PillButton>
         )}

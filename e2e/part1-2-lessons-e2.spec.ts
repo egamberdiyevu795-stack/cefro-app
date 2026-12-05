@@ -219,6 +219,8 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
   await expect(page).toHaveURL(/\/learn\?part=1\.2&mock=1$/);
   await expect(page.getByTestId("lessons-map")).toBeVisible();
   await expect(page.getByTestId("map-count")).toHaveText("4 / 8 tugallandi");
+  // Lessons 0–2 are left (1 + 4 + 14 minutes); lesson 7 has no roadmap time and is not counted.
+  await expect(page.getByTestId("map-time-left")).toHaveText("~20 daqiqa qoldi");
   const rows = page.getByRole("list", { name: "Part 1.2 darslari" }).locator("li");
   await expect(rows).toHaveCount(8);
   await expect(rows.locator(".truncate")).toHaveText(["Part 1.2 haqida", "Ikki sir", "Rasm skeleti", "Uchta savol turi", "To’liq 1.2", "Imtihon kuni qoidalari", "Mashq va yakuniy sinov", "Yakuniy sinov"]);

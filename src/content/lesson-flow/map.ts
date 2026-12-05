@@ -48,6 +48,7 @@ export const PART11_MAP: readonly MapLesson[] = [
   { step: "part-1-1-lesson-4", label: "4-dars", title: "Mening javoblarim", minutes: 18 },
   { step: "part-1-1-lesson-5", label: "5-dars", title: "Imtihon kuni qoidalari", minutes: 2 },
   { step: "part-1-1-lesson-6", label: "6-dars", title: "Mashq va yakuniy sinov", minutes: 8 },
+  { step: "part-1-1-lesson-7", label: "7-dars", title: "Yakuniy sinov" },
 ];
 
 /** The Part 1.2 "Darslar" map: lessons 0–6 in order, with the names and times of lesson 0's roadmap (lesson 7 comes later). */
@@ -59,6 +60,7 @@ export const PART12_MAP: readonly MapLesson[] = [
   { step: "part-1-2-lesson-4", label: "4-dars", title: "To’liq 1.2", minutes: 5 },
   { step: "part-1-2-lesson-5", label: "5-dars", title: "Imtihon kuni qoidalari", minutes: 2 },
   { step: "part-1-2-lesson-6", label: "6-dars", title: "Mashq va yakuniy sinov", minutes: 12 },
+  { step: "part-1-2-lesson-7", label: "7-dars", title: "Yakuniy sinov" },
 ];
 
 export type MapState = "done" | "current" | "next";

@@ -47,6 +47,8 @@ export interface LessonContext {
   lesson6?: Lesson6Record;
   /** Part 1.2: the answers of finished lessons, by step (kept in this browser): lesson 6 compares with lesson 4. */
   finished?: Record<string, Record<string, string>>;
+  /** Part 1.1 / 1.2 lesson 7: the owner switched "AI baholi 7-dars" on for this student (read on the server). */
+  lesson7Ai?: boolean;
   /** Part 3 lesson 6: what lesson 4 kept in this browser (its `p3-4-result`), for the side-by-side result. */
   lesson4?: string;
 }

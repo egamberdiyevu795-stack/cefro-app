@@ -28,7 +28,7 @@ export const PART11_LESSON_6: LessonFlow = {
   step: "part-1-1-lesson-6",
   title: "Part 1.1 · 6-dars",
   number: 6,
-  next: { href: "/dashboard", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
+  next: { href: "/learn/part-1-1-lesson-7", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
   cardLabel: "To’plam",
   screens: [
     {
@@ -54,6 +54,7 @@ export const PART11_LESSON_6: LessonFlow = {
       skip: skipOnOneDay,
       button: () => "Davom etish",
       later: true,
+      laterHref: "/dashboard", // the lesson's next link now leads to lesson 7
       items: () => [piece({ type: "set6", set: 1 }, SET_IDS[1])],
     },
     {
@@ -62,6 +63,7 @@ export const PART11_LESSON_6: LessonFlow = {
       skip: skipOnOneDay,
       button: () => "Davom etish",
       later: true,
+      laterHref: "/dashboard", // the lesson's next link now leads to lesson 7
       items: () => [piece({ type: "set6", set: 2 }, SET_IDS[2])],
     },
     {
@@ -83,7 +85,7 @@ export const PART11_LESSON_6: LessonFlow = {
     {
       id: "p11-6-done",
       finish: true,
-      button: () => "Bosh sahifaga",
+      button: () => "7-darsga o’tish",
       retry: { label: "Yana urinish", screenId: "p11-6-final", when: (ctx) => !lesson6Passed(ctx) },
       // The first message depends on the final test (no claim the student hasn't just shown).
       items: (ctx) => [

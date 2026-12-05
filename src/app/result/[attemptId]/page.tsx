@@ -11,7 +11,9 @@ import { toPublicTask } from "@/domain/speaking/task";
 import { Part3AttemptResult } from "@/features/part3/Part3AttemptResult";
 import { AttemptResult } from "@/features/result/AttemptResult";
 import { isMockRetry } from "@/domain/credits";
-import { retryNoteFor } from "@/server/access/access-store";
+import { lesson7AiOn, retryNoteFor } from "@/server/access/access-store";
+import { examPartOf } from "@/domain/speaking/exam-part";
+import { pickEarliestScored } from "@/features/result/lesson7";
 import { findAttempt } from "@/server/attempts/attempt-repository";
 import { resultBack } from "@/features/result/back-link";
 import { AppShell } from "@/features/shell/AppShell";
@@ -75,7 +77,13 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
   const speakingTask = getSpeakingTask(attempt.taskId);
   if (!speakingTask) notFound();
   // Coming from lesson 8 (the retest): the student's first scored Part 2 attempt is the entry test to compare with.
-  const retest = query.lesson === "8" && speakingTask.part === 2 ? { entry: await entryAttempt(userId, attempt.id, attempt.createdAt) } : null;
+  const retest = query.lesson === "8" && speakingTask.part === 2 ? { entry: await entryAttempt(userId, attempt.id, attempt.createdAt, (r) => r.part === 2) } : null;
+  // Coming from Part 1.1 / 1.2 lesson 7 (only where the owner switched it on): compare with the earliest scored attempt of the same part.
+  const examPart = examPartOf(speakingTask);
+  const lesson7 =
+    query.lesson === "7" && (examPart === "1.1" || examPart === "1.2") && (await lesson7AiOn(userId))
+      ? { part: examPart, entry: await entryAttempt(userId, attempt.id, attempt.createdAt, (r) => examPartOf(r) === examPart) }
+      : null;
   const labels = bandLabelsOf(getSpeakingRubric(speakingTask).config.bands);
   const teacher = await teacherLevelOfOwnAttempt(attempt.id, labels);
   // A mock answer (or a retry of one) is retried with the retry balance: its note goes next to the retry button.
@@ -91,17 +99,15 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
         bandLabels={labels}
         yourTeacher={teacher?.level ?? null}
         retest={retest}
+        lesson7={lesson7}
         retryNote={retryNote}
       />
     </AppShell>
   );
 }
 
-/** The student's first scored Part 2 attempt (the entry test), other than `exceptId`; null when there is none. */
-async function entryAttempt(userId: string, exceptId: string, before: string): Promise<AttemptView | null> {
-  const rows = await listAttemptsForUser(userId); // newest first
-  const first = rows
-    .filter((r) => r.part === 2 && r.attempt.status === "completed" && r.attempt.id !== exceptId && r.attempt.createdAt < before)
-    .at(-1);
+/** The student's earliest scored attempt of the same part (`samePart`), other than `exceptId`; null when there is none. */
+async function entryAttempt(userId: string, exceptId: string, before: string, samePart: (row: { part: number; level: string }) => boolean): Promise<AttemptView | null> {
+  const first = pickEarliestScored(await listAttemptsForUser(userId), exceptId, before, samePart); // rows newest first
   return first ? ownAttempt(userId, first.attempt.id) : null;
 }

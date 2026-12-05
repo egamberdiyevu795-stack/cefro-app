@@ -66,6 +66,8 @@ export interface StudentRow {
   role: "student" | "teacher";
   joinedAt: string;
   accessManager: boolean;
+  /** "AI-scored lesson 7" is on for this account (owner's switch). */
+  lesson7Ai: boolean;
   owner: boolean;
   /** The 8-character code the student sends on Telegram (domain/credits.ts). */
   userCode: string;
@@ -105,12 +107,18 @@ export async function listManagers(now = new Date()): Promise<StudentRow[]> {
   return studentRows(rows.map((r) => r.id), now);
 }
 
+/** The accounts with "AI-scored lesson 7" switched on (the owner's list). */
+export async function listLesson7Ai(now = new Date()): Promise<StudentRow[]> {
+  const rows = await (await getDb()).select({ id: users.id }).from(users).where(and(eq(users.kind, "registered"), eq(users.lesson7Ai, true))).orderBy(desc(users.createdAt)).all();
+  return studentRows(rows.map((r) => r.id), now);
+}
+
 async function studentRows(ids: readonly string[], now: Date): Promise<StudentRow[]> {
   if (!ids.length) return [];
   const settings = await readAccessSettings();
   const owners = adminEmails();
   const rows = await (await getDb())
-    .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt, manager: users.accessManager })
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt, manager: users.accessManager, lesson7Ai: users.lesson7Ai })
     .from(users)
     .where(inArray(users.id, [...ids]))
     .all();
@@ -126,6 +134,7 @@ async function studentRows(ids: readonly string[], now: Date): Promise<StudentRo
       role: r.role,
       joinedAt: r.createdAt.toISOString(),
       accessManager: r.manager,
+      lesson7Ai: r.lesson7Ai,
       owner: owners.includes(r.email.toLowerCase()),
       userCode: userCodeOf(id),
       summary: await accessSummary(id, now, settings),
@@ -141,6 +150,9 @@ async function studentRows(ids: readonly string[], now: Date): Promise<StudentRo
 export async function changeAccess(admin: Admin, targetUserId: string, change: AccessChange, now = new Date()): Promise<StudentRow> {
   if (change.accessManager !== undefined && admin.role !== "owner") {
     throw new HttpError(403, "owner_only", "Ruxsat beruvchini faqat egasi tayinlaydi.");
+  }
+  if (change.lesson7Ai !== undefined && admin.role !== "owner") {
+    throw new HttpError(403, "owner_only", ADMIN_COPY.ownerOnly);
   }
   const db = await getDb();
   const target = await db.select({ kind: users.kind }).from(users).where(eq(users.id, targetUserId)).get();
@@ -158,6 +170,7 @@ export async function changeAccess(admin: Admin, targetUserId: string, change: A
       retriesGranted: next.retriesGranted,
       retriesUnlimited: next.retriesUnlimited,
       ...(change.accessManager !== undefined ? { accessManager: change.accessManager } : {}),
+      ...(change.lesson7Ai !== undefined ? { lesson7Ai: change.lesson7Ai } : {}),
     })
     .where(eq(users.id, targetUserId))
     .run();

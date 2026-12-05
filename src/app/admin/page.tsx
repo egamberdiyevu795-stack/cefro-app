@@ -7,7 +7,7 @@ import { describeChange } from "@/domain/access";
 import { AdminSettings, AdminStudents } from "@/features/admin/AdminPanel";
 import { AppShell } from "@/features/shell/AppShell";
 import { accessLimitsOn, readAccessSettings } from "@/server/access/access-store";
-import { findAdmin, listManagers, recentGrants, searchStudents, spendStats, usageStats, type SpendStats, type UsageWindow } from "@/server/access/admin";
+import { findAdmin, listLesson7Ai, listManagers, recentGrants, searchStudents, spendStats, usageStats, type SpendStats, type UsageWindow } from "@/server/access/admin";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { ADMIN_COPY } from "@/content/copy/uz";
 import { KillSwitch } from "@/features/admin/AdminCost";
@@ -34,11 +34,12 @@ export default async function AdminPage() {
   const admin = await findAdmin();
   if (!admin) notFound();
   const isOwner = admin.role === "owner";
-  const [settings, usage, students, managers, grants, spend] = await Promise.all([
+  const [settings, usage, students, managers, lesson7, grants, spend] = await Promise.all([
     readAccessSettings(),
     usageStats(),
     searchStudents(""),
     isOwner ? listManagers() : Promise.resolve([]),
+    isOwner ? listLesson7Ai() : Promise.resolve([]),
     recentGrants(),
     isOwner ? spendStats() : Promise.resolve(null),
   ]);
@@ -70,6 +71,7 @@ export default async function AdminPage() {
             <AdminSettings initial={settings} />
           </Fold>
         )}
+        {isOwner && lesson7.length > 0 && <AdminStudents initial={lesson7} isOwner title="AI baholi 7-dars yoqilganlar" searchable={false} testId="admin-lesson7" />}
         {isOwner && managers.length > 0 && <AdminStudents initial={managers} isOwner title="Ruxsat beruvchilar" searchable={false} testId="admin-managers" />}
         <Fold title="Xarajat va foydalanish (batafsil)" testId="admin-usage">
           {spend && <SpendDetails spend={spend} />}

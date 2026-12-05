@@ -14,6 +14,9 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
+import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
+import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
+import { lesson7AiOn } from "@/server/access/access-store";
 
 export function generateStaticParams() {
   return LESSON_FLOWS.map((flow) => ({ step: flow.step }));
@@ -105,6 +108,11 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   if (prev === "part-1-2-lesson-0" && skipIntro) prev = null;
   if (prev === "part-1-1-lesson-0" && skipIntro11) prev = null;
 
+  // Part 1.1 / 1.2 lesson 7: with the owner's switch on for this student, its last button opens the real scored practice.
+  const isLesson7 = flow.step === "part-1-1-lesson-7" || flow.step === "part-1-2-lesson-7";
+  const lesson7Ai = isLesson7 && !mock && (await lesson7AiOn(userId));
+  const nextHref = lesson7Ai ? (flow.step === "part-1-1-lesson-7" ? PART11_LESSON7_START : PART12_LESSON7_START) : flow.next.href;
+
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {
     // A card chosen in the browser (lesson 8: one not practised in lesson 6) may be any of the Part 2 cards.
@@ -125,7 +133,8 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       serverProgress={serverProgress}
       intro={intro}
       tasks={tasks}
-      nextHref={mockLink(flow.next.href, mock)}
+      nextHref={mockLink(nextHref, mock)}
+      lesson7Ai={lesson7Ai}
       exitHref={mockLink(part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
       prevHref={prev ? mockLink(`/learn/${prev}?at=end`, mock) : undefined}
       initialDetails={saved?.details}

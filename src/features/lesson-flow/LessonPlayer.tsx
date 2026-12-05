@@ -119,7 +119,10 @@ export function LessonPlayer({
   initialExtras,
   serverProgress,
   demo = false,
+  lesson7Ai = false,
 }: {
+  /** Part 1.1 / 1.2 lesson 7: the owner switched "AI baholi 7-dars" on for this student. */
+  lesson7Ai?: boolean;
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
   step: string;
   /** Whose progress this is (the account id; "demo" in mock mode): progress is kept per student in this browser. */
@@ -189,8 +192,8 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(
-    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finished: finishedAnswers }),
-    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finishedAnswers],
+    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finished: finishedAnswers, lesson7Ai }),
+    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finishedAnswers, lesson7Ai],
   );
   const screens = flow.screens;
   // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.

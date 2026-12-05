@@ -123,6 +123,11 @@ export const users = sqliteTable("users", {
   mocksConverted: integer("mocks_converted").notNull().default(0),
   /** When this account used its one free lesson 8 Part 2 scoring; null = not yet. */
   lesson8FreeUsedAt: text("lesson8_free_used_at"),
+  /**
+   * "AI-scored lesson 7" (Part 1.1 / 1.2, migration 0020): the owner switches it on for a student on /admin (owner only,
+   * logged in `access_grants`). Off (the default) = lesson 7 ends with the free self-check and no AI score.
+   */
+  lesson7Ai: integer("lesson7_ai", { mode: "boolean" }).notNull().default(false),
   createdAt: dateTimestamps.createdAt,
 }, (table) => [uniqueIndex("users_email_uq").on(table.email)]);
 

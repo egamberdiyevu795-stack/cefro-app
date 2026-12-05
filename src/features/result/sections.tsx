@@ -87,8 +87,11 @@ export function ScoredResult({
   helpful = null,
   retest = null,
   retryNote = null,
+  lesson7Card = null,
   children,
 }: {
+  /** Part 1.1 / 1.2 lesson 7: the comparison card (result/lesson-cards.tsx), under the result card. */
+  lesson7Card?: React.ReactNode;
   /** Next to "Shu maqsad bilan qayta urinish" on a mock answer: the retries left ("2 ta qayta urinish qoldi"). */
   retryNote?: string | null;
   view: ResultView;
@@ -123,6 +126,7 @@ export function ScoredResult({
       <div className="contents lg:flex lg:flex-col lg:gap-4">
         <ResultCard view={view} onCompare={teacher ? null : (onCompare ?? null)} demo={demo} teacher={teacher} yourTeacher={yourTeacher} className="order-1 lg:order-none" />
         {children && <div className="order-1 lg:order-none">{children}</div>}
+        {lesson7Card && !teacher && <div className="order-2 lg:order-none">{lesson7Card}</div>}
         {retest && !teacher && <RetestCard onCompareEntry={retest.onCompareEntry} homeHref={retest.homeHref} className="order-2 lg:order-none" />}
         {view.fixCard && !teacher ? (
           <FixCardCard

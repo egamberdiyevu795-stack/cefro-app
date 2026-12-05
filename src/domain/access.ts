@@ -116,6 +116,8 @@ export interface AccessChange {
   retriesUnlimited?: boolean;
   /** Owner only. */
   accessManager?: boolean;
+  /** Owner only: "AI-scored lesson 7" (Part 1.1 / 1.2) on or off for this account. */
+  lesson7Ai?: boolean;
 }
 
 /** The change from a request body, or a message saying what is wrong with it. */
@@ -135,11 +137,11 @@ export function parseAccessChange(body: unknown): { change: AccessChange } | { p
     }
     change.addRetries = b.addRetries;
   }
-  for (const key of ["mocksUnlimited", "practiceUnlimited", "retriesUnlimited", "accessManager"] as const) {
+  for (const key of ["mocksUnlimited", "practiceUnlimited", "retriesUnlimited", "accessManager", "lesson7Ai"] as const) {
     if (b[key] === undefined) continue;
     if (typeof b[key] !== "boolean") return { problem: "Noto’g’ri qiymat." };
     // Numbers only (owner, 30 Nov): "unlimited" can be switched off but never on.
-    if (key !== "accessManager" && b[key] === true) return { problem: "Cheksiz ruxsat berilmaydi: sonini yozing." };
+    if (key !== "accessManager" && key !== "lesson7Ai" && b[key] === true) return { problem: "Cheksiz ruxsat berilmaydi: sonini yozing." };
     change[key] = b[key];
   }
   if (b.practicePerDay !== undefined) {
@@ -183,5 +185,6 @@ export function describeChange(change: AccessChange): string {
   if (change.addRetries) parts.push(change.addRetries > 0 ? `+${change.addRetries} qayta urinish` : `${change.addRetries} qayta urinish`);
   if (change.retriesUnlimited !== undefined) parts.push(change.retriesUnlimited ? "cheksiz qayta urinish yoqildi" : "cheksiz qayta urinish o’chirildi");
   if (change.accessManager !== undefined) parts.push(change.accessManager ? "ruxsat beruvchi qilindi" : "ruxsat beruvchilikdan olindi");
+  if (change.lesson7Ai !== undefined) parts.push(change.lesson7Ai ? "AI baholi 7-dars yoqildi" : "AI baholi 7-dars o’chirildi");
   return parts.join(", ") || "o’zgarish";
 }

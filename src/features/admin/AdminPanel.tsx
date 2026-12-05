@@ -27,6 +27,8 @@ export interface AdminStudent {
   email: string;
   role: "student" | "teacher";
   accessManager: boolean;
+  /** "AI baholi 7-dars" is on for this account. */
+  lesson7Ai?: boolean;
   owner: boolean;
   /** The 8-character code the student sends on Telegram (profile page). */
   userCode?: string;
@@ -259,10 +261,11 @@ function StudentItem({
           <p className="break-words text-body font-semibold text-fg">{row.name || row.email}</p>
           {/* Plain text: iOS would otherwise turn the address into an underlined mail link. */}
           {row.name && <p className="break-all text-label text-fg-muted">{row.email.replace("@", "​@")}</p>}
-          {(row.owner || row.accessManager || row.role === "teacher" || row.userCode) && (
+          {(row.owner || row.accessManager || row.lesson7Ai || row.role === "teacher" || row.userCode) && (
             <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-caption">
               {row.owner && <Badge>Egasi</Badge>}
               {row.accessManager && <Badge>Ruxsat beruvchi</Badge>}
+              {row.lesson7Ai && <Badge>AI baholi 7-dars</Badge>}
               {row.role === "teacher" && <Badge>Ustoz</Badge>}
               {row.userCode && <span className="font-mono text-fg-muted">Kod: {row.userCode}</span>}
             </p>
@@ -311,6 +314,7 @@ function StudentEditor({
   const [practiceMode, setPracticeMode] = useState<"free" | "own">(ownPractice === null ? "free" : "own");
   const [practice, setPractice] = useState(ownPractice === null ? "" : String(ownPractice));
   const [manager, setManager] = useState(row.accessManager);
+  const [lesson7Ai, setLesson7Ai] = useState(row.lesson7Ai ?? false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -323,6 +327,7 @@ function StudentEditor({
     ...(retries !== 0 ? { addRetries: retries } : {}),
     ...(practiceChanged ? { practicePerDay: nextPractice } : {}),
     ...(isOwner && !row.owner && manager !== row.accessManager ? { accessManager: manager } : {}),
+    ...(isOwner && lesson7Ai !== (row.lesson7Ai ?? false) ? { lesson7Ai } : {}),
   };
   const dirty = Object.keys(change).length > 0 || (practiceMode === "own" && !practiceValid);
 
@@ -348,6 +353,7 @@ function StudentEditor({
       setMocks(0);
       setRetries(0);
       setManager(next.accessManager);
+      setLesson7Ai(next.lesson7Ai ?? false);
     } catch {
       setMessage({ ok: false, text: NETWORK });
     } finally {
@@ -361,6 +367,7 @@ function StudentEditor({
     setPracticeMode(ownPractice === null ? "free" : "own");
     setPractice(ownPractice === null ? "" : String(ownPractice));
     setManager(row.accessManager);
+    setLesson7Ai(row.lesson7Ai ?? false);
     setMessage(null);
   }
 
@@ -438,6 +445,16 @@ function StudentEditor({
           <span>
             Ruxsat beruvchi
             <span className="block text-fg-muted">Boshqa o’quvchilarga mock, qayta urinish va mashq bera oladi.</span>
+          </span>
+        </label>
+      )}
+
+      {isOwner && (
+        <label className="flex min-h-9 cursor-pointer items-start gap-2 text-label text-fg">
+          <input type="checkbox" checked={lesson7Ai} onChange={(e) => setLesson7Ai(e.target.checked)} disabled={disabled} className="mt-0.5 size-4 shrink-0 accent-primary" data-testid="lesson7-ai" />
+          <span>
+            AI baholi 7-dars
+            <span className="block text-fg-muted">Part 1.1 va 1.2 ning 7-darsi javobni AI bilan baholaydi (har biri bitta pullik so’rov).</span>
           </span>
         </label>
       )}
@@ -542,6 +559,7 @@ function summaryOf(change: AccessChange): string {
   if (change.addRetries) parts.push(`${change.addRetries > 0 ? "+" : ""}${change.addRetries} qayta urinish`);
   if (change.practicePerDay !== undefined) parts.push(change.practicePerDay === null ? "kunlik mashq: bepul miqdor" : `kunlik mashq: ${change.practicePerDay} ta`);
   if (change.accessManager !== undefined) parts.push(change.accessManager ? "ruxsat beruvchi qilindi" : "ruxsat beruvchilikdan olindi");
+  if (change.lesson7Ai !== undefined) parts.push(change.lesson7Ai ? "AI baholi 7-dars yoqildi" : "AI baholi 7-dars o’chirildi");
   return parts.join(", ");
 }
 

@@ -212,18 +212,18 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
   await onScreen(page, "p12-6-done");
   await expect(page.locator('[data-tone="good"]')).toContainText("✓ Tabriklayman! Part 1.2 darslari tugadi va natijangiz 4-darsdagidan yaxshiroq.");
   await expect(page.getByRole("link", { name: "To’liq baho olish: Part 1 mock" })).toHaveAttribute("href", "/practice/mock?mock=1");
-  await expect(page.getByRole("link", { name: "Bosh sahifaga" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "7-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-2-lesson-7/);
 
   // ✕ goes to the Part 1.2 map: lessons 3–6 done (lesson 3 was reached at its end), lesson 0 is the one to do now.
   await page.getByTestId("lesson-exit").click();
   await expect(page).toHaveURL(/\/learn\?part=1\.2&mock=1$/);
   await expect(page.getByTestId("lessons-map")).toBeVisible();
-  await expect(page.getByTestId("map-count")).toHaveText("4 / 7 tugallandi");
+  await expect(page.getByTestId("map-count")).toHaveText("4 / 8 tugallandi");
   const rows = page.getByRole("list", { name: "Part 1.2 darslari" }).locator("li");
-  await expect(rows).toHaveCount(7);
-  await expect(rows.locator(".truncate")).toHaveText(["Part 1.2 haqida", "Ikki sir", "Rasm skeleti", "Uchta savol turi", "To’liq 1.2", "Imtihon kuni qoidalari", "Mashq va yakuniy sinov"]);
+  await expect(rows).toHaveCount(8);
+  await expect(rows.locator(".truncate")).toHaveText(["Part 1.2 haqida", "Ikki sir", "Rasm skeleti", "Uchta savol turi", "To’liq 1.2", "Imtihon kuni qoidalari", "Mashq va yakuniy sinov", "Yakuniy sinov"]);
   await expect(rows.nth(4)).toContainText("4-dars · 5 daqiqa");
-  expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute("data-state")))).toEqual(["current", "next", "next", "done", "done", "done", "done"]);
+  expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute("data-state")))).toEqual(["current", "next", "next", "done", "done", "done", "done", "next"]);
   await noHorizontalOverflow(page);
   await page.getByTestId("map-part-1-2-lesson-5").click();
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-5");
@@ -243,4 +243,13 @@ test("1-day plan: lesson 0 is skipped (no ‹ back to it), and lesson 6 is only 
   // Any other plan sees lesson 0.
   await page.goto("/learn/part-1-2-lesson-0?mock=1&days=7");
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-0");
+});
+
+test("Part 1.2 lesson 7 (owner switch off): opens with the intro, no price text, and is on the map after lesson 6", async ({ page }) => {
+  await page.goto("/learn/part-1-2-lesson-7?mock=1");
+  await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-7");
+  await expect(page.getByText("7-dars: yakuniy sinov.", { exact: false })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/so’m|narx|to’lov/i);
+  await page.goto("/learn?part=1.2&mock=1");
+  await expect(page.locator("[data-step]").last()).toHaveAttribute("data-step", "part-1-2-lesson-7");
 });

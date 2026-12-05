@@ -199,6 +199,14 @@ const envSchema = z.object({
    * "Authorization: Bearer <CRON_SECRET>". Unset: the job refuses every call (also when it is shorter than 16 characters).
    */
   CRON_SECRET: z.string().optional(),
+  /**
+   * The CEFRO Telegram bot (@Cefrobot, from BotFather). Unset: the bot does nothing and /api/telegram/* refuse. The webhook
+   * secret is derived from it (server/telegram/bot.ts), so no second secret is needed. Open /api/telegram/setup once, signed
+   * in as the owner, to connect the bot to this site.
+   */
+  TELEGRAM_BOT_TOKEN: z.string().optional(),
+  /** The chat that gets the students' requests (send /myid to the bot to read yours). Unset: students are answered, nobody is told. */
+  TELEGRAM_ADMIN_CHAT_ID: z.string().optional(),
 
   /**
    * Email (only the "Parolni unutdingizmi" link today): server/email/email.ts and docs/password-reset.md. "auto" = SMTP

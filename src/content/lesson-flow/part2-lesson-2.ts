@@ -91,7 +91,6 @@ export const PART2_LESSON_2: LessonFlow = {
       pinned: { taskId: HAPPY_DAY, highlight: 1 },
       items: () => [
         { kind: "msg", text: "Mana sizning strukturangiz!" },
-        { kind: "start", mode: "personal" },
         {
           kind: "msg",
           text: "Endi uni ovoz chiqarib o’qing. Diqqat: keyingi bosqichda ba’zi so’zlar yashiriladi, shuning uchun eslab qolishga harakat qiling.",

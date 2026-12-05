@@ -51,11 +51,16 @@ export function keyWordsOf(sentences: readonly Sentence[]): KeyWord[][] {
   return sentences.map((s) => {
     // The key phrase (if any) of every character of the sentence, so a word split across segments still gets one.
     const owner: Array<number | undefined> = [];
+    const reasons = new Map<number, string>();
     for (const g of s.segments) {
       const id = g.kind === "score" ? phrase++ : undefined;
+      if (g.kind === "score" && id !== undefined) reasons.set(id, g.reason);
       for (let i = 0; i < g.text.length; i++) owner.push(id);
     }
-    return [...s.text.matchAll(/\S+/g)].map((m) => ({ word: m[0], phrase: owner[m.index ?? 0] }));
+    return [...s.text.matchAll(/\S+/g)].map((m) => {
+      const id = owner[m.index ?? 0];
+      return { word: m[0], phrase: id, ...(id !== undefined && reasons.has(id) && { reason: reasons.get(id) }) };
+    });
   });
 }
 

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, cx } from "@/components/ds";
 import type { ChunkId } from "@/domain/part2/answer";
-import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs } from "@/domain/part2/chunk-rounds";
+import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs, keyPhraseCount } from "@/domain/part2/chunk-rounds";
 import type { RoundStats } from "@/domain/part2/round-log";
 import {
   EXAMS,
@@ -39,7 +39,7 @@ const MIDDLE_TRIES = 3;
 const LESSON_OF: Record<ChunkId, string> = { start: "2", middle1: "3a", middle2: "3b", end: "4" };
 
 /** The sentences a round says and the words it shows. */
-function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails; attempt: number }): { texts: string[]; tokens: Token[][] } {
+function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails; attempt: number }): { texts: string[]; tokens: Token[][]; keyCount: number } {
   if (a.flip) {
     // The flip drill: the END of "Trying and failing"; only the five changing words are hidden, as ( ? ), each with
     // its number badge (①–⑤) matching its row in "Yordam". Slots that read the same on both cards stay as text.
@@ -58,15 +58,15 @@ function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topi
       }
       return out;
     });
-    return { texts: sentences.map((s) => s.text), tokens };
+    return { texts: sentences.map((s) => s.text), tokens, keyCount: 0 };
   }
   if (a.chunk === "start") {
     const texts = startSentences(a.topic, a.details).map((s) => s.map((p) => p.text).join(""));
-    return { texts, tokens: startRoundTokens(a.topic, a.details, a.round, a.attempt) };
+    return { texts, tokens: startRoundTokens(a.topic, a.details, a.round, a.attempt), keyCount: startKeyPhraseCount(a.topic, a.details) };
   }
   const sentences = chunkSentences(a.chunk, a.details, a.extras);
   const texts = sentences.map((s) => s.text);
-  return { texts, tokens: chunkRoundTokens(sentences, a.round, a.attempt) };
+  return { texts, tokens: chunkRoundTokens(sentences, a.round, a.attempt), keyCount: keyPhraseCount(sentences) };
 }
 
 /**
@@ -368,7 +368,7 @@ export function SlotBadge({ n }: { n: number }) {
  * One sentence of a round: its words, with each key phrase drawn as one continuous highlight (also while its words are
  * hidden: a phrase keeps its marking in every round).
  */
-function RoundSentence({ tokens, open }: { tokens: Token[]; open: boolean }) {
+function RoundSentence({ tokens, open, onPhrase }: { tokens: Token[]; open: boolean; onPhrase?: (token: Token) => void }) {
   const groups: Token[][] = [];
   for (const t of tokens) {
     const last = groups[groups.length - 1];
@@ -386,7 +386,23 @@ function RoundSentence({ tokens, open }: { tokens: Token[]; open: boolean }) {
         ));
         return group[0].key ? (
           <span key={i}>
-            <span className={cx("rounded px-0.5", KEY_PHRASE)} data-key={group[0].phrase}>
+            <span
+              className={cx("rounded px-0.5", KEY_PHRASE, onPhrase && "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent")}
+              data-key={group[0].phrase}
+              data-testid="key-phrase"
+              // A span, not a button: a button cannot flow with the text of the sentence.
+              {...(onPhrase && {
+                role: "button",
+                tabIndex: 0,
+                onClick: () => onPhrase(group[0]),
+                onKeyDown: (e: React.KeyboardEvent) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onPhrase(group[0]);
+                  }
+                },
+              })}
+            >
               {words}
             </span>{" "}
           </span>
@@ -482,7 +498,9 @@ export function StartRound({
   const speech = useSpeechCheck();
   // How often this round was started again (a retry): round 2 hides different words of each key phrase every time.
   const [attempt, setAttempt] = useState(0);
-  const { texts, tokens } = content ?? roundContent({ round, chunk, flip, topic, details, extras, attempt });
+  const { texts, tokens, keyCount } = content ? { ...content, keyCount: 0 } : roundContent({ round, chunk, flip, topic, details, extras, attempt });
+  // Round 1 shows the whole text: tapping a key phrase shows why it raises the band.
+  const [reason, setReason] = useState<string | null>(null);
   const [passed, setPassed] = useState<boolean[]>(() => texts.map(() => initiallyPassed));
   // Tries in a row where the check heard nothing at all (a muted or blocked microphone, not the student).
   const [emptyTries, setEmptyTries] = useState(0);
@@ -623,6 +641,8 @@ export function StartRound({
     if (next.every(Boolean)) finish("tap", best);
   }
 
+  const phraseTap = (token: Token) => setReason((r) => (token.reason && r !== token.reason ? token.reason : null));
+
   // The speech check cannot be used: no recognition in this browser, permission refused or the service unreachable.
   const noCheck = speech.ready && !speech.supported;
   const showList = !done && !repeatOffer && speech.ready && (noCheck || tapList);
@@ -637,6 +657,7 @@ export function StartRound({
   return (
     <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>
       <Card className="max-w-[90%] !p-4 sm:!p-4">
+        {keyCount > 0 && <KeyCount>{keyCount} ta kalit ibora</KeyCount>}
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="round-text">
           {tokens.map((sentence, i) => (
             <span key={i} className={cx("rounded", passed[i] && "bg-good px-0.5")} data-passed={passed[i] || undefined}>
@@ -647,11 +668,16 @@ export function StartRound({
                 </span>
               )}
               {(tried || done) && <span className="sr-only">{passed[i] ? "Aytildi: " : "Hali aytilmadi: "}</span>}
-              <RoundSentence tokens={sentence} open={peeking || passed[i]} />
+              <RoundSentence tokens={sentence} open={peeking || passed[i]} onPhrase={round === 1 && !flip && !content ? phraseTap : undefined} />
             </span>
           ))}
         </p>
       </Card>
+      {reason && (
+        <p role="status" data-testid="score-reason" className="max-w-[90%] rounded-tile bg-well px-3 py-2 text-label leading-5">
+          {reason}
+        </p>
+      )}
       {help && <HelpNotice testId="round-help">{help}</HelpNotice>}
       {speech.listening && (
         <p role="status" className="flex items-center gap-2 px-1 text-label font-medium" data-testid="round-recording">

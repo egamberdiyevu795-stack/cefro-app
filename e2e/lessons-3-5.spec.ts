@@ -39,8 +39,11 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await expect(page.getByTestId("lesson-next")).toBeDisabled();
   await page.getByTestId("hours-2").click();
   await next(page);
-  await expect(page.getByTestId("chunk-card-middle1")).toContainText("Back in 9th grade, my teacher advised me to learn a foreign language.");
-  await page.getByTestId("score-line").first().click();
+  // The text is shown once: the highlighted round card is the card to read aloud from (no plain copy).
+  await expect(page.getByTestId("round-text")).toContainText("Back in 9th grade, my teacher advised me to learn a foreign language.");
+  await expect(page.getByTestId("round-text")).toHaveCount(1);
+  await expect(page.getByTestId("chunk-card-middle1")).toHaveCount(0);
+  await page.getByTestId("key-phrase").first().click();
   await expect(page.getByTestId("score-reason")).toBeVisible();
   // Round 1 of the MIDDLE is read three times (1/3 · 2/3 · 3/3).
   await expect(page.getByTestId("round-reads")).toContainText("O’qish 1/3");
@@ -96,7 +99,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await expect(page.getByTestId("lesson-next")).toBeDisabled();
   await page.getByTestId("detail-university").fill("Westminster");
   await next(page);
-  await expect(page.getByTestId("chunk-card-end")).toContainText("accepted to Westminster");
+  await expect(page.getByTestId("round-text")).toContainText("accepted to Westminster");
   await say(page);
   await say(page);
   await next(page);
@@ -147,12 +150,12 @@ test("key phrases: no colour legend, a count header, a green fill and a 2px unde
   await page.getByTestId("grade-9th").click();
   await page.getByTestId("hours-2").click();
   await next(page);
-  const card = page.getByTestId("chunk-card-middle1");
+  const card = page.getByTestId("round-1");
   await expect(card.getByTestId("key-count")).toHaveText("4 ta kalit ibora");
   // The legend under the card is gone: nothing names the concept by its colour.
   await expect(card).not.toContainText("yashil");
   await expect(card).not.toContainText("ballni ko’taradi");
-  const style = await card.getByTestId("score-line").first().evaluate((el) => {
+  const style = await card.getByTestId("key-phrase").first().evaluate((el) => {
     const c = getComputedStyle(el);
     return { line: c.textDecorationLine, width: c.textDecorationThickness, color: c.textDecorationColor, bg: c.backgroundColor };
   });

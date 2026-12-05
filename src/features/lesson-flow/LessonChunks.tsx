@@ -13,7 +13,7 @@ import {
   type StartDetails,
 } from "@/domain/part2/start-details";
 import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
-import { useSpeechCheck } from "@/features/part2/speech";
+import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
 import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
 import { KEY_PHRASE, KeyCount, SlotBadge } from "./LessonStart";
 
@@ -28,6 +28,12 @@ import { KEY_PHRASE, KeyCount, SlotBadge } from "./LessonStart";
 /** The answer's sentences. Score lines (soft green) tap to show their one-line reason. With badges, a sentence that answers a card question starts with a Q badge and a thin bar. */
 export function SentencesText({ sentences, badges = true }: { sentences: readonly Sentence[]; badges?: boolean }) {
   const [reason, setReason] = useState<string | null>(null);
+  // Tapping a key phrase plays it at 0.75x (a sound the student starts) and shows why it raises the band.
+  const voice = useSpeak();
+  const tap = (text: string, why: string) => {
+    voice.say(text, 0.75);
+    setReason((r) => (r === why ? null : why));
+  };
   return (
     <div className="space-y-1.5 text-body leading-7" lang="en" data-testid="chunk-text">
       <p>
@@ -51,11 +57,11 @@ export function SentencesText({ sentences, badges = true }: { sentences: readonl
                     tabIndex={0}
                     data-testid="score-line"
                     aria-label={`${g.text}: ball beradigan gap. ${g.reason}`}
-                    onClick={() => setReason((r) => (r === g.reason ? null : g.reason))}
+                    onClick={() => tap(g.text, g.reason)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        setReason((r) => (r === g.reason ? null : g.reason));
+                        tap(g.text, g.reason);
                       }
                     }}
                     className={cx("cursor-pointer rounded px-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", KEY_PHRASE)}

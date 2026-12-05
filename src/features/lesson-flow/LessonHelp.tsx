@@ -64,6 +64,7 @@ export function SpeakButton({
   variant = "quiet",
   testId,
   stopRef,
+  onProgress,
   children = "Tinglash",
 }: {
   text: string;
@@ -73,6 +74,8 @@ export function SpeakButton({
   testId?: string;
   /** Filled with this button's stop, so the screen can stop the voice (e.g. before "O’qish" listens). */
   stopRef?: React.RefObject<(() => void) | null>;
+  /** The share (0–1) of the text read so far while the voice speaks, `null` when it does not: for highlighting the sentence being read. */
+  onProgress?: (progress: number | null) => void;
   children?: string;
 }) {
   const { state, progress, say, stop } = useSpeak();
@@ -83,6 +86,9 @@ export function SpeakButton({
       stopRef.current = null;
     };
   }, [stopRef, stop]);
+  useEffect(() => {
+    onProgress?.(state === "speaking" ? progress : null);
+  }, [onProgress, state, progress]);
   const playing = state === "speaking" || state === "loading";
   return (
     <span className="inline-flex flex-col items-stretch gap-1">

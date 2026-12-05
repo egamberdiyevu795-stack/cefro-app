@@ -26,10 +26,13 @@ import {
 import type { Token } from "@/domain/part2/rounds";
 import { matchShare } from "@/domain/part2/speech-match";
 import { nowMs } from "@/features/part2/log";
-import { useSpeechCheck } from "@/features/part2/speech";
+import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
 import { SHERBEK } from "@/content/lesson-flow/part2-lesson-2";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import { HelpNotice, SpeakButton, speechMessage } from "./LessonHelp";
+
+/** Tapping a key phrase plays it at 0.75x; "Tinglash" plays the whole text at 1x. */
+const KEY_PHRASE_RATE = 0.75;
 
 /** The MIDDLE drill: round 1 is read this many times; "Davom etish" joins "Ko’rishsiz yana bir marta" after this many tries. */
 const MIDDLE_READS = 3;
@@ -83,6 +86,18 @@ export function KeyCount({ children }: { children: React.ReactNode }) {
       {children}
     </p>
   );
+}
+
+/** Which sentence is being read when `progress` (0–1) of the whole text (sentences joined by a space) has been read. */
+function sentenceAt(texts: readonly string[], progress: number): number | null {
+  const at = progress * texts.join(" ").length;
+  let from = 0;
+  const i = texts.findIndex((t) => {
+    const hit = at < from + t.length + 1;
+    from += t.length + 1;
+    return hit;
+  });
+  return i < 0 ? null : i;
 }
 
 const GAP_BOX = "inline-block rounded-md border border-dashed border-fg-subtle px-1.5 text-center text-label leading-6 text-fg-muted";
@@ -368,7 +383,7 @@ export function SlotBadge({ n }: { n: number }) {
  * One sentence of a round: its words, with each key phrase drawn as one continuous highlight (also while its words are
  * hidden: a phrase keeps its marking in every round).
  */
-function RoundSentence({ tokens, open, onPhrase }: { tokens: Token[]; open: boolean; onPhrase?: (token: Token) => void }) {
+function RoundSentence({ tokens, open, onPhrase }: { tokens: Token[]; open: boolean; onPhrase?: (phrase: { text: string; reason?: string }) => void }) {
   const groups: Token[][] = [];
   for (const t of tokens) {
     const last = groups[groups.length - 1];
@@ -384,6 +399,8 @@ function RoundSentence({ tokens, open, onPhrase }: { tokens: Token[]; open: bool
             <RoundWordText token={t} open={open} />
           </span>
         ));
+        // The phrase as the voice says it: its words without the punctuation that ends the last one.
+        const phrase = { text: group.map((t) => t.word).join(" ").replace(/[^\p{L}\p{N}]+$/u, ""), reason: group[0].reason };
         return group[0].key ? (
           <span key={i}>
             <span
@@ -394,11 +411,11 @@ function RoundSentence({ tokens, open, onPhrase }: { tokens: Token[]; open: bool
               {...(onPhrase && {
                 role: "button",
                 tabIndex: 0,
-                onClick: () => onPhrase(group[0]),
+                onClick: () => onPhrase(phrase),
                 onKeyDown: (e: React.KeyboardEvent) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    onPhrase(group[0]);
+                    onPhrase(phrase);
                   }
                 },
               })}
@@ -520,12 +537,13 @@ export function StartRound({
   const [repeatOffer, setRepeatOffer] = useState<{ method: "speech" | "tap"; matchPct: number | null; allPeeks: number } | null>(null);
   const earlierPeeks = useRef(0);
   const startedAt = useRef(0);
-  // The round's "Tinglash" buttons register how to stop their voice: reading aloud stops it first.
+  // Tapping a key phrase plays just that phrase at 0.75x (a sound the student starts: the mute switch never silences it).
+  const phraseVoice = useSpeak();
+  // The round's "Tinglash" button registers how to stop its voice: reading aloud stops it first.
   const stopVoiceRef = useRef<(() => void) | null>(null);
-  const stopSlowRef = useRef<(() => void) | null>(null);
   const stopVoice = () => {
     stopVoiceRef.current?.();
-    stopSlowRef.current?.();
+    phraseVoice.stop();
   };
 
   useEffect(() => {
@@ -641,7 +659,13 @@ export function StartRound({
     if (next.every(Boolean)) finish("tap", best);
   }
 
-  const phraseTap = (token: Token) => setReason((r) => (token.reason && r !== token.reason ? token.reason : null));
+  const phraseTap = (phrase: { text: string; reason?: string }) => {
+    phraseVoice.say(phrase.text, KEY_PHRASE_RATE);
+    setReason((r) => (phrase.reason && r !== phrase.reason ? phrase.reason : null));
+  };
+  // The sentence "Tinglash" is reading now (from the share of the text read so far), for its highlight.
+  const [listenProgress, setListenProgress] = useState<number | null>(null);
+  const reading = listenProgress === null ? null : sentenceAt(texts, listenProgress);
 
   // The speech check cannot be used: no recognition in this browser, permission refused or the service unreachable.
   const noCheck = speech.ready && !speech.supported;
@@ -660,7 +684,7 @@ export function StartRound({
         {keyCount > 0 && <KeyCount>{keyCount} ta kalit ibora</KeyCount>}
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="round-text">
           {tokens.map((sentence, i) => (
-            <span key={i} className={cx("rounded", passed[i] && "bg-good px-0.5")} data-passed={passed[i] || undefined}>
+            <span key={i} className={cx("rounded", passed[i] && "bg-good px-0.5", reading === i && "bg-well")} data-passed={passed[i] || undefined} data-reading={reading === i || undefined}>
               {(tried || done) && (
                 // After a try: each sentence ticked (heard) or marked (not yet).
                 <span className="mr-1 inline-flex translate-y-0.5" aria-hidden="true">
@@ -762,16 +786,12 @@ export function StartRound({
       {!done && !repeatOffer && !silentOffer && speech.ready && (
         <div className="flex flex-wrap items-center gap-2">
           {round === 1 ? (
-            !content && <SpeakButton text={texts.join(" ")} stopRef={stopVoiceRef} />
+            // "Tinglash": the whole text at normal speed (1x); the sentence being read is highlighted.
+            !content && <SpeakButton text={texts.join(" ")} rate={1} stopRef={stopVoiceRef} onProgress={setListenProgress} />
           ) : (
             <PillAction variant="quiet" icon="eyeOff" onClick={peek} disabled={peeking} testId="round-peek">
               Ko’rish
             </PillAction>
-          )}
-          {round === 1 && chunk === "middle1" && (
-            <SpeakButton text={texts[2]} rate={0.55} testId="round-slow" stopRef={stopSlowRef}>
-              Shartli gapni sekin tinglash
-            </SpeakButton>
           )}
           {showList ? (
             <PillAction icon="check" onClick={() => finish("tap", best)} testId="round-tap">

@@ -291,8 +291,16 @@ test("the Part 1.1 map: lessons 0–7, the answers sheet; the Darslar tab links 
   await page.getByTestId("lesson-exit").click();
   await expect(page).toHaveURL(/part=1\.1/);
 
-  // Part 1 is open in the Darslar tab: both halves link to their maps
+  // Part 1 is one row in the Darslar tab; it opens a page with both halves, each linking to its map
   await page.goto("/lessons?mock=1");
+  await expect(page.getByTestId("course-part1")).toContainText("Part 1");
+  await expect(page.getByTestId("course-part1").getByTestId("part1-progress")).toHaveText("0 / 16 tugallandi");
+  await expect(page.getByTestId("course-part1").getByTestId("part11-lessons-link")).toHaveCount(0);
+  await page.getByTestId("part1-lessons-link").click();
+  await expect(page).toHaveURL(/\/learn\?part=1&mock=1$/);
+  await expect(page.getByTestId("part11-progress")).toHaveText("0 / 8 tugallandi");
+  await expect(page.getByTestId("part12-progress")).toHaveText("0 / 8 tugallandi");
+  await expect(page.getByTestId("part1-back")).toHaveAttribute("href", "/lessons?mock=1");
   await expect(page.getByTestId("part11-lessons-link")).toHaveAttribute("href", "/learn?part=1.1&mock=1");
   await expect(page.getByTestId("part12-lessons-link")).toHaveAttribute("href", "/learn?part=1.2&mock=1");
   await page.getByTestId("part11-lessons-link").click();

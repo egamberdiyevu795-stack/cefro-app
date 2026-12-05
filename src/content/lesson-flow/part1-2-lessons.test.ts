@@ -297,7 +297,8 @@ describe("Part 1.2 lessons 0–3 (E1)", () => {
   it("example students are Sherbek and Dilnoza; pictures are the app's Part 1.2 pairs", () => {
     const audio = screen("part-1-2-lesson-1", "p12-1-4").items(ctx()).filter((i) => i.kind === "audio");
     expect(audio.map((a) => a.kind === "audio" && [a.speaker, a.seconds])).toEqual([["Dilnoza", 30], ["Sherbek", 22]]);
-    for (const p of [...PAIRS.A, ...PAIRS.B]) expect(readFileSync(join(process.cwd(), "public", p.src), "utf8")).toContain("<svg");
+    for (const p of PAIRS.A) expect(readFileSync(join(process.cwd(), "public", p.src), "utf8")).toContain("<svg");
+    for (const p of PAIRS.B) expect(readFileSync(join(process.cwd(), "public", p.src)).subarray(8, 12).toString("ascii")).toBe("WEBP");
   });
 
   it("the English model answers are the spec's, word for word", () => {

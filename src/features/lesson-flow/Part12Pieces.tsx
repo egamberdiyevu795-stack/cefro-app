@@ -160,7 +160,7 @@ function Pictures({ pair, label, question }: { pair: PairKey; label?: string; qu
     <Card className="lesson-pop max-w-[95%] !p-3 sm:!p-3" data-testid="p12-pictures" data-pair={pair}>
       <div className="grid grid-cols-2 gap-2">
         {PAIRS[pair].map((picture) => (
-          <Image key={picture.src} src={picture.src} alt={picture.alt} width={480} height={360} className="h-auto w-full rounded-tile bg-well" />
+          <Image key={picture.src} src={picture.src} alt={picture.alt} width={picture.width} height={picture.height} className="h-auto w-full rounded-tile bg-well" />
         ))}
       </div>
       {(label || question) && (
@@ -183,7 +183,7 @@ function Misol() {
       <h2 className="mb-2 text-body font-semibold">MISOL</h2>
       <div className="grid grid-cols-2 gap-2">
         {PAIRS.A.map((picture) => (
-          <Image key={picture.src} src={picture.src} alt={picture.alt} width={480} height={360} className="h-auto w-full rounded-tile bg-well" />
+          <Image key={picture.src} src={picture.src} alt={picture.alt} width={picture.width} height={picture.height} className="h-auto w-full rounded-tile bg-well" />
         ))}
       </div>
       <div className="mt-3 space-y-3 text-body">

@@ -1,7 +1,8 @@
 import type { SpeakingTask } from "@/domain/speaking/task";
+import { OWNER_PHOTOS } from "./photos";
 import { PART1_QUESTION_AUDIO, part1AudioDir } from "./question-audio";
 
-const AUDIO = part1AudioDir("b1-part1-2-shopping", 2);
+const AUDIO = part1AudioDir("b1-part1-2-shopping", 3);
 
 /** Spoken before Question 4 (our own wording), then the sample chime. */
 const INTRO = "Part 1.2. Now you will look at two pictures and answer three questions about them. Start speaking when you hear this sound.";
@@ -14,21 +15,13 @@ const QUESTIONS = [
   "Why do some people prefer big supermarkets?",
 ];
 
-const CEFRO_PICTURE = {
-  width: 480,
-  height: 360,
-  author: "CEFRO (original illustration, 2026; not based on any existing image)",
-  licence: "© 2026 CEFRO. All rights reserved.",
-  retrievedAt: "2026-11-08",
-} as const;
-
 /**
  * Multilevel Part 1.2 (official Questions 4–6): two pictures on one topic, then three questions, target B1.
- * Timings (owner checked the real exam, 2026-11-08): get ready 10 s + 5 s + 5 s, speak 45 s + 30 s + 30 s. Our own topic, wording and pictures.
+ * Timings (owner checked the real exam, 2026-11-08): get ready 10 s + 5 s + 5 s, speak 45 s + 30 s + 30 s. Our own topic and wording; the owner's photos (version 3, 2026-12-05).
  */
 export const b1Part12Shopping: SpeakingTask = {
   id: "b1-part1-2-shopping",
-  version: 2,
+  version: 3,
   level: "B1",
   part: 1,
   taskType: "picture_questions",
@@ -37,20 +30,7 @@ export const b1Part12Shopping: SpeakingTask = {
   topic: "Shopping",
   question: "Look at the two pictures and answer three questions about them.",
   prompts: QUESTIONS,
-  images: [
-    {
-      ...CEFRO_PICTURE,
-      src: "/tasks/part1/local-market.svg",
-      sourceUrl: "public/tasks/part1/local-market.svg",
-      alt: "An open-air market: a seller in an apron stands behind a wooden stall with boxes of tomatoes, apples and green vegetables under a striped awning. A woman with a cloth bag points at the fruit.",
-    },
-    {
-      ...CEFRO_PICTURE,
-      src: "/tasks/part1/supermarket.svg",
-      sourceUrl: "public/tasks/part1/supermarket.svg",
-      alt: "Inside a large supermarket: long shelves full of packets and bottles under bright ceiling lights. A man pushes a full shopping trolley along the aisle towards the checkouts.",
-    },
-  ],
+  images: [OWNER_PHOTOS.market, OWNER_PHOTOS.supermarket],
   instructions: [
     "You will see two pictures and hear three questions about them, one after another.",
     "After each question you have time to get ready: 10 seconds for the first, 5 seconds for the others.",
@@ -77,9 +57,9 @@ export const b1Part12Shopping: SpeakingTask = {
     audioSource: PART1_QUESTION_AUDIO,
   },
   evaluatorGuidance: [
-    "Picture A shows a small open-air market: a seller behind a wooden stall of fresh fruit and vegetables, a customer with a cloth bag, outdoors.",
-    "Picture B shows a large supermarket: long shelves of packaged goods and bottles, bright lights, a man pushing a full trolley indoors.",
-    "Question 4 (the student's first question, 'What can you see in these pictures?') is on topic when the student describes BOTH pictures. Comparing them is welcome and is good evidence for language and cohesion, but it is not needed for on topic: outdoors vs indoors, small vs big, fresh / loose food vs packets and bottles, talking to a seller vs serving yourself, a cloth bag vs a trolley.",
+    "Picture A shows an open-air market under a roof: a young man and a young woman laughing next to a stall of fresh vegetables and fruit; she holds a small box of berries.",
+    "Picture B shows a supermarket: a mother and father with two small children and a shopping trolley choosing apples and other fruit from a big display, indoors under bright lights.",
+    "Question 4 (the student's first question, 'What can you see in these pictures?') is on topic when the student describes BOTH pictures. Comparing them is welcome and is good evidence for language and cohesion, but it is not needed for on topic: an open market vs a big shop, a stall vs a big display, a couple vs a family with children, carrying things by hand vs a trolley, outdoors under a roof vs indoors.",
     "Question 4 is partial when the student describes only one picture.",
     "Question 5 asks why people like local markets (e.g. fresh food, lower prices, bargaining, knowing the seller, supporting local farmers).",
     "Question 6 asks why some people prefer supermarkets (e.g. everything in one place, fixed prices, opening hours, parking, cards accepted, clean and cool inside).",

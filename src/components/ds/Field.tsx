@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cx } from "./cx";
 import { FOCUS_RING } from "./styles";
-import { LogoLockup } from "./LogoLockup";
+import { LogoLockup, LogoMark } from "./LogoLockup";
 
 /**
  * A labelled text field: muted label above, a 44 px pill input (border `fg-subtle`, 3.64:1 on the card: an input
@@ -48,11 +48,24 @@ export function Notice({ tone = "status", className, children, ...rest }: React.
   );
 }
 
-/** The CEFRO logo (mark + wordmark) as a link (dashboard, task pages, the signed-out pages). */
-export function WordmarkLink({ href, className = "flex" }: { href: string; className?: string }) {
+/**
+ * The CEFRO logo as a link (dashboard, task pages, the signed-out pages). `full` (default): mark + wordmark, 24 px tall,
+ * for headers. `mark`: the mark alone, 32 px, in a 44 px square, for the top of the desktop icon rail (it lines up with
+ * the nav icons under it).
+ */
+export function WordmarkLink({ href, className = "flex", variant = "full" }: { href: string; className?: string; variant?: "full" | "mark" }) {
   return (
-    <Link href={href} className={cx("min-h-11 items-center text-fg", FOCUS_RING, className)}>
-      <LogoLockup className="h-6 w-auto" />
+    <Link
+      href={href}
+      title={variant === "mark" ? "CEFRO" : undefined}
+      className={cx(
+        "min-h-11 items-center text-fg",
+        variant === "mark" && "size-11 shrink-0 justify-center rounded-icon",
+        FOCUS_RING,
+        className,
+      )}
+    >
+      {variant === "mark" ? <LogoMark className="size-8" /> : <LogoLockup className="h-6 w-auto" />}
       <span className="sr-only">CEFRO</span>
     </Link>
   );

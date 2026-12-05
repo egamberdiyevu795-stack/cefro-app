@@ -376,7 +376,9 @@ Weights: 300 for big numbers, 400 for text, 500 for titles and buttons, 600 for 
 ## Layout
 
 - **Frame (≥ 768 px, `md`):** `bg-page`, then a rounded `bg-shell` frame (max 1280 px, 24 px padding). Left: a 48 px icon
-  rail with the wordmark on top. Right: the top bar (quiet text actions on the right: "All tasks"; hidden on phones),
+  rail with the logo mark alone on top (32 px in a 44 px square, centred over the nav icons, 32 px above the first one;
+  the full wordmark is ~96 px wide and does not fit a 48 px rail). Phones (no rail): the full wordmark, 24 px tall,
+  left-aligned on its own row above the back link and the page title. The logo never touches a container edge. Right: the top bar (quiet text actions on the right: "All tasks"; hidden on phones),
   then the page. 768 px, not 1024 px, so a laptop at 125–150% zoom or a half-screen window (often 850–1000 px wide)
   still gets the desktop frame, never the phone bottom bar. Covered by `e2e/responsive-frame.spec.ts` (390, 900, 1440 px).
 - **Two-column grid (≥ 1024 px, `lg`):** `1fr` | `~0.44fr`, 16 px gaps. Cards use 24 px padding. Between 768 and 1023 px
@@ -397,7 +399,7 @@ Weights: 300 for big numbers, 400 for text, 500 for titles and buttons, 600 for 
 | `PillAction` | The same pill as a `<button>` (actions that stay on the page: start, finish, try again). Same variants and sizes as `PillButton`. `type="submit"` makes it a form's submit button (sign in, Create account); `onClick` is then optional. |
 | `TextField` | Label (`text-label`, muted) above a 44 px pill input (border `fg-subtle`, 3.64:1 on the card), an optional muted hint tied by `aria-describedby` ("At least 8 characters."). Other props go to the `<input>`. |
 | `Notice` | A short message in a `well` box (`rounded-tile`, `text-body`, `fg`): `tone="alert"` for a problem to fix, `status` (default) for news ("Your account and all your data were deleted."). Off a card pass `bg-card`. Words only, never colour. |
-| `WordmarkLink` | The CEFRO wordmark as a link (`text-body`, semibold, wide tracking). The dashboard's `Wordmark` is this with its own link. |
+| `WordmarkLink` | The CEFRO logo as a link. `variant="full"` (default): mark + wordmark, 24 px tall (headers, phones, signed-out pages). `variant="mark"`: the mark alone, 32 px in a 44 px square (top of the desktop rail). The dashboard's `Wordmark` is this with its own link. |
 | `PillButton` | Pill link. `primary` = near-black (main action, e.g. "Start retry"); `quiet` = grey well (e.g. "View report"); `light` = card-white, for pills that sit on a `well` surface. Sizes `lg` (44 px, 13 px text: the one main action of a practice step, easy to hit on a phone), `md` (36 px, 13 px text) and `sm` (28 px, 12 px text). Optional leading icon and `label` (accessible name when the visible text repeats, e.g. "Practise Part 2"). |
 | `IconButton` | Round icon-only button. Needs a `label`. |
 | `ScoringLabel` | The only attempt status: grey hourglass + "Scoring…", shown in place of the level while an answer is processed. No Passed/Failed, no colour. |

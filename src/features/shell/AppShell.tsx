@@ -39,8 +39,8 @@ export function AppShell({
   return (
     <div className="min-h-dvh bg-page font-ui text-fg md:p-6">
       <div className="mx-auto flex max-w-[1280px] px-4 pt-2 md:min-h-[calc(100dvh-3rem)] md:gap-6 md:rounded-shell md:bg-shell md:p-6 md:pt-6 md:shadow-card">
-        <aside className="md:flex md:w-12 md:shrink-0 md:flex-col md:items-center md:gap-14">
-          <Wordmark className="hidden md:flex md:h-12" mock={mock} href={demoTeacher ? asDemoTeacher("/dashboard") : undefined} />
+        <aside className="md:flex md:w-12 md:shrink-0 md:flex-col md:items-center md:gap-8">
+          <Wordmark variant="mark" className="hidden md:flex" mock={mock} href={demoTeacher ? asDemoTeacher("/dashboard") : undefined} />
           <Sidebar
             items={items}
             activeHref={activeHref}
@@ -49,14 +49,15 @@ export function AppShell({
         </aside>
 
         <div className="min-w-0 flex-1">
-          <header className="mb-2 flex h-12 items-center justify-between md:mb-3">
-            {back === false ? (
-              <span aria-hidden="true" />
-            ) : (
+          {/* Phones (no rail): the full logo on its own row, left-aligned with the page content. */}
+          <div className="mb-3 flex h-11 items-center md:hidden">
+            <Wordmark mock={mock} href={demoTeacher ? asDemoTeacher("/dashboard") : undefined} />
+          </div>
+          {back !== false && (
+            <header className="mb-2 flex h-12 items-center md:mb-3">
               <BackLink mock={mock} href={back?.href ?? (demoTeacher ? asDemoTeacher("/dashboard") : undefined)} label={back?.label} />
-            )}
-            <Wordmark className="flex md:hidden" mock={mock} href={demoTeacher ? asDemoTeacher("/dashboard") : undefined} />
-          </header>
+            </header>
+          )}
           <main id="main" className="pb-28 md:pb-0">
             {children}
           </main>

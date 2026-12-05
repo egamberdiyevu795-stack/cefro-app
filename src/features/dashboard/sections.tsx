@@ -395,8 +395,18 @@ export function BiggestFixCard({ fix, className }: { fix: DashboardFix; classNam
   );
 }
 
-export function Wordmark({ className = "flex", mock = false, href }: { className?: string; mock?: boolean; href?: string }) {
+export function Wordmark({
+  className = "flex",
+  mock = false,
+  href,
+  variant,
+}: {
+  className?: string;
+  mock?: boolean;
+  href?: string;
+  variant?: "full" | "mark";
+}) {
   return (
-    <WordmarkLink href={href ?? mockLink("/dashboard", mock)} className={className} />
+    <WordmarkLink href={href ?? mockLink("/dashboard", mock)} className={className} variant={variant} />
   );
 }

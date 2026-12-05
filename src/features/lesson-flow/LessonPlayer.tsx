@@ -1095,7 +1095,7 @@ function Typing() {
   return (
     <div className="lesson-pop flex items-end gap-2" aria-hidden="true">
       <TeacherAvatar />
-      <div className="inline-flex h-9 items-center gap-1 rounded-2xl rounded-bl-md bg-well px-4">
+      <div className="inline-flex h-9 items-center gap-1 rounded-2xl rounded-bl-md bg-card px-4">
         <span className="size-1.5 rounded-full bg-fg-subtle" />
         <span className="size-1.5 rounded-full bg-fg-subtle" />
         <span className="size-1.5 rounded-full bg-fg-subtle" />
@@ -1219,10 +1219,10 @@ function ItemView({
       return (
         <div data-testid="lesson-msg" data-tone={item.tone} className="lesson-pop flex max-w-[95%] items-end gap-2">
           <TeacherAvatar />
-          {/* A chat bubble: light fill, no border, no shadow. The cards (English text) keep their own thin border. */}
+          {/* A chat bubble: white fill, no border, no shadow. The cards (English text) keep their own thin border. */}
           <div
             className={cx(
-              "flex min-w-0 max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-well px-4 py-2.5",
+              "flex min-w-0 max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-card px-4 py-2.5",
               // A mistake: the amber only as a thin line beside it, never a fill.
               item.tone === "mistake" && "border-l-2 border-mark",
             )}

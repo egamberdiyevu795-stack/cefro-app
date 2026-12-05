@@ -115,5 +115,5 @@ export function SpeakButton({
  * (then only this component changes).
  */
 export function TeacherAvatar() {
-  return <span className="size-6 shrink-0 rounded-full bg-line" aria-hidden="true" data-testid="teacher-avatar" />;
+  return <span className="size-6 shrink-0 rounded-full bg-fg-subtle/30" aria-hidden="true" data-testid="teacher-avatar" />;
 }

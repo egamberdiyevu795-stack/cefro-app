@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, cx } from "@/components/ds";
 import type { ChunkId } from "@/domain/part2/answer";
-import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs, personalWords } from "@/domain/part2/chunk-rounds";
+import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs, keyPhraseCount } from "@/domain/part2/chunk-rounds";
 import type { RoundStats } from "@/domain/part2/round-log";
 import {
   EXAMS,
@@ -15,6 +15,7 @@ import {
   UNIVERSITY_CHIP,
   manyPeeks,
   sentencesPassed,
+  startKeyPhraseCount,
   startRoundTokens,
   startSentences,
   type ExtraDetails,
@@ -23,12 +24,15 @@ import {
   type StartPiece,
 } from "@/domain/part2/start-details";
 import type { Token } from "@/domain/part2/rounds";
-import { matchShare } from "@/domain/part2/speech-match";
+import { checkKeyPhrases, matchShare } from "@/domain/part2/speech-match";
 import { nowMs } from "@/features/part2/log";
-import { useSpeechCheck } from "@/features/part2/speech";
+import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
 import { SHERBEK } from "@/content/lesson-flow/part2-lesson-2";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import { HelpNotice, SpeakButton, speechMessage } from "./LessonHelp";
+
+/** Tapping a key phrase plays it at 0.75x; "Tinglash" plays the whole text at 1x. */
+const KEY_PHRASE_RATE = 0.75;
 
 /** The MIDDLE drill: round 1 is read this many times; "Davom etish" joins "Ko’rishsiz yana bir marta" after this many tries. */
 const MIDDLE_READS = 3;
@@ -38,7 +42,7 @@ const MIDDLE_TRIES = 3;
 const LESSON_OF: Record<ChunkId, string> = { start: "2", middle1: "3a", middle2: "3b", end: "4" };
 
 /** The sentences a round says and the words it shows. */
-function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails }): { texts: string[]; tokens: Token[][] } {
+function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails; attempt: number }): { texts: string[]; tokens: Token[][]; keyCount: number } {
   if (a.flip) {
     // The flip drill: the END of "Trying and failing"; only the five changing words are hidden, as ( ? ), each with
     // its number badge (①–⑤) matching its row in "Yordam". Slots that read the same on both cards stay as text.
@@ -57,15 +61,43 @@ function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topi
       }
       return out;
     });
-    return { texts: sentences.map((s) => s.text), tokens };
+    return { texts: sentences.map((s) => s.text), tokens, keyCount: 0 };
   }
   if (a.chunk === "start") {
     const texts = startSentences(a.topic, a.details).map((s) => s.map((p) => p.text).join(""));
-    return { texts, tokens: startRoundTokens(texts, a.round, a.topic, a.details) };
+    return { texts, tokens: startRoundTokens(a.topic, a.details, a.round, a.attempt), keyCount: startKeyPhraseCount(a.topic, a.details) };
   }
   const sentences = chunkSentences(a.chunk, a.details, a.extras);
   const texts = sentences.map((s) => s.text);
-  return { texts, tokens: chunkRoundTokens(texts, a.round, personalWords(sentences)) };
+  return { texts, tokens: chunkRoundTokens(sentences, a.round, a.attempt), keyCount: keyPhraseCount(sentences) };
+}
+
+/**
+ * A key phrase ("kalit ibora"): a green fill plus a 2px underline in #16A34A, so it still reads without colour (WCAG 1.4.1).
+ * Never named by its colour anywhere in the UI.
+ */
+export const KEY_PHRASE =
+  "bg-good underline decoration-2 decoration-key underline-offset-4 [text-decoration-skip-ink:none] [box-decoration-break:clone]";
+
+/** The small header of a card with key phrases: "4 ta kalit ibora". */
+export function KeyCount({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mb-2 text-label font-medium text-fg-muted" data-testid="key-count">
+      {children}
+    </p>
+  );
+}
+
+/** Which sentence is being read when `progress` (0–1) of the whole text (sentences joined by a space) has been read. */
+function sentenceAt(texts: readonly string[], progress: number): number | null {
+  const at = progress * texts.join(" ").length;
+  let from = 0;
+  const i = texts.findIndex((t) => {
+    const hit = at < from + t.length + 1;
+    from += t.length + 1;
+    return hit;
+  });
+  return i < 0 ? null : i;
 }
 
 const GAP_BOX = "inline-block rounded-md border border-dashed border-fg-subtle px-1.5 text-center text-label leading-6 text-fg-muted";
@@ -102,10 +134,10 @@ function Pieces({ pieces, highlight, scoreLines }: { pieces: StartPiece[]; highl
     <>
       {pieces.map((p, i) => {
         if (p.kind === "text") return <span key={i}>{p.text}</span>;
-        if (p.kind === "score") return <span key={i} className={cx(scoreLines && "rounded bg-good px-0.5")}>{p.text}</span>;
+        if (p.kind === "score") return <span key={i} className={cx(scoreLines && cx("rounded px-0.5", KEY_PHRASE))}>{p.text}</span>;
         if (!p.filled) return p.kind === "topic" ? <TopicChip key={i} text={START_TOPIC} /> : <GapBox key={i} label={GAP_LABELS[p.key]} />;
         return (
-          <span key={i} className={cx("font-semibold", highlight && (p.kind === "topic" ? "rounded-full bg-well px-2" : "rounded-md bg-well px-1"))}>
+          <span key={i} className={cx("font-semibold", highlight && (p.kind === "topic" ? "rounded-full bg-well px-2" : cx("rounded px-0.5", KEY_PHRASE)))}>
             {p.text}
           </span>
         );
@@ -123,18 +155,19 @@ export function StartCard({ mode, topic, details }: { mode: "empty" | "example" 
   const sentences = startSentences(topic, details, mode === "empty");
   const plain = sentences.map((s) => s.map((p) => p.text).join("")).join(" ");
   return (
-    <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4" data-testid={`start-card-${mode}`}>
+    <Card className="lesson-pop max-w-[90%] border border-line !p-4 sm:!p-4" data-testid={`start-card-${mode}`}>
       {mode === "example" && (
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-label font-medium text-fg-muted">Sherbek · 0:15</p>
           <SpeakButton size="sm" text={plain} />
         </div>
       )}
+      {mode === "personal" && <KeyCount>{startKeyPhraseCount(topic, details)} ta kalit ibora</KeyCount>}
       <p lang="en" className="text-body leading-7">
         <span aria-label="1-qism" className="mr-1.5 font-semibold">①</span>
         {sentences.map((pieces, i) => (
           <span key={i} className="mr-1">
-            <Pieces pieces={pieces} highlight={mode === "example"} scoreLines={mode === "personal"} />
+            <Pieces pieces={pieces} highlight={mode !== "empty"} scoreLines={mode !== "empty"} />
           </span>
         ))}
       </p>
@@ -333,7 +366,7 @@ function ChipsField({ label, chips, value, onChange, id }: { label: string; chip
 
 /**
  * A word of a memorising round. A hidden word keeps its real width: its hidden letters are drawn in the same font and
- * size but invisible, over an underline (round 2: all but the first letter; round 3: the whole word), so the words and
+ * size but invisible, over an underline (round 2: only the key-phrase gap words; round 3: every word), so the words and
  * the line breaks never move, and "Ko’rish" (or a passed sentence) only makes the letters visible, in place. The flip
  * drill's "( ? )" marks are the one exception: they stand for a word that changes.
  */
@@ -346,17 +379,83 @@ export function SlotBadge({ n }: { n: number }) {
   );
 }
 
-function RoundWord({ token, open }: { token: Token; open: boolean }) {
+/**
+ * One sentence of a round: its words, with each key phrase drawn as one continuous highlight (also while its words are
+ * hidden: a phrase keeps its marking in every round).
+ */
+function RoundSentence({
+  tokens,
+  open,
+  onPhrase,
+  missed,
+}: {
+  tokens: Token[];
+  open: boolean;
+  onPhrase?: (phrase: { text: string; reason?: string }) => void;
+  /** Words of key phrases the speech check did not hear: shown in neutral grey. */
+  missed?: ReadonlySet<Token>;
+}) {
+  const groups: Token[][] = [];
+  for (const t of tokens) {
+    const last = groups[groups.length - 1];
+    if (last && t.key && last[0].key && last[0].phrase === t.phrase) last.push(t);
+    else groups.push([t]);
+  }
+  return (
+    <>
+      {groups.map((group, i) => {
+        const words = group.map((t, j) => (
+          <span key={j}>
+            {j > 0 && " "}
+            <RoundWordText token={t} open={open} missed={missed?.has(t)} />
+          </span>
+        ));
+        // The phrase as the voice says it: its words without the punctuation that ends the last one.
+        const phrase = { text: group.map((t) => t.word).join(" ").replace(/[^\p{L}\p{N}]+$/u, ""), reason: group[0].reason };
+        return group[0].key ? (
+          <span key={i}>
+            <span
+              className={cx("rounded px-0.5", KEY_PHRASE, onPhrase && "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent")}
+              data-key={group[0].phrase}
+              data-testid="key-phrase"
+              // A span, not a button: a button cannot flow with the text of the sentence.
+              {...(onPhrase && {
+                role: "button",
+                tabIndex: 0,
+                onClick: () => onPhrase(phrase),
+                onKeyDown: (e: React.KeyboardEvent) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onPhrase(phrase);
+                  }
+                },
+              })}
+            >
+              {words}
+            </span>{" "}
+          </span>
+        ) : (
+          <span key={i}>
+            {words}{" "}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function RoundWordText({ token, open, missed = false }: { token: Token; open: boolean; missed?: boolean }) {
   // The badge stays while the student speaks (and after): it is part of the text.
   if (token.badge) return (
     <>
       <SlotBadge n={token.badge} />
-      <RoundWord token={{ ...token, badge: undefined }} open={open} />
+      <RoundWordText token={{ ...token, badge: undefined }} open={open} missed={missed} />
     </>
   );
   if (token.label) return <span className="mr-1 block pt-1 text-caption font-semibold tracking-wide text-fg-muted first:pt-0">{token.word}</span>;
   if (token.idea) return <span className="rounded bg-accent/15 px-1">{token.word}</span>;
-  if (!token.hidden || open) return <span>{token.word}</span>;
+  // Not heard: neutral grey, never red (free recognition can mishear Uzbek-accented English; it is not an error).
+  if (!token.hidden || open) return <span className={cx(missed && "text-fg-muted")} data-heard={missed ? "no" : undefined}>{token.word}</span>;
   if (token.shown === "( ? )" || token.shown === "") return <span className="text-fg-muted">{token.shown}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
   const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
@@ -370,7 +469,7 @@ function RoundWord({ token, open }: { token: Token; open: boolean }) {
       {shownPart}
       {hiddenPart && (
         <>
-          <span aria-hidden="true" className="text-transparent underline decoration-fg-subtle decoration-1 underline-offset-[5px] [text-decoration-skip-ink:none]">
+          <span aria-hidden="true" className={cx("text-transparent", !token.key && "underline decoration-fg-subtle decoration-1 underline-offset-[5px] [text-decoration-skip-ink:none]")}>
             {hiddenPart}
           </span>
           <span className="sr-only">…</span>
@@ -382,7 +481,8 @@ function RoundWord({ token, open }: { token: Token; open: boolean }) {
 }
 
 /**
- * One memorising round of the student's START: 1 read aloud, 2 first letters, 3 every word hidden. The student says it;
+ * One memorising round of the student's START: 1 the full text read aloud, 2 only 1–2 words of each key phrase hidden,
+ * 3 every word hidden (the student's own details too). The student says it;
  * each sentence passes at ~80% of its words heard (the browser's speech check; tap-to-confirm where it is not available)
  * and its hidden words appear. Peeks (a 3-second look) never block; retries and time are counted. All three are logged.
  */
@@ -400,7 +500,7 @@ export function StartRound({
   content,
   peekRule = false,
 }: {
-  /** 1 read aloud, 2 first letters, 3 every word hidden (each round harder than the one before). */
+  /** 1 full text, 2 key-phrase gaps, 3 every word hidden (each round harder than the one before). */
   round: 1 | 2 | 3;
   /** Which part of the answer is learned (lessons 2, 3a, 3b, 4). */
   chunk?: ChunkId;
@@ -425,7 +525,11 @@ export function StartRound({
   peekRule?: boolean;
 }) {
   const speech = useSpeechCheck();
-  const { texts, tokens } = content ?? roundContent({ round, chunk, flip, topic, details, extras });
+  // How often this round was started again (a retry): round 2 hides different words of each key phrase every time.
+  const [attempt, setAttempt] = useState(0);
+  const { texts, tokens, keyCount } = content ? { ...content, keyCount: 0 } : roundContent({ round, chunk, flip, topic, details, extras, attempt });
+  // Round 1 shows the whole text: tapping a key phrase shows why it raises the band.
+  const [reason, setReason] = useState<string | null>(null);
   const [passed, setPassed] = useState<boolean[]>(() => texts.map(() => initiallyPassed));
   // Tries in a row where the check heard nothing at all (a muted or blocked microphone, not the student).
   const [emptyTries, setEmptyTries] = useState(0);
@@ -445,12 +549,13 @@ export function StartRound({
   const [repeatOffer, setRepeatOffer] = useState<{ method: "speech" | "tap"; matchPct: number | null; allPeeks: number } | null>(null);
   const earlierPeeks = useRef(0);
   const startedAt = useRef(0);
-  // The round's "Tinglash" buttons register how to stop their voice: reading aloud stops it first.
+  // Tapping a key phrase plays just that phrase at 0.75x (a sound the student starts: the mute switch never silences it).
+  const phraseVoice = useSpeak();
+  // The round's "Tinglash" button registers how to stop its voice: reading aloud stops it first.
   const stopVoiceRef = useRef<(() => void) | null>(null);
-  const stopSlowRef = useRef<(() => void) | null>(null);
   const stopVoice = () => {
     stopVoiceRef.current?.();
-    stopSlowRef.current?.();
+    phraseVoice.stop();
   };
 
   useEffect(() => {
@@ -487,6 +592,8 @@ export function StartRound({
 
   /** "Ko’rishsiz yana bir marta": the same round again, from the start; the peeks so far still count in the log. */
   function repeat() {
+    setAttempt((n) => n + 1);
+    setHeardText(null);
     earlierPeeks.current += peeks;
     setPeeks(0);
     setPassed(texts.map(() => false));
@@ -506,7 +613,9 @@ export function StartRound({
       return;
     }
     setTried(true);
-    const next = sentencesPassed(texts, passed, heard);
+    setHeardText(heard);
+    // Every try says the whole text again (a retry closes all words), so no sentence is carried over from an earlier try.
+    const next = sentencesPassed(texts, texts.map(() => false), heard);
     const pct = Math.round(matchShare(texts.join(" "), heard) * 100);
     setBest((b) => Math.max(b ?? 0, pct));
     setPassed(next);
@@ -522,6 +631,8 @@ export function StartRound({
   }
 
   function again() {
+    setAttempt((n) => n + 1);
+    setHeardText(null);
     setPassed(texts.map(() => false));
     setPeeks(0);
     setRetries(0);
@@ -536,6 +647,14 @@ export function StartRound({
   /** "O’qish"/"Aytish": the voice stops first (it would be heard as the student), then the check listens. */
   function listen() {
     stopVoice();
+    // A new try after a try that did not pass is a retry: every word closes again (passed sentences do not stay open)
+    // and round 2 hides different words of each key phrase.
+    if (tried && !done) {
+      setPassed(texts.map(() => false));
+      setTried(false);
+      setHeardText(null);
+      setAttempt((n) => n + 1);
+    }
     speech.start(check);
   }
 
@@ -543,6 +662,8 @@ export function StartRound({
   function restartStep() {
     if (speech.listening) speech.stop();
     stopVoice();
+    setAttempt((n) => n + 1);
+    setHeardText(null);
     setPassed(texts.map(() => false));
     setTried(false);
     setEmptyTries(0);
@@ -554,6 +675,19 @@ export function StartRound({
     setPassed(next);
     if (next.every(Boolean)) finish("tap", best);
   }
+
+  // What the speech check heard on the latest try: the key phrases said ("Kalit iboralar: 3/4") and the words missed.
+  const [heardText, setHeardText] = useState<string | null>(null);
+  const flat = tokens.flat();
+  const keyCheck = keyCount > 0 && heardText !== null ? checkKeyPhrases(flat, heardText) : null;
+  const missed = new Set(keyCheck ? flat.filter((_, i) => !keyCheck.heard[i]) : []);
+  const phraseTap = (phrase: { text: string; reason?: string }) => {
+    phraseVoice.say(phrase.text, KEY_PHRASE_RATE);
+    setReason((r) => (phrase.reason && r !== phrase.reason ? phrase.reason : null));
+  };
+  // The sentence "Tinglash" is reading now (from the share of the text read so far), for its highlight.
+  const [listenProgress, setListenProgress] = useState<number | null>(null);
+  const reading = listenProgress === null ? null : sentenceAt(texts, listenProgress);
 
   // The speech check cannot be used: no recognition in this browser, permission refused or the service unreachable.
   const noCheck = speech.ready && !speech.supported;
@@ -568,10 +702,11 @@ export function StartRound({
 
   return (
     <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>
-      <Card className="max-w-[90%] !p-4 sm:!p-4">
+      <Card className="max-w-[90%] border border-line !p-4 sm:!p-4">
+        {keyCount > 0 && <KeyCount>{keyCheck ? `Kalit iboralar: ${keyCheck.said}/${keyCheck.total}` : `${keyCount} ta kalit ibora`}</KeyCount>}
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="round-text">
           {tokens.map((sentence, i) => (
-            <span key={i} className={cx("rounded", passed[i] && "bg-good px-0.5")} data-passed={passed[i] || undefined}>
+            <span key={i} className={cx("rounded", passed[i] && "bg-good px-0.5", reading === i && "bg-well")} data-passed={passed[i] || undefined} data-reading={reading === i || undefined}>
               {(tried || done) && (
                 // After a try: each sentence ticked (heard) or marked (not yet).
                 <span className="mr-1 inline-flex translate-y-0.5" aria-hidden="true">
@@ -579,15 +714,16 @@ export function StartRound({
                 </span>
               )}
               {(tried || done) && <span className="sr-only">{passed[i] ? "Aytildi: " : "Hali aytilmadi: "}</span>}
-              {sentence.map((t, j) => (
-                <span key={j}>
-                  <RoundWord token={t} open={peeking || passed[i]} />{" "}
-                </span>
-              ))}
+              <RoundSentence tokens={sentence} open={peeking || passed[i]} missed={missed} onPhrase={round === 1 && !flip && !content ? phraseTap : undefined} />
             </span>
           ))}
         </p>
       </Card>
+      {reason && (
+        <p role="status" data-testid="score-reason" className="max-w-[90%] rounded-tile bg-well px-3 py-2 text-label leading-5">
+          {reason}
+        </p>
+      )}
       {help && <HelpNotice testId="round-help">{help}</HelpNotice>}
       {speech.listening && (
         <p role="status" className="flex items-center gap-2 px-1 text-label font-medium" data-testid="round-recording">
@@ -610,6 +746,7 @@ export function StartRound({
       )}
       {failedTry && (
         <p role="status" className="px-1 text-label text-fg-muted" data-testid="round-note">
+          {/* TODO(Umid): a retry now says the whole text again (all words close), so this note's "Belgilanmaganlarini qayta o’qing" no longer fits. New Uzbek copy needed. */}
           {passed.filter(Boolean).length} / {texts.length} gap eshitildi. Belgilanmaganlarini qayta o’qing.
         </p>
       )}
@@ -671,16 +808,12 @@ export function StartRound({
       {!done && !repeatOffer && !silentOffer && speech.ready && (
         <div className="flex flex-wrap items-center gap-2">
           {round === 1 ? (
-            !content && <SpeakButton text={texts.join(" ")} stopRef={stopVoiceRef} />
+            // "Tinglash": the whole text at normal speed (1x); the sentence being read is highlighted.
+            !content && <SpeakButton text={texts.join(" ")} rate={1} stopRef={stopVoiceRef} onProgress={setListenProgress} />
           ) : (
             <PillAction variant="quiet" icon="eyeOff" onClick={peek} disabled={peeking} testId="round-peek">
               Ko’rish
             </PillAction>
-          )}
-          {round === 1 && chunk === "middle1" && (
-            <SpeakButton text={texts[2]} rate={0.55} testId="round-slow" stopRef={stopSlowRef}>
-              Shartli gapni sekin tinglash
-            </SpeakButton>
           )}
           {showList ? (
             <PillAction icon="check" onClick={() => finish("tap", best)} testId="round-tap">

@@ -13,6 +13,14 @@ export const milestoneMessage = (passed: boolean, claim: string): Item =>
 export const ROUND_1_MSG =
   "Endi uni ovoz chiqarib o’qing. Diqqat: keyingi bosqichda ba’zi so’zlar yashiriladi, shuning uchun eslab qolishga harakat qiling.";
 
+/**
+ * Round 2's message, the same in every Part 2 chunk lesson (lessons 2, 3a, 3b, 4).
+ * TODO(Umid): round 2 no longer shows first letters: it hides 1–2 words inside each key phrase and shows every other
+ * word (plan items 27 and 34). This text still says "faqat bosh harflari qoldi" and is kept word for word until you
+ * give the new Uzbek copy.
+ */
+export const ROUND_2_MSG = "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring.";
+
 /** The notebook message at the end of lessons 2–4 ("keep earlier parts from being forgotten"): write the part by hand, at home. */
 export const NOTEBOOK = (part: string): Item => ({
   kind: "msg",

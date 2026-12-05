@@ -105,7 +105,7 @@ export type Item =
   /** One memorising round of a part: read aloud (1), first letters (2), every word hidden (3). */
   | { kind: "round"; id: string; round: 1 | 2 | 3; chunk?: ChunkId; afterPass?: string[]; advance?: boolean }
   /** The student's own chunk text (lessons 3 and 4): score lines tap for a reason; the END gets Q2 badges. */
-  | { kind: "chunk"; chunk: ChunkId; title?: string; legend?: boolean }
+  | { kind: "chunk"; chunk: ChunkId; title?: string }
   /** A plain copy of a part to write in the notebook (end of lessons 2–4). */
   | { kind: "notebook"; part: "start" | "middle1" | "middle" | "end" }
   /** The grade and hours (lesson 3a) or the university (lesson 4). */

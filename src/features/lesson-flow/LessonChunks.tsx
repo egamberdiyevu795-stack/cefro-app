@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import type { Sentence } from "@/domain/part2/answer";
 import { Q3_FRAME } from "@/domain/part2/answer";
-import { FLIP_CARD, Q3_AIM_SECONDS, Q3_MIN_SECONDS, checkQ3, chunkSentences, flipPairs, middleSentences } from "@/domain/part2/chunk-rounds";
+import { FLIP_CARD, Q3_AIM_SECONDS, Q3_MIN_SECONDS, checkQ3, chunkSentences, flipPairs, keyPhraseCount, middleSentences } from "@/domain/part2/chunk-rounds";
 import { formatClock } from "@/domain/part2/answer";
 import {
   START_TOPIC,
@@ -13,9 +13,9 @@ import {
   type StartDetails,
 } from "@/domain/part2/start-details";
 import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
-import { useSpeechCheck } from "@/features/part2/speech";
-import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
-import { SlotBadge } from "./LessonStart";
+import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
+import { HelpNotice, SpeakButton, TeacherAvatar, micMessage } from "./LessonHelp";
+import { KEY_PHRASE, KeyCount, SlotBadge } from "./LessonStart";
 
 /*
  * Lessons 3–5, in the app's own design language: white cards on the grey page, grey chips for the words that change,
@@ -28,6 +28,12 @@ import { SlotBadge } from "./LessonStart";
 /** The answer's sentences. Score lines (soft green) tap to show their one-line reason. With badges, a sentence that answers a card question starts with a Q badge and a thin bar. */
 export function SentencesText({ sentences, badges = true }: { sentences: readonly Sentence[]; badges?: boolean }) {
   const [reason, setReason] = useState<string | null>(null);
+  // Tapping a key phrase plays it at 0.75x (a sound the student starts) and shows why it raises the band.
+  const voice = useSpeak();
+  const tap = (text: string, why: string) => {
+    voice.say(text, 0.75);
+    setReason((r) => (r === why ? null : why));
+  };
   return (
     <div className="space-y-1.5 text-body leading-7" lang="en" data-testid="chunk-text">
       <p>
@@ -51,14 +57,14 @@ export function SentencesText({ sentences, badges = true }: { sentences: readonl
                     tabIndex={0}
                     data-testid="score-line"
                     aria-label={`${g.text}: ball beradigan gap. ${g.reason}`}
-                    onClick={() => setReason((r) => (r === g.reason ? null : g.reason))}
+                    onClick={() => tap(g.text, g.reason)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        setReason((r) => (r === g.reason ? null : g.reason));
+                        tap(g.text, g.reason);
                       }
                     }}
-                    className="cursor-pointer rounded bg-good px-0.5 [box-decoration-break:clone] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className={cx("cursor-pointer rounded px-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", KEY_PHRASE)}
                   >
                     {g.text}
                   </span>
@@ -77,40 +83,24 @@ export function SentencesText({ sentences, badges = true }: { sentences: readonl
   );
 }
 
-function Legend({ slots }: { slots: boolean }) {
-  return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-fg-muted">
-      <span className="inline-flex items-center gap-1.5">
-        <span className="rounded bg-good px-1.5 text-fg">yashil</span> ballni ko’taradi
-      </span>
-      {slots && (
-        <span className="inline-flex items-center gap-1.5">
-          <span className="rounded-full bg-well px-2 text-fg">kulrang</span> savolga qarab o’zgaradi
-        </span>
-      )}
-    </p>
-  );
-}
-
 /** The student's own text of a MIDDLE half or the END (screens 3.3, 3b.1, 4.2). */
 export function ChunkCard({
   chunk,
   title,
-  legend,
   details,
   extras,
 }: {
   chunk: "middle1" | "middle2" | "end";
   title?: string;
-  legend?: boolean;
   details: StartDetails;
   extras: ExtraDetails;
 }) {
+  const sentences = chunkSentences(chunk, details, extras);
   return (
-    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid={`chunk-card-${chunk}`}>
+    <Card className="lesson-pop max-w-[95%] border border-line !p-4 sm:!p-4" data-testid={`chunk-card-${chunk}`}>
       {title && <h2 className="mb-2 text-body font-semibold">{title}</h2>}
-      <SentencesText sentences={chunkSentences(chunk, details, extras)} />
-      {legend && <Legend slots={chunk === "end"} />}
+      <KeyCount>{keyPhraseCount(sentences)} ta kalit ibora</KeyCount>
+      <SentencesText sentences={sentences} />
     </Card>
   );
 }
@@ -345,15 +335,19 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
             </ul>
           </Card>
           {all && !short && (
-            <div className="lesson-pop flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-good px-4 py-2.5 shadow-card" data-testid="speak-ok">
-              <Icon name="check" size={16} className="mt-1 shrink-0" />
-              <p className="text-lead">Zo’r! 3-savolga to’liq javob berdingiz.</p>
+            <div className="lesson-pop flex max-w-[95%] items-end gap-2" data-testid="speak-ok">
+              <TeacherAvatar />
+              <div className="flex min-w-0 max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-card px-4 py-2.5">
+                <Icon name="check" size={16} className="mt-1 shrink-0" />
+                <p className="text-lead">Zo’r! 3-savolga to’liq javob berdingiz.</p>
+              </div>
             </div>
           )}
           {short && (
-            <p className="lesson-pop max-w-[90%] rounded-2xl rounded-bl-md bg-card px-4 py-2.5 text-lead shadow-card" data-testid="speak-short">
-              Biroz qisqa. Misolni kengaytirib ko’ring.
-            </p>
+            <div className="lesson-pop flex max-w-[95%] items-end gap-2" data-testid="speak-short">
+              <TeacherAvatar />
+              <p className="min-w-0 max-w-[90%] rounded-2xl rounded-bl-md bg-card px-4 py-2.5 text-lead">Biroz qisqa. Misolni kengaytirib ko’ring.</p>
+            </div>
           )}
           {(!all || short) && (
             <PillAction

@@ -216,13 +216,13 @@ export function PrepView({ cardKey, ctx, exam = false, startOnTap = true, mapPee
 /* ───────────────────────── the answer, in parts ───────────────────────── */
 
 const PARTS_BAR = [
-  { name: "BOSHI", from: 0, to: 15 },
-  { name: "O’RTASI", from: 15, to: 70 },
-  { name: "OXIRI", from: 70, to: 90 },
-  { name: "3-SAVOL", from: 90, to: 120 },
+  { name: "Boshi", from: 0, to: 15 },
+  { name: "O’rtasi", from: 15, to: 70 },
+  { name: "Oxiri", from: 70, to: 90 },
+  { name: "3-savol", from: 90, to: 120 },
 ] as const;
 
-/** The 2-minute bar, marked by part: BOSHI 0:15 · O’RTASI 1:10 · OXIRI 1:30 · 3-SAVOL 2:00. */
+/** The 2-minute bar, marked by part (8px segments, sentence-case labels, the part being spoken now in bold): Boshi · O’rtasi · Oxiri · 3-savol. */
 function PartsBar({ elapsed }: { elapsed: number }) {
   return (
     <div className="mt-2" data-testid="parts-bar" aria-hidden="true">
@@ -237,11 +237,14 @@ function PartsBar({ elapsed }: { elapsed: number }) {
         })}
       </div>
       <div className="mt-1 flex gap-0.5 text-caption text-fg-muted">
-        {PARTS_BAR.map((part) => (
-          <span key={part.name} className="min-w-0 truncate" style={{ flexGrow: part.to - part.from, flexBasis: 0 }}>
-            {part.name}
-          </span>
-        ))}
+        {PARTS_BAR.map((part) => {
+          const current = elapsed >= part.from && elapsed < part.to;
+          return (
+            <span key={part.name} className={cx("min-w-0 truncate", current ? "font-bold text-fg" : "font-normal")} style={{ flexGrow: part.to - part.from, flexBasis: 0 }} data-current={current || undefined}>
+              {part.name}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

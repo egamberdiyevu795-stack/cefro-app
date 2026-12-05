@@ -1,6 +1,6 @@
 import { CARDS, buildAnswer, type CardFit, type ChunkId, type Sentence, type SetId } from "./answer";
 import { heardPhrase } from "./speech-match";
-import { roundTokens, type Token } from "./rounds";
+import { keyRoundTokens, type KeyWord, type Token } from "./rounds";
 import type { ExtraDetails, ReviewChunk, StartDetails } from "./start-details";
 
 /*
@@ -41,23 +41,37 @@ export const middleSentences = (details: StartDetails, extras: ExtraDetails): Se
 /** Which saved review mark a chunk belongs to (the two halves of the MIDDLE share one). */
 export const reviewChunkOf = (chunk: ChunkId): ReviewChunk => (chunk === "middle1" || chunk === "middle2" ? "middle" : chunk);
 
-const trimCore = (w: string) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase();
-
-/** The student's own words in a chunk (details and the changing slot words): shown in full in rounds 2 and 3. */
-export function personalWords(sentences: readonly Sentence[]): Set<string> {
-  const words = sentences.flatMap((s) => s.segments.filter((g) => (g.kind === "detail" && g.filled) || g.kind === "slot").flatMap((g) => g.text.split(/\s+/)));
-  return new Set(words.map(trimCore).filter(Boolean));
+/**
+ * The words of the sentences with their key phrases marked: every score line is one key phrase (the grammar and linking
+ * words that raise the band). The student's own details and the changing slot words are plain words here: round 2 shows
+ * them, round 3 hides them like every other word.
+ */
+export function keyWordsOf(sentences: readonly Sentence[]): KeyWord[][] {
+  let phrase = 0;
+  return sentences.map((s) => {
+    // The key phrase (if any) of every character of the sentence, so a word split across segments still gets one.
+    const owner: Array<number | undefined> = [];
+    const reasons = new Map<number, string>();
+    for (const g of s.segments) {
+      const id = g.kind === "score" ? phrase++ : undefined;
+      if (g.kind === "score" && id !== undefined) reasons.set(id, g.reason);
+      for (let i = 0; i < g.text.length; i++) owner.push(id);
+    }
+    return [...s.text.matchAll(/\S+/g)].map((m) => {
+      const id = owner[m.index ?? 0];
+      return { word: m[0], phrase: id, ...(id !== undefined && reasons.has(id) && { reason: reasons.get(id) }) };
+    });
+  });
 }
+
+/** The number of key phrases in some sentences (the card header's "N ta kalit ibora"). */
+export const keyPhraseCount = (sentences: readonly Sentence[]): number => sentences.flatMap((s) => s.segments).filter((g) => g.kind === "score").length;
 
 /**
- * The words shown in a round of a chunk, each round harder than the one before: 1 all, 2 first letters only, 3 every word
- * fully hidden. The student's own words (details and the changing slot words) show in full in rounds 2 and 3.
+ * The words shown in a round of a chunk, each round harder than the one before: 1 all, 2 only 1–2 words of each key
+ * phrase hidden (different ones on every try: `attempt`), 3 every word hidden, the student's own words too.
  */
-export function chunkRoundTokens(texts: readonly string[], round: 1 | 2 | 3, personal: ReadonlySet<string> = new Set()): Token[][] {
-  const tokens = roundTokens(texts, round);
-  if (round === 1) return tokens;
-  return tokens.map((sentence) => sentence.map((t) => (personal.has(trimCore(t.word)) ? { ...t, shown: t.word, hidden: false } : t)));
-}
+export const chunkRoundTokens = (sentences: readonly Sentence[], round: 1 | 2 | 3, attempt = 0): Token[][] => keyRoundTokens(keyWordsOf(sentences), round, attempt);
 
 /** The five words the flip drill changes, as (happy → bad) pairs, read from the two sets of the master answer. */
 export function flipPairs(): Array<{ happy: string; bad: string }> {

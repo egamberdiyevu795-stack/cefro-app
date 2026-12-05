@@ -1,5 +1,5 @@
 import { extrasReady } from "@/domain/part2/chunk-rounds";
-import { FAILURE, HAPPY_DAY, milestoneMessage, NOTEBOOK, ROUND_1_MSG, msgs } from "./shared";
+import { FAILURE, HAPPY_DAY, milestoneMessage, NOTEBOOK, ROUND_1_MSG, ROUND_2_MSG, msgs } from "./shared";
 import type { LessonFlow, Screen } from "./types";
 
 /** Lesson 4: BOSHI and O’RTASI are done, OXIRI in progress; the timer is at 1:10. */
@@ -51,7 +51,7 @@ export const PART2_LESSON_4: LessonFlow = {
       pinned: { taskId: HAPPY_DAY, highlight: 2 },
       button: () => "3-bosqich",
       items: () => [
-        { kind: "msg", text: "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring." },
+        { kind: "msg", text: ROUND_2_MSG },
         { kind: "round", id: "l4-r2", round: 2, chunk: "end", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."] },
       ],
     },

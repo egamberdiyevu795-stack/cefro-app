@@ -1,5 +1,4 @@
-import type { Token } from "./rounds";
-import { roundTokens } from "./rounds";
+import { keyRoundTokens, type KeyWord, type Token } from "./rounds";
 import { PASS_SHARE, matchShare } from "./speech-match";
 
 /**
@@ -56,24 +55,30 @@ export function startSentences(topic: string, details: StartDetails, gaps = fals
 /** A sentence as plain text (an empty gap reads as "…"). */
 export const pieceText = (pieces: readonly StartPiece[]): string => pieces.map((p) => (("filled" in p && !p.filled) ? "…" : p.text)).join("");
 
-/** The student's own words of a START (the topic and the details): these show in full in rounds 2 and 3. */
-function personalWords(topic: string, details: StartDetails): Set<string> {
-  const words = [topic, ...START_DETAIL_KEYS.map((k) => details[k] ?? "")].flatMap((v) => v.toLowerCase().split(/\s+/));
-  return new Set(words.map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean));
+/**
+ * The START's words with their key phrases marked (item 34): the score line ("I have had many") and each of the
+ * student's five details is a key phrase, because forgetting one breaks the story. The topic word is plain.
+ */
+export function startKeyWords(topic: string, details: StartDetails): KeyWord[][] {
+  let phrase = 0;
+  return startSentences(topic, details).map((pieces) => {
+    const owner: Array<number | undefined> = [];
+    for (const p of pieces) {
+      const id = p.kind === "score" || (p.kind === "detail" && p.filled) ? phrase++ : undefined;
+      for (let i = 0; i < p.text.length; i++) owner.push(id);
+    }
+    return [...pieces.map((p) => p.text).join("").matchAll(/\S+/g)].map((m) => ({ word: m[0], phrase: owner[m.index ?? 0] }));
+  });
 }
 
+/** How many key phrases the START has (the card header's "N ta kalit ibora"). */
+export const startKeyPhraseCount = (topic: string, details: StartDetails): number => new Set(startKeyWords(topic, details).flat().flatMap((w) => (w.phrase === undefined ? [] : [w.phrase]))).size;
+
 /**
- * The words shown in each round (rounds.ts), each harder than the one before: 1 all words; 2 first letters (short words
- * and numbers in full); 3 every word fully hidden. The student's own words (topic and details) show in full in 2 and 3.
+ * The words shown in each round (rounds.ts): 1 all words; 2 only 1–2 words of each key phrase hidden (the score line and
+ * the details), different ones on every try (`attempt`); 3 every word hidden, the details too.
  */
-export function startRoundTokens(sentences: readonly string[], round: 1 | 2 | 3, topic: string, details: StartDetails): Token[][] {
-  const tokens = roundTokens(sentences, round);
-  if (round === 1) return tokens;
-  const personal = personalWords(topic, details);
-  return tokens.map((sentence) =>
-    sentence.map((t) => (personal.has(t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase()) ? { ...t, shown: t.word, hidden: false } : t)),
-  );
-}
+export const startRoundTokens = (topic: string, details: StartDetails, round: 1 | 2 | 3, attempt = 0): Token[][] => keyRoundTokens(startKeyWords(topic, details), round, attempt);
 
 /** After one try: a sentence passes once ~80% of its words were heard in order; passed sentences stay passed. */
 export function sentencesPassed(sentences: readonly string[], passedBefore: readonly boolean[], heard: string): boolean[] {

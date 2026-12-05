@@ -1,5 +1,5 @@
 import { extrasReady } from "@/domain/part2/chunk-rounds";
-import { NOTEBOOK, ROUND_1_MSG, msgs } from "./shared";
+import { NOTEBOOK, ROUND_1_MSG, ROUND_2_MSG, msgs } from "./shared";
 import type { LessonFlow, Screen } from "./types";
 
 /** The tracker while lesson 3 builds the MIDDLE: BOSHI is done, O’RTASI in progress; the timer starts at 0:15. */
@@ -52,7 +52,7 @@ export const PART2_LESSON_3A: LessonFlow = {
       ...T,
       button: () => "3-bosqich",
       items: () => [
-        { kind: "msg", text: "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring." },
+        { kind: "msg", text: ROUND_2_MSG },
         { kind: "round", id: "l3a-r2", round: 2, chunk: "middle1", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."] },
       ],
     },

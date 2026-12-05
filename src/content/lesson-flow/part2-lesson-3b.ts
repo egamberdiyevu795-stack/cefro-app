@@ -1,4 +1,4 @@
-import { milestoneMessage, NOTEBOOK, ROUND_1_MSG, msgs } from "./shared";
+import { milestoneMessage, NOTEBOOK, ROUND_1_MSG, ROUND_2_MSG, msgs } from "./shared";
 import type { LessonFlow, Screen } from "./types";
 
 /** Lesson 3b: BOSHI is done, O’RTASI in progress; the timer is at 0:40 (the first half of the MIDDLE). */
@@ -36,7 +36,7 @@ export const PART2_LESSON_3B: LessonFlow = {
       ...T,
       button: () => "3-bosqich",
       items: () => [
-        { kind: "msg", text: "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring." },
+        { kind: "msg", text: ROUND_2_MSG },
         { kind: "round", id: "l3b-r2", round: 2, chunk: "middle2", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."] },
       ],
     },

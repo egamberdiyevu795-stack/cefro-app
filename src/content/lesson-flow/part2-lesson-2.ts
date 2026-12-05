@@ -1,5 +1,5 @@
 import { START_TOPIC, parseStartDetails, startSentences } from "@/domain/part2/start-details";
-import { milestoneMessage, NOTEBOOK } from "./shared";
+import { milestoneMessage, NOTEBOOK, ROUND_2_MSG } from "./shared";
 import type { LessonFlow } from "./types";
 
 const HAPPY_DAY = "b2-part2-happy-day";
@@ -106,7 +106,7 @@ export const PART2_LESSON_2: LessonFlow = {
       pinned: { taskId: HAPPY_DAY, highlight: 1 },
       button: () => "3-bosqich",
       items: () => [
-        { kind: "msg", text: "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring." },
+        { kind: "msg", text: ROUND_2_MSG },
         { kind: "round", id: "l2-r2", round: 2, afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."] },
       ],
     },

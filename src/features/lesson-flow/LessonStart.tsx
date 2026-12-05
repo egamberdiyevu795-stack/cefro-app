@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, cx } from "@/components/ds";
 import type { ChunkId } from "@/domain/part2/answer";
-import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs, personalWords } from "@/domain/part2/chunk-rounds";
+import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs } from "@/domain/part2/chunk-rounds";
 import type { RoundStats } from "@/domain/part2/round-log";
 import {
   EXAMS,
@@ -38,7 +38,7 @@ const MIDDLE_TRIES = 3;
 const LESSON_OF: Record<ChunkId, string> = { start: "2", middle1: "3a", middle2: "3b", end: "4" };
 
 /** The sentences a round says and the words it shows. */
-function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails }): { texts: string[]; tokens: Token[][] } {
+function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topic: string; details: StartDetails; extras: ExtraDetails; attempt: number }): { texts: string[]; tokens: Token[][] } {
   if (a.flip) {
     // The flip drill: the END of "Trying and failing"; only the five changing words are hidden, as ( ? ), each with
     // its number badge (①–⑤) matching its row in "Yordam". Slots that read the same on both cards stay as text.
@@ -61,11 +61,11 @@ function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topi
   }
   if (a.chunk === "start") {
     const texts = startSentences(a.topic, a.details).map((s) => s.map((p) => p.text).join(""));
-    return { texts, tokens: startRoundTokens(texts, a.round, a.topic, a.details) };
+    return { texts, tokens: startRoundTokens(a.topic, a.details, a.round, a.attempt) };
   }
   const sentences = chunkSentences(a.chunk, a.details, a.extras);
   const texts = sentences.map((s) => s.text);
-  return { texts, tokens: chunkRoundTokens(texts, a.round, personalWords(sentences)) };
+  return { texts, tokens: chunkRoundTokens(sentences, a.round, a.attempt) };
 }
 
 const GAP_BOX = "inline-block rounded-md border border-dashed border-fg-subtle px-1.5 text-center text-label leading-6 text-fg-muted";
@@ -333,7 +333,7 @@ function ChipsField({ label, chips, value, onChange, id }: { label: string; chip
 
 /**
  * A word of a memorising round. A hidden word keeps its real width: its hidden letters are drawn in the same font and
- * size but invisible, over an underline (round 2: all but the first letter; round 3: the whole word), so the words and
+ * size but invisible, over an underline (round 2: only the key-phrase gap words; round 3: every word), so the words and
  * the line breaks never move, and "Ko’rish" (or a passed sentence) only makes the letters visible, in place. The flip
  * drill's "( ? )" marks are the one exception: they stand for a word that changes.
  */
@@ -382,7 +382,8 @@ function RoundWord({ token, open }: { token: Token; open: boolean }) {
 }
 
 /**
- * One memorising round of the student's START: 1 read aloud, 2 first letters, 3 every word hidden. The student says it;
+ * One memorising round of the student's START: 1 the full text read aloud, 2 only 1–2 words of each key phrase hidden,
+ * 3 every word hidden (the student's own details too). The student says it;
  * each sentence passes at ~80% of its words heard (the browser's speech check; tap-to-confirm where it is not available)
  * and its hidden words appear. Peeks (a 3-second look) never block; retries and time are counted. All three are logged.
  */
@@ -400,7 +401,7 @@ export function StartRound({
   content,
   peekRule = false,
 }: {
-  /** 1 read aloud, 2 first letters, 3 every word hidden (each round harder than the one before). */
+  /** 1 full text, 2 key-phrase gaps, 3 every word hidden (each round harder than the one before). */
   round: 1 | 2 | 3;
   /** Which part of the answer is learned (lessons 2, 3a, 3b, 4). */
   chunk?: ChunkId;
@@ -425,7 +426,9 @@ export function StartRound({
   peekRule?: boolean;
 }) {
   const speech = useSpeechCheck();
-  const { texts, tokens } = content ?? roundContent({ round, chunk, flip, topic, details, extras });
+  // How often this round was started again (a retry): round 2 hides different words of each key phrase every time.
+  const [attempt, setAttempt] = useState(0);
+  const { texts, tokens } = content ?? roundContent({ round, chunk, flip, topic, details, extras, attempt });
   const [passed, setPassed] = useState<boolean[]>(() => texts.map(() => initiallyPassed));
   // Tries in a row where the check heard nothing at all (a muted or blocked microphone, not the student).
   const [emptyTries, setEmptyTries] = useState(0);
@@ -487,6 +490,7 @@ export function StartRound({
 
   /** "Ko’rishsiz yana bir marta": the same round again, from the start; the peeks so far still count in the log. */
   function repeat() {
+    setAttempt((n) => n + 1);
     earlierPeeks.current += peeks;
     setPeeks(0);
     setPassed(texts.map(() => false));
@@ -506,7 +510,8 @@ export function StartRound({
       return;
     }
     setTried(true);
-    const next = sentencesPassed(texts, passed, heard);
+    // Every try says the whole text again (a retry closes all words), so no sentence is carried over from an earlier try.
+    const next = sentencesPassed(texts, texts.map(() => false), heard);
     const pct = Math.round(matchShare(texts.join(" "), heard) * 100);
     setBest((b) => Math.max(b ?? 0, pct));
     setPassed(next);
@@ -522,6 +527,7 @@ export function StartRound({
   }
 
   function again() {
+    setAttempt((n) => n + 1);
     setPassed(texts.map(() => false));
     setPeeks(0);
     setRetries(0);
@@ -536,6 +542,13 @@ export function StartRound({
   /** "O’qish"/"Aytish": the voice stops first (it would be heard as the student), then the check listens. */
   function listen() {
     stopVoice();
+    // A new try after a try that did not pass is a retry: every word closes again (passed sentences do not stay open)
+    // and round 2 hides different words of each key phrase.
+    if (tried && !done) {
+      setPassed(texts.map(() => false));
+      setTried(false);
+      setAttempt((n) => n + 1);
+    }
     speech.start(check);
   }
 
@@ -543,6 +556,7 @@ export function StartRound({
   function restartStep() {
     if (speech.listening) speech.stop();
     stopVoice();
+    setAttempt((n) => n + 1);
     setPassed(texts.map(() => false));
     setTried(false);
     setEmptyTries(0);
@@ -610,6 +624,7 @@ export function StartRound({
       )}
       {failedTry && (
         <p role="status" className="px-1 text-label text-fg-muted" data-testid="round-note">
+          {/* TODO(Umid): a retry now says the whole text again (all words close), so this note's "Belgilanmaganlarini qayta o’qing" no longer fits. New Uzbek copy needed. */}
           {passed.filter(Boolean).length} / {texts.length} gap eshitildi. Belgilanmaganlarini qayta o’qing.
         </p>
       )}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chunkText } from "./answer";
-import { Q3_AIM_SECONDS, checkQ3, chunkRoundTokens, chunkSentences, flipPairs, middleSentences, personalWords, reviewChunkOf, answerDetails } from "./chunk-rounds";
+import { Q3_AIM_SECONDS, checkQ3, chunkRoundTokens, chunkSentences, flipPairs, keyPhraseCount, keyWordsOf, middleSentences, reviewChunkOf, answerDetails } from "./chunk-rounds";
+import { FILLER_WORDS } from "./rounds";
 import { buildAnswer } from "./answer";
 import { FLIP_CARD, MODEL_CARD } from "./chunk-rounds";
 import { heardPhrase } from "./speech-match";
@@ -57,24 +58,89 @@ describe("the MIDDLE and the END match the plan word for word", () => {
   });
 });
 
-describe("rounds of a chunk", () => {
-  const texts = chunkSentences("middle1", D, X).map((s) => s.text);
-  const own = (personal: Set<string>) => (t: { word: string }) => personal.has(t.word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase());
-  it("each round is harder: 1 everything, 2 first letters, 3 every word hidden; the student's own words always show", () => {
-    const personal = personalWords(chunkSentences("middle1", D, X));
-    expect(personal.has("9th") && personal.has("2")).toBe(true);
-    expect(chunkRoundTokens(texts, 1).flat().every((t) => !t.hidden)).toBe(true);
-    const r2 = chunkRoundTokens(texts, 2, personal).flat();
-    // Round 2: first letters (short words in full), never more than the word.
-    expect(r2.every((t) => t.shown.length <= t.word.length && (t.hidden || t.shown === t.word))).toBe(true);
-    expect(r2.find((t) => t.word === "teacher")?.shown).toBe("t");
-    expect(r2.filter(own(personal)).every((t) => !t.hidden)).toBe(true);
-    const r3 = chunkRoundTokens(texts, 3, personal).flat();
-    // Round 3: every other word fully hidden (no letter shows, the real width kept by the screen).
-    expect(r3.filter((t) => !own(personal)(t)).every((t) => t.hidden && /^_+[^\p{L}\p{N}]*$/u.test(t.shown))).toBe(true);
-    expect(r3.filter(own(personal)).every((t) => !t.hidden)).toBe(true);
-    // Harder each time: round 3 hides more than round 2.
-    expect(r3.filter((t) => t.hidden).length).toBeGreaterThan(r2.filter((t) => t.hidden).length);
+describe("rounds of a chunk (items 27 and 34)", () => {
+  const CHUNKS = ["middle1", "middle2", "end"] as const;
+  const core = (w: string) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase();
+  const sentencesOf = (chunk: (typeof CHUNKS)[number]) => chunkSentences(chunk, D, X);
+
+  it("round 1 shows the full text", () => {
+    for (const chunk of CHUNKS) expect(chunkRoundTokens(sentencesOf(chunk), 1).flat().every((t) => !t.hidden)).toBe(true);
+  });
+
+  it("round 2 hides only 1–2 words inside each key phrase; every other word, the student's own details too, stays visible", () => {
+    for (const chunk of CHUNKS) {
+      const sentences = sentencesOf(chunk);
+      const words = keyWordsOf(sentences).flat();
+      const tokens = chunkRoundTokens(sentences, 2).flat();
+      expect(tokens).toHaveLength(words.length);
+      const phrases = new Set(words.flatMap((w) => (w.phrase === undefined ? [] : [w.phrase])));
+      expect(phrases.size).toBe(keyPhraseCount(sentences));
+      for (const id of phrases) {
+        const hidden = tokens.filter((_, i) => words[i].phrase === id && tokens[i].hidden);
+        expect(hidden.length, `${chunk} phrase ${id}`).toBeGreaterThanOrEqual(1);
+        expect(hidden.length, `${chunk} phrase ${id}`).toBeLessThanOrEqual(2);
+        // Never a filler word ("the", "my", "of") while the phrase has a meaningful one.
+        const phraseWords = words.filter((w) => w.phrase === id);
+        if (phraseWords.some((w) => !FILLER_WORDS.has(core(w.word)))) for (const t of hidden) expect(FILLER_WORDS.has(core(t.word)), t.word).toBe(false);
+      }
+      // Outside key phrases nothing is hidden (the grade, hours and university are visible in round 2).
+      expect(tokens.filter((_, i) => words[i].phrase === undefined).every((t) => !t.hidden)).toBe(true);
+      expect(tokens.filter((t) => t.hidden).every((t) => t.key && /^_+[^\p{L}\p{N}]*$/u.test(t.shown))).toBe(true);
+      expect(tokens.filter((t) => t.key).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("gap rotation: a retry hides a different word of the same phrase, and the gap positions come back round", () => {
+    for (const chunk of CHUNKS) {
+      const sentences = sentencesOf(chunk);
+      const hiddenAt = (attempt: number) => chunkRoundTokens(sentences, 2, attempt).flat().map((t) => t.hidden);
+      const words = keyWordsOf(sentences).flat();
+      const phrases = [...new Set(words.flatMap((w) => (w.phrase === undefined ? [] : [w.phrase])))];
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const now = hiddenAt(attempt);
+        const next = hiddenAt(attempt + 1);
+        for (const id of phrases) {
+          const idx = words.map((w, i) => (w.phrase === id ? i : -1)).filter((i) => i >= 0);
+          const pool = idx.filter((i) => !FILLER_WORDS.has(core(words[i].word)));
+          // A phrase with a single hideable word cannot change; every other phrase hides different words on the next try.
+          if (pool.length > 1) expect(idx.map((i) => now[i]), `${chunk} phrase ${id} try ${attempt}`).not.toEqual(idx.map((i) => next[i]));
+        }
+      }
+      // Deterministic: the same try always hides the same words.
+      expect(hiddenAt(3)).toEqual(hiddenAt(3));
+    }
+  });
+
+  it("coverage: across retries every word of every key phrase is hidden at least once", () => {
+    for (const chunk of CHUNKS) {
+      const sentences = sentencesOf(chunk);
+      const words = keyWordsOf(sentences).flat();
+      const everHidden = words.map(() => false);
+      // Five tries are enough for the longest phrase (ceil(candidates / gaps)).
+      for (let attempt = 0; attempt < 5; attempt++) chunkRoundTokens(sentences, 2, attempt).flat().forEach((t, i) => (everHidden[i] ||= t.hidden));
+      const missed = words.filter((w, i) => w.phrase !== undefined && !FILLER_WORDS.has(core(w.word)) && !everHidden[i]).map((w) => w.word);
+      expect(missed, chunk).toEqual([]);
+    }
+  });
+
+  it("round 3 hides every word, the student's own details and the changing words too", () => {
+    for (const chunk of CHUNKS) {
+      const tokens = chunkRoundTokens(sentencesOf(chunk), 3).flat();
+      expect(tokens.every((t) => t.hidden && /^_+[^\p{L}\p{N}]*$/u.test(t.shown))).toBe(true);
+    }
+    const own = chunkRoundTokens(sentencesOf("middle1"), 3).flat().filter((t) => ["9th", "2"].includes(core(t.word)));
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.every((t) => t.hidden)).toBe(true);
+    // Round 3 is the same on every try (nothing rotates), and harder than round 2.
+    expect(chunkRoundTokens(sentencesOf("end"), 3, 0)).toEqual(chunkRoundTokens(sentencesOf("end"), 3, 4));
+    const r2 = chunkRoundTokens(sentencesOf("end"), 2).flat().filter((t) => t.hidden).length;
+    expect(chunkRoundTokens(sentencesOf("end"), 3).flat().filter((t) => t.hidden).length).toBeGreaterThan(r2);
+  });
+
+  it("every round keeps the key phrases marked (also while their words are hidden)", () => {
+    const keyOf = (round: 1 | 2 | 3) => chunkRoundTokens(sentencesOf("middle1"), round).flat().map((t) => !!t.key);
+    expect(keyOf(2)).toEqual(keyOf(1));
+    expect(keyOf(3)).toEqual(keyOf(1));
   });
 
   it("the two halves of the MIDDLE share one review mark", () => {

@@ -1,0 +1,65 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/*
+ * Part 2 memorising rounds with a working speech check (a fake SpeechRecognition that "hears" what the test says):
+ * a retry closes every word again (passed sentences do not stay open) and round 2 hides different words of the same key
+ * phrases (plan items 27 and 34). The matching itself is covered by the unit tests.
+ */
+test.use({ viewport: { width: 390, height: 780 }, reducedMotion: "reduce" });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__heard = "";
+    class FakeRecognition {
+      lang = "";
+      continuous = false;
+      interimResults = false;
+      onresult: ((e: { results: Array<Array<{ transcript: string }>> }) => void) | null = null;
+      onerror: ((e: { error?: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {}
+      stop() {
+        this.onresult?.({ results: [[{ transcript: String(w.__heard) }]] });
+        this.onend?.();
+      }
+    }
+    w.SpeechRecognition = FakeRecognition;
+  });
+});
+
+const hear = (page: Page, text: string) => page.evaluate((t) => ((window as unknown as { __heard: string }).__heard = t), text);
+const hiddenWords = (page: Page, round: number) => page.getByTestId(`round-${round}`).locator("span.text-transparent").allTextContents();
+/** One speaking try: "Aytish"/"O’qish", then "To’xtatish" (the fake hears what `hear` set). */
+const tryOnce = async (page: Page, button: "round-say") => {
+  await page.getByTestId(button).click();
+  await page.getByTestId("round-stop").click();
+};
+
+test("lesson 4, round 2: a try that does not pass, then a retry: all words close again and other words are hidden", async ({ page }) => {
+  await page.goto("/learn/part-2-lesson-4?mock=1");
+  await expect(page.getByTestId("lesson-player")).toBeVisible();
+  await page.getByTestId("lesson-next").click();
+  await page.getByTestId("detail-university").fill("Westminster");
+  await page.getByTestId("lesson-next").click();
+  // Round 1: read the whole END aloud.
+  const end =
+    "When I saw my result, I could not believe my eyes, because it was the score I had dreamed of. I was so happy that I could not sleep that night. Thanks to this result, I was accepted to Westminster. That is why this was the happiest day of my life.";
+  await hear(page, end);
+  await tryOnce(page, "round-say"); // round 1 passes and the lesson moves on by itself
+  // Round 2: the first sentence only: that sentence passes and opens, the others are not heard.
+  const gaps = await hiddenWords(page, 2);
+  expect(gaps.length).toBeGreaterThan(0);
+  await hear(page, "When I saw my result, I could not believe my eyes, because it was the score I had dreamed of.");
+  await tryOnce(page, "round-say");
+  await expect(page.getByTestId("round-note")).toContainText("1 / 4");
+  const sentences = page.getByTestId("round-text").locator("[data-passed]");
+  await expect(sentences).toHaveCount(1); // only the heard sentence is marked passed
+  // Start the retry: every word closes again (nothing stays passed or open) and other words of each key phrase are hidden.
+  await hear(page, "nothing useful");
+  await page.getByTestId("round-say").click();
+  await expect(page.getByTestId("round-text").locator("[data-passed]")).toHaveCount(0);
+  const retryGaps = await hiddenWords(page, 2);
+  expect(retryGaps.length).toBe(gaps.length);
+  expect(retryGaps).not.toEqual(gaps);
+  await page.getByTestId("round-stop").click();
+});

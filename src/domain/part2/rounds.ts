@@ -1,9 +1,11 @@
 /**
- * The three memorising rounds of a chunk (plan: "Memorising rounds"):
- *   1 = the personalised text read aloud (with a warning that the next round hides words)
- *   2 = first letters only (`firstLetterToken`)
- *   3 = every word fully hidden (an invisible word of the real width over an underline)
- * Each round is harder than the one before (UX audit item 26). Pure and deterministic.
+ * The three memorising rounds of a Part 2 chunk (plan: "Lesson plan fixes" 27 and 34, decided 5 Dec):
+ *   1 = the full text, read aloud
+ *   2 = only 1–2 words hidden inside each key phrase, every other word visible (`keyRoundTokens`); a retry hides
+ *       different words of the same phrase, and across retries every word of a key phrase is hidden at least once
+ *   3 = every word hidden, the student's own details too (an invisible word of the real width over an underline)
+ * The first-letters round is dropped for Part 2 (`firstLetterToken` stays for the older drills that still use it).
+ * Pure and deterministic.
  */
 export type RoundNo = 1 | 2 | 3;
 
@@ -21,6 +23,8 @@ export interface Token {
   label?: boolean;
   /** Part 3: a word of the student's own idea (a brand chip), always shown. */
   idea?: boolean;
+  /** Part 2: the word belongs to a key phrase (kept marked in every round, also while it is hidden). */
+  key?: boolean;
 }
 
 const wordsOf = (text: string): string[] => text.split(/\s+/).filter(Boolean);
@@ -56,6 +60,62 @@ export function firstLetterToken(word: string, cue = false): Token {
 export function hiddenToken(word: string, cue = false): Token {
   const trailing = word.match(/[^\p{L}\p{N}]+$/u)?.[0] ?? "";
   return { word, shown: "_".repeat(Math.max(2, core(word).length)) + trailing, hidden: true, cue };
+}
+
+/* ---- Part 2 key-phrase rounds (items 27 and 34) ---- */
+
+/** One word of a sentence: `phrase` = the key phrase it belongs to (words with the same number are one phrase). */
+export interface KeyWord {
+  word: string;
+  phrase?: number;
+}
+
+/**
+ * Words round 2 never hides ("the", "my", "of" …): they carry no meaning to memorise. Round 3 hides them like any word.
+ * A key phrase made only of such words (rare) falls back to all its words, so it still gets its gap.
+ */
+export const FILLER_WORDS: ReadonlySet<string> = new Set(
+  "a an the my your his her its our their i me we you he she it they of to in on at for by with from and or but is am are was were be been that this so as".split(" "),
+);
+
+/** How many words of a phrase with `candidates` hideable words are hidden in one try: 1, or 2 for a long phrase. */
+export const gapsPerPhrase = (candidates: number): number => (candidates >= 4 ? 2 : 1);
+
+/**
+ * Which of a phrase's `candidates` hideable words are hidden on try `attempt` (0 = the first try): a window of
+ * `gapsPerPhrase` neighbours that moves on by its own size every try. So a retry never hides the same words as the try
+ * before it (unless the phrase has a single hideable word), and after ceil(candidates / gaps) tries every word was hidden once.
+ */
+export function gapWindow(candidates: number, attempt: number): number[] {
+  if (candidates <= 0) return [];
+  const k = gapsPerPhrase(candidates);
+  return Array.from({ length: k }, (_, j) => (Math.max(0, attempt) * k + j) % candidates);
+}
+
+/**
+ * The words of the Part 2 memorising rounds, from sentences whose key phrases are marked: round 1 all words visible;
+ * round 2 only the window of 1–2 words of each key phrase hidden (`attempt` = how often the round was tried before);
+ * round 3 every word hidden. Words of key phrases carry `key` in every round.
+ */
+export function keyRoundTokens(sentences: readonly (readonly KeyWord[])[], round: RoundNo, attempt = 0): Token[][] {
+  // The hidden words of round 2: per phrase, the window of its hideable words.
+  const hidden = new Set<KeyWord>();
+  if (round === 2) {
+    const phrases = new Map<number, KeyWord[]>();
+    for (const w of sentences.flat()) if (w.phrase !== undefined) phrases.set(w.phrase, [...(phrases.get(w.phrase) ?? []), w]);
+    for (const words of phrases.values()) {
+      const content = words.filter((w) => !FILLER_WORDS.has(core(w.word).toLowerCase()));
+      const pool = content.length > 0 ? content : words;
+      for (const i of gapWindow(pool.length, attempt)) hidden.add(pool[i]);
+    }
+  }
+  return sentences.map((sentence) =>
+    sentence.map((w) => {
+      const key = w.phrase !== undefined;
+      const tok = round === 3 || hidden.has(w) ? hiddenToken(w.word) : { word: w.word, shown: w.word, hidden: false, cue: false };
+      return key ? { ...tok, key } : tok;
+    }),
+  );
 }
 
 /**

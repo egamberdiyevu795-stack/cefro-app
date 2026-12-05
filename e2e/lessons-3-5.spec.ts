@@ -24,6 +24,8 @@ const timer = (page: Page) => page.getByTestId("timer-bar");
 /** A hidden word of a round, drawn invisible (its real width kept) over an underline. */
 const hiddenPart = (page: Page, round: number, text: string) =>
   page.getByTestId(`round-${round}`).locator("span.text-transparent").filter({ hasText: new RegExp(`^${text}$`) });
+/** Every hidden word of a round, in reading order. */
+const hiddenWords = (page: Page, round: number) => page.getByTestId(`round-${round}`).locator("span.text-transparent").allTextContents();
 
 test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each time, flip drill, Q3 check, tracker and timer", async ({ page }) => {
   // 3a: no warm-up (it starts with the lesson itself), grade and hours (the button waits), the rounds.
@@ -46,23 +48,29 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await expect(page.getByTestId("round-reads")).toContainText("O’qish 2/3");
   await say(page);
   await say(page); // round 1 done: round 2 opens
-  // Round 2: first letters only ("t" + an invisible "eacher"); the student's own words in full.
+  // Round 2: only 1–2 words inside each key phrase are hidden; every other word, the student's own words too, is visible.
   await expect(page.getByText("Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring.")).toBeVisible();
-  await expect(hiddenPart(page, 2, "eacher")).toHaveCount(2); // "my teacher" twice
-  await expect(hiddenPart(page, 2, "teacher")).toHaveCount(0);
+  const gaps = await hiddenWords(page, 2);
+  expect(gaps.length).toBeGreaterThan(0);
+  expect(gaps.length).toBeLessThanOrEqual(8); // 4 key phrases, at most 2 words each
   await expect(hiddenPart(page, 2, "9th")).toHaveCount(0);
   await page.getByTestId("round-peek").click();
   await say(page); // round 2 with a peek: "Ko’rishsiz yana bir marta"
   await expect(page.getByTestId("round-repeat")).toBeVisible();
   await expect(page.getByTestId("round-repeat-continue")).toHaveCount(0); // only after 3 tries
   await page.getByTestId("round-repeat-again").click();
+  // A retry closes every word again and hides different words of the same key phrases.
+  await expect(page.getByTestId("round-repeat")).toHaveCount(0);
+  await expect.poll(async () => (await hiddenWords(page, 2)).length).toBeGreaterThan(0);
+  const retryGaps = await hiddenWords(page, 2);
+  expect(retryGaps).not.toEqual(gaps);
   await say(page); // round 2 again, no peek: passed
   await expect(page.getByText("Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi.")).toBeVisible();
   await next(page);
-  // Round 3: every word fully hidden (no first letter), the student's own words still shown.
+  // Round 3: every word fully hidden (no first letter), the student's own words too.
   await expect(page.getByText("Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki.")).toBeVisible();
   await expect(hiddenPart(page, 3, "teacher")).toHaveCount(2);
-  await expect(hiddenPart(page, 3, "9th")).toHaveCount(0);
+  await expect(hiddenPart(page, 3, "9th")).toHaveCount(1);
   await say(page); // round 3
   await next(page);
   await expect(timer(page)).toContainText("0:40 / 2:00");

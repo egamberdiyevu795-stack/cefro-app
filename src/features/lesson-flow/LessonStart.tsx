@@ -24,7 +24,7 @@ import {
   type StartPiece,
 } from "@/domain/part2/start-details";
 import type { Token } from "@/domain/part2/rounds";
-import { matchShare } from "@/domain/part2/speech-match";
+import { checkKeyPhrases, matchShare } from "@/domain/part2/speech-match";
 import { nowMs } from "@/features/part2/log";
 import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
 import { SHERBEK } from "@/content/lesson-flow/part2-lesson-2";
@@ -383,7 +383,18 @@ export function SlotBadge({ n }: { n: number }) {
  * One sentence of a round: its words, with each key phrase drawn as one continuous highlight (also while its words are
  * hidden: a phrase keeps its marking in every round).
  */
-function RoundSentence({ tokens, open, onPhrase }: { tokens: Token[]; open: boolean; onPhrase?: (phrase: { text: string; reason?: string }) => void }) {
+function RoundSentence({
+  tokens,
+  open,
+  onPhrase,
+  missed,
+}: {
+  tokens: Token[];
+  open: boolean;
+  onPhrase?: (phrase: { text: string; reason?: string }) => void;
+  /** Words of key phrases the speech check did not hear: shown in neutral grey. */
+  missed?: ReadonlySet<Token>;
+}) {
   const groups: Token[][] = [];
   for (const t of tokens) {
     const last = groups[groups.length - 1];
@@ -396,7 +407,7 @@ function RoundSentence({ tokens, open, onPhrase }: { tokens: Token[]; open: bool
         const words = group.map((t, j) => (
           <span key={j}>
             {j > 0 && " "}
-            <RoundWordText token={t} open={open} />
+            <RoundWordText token={t} open={open} missed={missed?.has(t)} />
           </span>
         ));
         // The phrase as the voice says it: its words without the punctuation that ends the last one.
@@ -433,17 +444,18 @@ function RoundSentence({ tokens, open, onPhrase }: { tokens: Token[]; open: bool
   );
 }
 
-function RoundWordText({ token, open }: { token: Token; open: boolean }) {
+function RoundWordText({ token, open, missed = false }: { token: Token; open: boolean; missed?: boolean }) {
   // The badge stays while the student speaks (and after): it is part of the text.
   if (token.badge) return (
     <>
       <SlotBadge n={token.badge} />
-      <RoundWordText token={{ ...token, badge: undefined }} open={open} />
+      <RoundWordText token={{ ...token, badge: undefined }} open={open} missed={missed} />
     </>
   );
   if (token.label) return <span className="mr-1 block pt-1 text-caption font-semibold tracking-wide text-fg-muted first:pt-0">{token.word}</span>;
   if (token.idea) return <span className="rounded bg-accent/15 px-1">{token.word}</span>;
-  if (!token.hidden || open) return <span>{token.word}</span>;
+  // Not heard: neutral grey, never red (free recognition can mishear Uzbek-accented English; it is not an error).
+  if (!token.hidden || open) return <span className={cx(missed && "text-fg-muted")} data-heard={missed ? "no" : undefined}>{token.word}</span>;
   if (token.shown === "( ? )" || token.shown === "") return <span className="text-fg-muted">{token.shown}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
   const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
@@ -581,6 +593,7 @@ export function StartRound({
   /** "Ko’rishsiz yana bir marta": the same round again, from the start; the peeks so far still count in the log. */
   function repeat() {
     setAttempt((n) => n + 1);
+    setHeardText(null);
     earlierPeeks.current += peeks;
     setPeeks(0);
     setPassed(texts.map(() => false));
@@ -600,6 +613,7 @@ export function StartRound({
       return;
     }
     setTried(true);
+    setHeardText(heard);
     // Every try says the whole text again (a retry closes all words), so no sentence is carried over from an earlier try.
     const next = sentencesPassed(texts, texts.map(() => false), heard);
     const pct = Math.round(matchShare(texts.join(" "), heard) * 100);
@@ -618,6 +632,7 @@ export function StartRound({
 
   function again() {
     setAttempt((n) => n + 1);
+    setHeardText(null);
     setPassed(texts.map(() => false));
     setPeeks(0);
     setRetries(0);
@@ -637,6 +652,7 @@ export function StartRound({
     if (tried && !done) {
       setPassed(texts.map(() => false));
       setTried(false);
+      setHeardText(null);
       setAttempt((n) => n + 1);
     }
     speech.start(check);
@@ -647,6 +663,7 @@ export function StartRound({
     if (speech.listening) speech.stop();
     stopVoice();
     setAttempt((n) => n + 1);
+    setHeardText(null);
     setPassed(texts.map(() => false));
     setTried(false);
     setEmptyTries(0);
@@ -659,6 +676,11 @@ export function StartRound({
     if (next.every(Boolean)) finish("tap", best);
   }
 
+  // What the speech check heard on the latest try: the key phrases said ("Kalit iboralar: 3/4") and the words missed.
+  const [heardText, setHeardText] = useState<string | null>(null);
+  const flat = tokens.flat();
+  const keyCheck = keyCount > 0 && heardText !== null ? checkKeyPhrases(flat, heardText) : null;
+  const missed = new Set(keyCheck ? flat.filter((_, i) => !keyCheck.heard[i]) : []);
   const phraseTap = (phrase: { text: string; reason?: string }) => {
     phraseVoice.say(phrase.text, KEY_PHRASE_RATE);
     setReason((r) => (phrase.reason && r !== phrase.reason ? phrase.reason : null));
@@ -681,7 +703,7 @@ export function StartRound({
   return (
     <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>
       <Card className="max-w-[90%] !p-4 sm:!p-4">
-        {keyCount > 0 && <KeyCount>{keyCount} ta kalit ibora</KeyCount>}
+        {keyCount > 0 && <KeyCount>{keyCheck ? `Kalit iboralar: ${keyCheck.said}/${keyCheck.total}` : `${keyCount} ta kalit ibora`}</KeyCount>}
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="round-text">
           {tokens.map((sentence, i) => (
             <span key={i} className={cx("rounded", passed[i] && "bg-good px-0.5", reading === i && "bg-well")} data-passed={passed[i] || undefined} data-reading={reading === i || undefined}>
@@ -692,7 +714,7 @@ export function StartRound({
                 </span>
               )}
               {(tried || done) && <span className="sr-only">{passed[i] ? "Aytildi: " : "Hali aytilmadi: "}</span>}
-              <RoundSentence tokens={sentence} open={peeking || passed[i]} onPhrase={round === 1 && !flip && !content ? phraseTap : undefined} />
+              <RoundSentence tokens={sentence} open={peeking || passed[i]} missed={missed} onPhrase={round === 1 && !flip && !content ? phraseTap : undefined} />
             </span>
           ))}
         </p>

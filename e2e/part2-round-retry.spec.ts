@@ -63,3 +63,28 @@ test("lesson 4, round 2: a try that does not pass, then a retry: all words close
   expect(retryGaps).not.toEqual(gaps);
   await page.getByTestId("round-stop").click();
 });
+
+test("the speech check counts the key phrases said and shows a missed word in neutral grey, never red (item 29)", async ({ page }) => {
+  await page.goto("/learn/part-2-lesson-3a?mock=1");
+  await page.getByTestId("lesson-next").click();
+  await page.getByTestId("grade-9th").click();
+  await page.getByTestId("hours-2").click();
+  await page.getByTestId("lesson-next").click();
+  await expect(page.getByTestId("key-count")).toHaveText("4 ta kalit ibora");
+  // Everything but the last key phrase ("Although it was not easy") is said.
+  await hear(
+    page,
+    "Back in 9th grade, my teacher advised me to learn a foreign language. At that time, I did not realise how important this advice was. If my teacher had not given me this advice, I would never have started learning English. I studied for 2 hours every day.",
+  );
+  await tryOnce(page, "round-say");
+  await expect(page.getByTestId("key-count")).toHaveText("Kalit iboralar: 3/4");
+  const missed = page.getByTestId("round-text").locator('[data-heard="no"]');
+  await expect(missed).toHaveText(["Although", "it", "was", "easy,"]);
+  const colors = await missed.evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
+  const grey = await page.getByTestId("key-count").evaluate((el) => getComputedStyle(el).color);
+  for (const c of colors) {
+    expect(c).toBe(grey); // the same neutral grey as the header, not red
+    const [r, g, b] = c.match(/\d+/g)!.map(Number);
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(40); // a grey, not a hue
+  }
+});

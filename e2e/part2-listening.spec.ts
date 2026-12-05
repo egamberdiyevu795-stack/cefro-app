@@ -70,3 +70,27 @@ test("round 1: no slow-listening button; a key phrase plays at 0.75x; Tinglash p
   expect(whole.text.startsWith("Back in 9th grade, my teacher advised me to learn a foreign language.")).toBe(true);
   expect(whole.text.endsWith("I studied for 2 hours every day.")).toBe(true);
 });
+
+test("item 32: the sound switch shows its state and silences only automatic sounds, never Tinglash or a key-phrase tap", async ({ page }) => {
+  await openMiddle1(page);
+  const mute = page.getByTestId("lesson-mute");
+  await expect(mute).toHaveAttribute("aria-pressed", "false");
+  await expect(mute).toHaveAccessibleName("Ovozni o’chirish");
+  const iconOn = await mute.innerHTML();
+
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "true");
+  await expect(mute).toHaveAccessibleName("Ovozni yoqish");
+  // The icon itself changes (speaker with waves → speaker crossed out), not only the label.
+  expect(await mute.innerHTML()).not.toBe(iconOn);
+
+  // Muted: what the student starts still speaks.
+  await page.getByTestId("key-phrase").first().click();
+  await expect.poll(async () => (await said(page)).length).toBe(1);
+  await page.getByRole("button", { name: "Tinglash" }).click();
+  await expect.poll(async () => (await said(page)).length).toBe(2);
+
+  await mute.click();
+  await expect(mute).toHaveAttribute("aria-pressed", "false");
+  expect(await mute.innerHTML()).toBe(iconOn);
+});

@@ -109,3 +109,11 @@ export function SpeakButton({
     </span>
   );
 }
+
+/**
+ * The small round slot to the left of every teacher message. A plain placeholder until the microphone symbol exists
+ * (then only this component changes).
+ */
+export function TeacherAvatar() {
+  return <span className="size-6 shrink-0 rounded-full bg-line" aria-hidden="true" data-testid="teacher-avatar" />;
+}

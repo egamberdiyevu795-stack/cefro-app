@@ -14,7 +14,7 @@ import {
 } from "@/domain/part2/start-details";
 import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
 import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
-import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
+import { HelpNotice, SpeakButton, TeacherAvatar, micMessage } from "./LessonHelp";
 import { KEY_PHRASE, KeyCount, SlotBadge } from "./LessonStart";
 
 /*
@@ -97,7 +97,7 @@ export function ChunkCard({
 }) {
   const sentences = chunkSentences(chunk, details, extras);
   return (
-    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid={`chunk-card-${chunk}`}>
+    <Card className="lesson-pop max-w-[95%] border border-line !p-4 sm:!p-4" data-testid={`chunk-card-${chunk}`}>
       {title && <h2 className="mb-2 text-body font-semibold">{title}</h2>}
       <KeyCount>{keyPhraseCount(sentences)} ta kalit ibora</KeyCount>
       <SentencesText sentences={sentences} />
@@ -335,15 +335,19 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
             </ul>
           </Card>
           {all && !short && (
-            <div className="lesson-pop flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-good px-4 py-2.5 shadow-card" data-testid="speak-ok">
-              <Icon name="check" size={16} className="mt-1 shrink-0" />
-              <p className="text-lead">Zo’r! 3-savolga to’liq javob berdingiz.</p>
+            <div className="lesson-pop flex max-w-[95%] items-end gap-2" data-testid="speak-ok">
+              <TeacherAvatar />
+              <div className="flex min-w-0 max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-well px-4 py-2.5">
+                <Icon name="check" size={16} className="mt-1 shrink-0" />
+                <p className="text-lead">Zo’r! 3-savolga to’liq javob berdingiz.</p>
+              </div>
             </div>
           )}
           {short && (
-            <p className="lesson-pop max-w-[90%] rounded-2xl rounded-bl-md bg-card px-4 py-2.5 text-lead shadow-card" data-testid="speak-short">
-              Biroz qisqa. Misolni kengaytirib ko’ring.
-            </p>
+            <div className="lesson-pop flex max-w-[95%] items-end gap-2" data-testid="speak-short">
+              <TeacherAvatar />
+              <p className="min-w-0 max-w-[90%] rounded-2xl rounded-bl-md bg-well px-4 py-2.5 text-lead">Biroz qisqa. Misolni kengaytirib ko’ring.</p>
+            </div>
           )}
           {(!all || short) && (
             <PillAction

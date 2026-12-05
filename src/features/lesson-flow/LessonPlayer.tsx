@@ -21,6 +21,7 @@ import { START_TOPIC, type ExtraDetails, type StartDetails } from "@/domain/part
 import type { RoundStats } from "@/domain/part2/round-log";
 import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula } from "./LessonChunks";
+import { TeacherAvatar } from "./LessonHelp";
 import { BridgeAttempt, BridgeMap, BridgeMapPeek, CheatSheet, FinalCompare, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { AnswerMap, RecordingCard, SkeletonCard, TaskCard } from "./Part3Pieces";
 import { AnswerView, BuildView, CompareView, FlipView, MyAnswer, PrepMinute, ReasonsCard, ResultView, SayView } from "./Part3Speaking";
@@ -1092,10 +1093,13 @@ function useReducedMotion(): boolean {
 
 function Typing() {
   return (
-    <div className="lesson-pop inline-flex h-9 items-center gap-1 rounded-2xl rounded-bl-md bg-card px-4 shadow-card" aria-hidden="true">
-      <span className="size-1.5 rounded-full bg-fg-subtle" />
-      <span className="size-1.5 rounded-full bg-fg-subtle" />
-      <span className="size-1.5 rounded-full bg-fg-subtle" />
+    <div className="lesson-pop flex items-end gap-2" aria-hidden="true">
+      <TeacherAvatar />
+      <div className="inline-flex h-9 items-center gap-1 rounded-2xl rounded-bl-md bg-well px-4">
+        <span className="size-1.5 rounded-full bg-fg-subtle" />
+        <span className="size-1.5 rounded-full bg-fg-subtle" />
+        <span className="size-1.5 rounded-full bg-fg-subtle" />
+      </div>
     </div>
   );
 }
@@ -1213,18 +1217,20 @@ function ItemView({
   switch (item.kind) {
     case "msg":
       return (
-        <div
-          data-testid="lesson-msg"
-          data-tone={item.tone}
-          className={cx(
-            "lesson-pop flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-card px-4 py-2.5 shadow-card",
-            // A mistake: the amber only as a thin line beside it, never a fill.
-            item.tone === "mistake" && "border-l-2 border-mark",
-          )}
-        >
-          {item.tone && <Icon name={item.tone === "good" ? "check" : "alert"} size={16} className={cx("mt-0.5 shrink-0", item.tone === "mistake" ? "text-mark" : "text-fg")} />}
-          {item.tone && <span className="sr-only">{item.tone === "good" ? "To’g’ri:" : "Xato:"}</span>}
-          <p className="min-w-0 whitespace-pre-line text-lead">{richText(item.text)}</p>
+        <div data-testid="lesson-msg" data-tone={item.tone} className="lesson-pop flex max-w-[95%] items-end gap-2">
+          <TeacherAvatar />
+          {/* A chat bubble: light fill, no border, no shadow. The cards (English text) keep their own thin border. */}
+          <div
+            className={cx(
+              "flex min-w-0 max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-well px-4 py-2.5",
+              // A mistake: the amber only as a thin line beside it, never a fill.
+              item.tone === "mistake" && "border-l-2 border-mark",
+            )}
+          >
+            {item.tone && <Icon name={item.tone === "good" ? "check" : "alert"} size={16} className={cx("mt-0.5 shrink-0", item.tone === "mistake" ? "text-mark" : "text-fg")} />}
+            {item.tone && <span className="sr-only">{item.tone === "good" ? "To’g’ri:" : "Xato:"}</span>}
+            <p className="min-w-0 whitespace-pre-line text-lead">{richText(item.text)}</p>
+          </div>
         </div>
       );
     case "card":
@@ -1244,7 +1250,7 @@ function ItemView({
       );
     case "audio":
       return (
-        <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4" data-testid="audio-card">
+        <Card className="lesson-pop max-w-[90%] border border-line !p-4 sm:!p-4" data-testid="audio-card">
           <div className="flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-full bg-well text-fg-muted">
               <Icon name="quote" size={16} />

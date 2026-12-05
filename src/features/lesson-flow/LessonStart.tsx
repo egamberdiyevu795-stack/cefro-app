@@ -155,7 +155,7 @@ export function StartCard({ mode, topic, details }: { mode: "empty" | "example" 
   const sentences = startSentences(topic, details, mode === "empty");
   const plain = sentences.map((s) => s.map((p) => p.text).join("")).join(" ");
   return (
-    <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4" data-testid={`start-card-${mode}`}>
+    <Card className="lesson-pop max-w-[90%] border border-line !p-4 sm:!p-4" data-testid={`start-card-${mode}`}>
       {mode === "example" && (
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-label font-medium text-fg-muted">Sherbek · 0:15</p>
@@ -702,7 +702,7 @@ export function StartRound({
 
   return (
     <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>
-      <Card className="max-w-[90%] !p-4 sm:!p-4">
+      <Card className="max-w-[90%] border border-line !p-4 sm:!p-4">
         {keyCount > 0 && <KeyCount>{keyCheck ? `Kalit iboralar: ${keyCheck.said}/${keyCheck.total}` : `${keyCount} ta kalit ibora`}</KeyCount>}
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="round-text">
           {tokens.map((sentence, i) => (

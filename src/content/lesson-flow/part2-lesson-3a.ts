@@ -41,8 +41,10 @@ export const PART2_LESSON_3A: LessonFlow = {
       id: "l3a-3",
       ...T,
       items: () => [
+        // TODO(Umid): this message names key phrases by their colour ("Yashil gaplar"). The plan says key phrases are never
+        // named by colour (item 26): new Uzbek copy needed ("kalit iboralar"). Kept word for word until then.
         { kind: "msg", text: "Yashil gaplar ballni ko’taradi. Qolganini unutsangiz ham, ularni albatta saqlang." },
-        { kind: "chunk", chunk: "middle1", legend: true },
+        { kind: "chunk", chunk: "middle1" },
         { kind: "msg", text: ROUND_1_MSG },
         { kind: "round", id: "l3a-r1", round: 1, chunk: "middle1", advance: true },
       ],

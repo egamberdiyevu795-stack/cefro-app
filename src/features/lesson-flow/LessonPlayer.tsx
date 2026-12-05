@@ -1211,7 +1211,7 @@ function ItemView({
     case "details-form":
       return <DetailsForm details={ctx.details} onChange={onDetails} />;
     case "chunk":
-      return item.chunk === "start" ? null : <ChunkCard chunk={item.chunk === "middle1" ? "middle1" : item.chunk === "middle2" ? "middle2" : "end"} title={item.title} legend={item.legend} details={ctx.details} extras={ctx.extras} />;
+      return item.chunk === "start" ? null : <ChunkCard chunk={item.chunk === "middle1" ? "middle1" : item.chunk === "middle2" ? "middle2" : "end"} title={item.title} details={ctx.details} extras={ctx.extras} />;
     case "notebook":
       return <NotebookCard part={item.part} details={ctx.details} extras={ctx.extras} />;
     case "extras-form":

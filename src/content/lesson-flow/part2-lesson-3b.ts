@@ -20,7 +20,7 @@ export const PART2_LESSON_3B: LessonFlow = {
           "Endi mashqning sal qiyinroq joyi keldi. Agar berilgan mashqlarni qilib, yodlab olsangiz, marra sizniki. Ozgina mehnat = katta natija. Harakat qilishga arziydi. To’xtab qolmang!",
           "Bu qism keyinchalik ko’p joylarda juda asqotadi.",
         ),
-        { kind: "chunk", chunk: "middle2", legend: true },
+        { kind: "chunk", chunk: "middle2" },
       ],
     },
     {

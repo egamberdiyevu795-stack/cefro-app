@@ -140,3 +140,24 @@ test("the lesson screens keep the app's design: grey page, no blob or tinted bac
   await expect(page.getByTestId("lesson-player")).toHaveClass(/bg-page/);
   await expect(page.locator(".lesson-breathe, .lesson-drift-a, .lesson-drift-b")).toHaveCount(0);
 });
+
+test("key phrases: no colour legend, a count header, a green fill and a 2px underline (item 26)", async ({ page }) => {
+  await open(page, "part-2-lesson-3a");
+  await next(page);
+  await page.getByTestId("grade-9th").click();
+  await page.getByTestId("hours-2").click();
+  await next(page);
+  const card = page.getByTestId("chunk-card-middle1");
+  await expect(card.getByTestId("key-count")).toHaveText("4 ta kalit ibora");
+  // The legend under the card is gone: nothing names the concept by its colour.
+  await expect(card).not.toContainText("yashil");
+  await expect(card).not.toContainText("ballni ko’taradi");
+  const style = await card.getByTestId("score-line").first().evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { line: c.textDecorationLine, width: c.textDecorationThickness, color: c.textDecorationColor, bg: c.backgroundColor };
+  });
+  expect(style.line).toBe("underline");
+  expect(style.width).toBe("2px");
+  expect(style.color).toBe("rgb(22, 163, 74)"); // #16A34A
+  expect(style.bg).not.toBe("rgba(0, 0, 0, 0)");
+});

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import type { Sentence } from "@/domain/part2/answer";
 import { Q3_FRAME } from "@/domain/part2/answer";
-import { FLIP_CARD, Q3_AIM_SECONDS, Q3_MIN_SECONDS, checkQ3, chunkSentences, flipPairs, middleSentences } from "@/domain/part2/chunk-rounds";
+import { FLIP_CARD, Q3_AIM_SECONDS, Q3_MIN_SECONDS, checkQ3, chunkSentences, flipPairs, keyPhraseCount, middleSentences } from "@/domain/part2/chunk-rounds";
 import { formatClock } from "@/domain/part2/answer";
 import {
   START_TOPIC,
@@ -15,7 +15,7 @@ import {
 import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
-import { SlotBadge } from "./LessonStart";
+import { KEY_PHRASE, KeyCount, SlotBadge } from "./LessonStart";
 
 /*
  * Lessons 3–5, in the app's own design language: white cards on the grey page, grey chips for the words that change,
@@ -58,7 +58,7 @@ export function SentencesText({ sentences, badges = true }: { sentences: readonl
                         setReason((r) => (r === g.reason ? null : g.reason));
                       }
                     }}
-                    className="cursor-pointer rounded bg-good px-0.5 [box-decoration-break:clone] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className={cx("cursor-pointer rounded px-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", KEY_PHRASE)}
                   >
                     {g.text}
                   </span>
@@ -77,40 +77,24 @@ export function SentencesText({ sentences, badges = true }: { sentences: readonl
   );
 }
 
-function Legend({ slots }: { slots: boolean }) {
-  return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-fg-muted">
-      <span className="inline-flex items-center gap-1.5">
-        <span className="rounded bg-good px-1.5 text-fg">yashil</span> ballni ko’taradi
-      </span>
-      {slots && (
-        <span className="inline-flex items-center gap-1.5">
-          <span className="rounded-full bg-well px-2 text-fg">kulrang</span> savolga qarab o’zgaradi
-        </span>
-      )}
-    </p>
-  );
-}
-
 /** The student's own text of a MIDDLE half or the END (screens 3.3, 3b.1, 4.2). */
 export function ChunkCard({
   chunk,
   title,
-  legend,
   details,
   extras,
 }: {
   chunk: "middle1" | "middle2" | "end";
   title?: string;
-  legend?: boolean;
   details: StartDetails;
   extras: ExtraDetails;
 }) {
+  const sentences = chunkSentences(chunk, details, extras);
   return (
     <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid={`chunk-card-${chunk}`}>
       {title && <h2 className="mb-2 text-body font-semibold">{title}</h2>}
-      <SentencesText sentences={chunkSentences(chunk, details, extras)} />
-      {legend && <Legend slots={chunk === "end"} />}
+      <KeyCount>{keyPhraseCount(sentences)} ta kalit ibora</KeyCount>
+      <SentencesText sentences={sentences} />
     </Card>
   );
 }

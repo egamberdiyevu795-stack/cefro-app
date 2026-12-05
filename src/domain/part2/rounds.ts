@@ -25,6 +25,8 @@ export interface Token {
   idea?: boolean;
   /** Part 2: the word belongs to a key phrase (kept marked in every round, also while it is hidden). */
   key?: boolean;
+  /** Part 2: which key phrase (words with the same number are one phrase, drawn as one highlight). */
+  phrase?: number;
 }
 
 const wordsOf = (text: string): string[] => text.split(/\s+/).filter(Boolean);
@@ -113,7 +115,7 @@ export function keyRoundTokens(sentences: readonly (readonly KeyWord[])[], round
     sentence.map((w) => {
       const key = w.phrase !== undefined;
       const tok = round === 3 || hidden.has(w) ? hiddenToken(w.word) : { word: w.word, shown: w.word, hidden: false, cue: false };
-      return key ? { ...tok, key } : tok;
+      return key ? { ...tok, key, phrase: w.phrase } : tok;
     }),
   );
 }

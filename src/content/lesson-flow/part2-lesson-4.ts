@@ -40,7 +40,7 @@ export const PART2_LESSON_4: LessonFlow = {
       ...T,
       pinned: { taskId: HAPPY_DAY, highlight: 2 },
       items: () => [
-        { kind: "chunk", chunk: "end", legend: true },
+        { kind: "chunk", chunk: "end" },
         { kind: "msg", text: ROUND_1_MSG },
         { kind: "round", id: "l4-r1", round: 1, chunk: "end", advance: true },
       ],

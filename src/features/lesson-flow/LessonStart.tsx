@@ -15,6 +15,7 @@ import {
   UNIVERSITY_CHIP,
   manyPeeks,
   sentencesPassed,
+  startKeyPhraseCount,
   startRoundTokens,
   startSentences,
   type ExtraDetails,
@@ -68,6 +69,22 @@ function roundContent(a: { round: 1 | 2 | 3; chunk: ChunkId; flip: boolean; topi
   return { texts, tokens: chunkRoundTokens(sentences, a.round, a.attempt) };
 }
 
+/**
+ * A key phrase ("kalit ibora"): a green fill plus a 2px underline in #16A34A, so it still reads without colour (WCAG 1.4.1).
+ * Never named by its colour anywhere in the UI.
+ */
+export const KEY_PHRASE =
+  "bg-good underline decoration-2 decoration-key underline-offset-4 [text-decoration-skip-ink:none] [box-decoration-break:clone]";
+
+/** The small header of a card with key phrases: "4 ta kalit ibora". */
+export function KeyCount({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mb-2 text-label font-medium text-fg-muted" data-testid="key-count">
+      {children}
+    </p>
+  );
+}
+
 const GAP_BOX = "inline-block rounded-md border border-dashed border-fg-subtle px-1.5 text-center text-label leading-6 text-fg-muted";
 const GAP_CHIP = "inline-block rounded-full bg-well px-2 text-center font-medium text-fg";
 
@@ -102,10 +119,10 @@ function Pieces({ pieces, highlight, scoreLines }: { pieces: StartPiece[]; highl
     <>
       {pieces.map((p, i) => {
         if (p.kind === "text") return <span key={i}>{p.text}</span>;
-        if (p.kind === "score") return <span key={i} className={cx(scoreLines && "rounded bg-good px-0.5")}>{p.text}</span>;
+        if (p.kind === "score") return <span key={i} className={cx(scoreLines && cx("rounded px-0.5", KEY_PHRASE))}>{p.text}</span>;
         if (!p.filled) return p.kind === "topic" ? <TopicChip key={i} text={START_TOPIC} /> : <GapBox key={i} label={GAP_LABELS[p.key]} />;
         return (
-          <span key={i} className={cx("font-semibold", highlight && (p.kind === "topic" ? "rounded-full bg-well px-2" : "rounded-md bg-well px-1"))}>
+          <span key={i} className={cx("font-semibold", highlight && (p.kind === "topic" ? "rounded-full bg-well px-2" : cx("rounded px-0.5", KEY_PHRASE)))}>
             {p.text}
           </span>
         );
@@ -130,11 +147,12 @@ export function StartCard({ mode, topic, details }: { mode: "empty" | "example" 
           <SpeakButton size="sm" text={plain} />
         </div>
       )}
+      {mode === "personal" && <KeyCount>{startKeyPhraseCount(topic, details)} ta kalit ibora</KeyCount>}
       <p lang="en" className="text-body leading-7">
         <span aria-label="1-qism" className="mr-1.5 font-semibold">①</span>
         {sentences.map((pieces, i) => (
           <span key={i} className="mr-1">
-            <Pieces pieces={pieces} highlight={mode === "example"} scoreLines={mode === "personal"} />
+            <Pieces pieces={pieces} highlight={mode !== "empty"} scoreLines={mode !== "empty"} />
           </span>
         ))}
       </p>
@@ -346,12 +364,48 @@ export function SlotBadge({ n }: { n: number }) {
   );
 }
 
-function RoundWord({ token, open }: { token: Token; open: boolean }) {
+/**
+ * One sentence of a round: its words, with each key phrase drawn as one continuous highlight (also while its words are
+ * hidden: a phrase keeps its marking in every round).
+ */
+function RoundSentence({ tokens, open }: { tokens: Token[]; open: boolean }) {
+  const groups: Token[][] = [];
+  for (const t of tokens) {
+    const last = groups[groups.length - 1];
+    if (last && t.key && last[0].key && last[0].phrase === t.phrase) last.push(t);
+    else groups.push([t]);
+  }
+  return (
+    <>
+      {groups.map((group, i) => {
+        const words = group.map((t, j) => (
+          <span key={j}>
+            {j > 0 && " "}
+            <RoundWordText token={t} open={open} />
+          </span>
+        ));
+        return group[0].key ? (
+          <span key={i}>
+            <span className={cx("rounded px-0.5", KEY_PHRASE)} data-key={group[0].phrase}>
+              {words}
+            </span>{" "}
+          </span>
+        ) : (
+          <span key={i}>
+            {words}{" "}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function RoundWordText({ token, open }: { token: Token; open: boolean }) {
   // The badge stays while the student speaks (and after): it is part of the text.
   if (token.badge) return (
     <>
       <SlotBadge n={token.badge} />
-      <RoundWord token={{ ...token, badge: undefined }} open={open} />
+      <RoundWordText token={{ ...token, badge: undefined }} open={open} />
     </>
   );
   if (token.label) return <span className="mr-1 block pt-1 text-caption font-semibold tracking-wide text-fg-muted first:pt-0">{token.word}</span>;
@@ -370,7 +424,7 @@ function RoundWord({ token, open }: { token: Token; open: boolean }) {
       {shownPart}
       {hiddenPart && (
         <>
-          <span aria-hidden="true" className="text-transparent underline decoration-fg-subtle decoration-1 underline-offset-[5px] [text-decoration-skip-ink:none]">
+          <span aria-hidden="true" className={cx("text-transparent", !token.key && "underline decoration-fg-subtle decoration-1 underline-offset-[5px] [text-decoration-skip-ink:none]")}>
             {hiddenPart}
           </span>
           <span className="sr-only">…</span>
@@ -593,11 +647,7 @@ export function StartRound({
                 </span>
               )}
               {(tried || done) && <span className="sr-only">{passed[i] ? "Aytildi: " : "Hali aytilmadi: "}</span>}
-              {sentence.map((t, j) => (
-                <span key={j}>
-                  <RoundWord token={t} open={peeking || passed[i]} />{" "}
-                </span>
-              ))}
+              <RoundSentence tokens={sentence} open={peeking || passed[i]} />
             </span>
           ))}
         </p>

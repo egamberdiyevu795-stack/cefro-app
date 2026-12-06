@@ -42,7 +42,7 @@ const DEMO_TASKS: Record<Exclude<ExamPartId, "3">, string> = {
   "2": "b2-part2-a-tradition",
 };
 const DEMO_PART3_TASK = "c1-part3-cars-in-city-centres";
-const DEMO_PART3_KEY = nextPart3Key(DEMO_PART3_TASK, DEFAULT_POINTS, null);
+export const DEMO_PART3_KEY = nextPart3Key(DEMO_PART3_TASK, DEFAULT_POINTS, null);
 
 export type DemoMockState = "finished" | "scoring" | "unfinished" | "pending";
 
@@ -63,7 +63,7 @@ export function demoMockOptions(query: Record<string, string | string[] | undefi
 
 const AT = "2026-11-01T09:00:00.000Z";
 
-function part3AttemptView(key: string, evaluation: NonNullable<Awaited<ReturnType<typeof part3DemoEvaluation>>>): AttemptView {
+export function part3AttemptView(key: string, evaluation: NonNullable<Awaited<ReturnType<typeof part3DemoEvaluation>>>): AttemptView {
   const spec = part3DemoSpec(key)!;
   const transcript = part3DemoTranscriptFor(spec);
   return {

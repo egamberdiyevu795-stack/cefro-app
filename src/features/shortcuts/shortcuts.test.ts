@@ -149,10 +149,14 @@ describe("the detectors, one per row of the plan's table", () => {
 describe("which shortcuts a result shows", () => {
   it("only approved detectors are shown to students; the rest wait for Umid", () => {
     expect(isApproved("q1_details")).toBe(true);
-    expect(isApproved("p11_unanswered")).toBe(false);
+    expect(isApproved("p11_unanswered")).toBe(true); // approved 6 Dec
+    expect(isApproved("p11_first_sentence")).toBe(false); // waits for the review CSV
+    const prompts = ["Do you like cooking?", "What did you have for breakfast today?", "Tell me about your hometown."];
+    const off = ml({ evidence: ["", "My brother plays football every weekend. He is very strong.", ""] });
+    expect(firings(input("1.1", off, { prompts })).map((f) => f.spec.id)).toContain("p11_first_sentence");
+    expect(detectShortcuts(input("1.1", off, { prompts }))).toEqual([]);
     const r = ml({ statuses: ["on_topic", "minimal", "on_topic"], evidence: ["", "Yes.", ""] });
-    expect(firings(input("1.1", r)).map((f) => f.spec.id)).toContain("p11_unanswered");
-    expect(detectShortcuts(input("1.1", r))).toEqual([]);
+    expect(detectShortcuts(input("1.1", r)).map((s) => s.id)).toEqual(["p11_unanswered"]);
   });
 
   it("up to two, by the fastest-gain rule: answer-everything first, then structure, then language", () => {
@@ -172,14 +176,14 @@ describe("which shortcuts a result shows", () => {
 });
 
 describe("the review sheet for Umid", () => {
-  it("one row per firing, approval ignored, CSV quoted, last two columns left empty", async () => {
+  it("one row per firing (approved or not), CSV quoted, last two columns left empty", async () => {
     const { reviewRows, toCsv, summary } = await import("./review");
     const evaluation = { ...ml({ statuses: ["on_topic", "minimal", "on_topic"], evidence: ["", 'He said "yes", then left.', ""] }), kind: "multilevel", rubric_id: "multilevel-q1-3", part: 1 } as MultilevelResult;
     const rows = reviewRows([
       { id: "a1", task: { part: 1, level: "A2", prompts: ["Do you like cooking?", "Where do you live?", "What is your name?"] }, evaluation, transcript: "x", durationMs: 30_000 },
       { id: "a2", task: { part: 1, level: "A2", prompts: [] }, evaluation: null, transcript: "", durationMs: 0 },
     ]);
-    expect(rows.map((r) => [r.attempt, r.part, r.detector, r.approved])).toContainEqual(["a1", "1.1", "p11_unanswered", false]);
+    expect(rows.map((r) => [r.attempt, r.part, r.detector, r.approved])).toContainEqual(["a1", "1.1", "p11_unanswered", true]);
     const csv = toCsv(rows);
     expect(csv.split("\n")[0]).toBe("attempt,part,detector,approved,evidence,what_the_student_said,right_or_wrong,note");
     expect(csv).toContain('"He said ""yes"", then left."');

@@ -281,3 +281,39 @@ describe("the 0-75 speaking score (official UZBMB table), full mock only", () =>
     expect(view.levels[1]).toEqual({ name: "Ustozingiz", value: "C1", score: null });
   });
 });
+
+describe("a full mock whose Part 3 reads the prompts (Umid approved p3_reads_prompts, 6 Dec)", () => {
+  it("shows the p3_reads_prompts shortcut on the mock result, opening its practice sheet", async () => {
+    const { part3DemoEvaluation } = await import("@/server/demo/part3-demo");
+    const { part3AttemptView, DEMO_PART3_KEY } = await import("@/server/demo/demo-mock");
+    const { getArgumentTask } = await import("@/content/speaking/part3");
+    const { toPublicArgumentTask } = await import("@/domain/speaking/argument-task");
+    const { getArgumentRubric } = await import("@/server/evaluation/rubrics/q8");
+    const { part3Source } = await import("./part-source");
+    const demo = await demoMockResult();
+    const key = DEMO_PART3_KEY;
+    const evaluation = (await part3DemoEvaluation(key))!;
+    // The same demo answer, but the evaluator says the student read the list of points: far below target so Part 3 is the weakest part.
+    const result = structuredClone(evaluation.result);
+    result.scoring.dependence = "reads_prompts";
+    result.scoring.zero_reason = null;
+    result.overlap.copied_ratio = 0.4;
+    result.scoring.band = 1;
+    result.scoring.target_band = 4;
+    const view = part3AttemptView(key, { ...evaluation, result });
+    const task = getArgumentTask(view.taskId)!;
+    const part3 = part3Source(view, { task: toPublicArgumentTask(task), links: { detail: "/result/p3", retry: "/retry/3", lesson: () => "/lessons/x" }, teacher: null });
+    const mock = buildMockResultView({ ...demo, parts: demo.parts.map((p) => (p.part === "3" ? part3 : p)) });
+    expect(getArgumentRubric(task).config.bands.length).toBeGreaterThan(0);
+    expect(mock.fix?.partLabel).toBe("Part 3");
+    expect(mock.fix?.shortcuts.map((s) => s.id)).toContain("p3_reads_prompts");
+    const html = renderToStaticMarkup(createElement(MockResult, { initial: { ...demo, parts: demo.parts.map((p) => (p.part === "3" ? part3 : p)) }, demo: true, practiceHref: "/practice?mock=1", pricingHref: "/pricing?mock=1" }));
+    expect(html).toContain("Ro’yxatdagi fikrlarni o’qib berdingiz");
+  });
+
+  it("the five detectors still waiting for the review CSV stay hidden", async () => {
+    const { isApproved } = await import("@/features/shortcuts/approval");
+    for (const id of ["p11_first_sentence", "p12_one_picture", "p12_better_words", "p12_wrong_template", "p3_no_intro_conclusion"] as const) expect(isApproved(id), id).toBe(false);
+    for (const id of ["p11_unanswered", "p11_language_a2", "q2_missing", "story_off_card", "language_b1", "p3_one_side", "p3_reads_prompts", "p3_against_late"] as const) expect(isApproved(id), id).toBe(true);
+  });
+});

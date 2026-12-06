@@ -11,6 +11,8 @@ function result(statuses: [string, string, string], evidence: [string, string, s
     (q as { status: string }).status = statuses[i];
     q.evidence = evidence[i];
   });
+  // These tests are about the four first detectors: a language that is not capped at B1 keeps language_b1 (approved 6 Dec) quiet.
+  (base.scoring as { language_level: string }).language_level = "B2";
   return base;
 }
 const TRANSCRIPT = "I have had many happy days. It was a good day. We went to the park. In the end I was tired.";

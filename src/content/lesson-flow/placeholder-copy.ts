@@ -46,8 +46,7 @@ export const PLACEHOLDER_COPY = {
 } as const;
 
 /*
- * The shared self-check card (P1.1-U14, copy U-15) and the grey "not heard" result mark (P1.1-U10). PLACEHOLDERS, not
- * Uzbek: Umid writes the real lines. The English example lines are drafts for him to approve and translate.
+ * The shared self-check card (P1.1-U14, copy U-15 and batch 3, all approved by Umid) and the grey "not heard" result mark (P1.1-U10).
  */
 export const SELF_CHECK_COPY = {
   /** First line: why the card shows at all. */
@@ -56,15 +55,15 @@ export const SELF_CHECK_COPY = {
   confirm: "Tasdiqlash",
   /** "Yozuvimni tinglash" (Umid's label) sits above the items. */
   listen: "Yozuvimni tinglash",
-  /** The example line under an item's question, by item key (English drafts; Umid has approved only the card's first line, button and two questions). */
+  /** The example line under an item's question, by item key (approved, batch 3). */
   example: {
-    three: "[U-15] Answer, detail, reason or opinion: three sentences.",
-    contrast: "[U-15] “In contrast, the second picture shows …”",
-    difference: "[U-15] “The main difference is that …”",
-    both: "[U-15] You described both pictures, not just one.",
-    skeleton: "[U-15] You followed the skeleton: who + what + where.",
-    pattern: "[U-15] You used the pattern you chose.",
-    full: "[U-15] A full sentence, not a single word.",
-    reason: "[U-15] “… because …”",
+    three: "Javob, tafsilot, sabab yoki fikr: 3 ta gap.",
+    contrast: "“In contrast, the second picture shows …”",
+    difference: "“The main difference is that …”",
+    both: "Ikkala rasm, faqat bittasi emas.",
+    skeleton: "Skelet: kim + nima + qayerda.",
+    pattern: "O’zingiz tanlagan qolip bilan.",
+    full: "Bitta so’z emas, to’liq gap.",
+    reason: "“… because …”",
   } as Record<string, string>,
 } as const;

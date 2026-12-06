@@ -1,11 +1,13 @@
 /**
- * The three memorising rounds of a Part 2 chunk (plan: "Lesson plan fixes" 27 and 34, decided 5 Dec):
- *   1 = the full text, read aloud
- *   2 = only 1–2 words hidden inside each key phrase, every other word visible (`keyRoundTokens`); a retry hides
- *       different words of the same phrase, and across retries every word of a key phrase is hidden at least once
- *   3 = the first letters of every word, the student's own details too (changed 6 Dec): `firstLetterToken`'s rules, so
+ * The three memorising rounds of a Part 2 chunk (plan: "Lesson plan fixes" 27 and 34, final 6 Dec):
+ *   1 = the full text, read aloud 2–3 times
+ *   2 = exactly `ROUND_TRIES` (3) tries, each hiding a different set of words so the student cannot learn the gap
+ *       positions, and each hiding about the same number (`GAP_SHARE` = a third of the text, a constant):
+ *       try 1 plain words (outside key phrases), try 2 key-phrase words (plain words added if there are too few),
+ *       try 3 a mix (`keyRoundTokens`)
+ *   3 = exactly 3 tries, the first letters of every word, the student's own details too: `firstLetterToken`'s rules, so
  *       words of 1–3 letters and numbers stay in full, th/sh/ch/wh/ph keep two letters, the rest of each word is hidden
- * First letters were too hard as round 2, so they are round 3; round 2 is the key-phrase gaps.
+ * Every try starts with all hidden words closed again. First letters were too hard as round 2, so they are round 3.
  * Pure and deterministic.
  */
 export type RoundNo = 1 | 2 | 3;
@@ -85,37 +87,64 @@ export const FILLER_WORDS: ReadonlySet<string> = new Set(
   "a an the my your his her its our their i me we you he she it they of to in on at for by with from and or but is am are was were be been that this so as".split(" "),
 );
 
-/** How many words of a phrase with `candidates` hideable words are hidden in one try: 1, or 2 for a long phrase. */
-export const gapsPerPhrase = (candidates: number): number => (candidates >= 4 ? 2 : 1);
+/** Round 2 and round 3 each have exactly this many tries. */
+export const ROUND_TRIES = 3;
+/** The share of the text's words hidden in every try of round 2 (a constant: each try is about equally hard). */
+export const GAP_SHARE = 1 / 3;
+
+/** `n` items spread evenly along `pool` (the whole pool when it has no more than `n`). */
+function spread<T>(pool: readonly T[], n: number): T[] {
+  if (n <= 0) return [];
+  if (n >= pool.length) return [...pool];
+  return Array.from({ length: n }, (_, i) => pool[Math.floor(((i + 0.5) * pool.length) / n)]);
+}
 
 /**
- * Which of a phrase's `candidates` hideable words are hidden on try `attempt` (0 = the first try): a window of
- * `gapsPerPhrase` neighbours that moves on by its own size every try. So a retry never hides the same words as the try
- * before it (unless the phrase has a single hideable word), and after ceil(candidates / gaps) tries every word was hidden once.
+ * Which words round 2 hides on try `attempt` (0, 1, 2; more wraps round): always `round(share × words)` words, spread
+ * along the text. Try 1 takes plain words first, try 2 key-phrase words first, try 3 half of each; whatever a first
+ * choice cannot fill comes from the next one, and filler words ("the", "my") only when nothing else is left. A try
+ * prefers words no earlier try hid, so the three sets differ.
  */
-export function gapWindow(candidates: number, attempt: number): number[] {
-  if (candidates <= 0) return [];
-  const k = gapsPerPhrase(candidates);
-  return Array.from({ length: k }, (_, j) => (Math.max(0, attempt) * k + j) % candidates);
+function gapWords(words: readonly KeyWord[], attempt: number): Set<KeyWord> {
+  const n = Math.round(words.length * GAP_SHARE);
+  const isFiller = (w: KeyWord) => FILLER_WORDS.has(core(w.word).toLowerCase());
+  const plain = words.filter((w) => w.phrase === undefined && !isFiller(w));
+  const key = words.filter((w) => w.phrase !== undefined && !isFiller(w));
+  const fillers = words.filter(isFiller);
+  const used = new Set<KeyWord>();
+  /** Up to `count` words from the pools in order, fresh (never hidden by an earlier try) ones first. */
+  const take = (count: number, pools: KeyWord[][], avoid: ReadonlySet<KeyWord>): KeyWord[] => {
+    const out: KeyWord[] = [];
+    // Order of preference: fresh words of each pool in turn, then reused ones, and fillers only when nothing else is left.
+    for (const [freshOnly, list] of [[true, pools], [false, pools], [true, [fillers]], [false, [fillers]]] as const) {
+      for (const pool of list) {
+        const open = pool.filter((w) => !out.includes(w) && !(freshOnly && (used.has(w) || avoid.has(w))));
+        out.push(...spread(open, count - out.length));
+      }
+    }
+    return out;
+  };
+  const none = new Set<KeyWord>();
+  let picked: KeyWord[] = [];
+  for (let t = 0; t <= attempt % ROUND_TRIES; t++) {
+    if (t === 0) picked = take(n, [plain, key], none);
+    else if (t === 1) picked = take(n, [key, plain], none);
+    else {
+      const half = take(Math.ceil(n / 2), [key, plain], none);
+      picked = [...half, ...take(n - half.length, [plain, key], new Set(half))];
+    }
+    if (t < attempt % ROUND_TRIES) picked.forEach((w) => used.add(w));
+  }
+  return new Set(picked);
 }
 
 /**
  * The words of the Part 2 memorising rounds, from sentences whose key phrases are marked: round 1 all words visible;
- * round 2 only the window of 1–2 words of each key phrase hidden (`attempt` = how often the round was tried before);
+ * round 2 a third of the words hidden, a different set on each of its 3 tries (`attempt` = the tries finished before);
  * round 3 the first letters of every word (own details too). Words of key phrases carry `key` in every round.
  */
 export function keyRoundTokens(sentences: readonly (readonly KeyWord[])[], round: RoundNo, attempt = 0): Token[][] {
-  // The hidden words of round 2: per phrase, the window of its hideable words.
-  const hidden = new Set<KeyWord>();
-  if (round === 2) {
-    const phrases = new Map<number, KeyWord[]>();
-    for (const w of sentences.flat()) if (w.phrase !== undefined) phrases.set(w.phrase, [...(phrases.get(w.phrase) ?? []), w]);
-    for (const words of phrases.values()) {
-      const content = words.filter((w) => !FILLER_WORDS.has(core(w.word).toLowerCase()));
-      const pool = content.length > 0 ? content : words;
-      for (const i of gapWindow(pool.length, attempt)) hidden.add(pool[i]);
-    }
-  }
+  const hidden = round === 2 ? gapWords(sentences.flat(), attempt) : new Set<KeyWord>();
   return sentences.map((sentence) =>
     sentence.map((w) => {
       const key = w.phrase !== undefined;

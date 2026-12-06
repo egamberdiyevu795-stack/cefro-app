@@ -23,7 +23,7 @@ import {
   type StartDetailKey,
   type StartPiece,
 } from "@/domain/part2/start-details";
-import type { Token } from "@/domain/part2/rounds";
+import { ROUND_TRIES, type Token } from "@/domain/part2/rounds";
 import { checkKeyPhrases, matchShare } from "@/domain/part2/speech-match";
 import { nowMs } from "@/features/part2/log";
 import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
@@ -543,7 +543,11 @@ export function StartRound({
   const [done, setDone] = useState(initiallyPassed);
   // The MIDDLE drill (lessons 3a and 3b): reads of round 1 so far, and tries of rounds 2–3 that used "Ko’rish".
   const middle = !flip && (chunk === "middle1" || chunk === "middle2");
-  const peekRepeat = middle || peekRule;
+  // Rounds 2 and 3 of the Part 2 drills (START, 3a, 3b, 4) are exactly ROUND_TRIES tries, each with its own hidden words,
+  // all closed at the start of a try (plan item 27, 6 Dec). This replaces "a retry only after a peek".
+  const triesRound = !flip && !content && (round === 2 || round === 3);
+  const peekRepeat = !triesRound && (middle || peekRule);
+  const [tryDone, setTryDone] = useState(false);
   const [reads, setReads] = useState(0);
   const [tries, setTries] = useState(0);
   const [repeatOffer, setRepeatOffer] = useState<{ method: "speech" | "tap"; matchPct: number | null; allPeeks: number } | null>(null);
@@ -562,15 +566,37 @@ export function StartRound({
     startedAt.current = nowMs();
   }, []);
 
-  function pass(method: "speech" | "tap", matchPct: number | null, allPeeks: number) {
+  function pass(method: "speech" | "tap", matchPct: number | null, allPeeks: number, keepMarks = false) {
     setDone(true);
-    setPassed(texts.map(() => true));
+    if (!keepMarks) setPassed(texts.map(() => true));
     onPassed({ lesson: LESSON_OF[chunk], chunk: flip ? "flip" : chunk, round: flip ? 5 : round, peeks: allPeeks, retries, ms: nowMs() - startedAt.current, matchPct, method, card });
   }
 
+  /** A try of round 2 or 3 is over (what was said is marked): the next try, or after the last one the round is done. */
+  function completeTry(method: "speech" | "tap", matchPct: number | null, allPeeks: number) {
+    if (method === "tap") setPassed(texts.map(() => true));
+    if (attempt + 1 >= ROUND_TRIES) pass(method, matchPct, allPeeks, method === "speech");
+    else setTryDone(true);
+  }
+
+  /** "Keyingi urinish": the next try of the round: all words closed again and another set of words hidden. */
+  function nextTry() {
+    setAttempt((n) => n + 1);
+    setPassed(texts.map(() => false));
+    setHeardText(null);
+    setTried(false);
+    setTapList(false);
+    setEmptyTries(0);
+    setTryDone(false);
+  }
+
   function finish(method: "speech" | "tap", matchPct: number | null, extraPeeks = 0) {
-    if (done || repeatOffer) return;
+    if (done || repeatOffer || tryDone) return;
     const allPeeks = earlierPeeks.current + peeks + extraPeeks;
+    if (triesRound) {
+      completeTry(method, matchPct, allPeeks);
+      return;
+    }
     // MIDDLE round 1: the full text is read three times (1/3 · 2/3 · 3/3) before round 2 opens.
     if (middle && round === 1 && reads + 1 < MIDDLE_READS) {
       setReads((r) => r + 1);
@@ -619,7 +645,11 @@ export function StartRound({
     const pct = Math.round(matchShare(texts.join(" "), heard) * 100);
     setBest((b) => Math.max(b ?? 0, pct));
     setPassed(next);
-    if (next.every(Boolean)) finish("speech", Math.max(best ?? 0, pct));
+    if (triesRound) {
+      // Every try counts, said in full or not: the sentences said are marked, the next try hides other words.
+      if (!next.every(Boolean)) setRetries((r) => r + 1);
+      completeTry("speech", Math.max(best ?? 0, pct), earlierPeeks.current + peeks);
+    } else if (next.every(Boolean)) finish("speech", Math.max(best ?? 0, pct));
     else setRetries((r) => r + 1);
   }
 
@@ -631,7 +661,8 @@ export function StartRound({
   }
 
   function again() {
-    setAttempt((n) => n + 1);
+    setAttempt((n) => (triesRound ? 0 : n + 1));
+    setTryDone(false);
     setHeardText(null);
     setPassed(texts.map(() => false));
     setPeeks(0);
@@ -649,7 +680,7 @@ export function StartRound({
     stopVoice();
     // A new try after a try that did not pass is a retry: every word closes again (passed sentences do not stay open)
     // and round 2 hides different words of each key phrase.
-    if (tried && !done) {
+    if (tried && !done && !triesRound) {
       setPassed(texts.map(() => false));
       setTried(false);
       setHeardText(null);
@@ -662,7 +693,8 @@ export function StartRound({
   function restartStep() {
     if (speech.listening) speech.stop();
     stopVoice();
-    setAttempt((n) => n + 1);
+    // Saying the same try again keeps its words; only a new try (nextTry) hides others.
+    if (!triesRound) setAttempt((n) => n + 1);
     setHeardText(null);
     setPassed(texts.map(() => false));
     setTried(false);
@@ -695,8 +727,8 @@ export function StartRound({
   // Heard nothing once: the likely fix (iPhone: Siri & Dictation) and one more try with the microphone.
   const silentOffer = speech.ready && speech.supported && !done && !repeatOffer && !speech.listening && !showList && emptyTries === 1;
   const help = speech.ready && !done && !speech.listening && !silentOffer ? speechMessage(speech.error, speech.available, emptyTries) : null;
-  const canRestart = !done && !repeatOffer && !speech.listening && (tried || passed.some(Boolean));
-  const failedTry = tried && !done && !repeatOffer && !speech.listening && !showList;
+  const canRestart = !done && !repeatOffer && !tryDone && !speech.listening && (tried || passed.some(Boolean));
+  const failedTry = tried && !done && !repeatOffer && !triesRound && !speech.listening && !showList;
   const sentenceLabel = (i: number) => `${i + 1}-gap`;
   const showAgain = done && !peekRepeat && round === 3 && manyPeeks(priorPeeks + peeks);
 
@@ -810,7 +842,23 @@ export function StartRound({
           </div>
         </div>
       )}
-      {!done && !repeatOffer && !silentOffer && speech.ready && (
+      {triesRound && !done && (
+        <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-tries">
+          {/* TODO(Umid): Uzbek copy for the tries ("Urinish", "Keyingi urinish"); placeholder wording. */}
+          <span className="font-medium text-fg">Urinish {attempt + 1}/{ROUND_TRIES}</span>
+          {Array.from({ length: ROUND_TRIES }, (_, i) => (
+            <span key={i} aria-hidden="true" className={cx("h-1.5 w-6 rounded-full", i < attempt ? "bg-accent" : i === attempt ? "bg-fg-subtle" : "bg-well")} />
+          ))}
+        </p>
+      )}
+      {tryDone && (
+        <div className="flex flex-wrap items-center gap-2" data-testid="round-try-done">
+          <PillAction icon="retry" onClick={nextTry} testId="round-next-try">
+            Keyingi urinish
+          </PillAction>
+        </div>
+      )}
+      {!done && !repeatOffer && !tryDone && !silentOffer && speech.ready && (
         <div className="flex flex-wrap items-center gap-2">
           {round === 1 ? (
             // "Tinglash": the whole text at normal speed (1x); the sentence being read is highlighted.

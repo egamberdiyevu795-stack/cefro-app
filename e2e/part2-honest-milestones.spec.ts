@@ -11,6 +11,13 @@ test.beforeEach(async ({ page }) => {
 
 const next = (page: Page) => page.getByTestId("lesson-next").click();
 const screen = (page: Page) => page.getByTestId("lesson-player");
+/** Round 2 or 3: three tries, each ticked through, "Keyingi urinish" between them. */
+const finishTries = async (page: Page) => {
+  for (let i = 0; i < 3; i++) {
+    await finishRound(page);
+    if (i < 2) await page.getByTestId("round-next-try").click();
+  }
+};
 const finishRound = async (page: Page) => {
   await expect(page.getByTestId("round-tap-list")).toBeVisible();
   const ticks = page.locator('[data-testid^="round-tick-"]');
@@ -30,11 +37,11 @@ test("lesson 2 shows the honest milestone after a peek, retry clears round 3, an
 
   await finishRound(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "l2-6");
-  await finishRound(page);
+  await finishTries(page);
   await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "l2-7");
   await page.getByTestId("round-peek").click();
-  await finishRound(page);
+  await finishTries(page);
   await next(page);
 
   const honest = "Asosini o’rgandingiz. Hali to’liq chiqmadi, bu normal holat: yana bir marta urinib ko’ring yoki keyingi darslarda mashq qilamiz.";
@@ -43,7 +50,7 @@ test("lesson 2 shows the honest milestone after a peek, retry clears round 3, an
   await expect(page.getByTestId("lesson-retry")).toHaveText("Yana urinish");
   await page.getByTestId("lesson-retry").click();
   await expect(screen(page)).toHaveAttribute("data-screen", "l2-7");
-  await finishRound(page);
+  await finishTries(page);
   await next(page);
   await expect(page.getByText(claim, { exact: true })).toBeVisible();
   await expect(page.getByTestId("lesson-retry")).toHaveCount(0);

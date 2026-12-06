@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MANY_PEEKS, START_TOPIC, manyPeeks, parseExtraDetails, parseStartDetails, pieceText, sentencesPassed, startKeyPhraseCount, startKeyWords, startRoundTokens, startSentences } from "./start-details";
+import { GAP_SHARE } from "./rounds";
 
 const D = { exam: "CEFR", year: "2024", age: "18", place: "home", people: "my family" };
 
@@ -37,16 +38,17 @@ describe("rounds", () => {
     expect(words.find((w) => clean(w.word) === "happy")?.phrase).toBeUndefined();
   });
 
-  it("round 1 shows everything; round 2 hides 1–2 words per key phrase and nothing else; round 3 shows the first letters of every word, the details too", () => {
+  it("round 1 shows everything; round 2 hides a third of the words (3 tries); round 3 shows the first letters of every word, the details too", () => {
     expect(flat(1).every((t) => !t.hidden)).toBe(true);
-    const r2 = flat(2);
-    expect(r2.filter((t) => t.hidden).every((t) => t.key)).toBe(true);
-    // Single-word details are the one candidate of their phrase: hidden every try. "my family": only "family" (never "my").
-    for (const word of ["CEFR", "2024", "18", "home", "family"]) expect(r2.find((t) => clean(t.word) === word)?.hidden, word).toBe(true);
-    expect(r2.find((t) => t.word === "my")?.hidden).toBe(false);
-    // Everything outside key phrases is visible, so is the topic, and most of "I have had many".
-    for (const word of ["happy", "days", "special", "result", "saw"]) expect(r2.find((t) => clean(t.word) === word)?.hidden, word).toBe(false);
-    expect(r2.filter((t) => ["have", "had", "many"].includes(t.word) && t.hidden)).toHaveLength(1);
+    const total = flat(1).length;
+    for (const attempt of [0, 1, 2]) expect(flat(2, attempt).filter((t) => t.hidden)).toHaveLength(Math.round(total * GAP_SHARE));
+    // Try 1 hides plain words only while there are enough of them; try 2 starts with the key-phrase words (the details).
+    const plainWords = flat(2, 0).filter((t) => t.hidden && !t.key);
+    expect(plainWords.length).toBeGreaterThan(0);
+    const keyHidden = flat(2, 1).filter((t) => t.hidden && t.key).map((t) => clean(t.word));
+    expect(keyHidden.length).toBeGreaterThan(0);
+    // The topic word and the fillers ("my", "I") are never hidden while other words are left.
+    for (const attempt of [0, 1, 2]) for (const word of ["my", "I"]) expect(flat(2, attempt).filter((t) => t.word === word && t.hidden)).toHaveLength(0);
     const r3 = flat(3);
     // Round 3: first letters of every word. Words of 1–3 letters stay in full ("I", "had", "my").
     for (const t of r3) {
@@ -66,11 +68,10 @@ describe("rounds", () => {
     expect(r3.every((t) => !/^_+/.test(t.shown))).toBe(true);
   });
 
-  it("a retry hides a different word of 'I have had many'; across retries each of its words is hidden", () => {
-    const hiddenOfScoreLine = (attempt: number) => flat(2, attempt).filter((t) => t.key && ["I", "have", "had", "many"].includes(t.word) && t.hidden).map((t) => t.word);
-    expect(hiddenOfScoreLine(0)).not.toEqual(hiddenOfScoreLine(1));
-    expect(hiddenOfScoreLine(1)).not.toEqual(hiddenOfScoreLine(2));
-    expect(new Set([0, 1, 2].flatMap(hiddenOfScoreLine))).toEqual(new Set(["have", "had", "many"]));
+  it("the three tries of round 2 hide different words", () => {
+    const sets = [0, 1, 2].map((t) => flat(2, t).map((x) => x.hidden).join());
+    expect(new Set(sets).size).toBe(3);
+    expect(flat(2, 3).map((x) => x.hidden)).toEqual(flat(2, 0).map((x) => x.hidden));
   });
 
   it("a sentence passes at ~80% of its words heard, and stays passed", () => {

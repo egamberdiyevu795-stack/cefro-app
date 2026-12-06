@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Card, CardHeader, Icon, StatRow } from "@/components/ds";
@@ -51,6 +52,11 @@ export default async function AdminPage() {
       <p className="mb-4 text-label text-fg-muted">
         {admin.email} · {isOwner ? "Egasi" : "Ruxsat beruvchi"}
       </p>
+      {isOwner && (
+        <Link href="/admin/tekshiruv" data-testid="admin-tekshiruv-link" className="mb-4 inline-flex min-h-11 items-center text-body font-medium text-fg underline underline-offset-2">
+          Tekshiruv
+        </Link>
+      )}
       <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:mx-0">
         <Card aria-labelledby="today-title" data-testid="admin-status">
           <CardHeader id="today-title" title="Bugun" />

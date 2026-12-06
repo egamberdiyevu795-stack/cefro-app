@@ -3,6 +3,8 @@ import "server-only";
 import { desc, inArray } from "drizzle-orm";
 import { getSpeakingTask } from "@/content/speaking";
 import { getArgumentTask } from "@/content/speaking/part3";
+import type { AttemptView } from "@/domain/speaking/attempt";
+import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { toPublicArgumentTask } from "@/domain/speaking/argument-task";
 import { toPublicTask } from "@/domain/speaking/task";
 import { NOT_DONE_PART, part3Source, realLinks, speakingPartSource, teacherRatingOf, type MockPartSource, type MockResultSource, type PartTeacherRating } from "@/features/mock-result/part-source";
@@ -49,6 +51,29 @@ export function bandLabelsForTask(taskId: string): { band: number; label: string
   return task ? getSpeakingRubric(task).config.bands.map(({ band, label }) => ({ band, label })) : [];
 }
 
+/**
+ * One finished attempt of a mock as the mock result reads it. The student's page and the admin's "Tekshiruv" page both
+ * call this, so the admin sees exactly the explanation and lesson the student gets (no second code path).
+ */
+export function partSourceOfAttempt(part: ExamPartId, attempt: AttemptView, teacher: PartTeacherRating | null = null): MockPartSource {
+  const argument = getArgumentTask(attempt.taskId);
+  if (argument) {
+    return part3Source(attempt, {
+      task: toPublicArgumentTask(argument),
+      links: realLinks(attempt.id, part3RealPracticeHref(argument.id, { retry: attempt.id })),
+      teacher,
+    });
+  }
+  const task = getSpeakingTask(attempt.taskId);
+  if (!task) return { ...NOT_DONE_PART(part), attemptId: attempt.id, detailHref: `/result/${encodeURIComponent(attempt.id)}`, state: "not_scored", reason: "failed" };
+  return speakingPartSource(part, attempt, {
+    task: toPublicTask(task),
+    bandLabels: bandLabelsForTask(task.id),
+    links: realLinks(attempt.id, practiceHref(task.id, { retry: attempt.id })),
+    teacher,
+  });
+}
+
 /** The caller's own mock as the result page reads it. 404 (`mock_not_found`) for anyone else's. */
 export async function getMockResult(userId: string, mockId: string, now = Date.now()): Promise<MockResultSource> {
   const mock = await getMock(userId, mockId, now);
@@ -65,23 +90,7 @@ export async function getMockResult(userId: string, mockId: string, now = Date.n
   const parts: MockPartSource[] = mock.parts.map((p): MockPartSource => {
     const attempt = attempts.get(p.part);
     if (!attempt) return NOT_DONE_PART(p.part);
-    const teacher = ratings.get(attempt.id) ?? null;
-    const argument = getArgumentTask(attempt.taskId);
-    if (argument) {
-      return part3Source(attempt, {
-        task: toPublicArgumentTask(argument),
-        links: realLinks(attempt.id, part3RealPracticeHref(argument.id, { retry: attempt.id })),
-        teacher,
-      });
-    }
-    const task = getSpeakingTask(attempt.taskId);
-    if (!task) return { ...NOT_DONE_PART(p.part), attemptId: attempt.id, detailHref: `/result/${encodeURIComponent(attempt.id)}`, state: "not_scored", reason: "failed" };
-    return speakingPartSource(p.part, attempt, {
-      task: toPublicTask(task),
-      bandLabels: bandLabelsOf(task.id),
-      links: realLinks(attempt.id, practiceHref(task.id, { retry: attempt.id })),
-      teacher,
-    });
+    return partSourceOfAttempt(p.part, attempt, ratings.get(attempt.id) ?? null);
   });
 
   return { id: mock.id, status: mock.status, createdAt: mock.createdAt, finishedAt: mock.finishedAt, parts, teacherLevel: await teacherLevelOfOwnMock(mock.id), place: placeOfMock(mock.classMockId) };

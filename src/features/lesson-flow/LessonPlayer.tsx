@@ -37,6 +37,7 @@ import { PART11_MAP_PARTS, Part11View } from "./Part11Pieces";
 import { MyAnswersSheet } from "./Part11Answers";
 import { PART11_RULES } from "@/content/lesson-flow/part1-1-practice";
 import { mockLink } from "@/features/demo/demo-mode";
+import { speaksOn } from "@/content/lesson-flow/shared";
 import { Part12AnswerMap, Part12View } from "./Part12Pieces";
 import { part11Open } from "@/content/lesson-flow/part1-1-pieces";
 import { part12Open } from "@/content/lesson-flow/part1-2-pieces";
@@ -389,6 +390,8 @@ export function LessonPlayer({
   };
   const screen = screens[index];
   const last = atLast;
+  // Part 1.1 and 1.2: the answer map shows only where the student speaks (item 30).
+  const speaking = useMemo(() => speaksOn(screen.items(ctx)), [screen, ctx]);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-page font-ui text-fg" data-testid="lesson-player" data-step={flow.step} data-screen={screen.id}>
@@ -403,6 +406,7 @@ export function LessonPlayer({
           position={position}
           total={visible.length}
           cardProgress={cardProgress}
+          speaking={speaking}
         />
         {demo && <DemoLabel variant="lesson" className="mt-2 self-start bg-card" />}
         {restored ? (
@@ -470,6 +474,7 @@ function TopBar({
   position,
   total,
   cardProgress,
+  speaking,
 }: {
   flow: LessonFlow;
   screen: Screen;
@@ -480,6 +485,7 @@ function TopBar({
   position: number;
   total: number;
   cardProgress?: { number: number; total: number; segments: number[] };
+  speaking: boolean;
 }) {
   const answerBar = flow.number !== null && flow.number >= ANSWER_BAR_FROM && screen.timer !== undefined;
   const coverageSeconds = answerBar ? (screen.timer ?? 0) : screen.answerMap ? (screen.answerMap.seconds ?? 0) : null;
@@ -541,8 +547,8 @@ function TopBar({
       ) : (
         <LessonBar value={(position + 1) / total} label="Dars qadamlari" />
       )}
-      {screen.part12Map && <Part12AnswerMap map={screen.part12Map} />}
-      {screen.part11Map && <Part12AnswerMap map={screen.part11Map} parts={PART11_MAP_PARTS} />}
+      {speaking && screen.part12Map && <Part12AnswerMap map={screen.part12Map} />}
+      {speaking && screen.part11Map && <Part12AnswerMap map={screen.part11Map} parts={PART11_MAP_PARTS} />}
       {answerBar && <AnswerBar screen={screen} seconds={screen.timer ?? 0} />}
       {screen.answerMap && <AnswerMap map={screen.answerMap} coverage={false} />}
     </header>

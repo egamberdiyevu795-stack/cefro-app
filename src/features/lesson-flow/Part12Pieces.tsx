@@ -74,13 +74,13 @@ import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 /* ───────────────────────── the answer map ───────────────────────── */
 
 const MAP_PARTS = [
-  { name: "4-SAVOL", time: "0:45" },
-  { name: "5-SAVOL", time: "0:30" },
-  { name: "6-SAVOL", time: "0:30" },
+  { name: "4-savol" },
+  { name: "5-savol" },
+  { name: "6-savol" },
 ] as const;
 
 /** 4-SAVOL · 5-SAVOL · 6-SAVOL under the top bar: grey = not reached, blue = done or in progress. */
-export function Part12AnswerMap({ map, parts = MAP_PARTS }: { map: readonly ("done" | "progress" | undefined)[]; parts?: readonly { name: string; time: string }[] }) {
+export function Part12AnswerMap({ map, parts = MAP_PARTS }: { map: readonly ("done" | "progress" | undefined)[]; parts?: readonly { name: string }[] }) {
   return (
     <ol aria-label="Javob xaritasi" className="mt-2 grid grid-cols-3 gap-1" data-testid="p12-answer-map">
       {parts.map((part, i) => {
@@ -94,7 +94,6 @@ export function Part12AnswerMap({ map, parts = MAP_PARTS }: { map: readonly ("do
               {state === "done" && <Icon name="check" size={10} className="shrink-0" />}
               {state === "progress" && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
               <span className="truncate">{part.name}</span>
-              {!state && <span className="shrink-0 tabular-nums">{part.time}</span>}
               {state === "done" && <span className="sr-only">tayyor</span>}
             </span>
           </li>

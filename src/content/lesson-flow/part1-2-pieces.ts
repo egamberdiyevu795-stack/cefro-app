@@ -279,7 +279,7 @@ export function part12Open(items: readonly Item[], ctx: LessonContext, revisit: 
 
 /* ───────────────────────── the answer map ───────────────────────── */
 
-/** 4-SAVOL (0:45) · 5-SAVOL (0:30) · 6-SAVOL (0:30). Grey = not reached, blue = done or in progress. */
+/** 4-savol · 5-savol · 6-savol (shown only on speaking screens, no times). Grey = not reached, blue = done or in progress. */
 export type Part12MapState = [MapState12, MapState12, MapState12];
 export type MapState12 = "done" | "progress" | undefined;
 

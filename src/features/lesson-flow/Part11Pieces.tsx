@@ -38,11 +38,11 @@ import { BuildAnswer, Compare6, Hidden4, Rules11, Set6, Take4 } from "./Part11An
  * this browser; where it cannot listen, the student ticks the same rows. Timers start only on a tap. The voice is the browser's.
  */
 
-/** 1-SAVOL · 2-SAVOL · 3-SAVOL (30 s each) for the answer map under the top bar. */
+/** 1-savol · 2-savol · 3-savol for the answer map under the top bar (no times, sentence case: item 30). */
 export const PART11_MAP_PARTS = [
-  { name: "1-SAVOL", time: "0:30" },
-  { name: "2-SAVOL", time: "0:30" },
-  { name: "3-SAVOL", time: "0:30" },
+  { name: "1-savol" },
+  { name: "2-savol" },
+  { name: "3-savol" },
 ] as const;
 
 type Part11Item = Extract<Item, { kind: "p11" }>;

@@ -439,10 +439,10 @@ export function AnswerTake({
         <Card className="space-y-1 !p-4" data-testid="p11-selfcheck">
           <SelfCheckIntro playback={self.playback} />
           <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p11-tick-first">
-            Birinchi gapda javob
+            Birinchi gapingiz savolga javob berdimi?
           </Tick>
           <Tick checked={self.strong} onChange={(v) => setSelf({ ...self, strong: v })} testId="p11-tick-strong">
-            Kuchli tuzilma
+            Kuchli tuzilma ishlatdingizmi? (masalan, who, which, although)
           </Tick>
           <SelfCheckConfirm testId="p11-selfcheck-confirm" onClick={() => finish({ first: self.first, strong: self.strong, strongN: self.strong ? 1 : 0, seconds: self.seconds, playback: self.playback })} />
         </Card>

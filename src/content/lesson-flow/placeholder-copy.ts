@@ -16,32 +16,29 @@ export const PLACEHOLDER_COPY = {
   topicsCount: (n: number) => `Bu darsda ${n} ta mavzu bor. Har birini birma-bir o’tamiz.`,
   /** Item 24: the short moment at the end of each card. */
   cardDone: (n: number, m: number) => `${n}/${m} tayyor!`,
-  /**
-   * STT-1 (U-16): the speech check lost the internet twice. PLACEHOLDER, not Uzbek: Umid writes the real line. It must say
-   * plainly that the internet is weak (not that the browser cannot check speech) and that this try did not count.
-   */
-  networkLost: "[TODO(Umid) U-16] The internet is weak, so the speech check stopped. This try did not count.",
-  /** Item 40: the label of the MIDDLE line in "Yordam" (like "Boshida", "Oxirida"). PLACEHOLDER (TODO(Umid) U-18). */
-  middleLabel: "[TODO(Umid) U-18] O’rtasida",
-  /** Item 36: the toast after the copy button, and when the clipboard is blocked. PLACEHOLDER (TODO(Umid) U-17). */
-  copied: "[TODO(Umid) U-17] Copied",
-  copyByHand: "[TODO(Umid) U-17] Could not copy. The text is selected: copy it by hand.",
-  /** Item 36: the accessible name of the copy icon. PLACEHOLDER (TODO(Umid) U-17). */
+  /** STT-1 (U-16, approved): the speech check lost the internet twice; says the internet is weak and that this try did not count. */
+  networkLost: "Internet sust, ovoz tekshiruvi to’xtadi. Bu urinish hisoblanmaydi: yana bir marta aytib ko’ring.",
+  /** Item 40: the label of the MIDDLE line in "Yordam" (like "Boshida", "Oxirida"). */
+  middleLabel: "O’rtasida",
+  /** Item 36: the toast after the copy button, and when the clipboard is blocked. */
+  copied: "Nusxa olindi",
+  copyByHand: "Matnni belgilab, nusxa oling",
+  /** Item 36: the accessible name of the copy icon. */
   copyLabel: "Nusxa olish",
-  /** P2-B4: the button of the lesson 6 adaptation screens (team, tradition); it opens the preparation, so it says so. PLACEHOLDER (TODO(Umid) U-19). */
-  startPrep: "[TODO(Umid) U-19] Tayyorlanishni boshlash",
-  /** P1.1-U1: the task line of the "what is missing" quiz (Part 1.1, lesson 2). PLACEHOLDER (TODO(Umid) U-7). */
-  missingTask: "[TODO(Umid) U-7] Which part of the answer is missing?",
+  /** P2-B4: the button of the lesson 6 adaptation screens (team, tradition); it opens the preparation, so it says so. */
+  startPrep: "Tayyorlanishga o’tish",
+  /** P1.1-U1: the task line of the "what is missing" quiz (Part 1.1, lesson 2). */
+  missingTask: "Bu javobda qaysi qism yo’q?",
   /** P1.1-U7: the hint under an empty field of lesson 3's own sentence (the grey placeholder read as a filled answer). PLACEHOLDER (TODO(Umid) U-24). */
   exampleHint: (example: string) => `[TODO(Umid) U-24] Example: ${example}`,
-  /** P1.2-U2: the title of the word-chip block in Part 1.2 lesson 6 (crowded, spacious …). PLACEHOLDER (TODO(Umid) U-8). */
-  wordChipsTitle: "[TODO(Umid) U-8] Words you can use",
+  /** P1.2-U2: the title of the word-chip block in Part 1.2 lesson 6 (crowded, spacious …). */
+  wordChipsTitle: "Rasmni tasvirlash uchun so’zlar",
   /** Item 9: the practice sheet's last button, back to the same result (“Natijaga qaytish”). PLACEHOLDER (TODO(Umid) U-43). */
   shortcutBack: "[TODO(Umid) U-43] Back to the result",
   /** Item 9: the accessible name of the area outside the practice sheet (tapping it closes the sheet). PLACEHOLDER (TODO(Umid) U-43). */
   shortcutClose: "[TODO(Umid) U-43] Close",
-  /** STT-1: shown before recording when the phone is offline. PLACEHOLDER (TODO(Umid) U-16). */
-  offlineWarn: "[TODO(Umid) U-16] The phone is offline. Connect to the internet, then try again.",
+  /** STT-1 (U-16, approved): shown before recording when the phone is offline. */
+  offlineWarn: "Internet yo’q. Ovoz tekshiruvi ishlashi uchun internetga ulaning.",
   /** STT-1: the main action after a network stop (Umid's label). */
   retry: "Qayta urinish",
 } as const;
@@ -52,15 +49,13 @@ export const PLACEHOLDER_COPY = {
  */
 export const SELF_CHECK_COPY = {
   /** First line: why the card shows at all. */
-  why: "[TODO(Umid) U-15] The speech check could not run, so you mark what you did.",
+  why: "Ovoz tekshiruvi ishlamadi. Yozuvingizni tinglang va nima qilganingizni o’zingiz belgilang.",
   /** The button: it confirms the student's own marks (it does not check anything). */
-  confirm: "[TODO(Umid) U-15] Confirm",
+  confirm: "Tasdiqlash",
   /** "Yozuvimni tinglash" (Umid's label) sits above the items. */
   listen: "Yozuvimni tinglash",
-  /** The example line under an item's question, by item key (English drafts, TODO(Umid) U-15). */
+  /** The example line under an item's question, by item key (English drafts; Umid has approved only the card's first line, button and two questions). */
   example: {
-    first: "[U-15] Q: “Where do you live?” → “I live in Tashkent.” is a first sentence that answers.",
-    strong: "[U-15] A strong structure, e.g. “who/which”: “my sister, who is a doctor”.",
     three: "[U-15] Answer, detail, reason or opinion: three sentences.",
     contrast: "[U-15] “In contrast, the second picture shows …”",
     difference: "[U-15] “The main difference is that …”",

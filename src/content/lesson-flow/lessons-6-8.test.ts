@@ -94,7 +94,7 @@ describe("lessons 6, 7 and 8", () => {
     for (const key of ["team", "tradition"]) {
       const label = l6().screens.find((sc) => sc.id === `l6-${key}-show`)!.button?.(ctx());
       expect(label).not.toBe("Gapirishni boshlash");
-      expect(label).toContain("Tayyorlanishni boshlash");
+      expect(label).toContain("Tayyorlanishga o’tish");
     }
   });
 

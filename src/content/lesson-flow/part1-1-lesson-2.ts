@@ -57,15 +57,14 @@ export const PART11_LESSON_2: LessonFlow = {
       id: "p11-2-4a",
       part11Map: MAP,
       button: () => "Davom etish",
-      items: () => [...msgs("Endi 1-savolga qaytamiz. Gaplarni formula tartibida tering:"), question(Q_FREE_TIME), piece({ type: "build" }, "p11-2-build")],
+      items: () => [...msgs("Endi 1-savolga qaytamiz. Gaplarni formula tartibida tering:"), question(Q_FREE_TIME), piece({ type: "build" }, "p11-2-build"), ...msgs("Yaxshilab qarab oling: keyingi qadamda bu javobni yoddan aytasiz.")],
     },
     {
       id: "p11-2-4b",
       part11Map: MAP,
       button: () => "Davom etish",
       items: () => [
-        // TODO(Umid): U-10 (P1.1-U12): the verb is now "say" (from memory, the formula as the only cue). Placeholder wording.
-        ...msgs("Endi eslab ayting, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish."),
+        ...msgs("Endi javobingizni yoddan ayting, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish. Formula pastda turibdi."),
         question(Q_FREE_TIME),
         piece({ type: "say", question: Q_FREE_TIME, watch: ["free time"], sentences: BUILD_SENTENCES }, SAY_ID),
       ],

@@ -51,7 +51,7 @@ test("lesson 6 (1-day plan): no warm-up, 3 levels, prep with and without help, b
   // Easy card: help with the changing words, the pinned card, the emergency exit text on the speaking screen.
   await expect(page.getByTestId("pinned-card")).toContainText("A happy day");
   await expect(page.getByTestId("help-card")).toContainText("many happy days");
-  await expect(page.getByTestId("help-card")).toContainText("TODO(Umid) U-18"); // item 40: the MIDDLE cue, here its key phrases
+  await expect(page.getByTestId("help-card")).toContainText("O’rtasida"); // item 40: the MIDDLE cue, here its key phrases
   await expect(page.getByTestId("help-card")).not.toContainText("teacher · realise");
   await practise(page, "happy");
   // The first whole answer's free checks are kept in this browser for lesson 8.

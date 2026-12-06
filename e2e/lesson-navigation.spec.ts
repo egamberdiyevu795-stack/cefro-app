@@ -71,6 +71,10 @@ test("back, phone back, exit confirmation and resume; gap labels; the map", asyn
 test("no speech recognition: the round is a tap-to-confirm list, never a dead end", async ({ page }) => {
   await page.goto("/learn/part-2-lesson-2?mock=1");
   for (let i = 0; i < 3; i++) await next(page);
+  // U-20 (approved): the age question, its hint, and the shortcut chip says 15 (not 18).
+  await expect(page.getByTestId("details-form")).toContainText("Natijani olganingizda necha yoshda edingiz?");
+  await expect(page.getByTestId("details-form")).toContainText("Hali natija olmagan bo’lsangiz, 15 ni bossangiz bo’ladi.");
+  await expect(page.getByTestId("fallback-age")).toHaveText("15");
   for (const [id, value] of [["detail-year", "2023"], ["detail-age", "17"]]) await page.getByTestId(id).fill(value);
   await page.getByTestId("exam-CEFR").click();
   await page.getByTestId("place-home").click();

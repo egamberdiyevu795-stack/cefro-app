@@ -108,9 +108,9 @@ describe("lesson flows", () => {
     expect(tone(fb2.items(ctx({ "l1-4": "no" })))).toBe("good");
     const line = (c: LessonContext) => JSON.stringify(done.items(c));
     const allRight = { "l1-2": "q3", "l1-4": "no" };
-    expect(line(ctx(allRight))).toContain("Natijangiz: 4 / 4 topshiriq birinchi urinishda");
-    expect(line(ctx(allRight, { "l1-6": 1 }))).toContain("Natijangiz: 3 / 4 birinchi urinishda, 4 / 4 bajarildi");
-    expect(line(ctx({ "l1-2": "q1", "l1-4": "yes" }, { "l1-7": 2 }))).toContain("Natijangiz: 1 / 4 birinchi urinishda, 4 / 4 bajarildi");
+    // U-21 (approved): one line however many retries there were.
+    expect(line(ctx(allRight))).toContain("4 ta topshiriqning hammasi bajarildi.");
+    expect(line(ctx(allRight, { "l1-6": 1 }))).toContain("4 ta topshiriqning hammasi bajarildi.");
   });
 
   it("example students are always Sherbek and Dilnoza (1 Dec): no Jasur or Aziz in lessons 1 and 2", () => {
@@ -158,12 +158,12 @@ describe("lesson flows", () => {
     );
     // No ☐/▢ symbol anywhere in the lesson text: gaps are shown by their labels.
     expect(flow.screens.flatMap((s) => s.items(ctx())).some((i) => i.kind === "msg" && /[☐▢]/.test(i.text))).toBe(false);
-    expect(msgs(5)).toEqual(["Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring."]);
-    expect(msgs(6)).toEqual(["✓ 2-bosqich tayyor!", "Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki."]);
+    expect(msgs(5)).toEqual(["Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirin. 3 marta aytasiz, har safar har xil so’zlar yashiriladi."]);
+    expect(msgs(6)).toEqual(["✓ 2-bosqich tayyor!", "Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi."]);
     expect(msgs(7)).toHaveLength(4); // + the notebook message
     const rounds = flow.screens.flatMap((s) => s.items(ctx()).flatMap((it) => (it.kind === "round" ? [it] : [])));
     expect(rounds.map((r) => r.round)).toEqual([1, 2, 3]);
-    expect(rounds[1].afterPass).toEqual(["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."]);
+    expect(rounds[1].afterPass).toEqual(["Ajoyib! Oxirgi bosqich qoldi: so’zlarning faqat bosh harflari qoladi."]);
     // BOSHI is in progress until the milestone; the timer bar fills to 0:15 there.
     expect(flow.screens.map((s) => s.boshi)).toEqual(["progress", "progress", "progress", "progress", "progress", "progress", "progress", "done"]);
     expect(flow.screens.map((s) => s.timer)).toEqual([0, 0, 0, 0, 0, 0, 0, 15]);
@@ -247,13 +247,13 @@ describe("lesson flows", () => {
     const flipScreen = getLessonFlow("part-2-lesson-4")!.screens.find((sc) => sc.items(ctx()).some((i) => i.kind === "flip"))!;
     expect(flipScreen.pinned).toEqual({ taskId: "b2-part2-trying-and-failing", highlight: 2 });
     expect(msgTexts("part-2-lesson-3b")).not.toContain("Endi ikkala qismni birga, bir nafasda ayting.");
-    // Every chunk lesson: same messages in each (round 3's copy is stale since it shows first letters: TODO(Umid) in shared.ts).
+    // Every chunk lesson: same messages in each.
     for (const step of ["part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4"]) {
       const texts = msgTexts(step);
-      expect(texts, step).toContain("Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring.");
-      expect(texts, step).toContain("Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki.");
+      expect(texts, step).toContain("Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirin. 3 marta aytasiz, har safar har xil so’zlar yashiriladi.");
+      expect(texts, step).toContain("Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi.");
       const r2 = flowItems(step).find((i) => i.kind === "round" && i.round === 2);
-      expect(r2 && r2.kind === "round" && r2.afterPass, step).toEqual(["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."]);
+      expect(r2 && r2.kind === "round" && r2.afterPass, step).toEqual(["Ajoyib! Oxirgi bosqich qoldi: so’zlarning faqat bosh harflari qoladi."]);
       for (const text of texts) expect(text).not.toMatch(/yarmi yashirin|faqat bosh harflar\./);
     }
     expect(msgTexts("part-2-lesson-3a")).toContain("Berilgan strategiyani qancha yaxshi yodlasangiz, uni xohlagan mavzuga tushirish shuncha oson bo’ladi. Shuning uchun o’rta qismni yaxshilab yodlab oling. Bir marta yodlaysiz, hammasiga asqotadi.");

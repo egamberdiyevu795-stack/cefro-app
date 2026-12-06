@@ -77,7 +77,7 @@ export function skipsPart11Intro(exam: IntroExam, progress: { done: Record<strin
 /* ───────────────────────── the questions ───────────────────────── */
 
 export const Q_FREE_TIME = "What do you do in your free time?";
-export const Q_BREAKFAST = "What do you usually eat for breakfast?";
+export const Q_BREAKFAST = "What do you usually have for breakfast?";
 export const Q_WEEKENDS = "What do you usually do at the weekends?";
 export const Q_HOMETOWN = "Tell me about your hometown.";
 export const Q_TEACHER = "Tell me about your first teacher.";
@@ -87,9 +87,9 @@ export const question = (text: string): Item => ({ kind: "card", lines: [{ text:
 
 /** Sherbek's example answer to the breakfast question (2.2), one string per formula part. */
 export const BREAKFAST_ANSWER: [string, string, string] = [
-  "For breakfast, I usually have eggs, bread and tea.",
-  "I used to skip breakfast, but now I never do,",
-  "because I feel much more energetic in the morning.",
+  "I usually have eggs and bread for breakfast.",
+  "I eat with my family at seven every morning.",
+  "I think it gives me energy for the whole day.",
 ];
 
 /** The three formula parts, in order. */

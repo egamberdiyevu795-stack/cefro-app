@@ -96,13 +96,13 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
 
   // 2.2 the formula on an example
   await expect(page.getByText("Javob formulasi", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("p11-tagged")).toContainText("For breakfast, I usually have eggs, bread and tea.");
+  await expect(page.getByTestId("p11-tagged")).toContainText("I usually have eggs and bread for breakfast.");
   await next(page);
 
   // 2.3 what's missing: 0 of 3 right → how to find, then a second set
   await expect(page.getByTestId("p11-quiz-header")).toHaveText("1-misol / 3");
   // P1.1-U1: a task line, and the missing part is a visible dashed gap in its place (first, for "Javob")
-  await expect(page.getByTestId("p11-quiz-task")).toContainText("TODO(Umid) U-7");
+  await expect(page.getByTestId("p11-quiz-task")).toContainText("Bu javobda qaysi qism yo’q?");
   await expect(page.getByTestId("p11-quiz-gap")).toHaveText("[ ? ]");
   await expect(page.getByTestId("p11-quiz-answer").locator("li").first()).toHaveAttribute("data-testid", "p11-quiz-gap");
   await page.getByTestId("p11-quiz-tafsilot").click();
@@ -144,7 +144,7 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await next(page);
 
   // 2.4 say it: no speech check here, so the student ticks; nothing ticked → no congratulation
-  await expect(page.getByText("Endi eslab ayting, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish.")).toBeVisible();
+  await expect(page.getByText("Endi javobingizni yoddan ayting, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish. Formula pastda turibdi.")).toBeVisible();
   // P1.1-U12: from memory with the formula as the only cue: three labelled empty slots, the answer only on a 3 s peek.
   await expect(page.getByTestId("p11-cue")).toBeVisible();
   await expect(page.getByTestId("p11-cue").getByText("In my free time, I usually read books.")).toHaveCount(0);

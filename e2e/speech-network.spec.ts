@@ -106,7 +106,7 @@ test("a second drop: plain message, Qayta urinish first, self-check second; the 
   await expect(panel).toBeVisible();
   await expect(panel).toHaveAttribute("data-kind", "network");
   // Uzbek copy is a placeholder (U-16); the actions are fixed.
-  await expect(panel).toContainText("TODO(Umid) U-16");
+  await expect(panel).toContainText("Internet sust, ovoz tekshiruvi to’xtadi");
   const buttons = panel.getByRole("button");
   await expect(buttons.nth(0)).toHaveText("Qayta urinish");
   await expect(buttons).toHaveCount(2);
@@ -176,7 +176,7 @@ test("Part 1.2 timed read: two drops send the student to the self-check with the
   await page.getByTestId("p12-timer-stop").click();
   const panel = page.getByTestId("p12-network");
   await expect(panel).toBeVisible();
-  await expect(panel).toContainText("TODO(Umid) U-16");
+  await expect(panel).toContainText("Internet sust, ovoz tekshiruvi to’xtadi");
   await expect(panel.getByRole("button").first()).toHaveText("Qayta urinish");
   await expect(page.getByTestId("p12-selfcheck")).toBeVisible(); // the self-check is the way on
   await panel.getByRole("button").first().click();

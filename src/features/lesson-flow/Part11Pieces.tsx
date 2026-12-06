@@ -234,7 +234,7 @@ function Say({ watch, sentences, saved, onDone, onReset }: { watch: string[]; se
         <Card className="space-y-1 !p-4" data-testid="p11-selfcheck">
           <SelfCheckIntro />
           <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p11-tick-first">
-            Birinchi gapda javob
+            Birinchi gapingiz savolga javob berdimi?
           </Tick>
           <Tick checked={self.three} onChange={(v) => setSelf({ ...self, three: v })} testId="p11-tick-three">
             3 ta gap
@@ -509,8 +509,7 @@ function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => 
         // P1.1-U11: the finished state says what happened (the chips were shuffled).
         <p role="status" className="flex items-center gap-2 rounded-tile bg-well px-3 py-2 text-body" data-testid="p11-build-done">
           <Icon name="check" size={16} className="shrink-0" />
-          {/* TODO(Umid): U-11, the confirmation line after the sentences are in order; placeholder wording. */}
-          Gaplar formula tartibida joylashdi.
+          To’g’ri! Javob → Tafsilot → Sabab. Shu tartibni eslab qoling.
         </p>
       )}
       {note && (

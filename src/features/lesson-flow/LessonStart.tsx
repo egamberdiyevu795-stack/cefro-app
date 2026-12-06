@@ -192,9 +192,9 @@ export function DetailsForm({ details, onChange }: { details: StartDetails; onCh
         <TextInput value={details.year ?? ""} onChange={(year) => onChange({ year: year.replace(/\D/g, "").slice(0, 4) })} numeric label="Yil" testId="detail-year" />
         <Fallback value={FALLBACKS.year} on={details.year === FALLBACKS.year} onPick={() => onChange({ year: FALLBACKS.year })} testId="fallback-year" />
       </Field>
-      <Field label="Yoshingiz">
-        <TextInput value={details.age ?? ""} onChange={(age) => onChange({ age: age.replace(/\D/g, "").slice(0, 2) })} numeric label="Yoshingiz" testId="detail-age" />
-        <Fallback value={FALLBACKS.age} on={details.age === FALLBACKS.age} onPick={() => onChange({ age: FALLBACKS.age })} testId="fallback-age" />
+      <Field label={AGE_LABEL}>
+        <TextInput value={details.age ?? ""} onChange={(age) => onChange({ age: age.replace(/\D/g, "").slice(0, 2) })} numeric label={AGE_LABEL} testId="detail-age" />
+        <Fallback hint={AGE_HINT} value={FALLBACKS.age} on={details.age === FALLBACKS.age} onPick={() => onChange({ age: FALLBACKS.age })} testId="fallback-age" />
       </Field>
       <ChipsField label="Qayerda" chips={PLACE_CHIPS} value={details.place ?? ""} onChange={(place) => onChange({ place })} id="place" />
       <ChipsField label="Kim bilan" chips={PEOPLE_CHIPS} value={details.people ?? ""} onChange={(people) => onChange({ people })} id="people" />
@@ -255,12 +255,15 @@ export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "unive
  * know, tap this") and a tappable pill with "+" that fills the field with it. Typed text or the fallback both count.
  * Year and age use the example student's (Sherbek) answers, so the sentence stays true to the master answer.
  */
-const FALLBACKS = { year: SHERBEK.year, age: SHERBEK.age } as const;
+const FALLBACKS = { year: SHERBEK.year, age: "15" } as const;
+/** The age field (approved copy U-20): the label, and the hint that sits where the other fallbacks say "Bilmasangiz, shuni bosing:". */
+const AGE_LABEL = "Natijani olganingizda necha yoshda edingiz?";
+const AGE_HINT = "Hali natija olmagan bo’lsangiz, 15 ni bossangiz bo’ladi.";
 
-function Fallback({ value, on, onPick, testId }: { value: string; on: boolean; onPick: () => void; testId: string }) {
+function Fallback({ value, on, onPick, testId, hint }: { value: string; on: boolean; onPick: () => void; testId: string; hint?: string }) {
   return (
     <div className="mt-2">
-      <p className="mb-1 text-caption text-fg-muted">{PLACEHOLDER_COPY.fallbackLabel}</p>
+      <p className="mb-1 text-caption text-fg-muted">{hint ?? PLACEHOLDER_COPY.fallbackLabel}</p>
       <button
         type="button"
         aria-pressed={on}
@@ -812,7 +815,7 @@ export function StartRound({
       )}
       {failedTry && (
         <p role="status" className="px-1 text-label text-fg-muted" data-testid="round-note">
-          {/* TODO(Umid): a retry now says the whole text again (all words close), so this note's "Belgilanmaganlarini qayta o’qing" no longer fits. New Uzbek copy needed. */}
+          Ba’zi gaplar eshitilmadi. Matnni boshidan yana bir marta ayting.
           {passed.filter(Boolean).length} / {texts.length} gap eshitildi. Belgilanmaganlarini qayta o’qing.
         </p>
       )}
@@ -873,7 +876,7 @@ export function StartRound({
       )}
       {triesRound && !done && (
         <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-tries">
-          {/* TODO(Umid): Uzbek copy for the tries ("Urinish", "Keyingi urinish"); placeholder wording. */}
+          {/* U-12/U-13: approved as they are. */}
           <span className="font-medium text-fg">{attempt < ROUND_TRIES ? `Urinish ${attempt + 1}/${ROUND_TRIES}` : `Urinish ${attempt + 1}`}</span>
           {Array.from({ length: ROUND_TRIES }, (_, i) => (
             <span key={i} aria-hidden="true" className={cx("h-1.5 w-6 rounded-full", i < attempt ? "bg-accent" : i === attempt ? "bg-fg-subtle" : "bg-well")} />
@@ -882,7 +885,7 @@ export function StartRound({
       )}
       {tryDone && (
         <div className="flex flex-wrap items-center gap-2" data-testid="round-try-done">
-          {/* TODO(Umid): Uzbek copy for "one more try" (weak last try) and its note; placeholder wording. */}
+          {/* U-12/U-13: approved as they are. */}
           <PillAction icon="retry" onClick={nextTry} testId={weakEnd ? "round-one-more" : "round-next-try"}>
             {weakEnd ? "Yana bir urinish" : "Keyingi urinish"}
           </PillAction>

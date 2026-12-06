@@ -37,7 +37,7 @@ export const PART2_LESSON_3B: LessonFlow = {
       button: () => "3-bosqich",
       items: () => [
         { kind: "msg", text: ROUND_2_MSG },
-        { kind: "round", id: "l3b-r2", round: 2, chunk: "middle2", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi."] },
+        { kind: "round", id: "l3b-r2", round: 2, chunk: "middle2", afterPass: ["Ajoyib! Oxirgi bosqich qoldi: so’zlarning faqat bosh harflari qoladi."] },
       ],
     },
     {
@@ -46,7 +46,7 @@ export const PART2_LESSON_3B: LessonFlow = {
       button: () => "Keyingisi",
       items: () => [
         { kind: "msg", text: "✓ 2-bosqich tayyor!" },
-        { kind: "msg", text: "Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki." },
+        { kind: "msg", text: "Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi." },
         { kind: "round", id: "l3b-r3", round: 3, chunk: "middle2" },
       ],
     },

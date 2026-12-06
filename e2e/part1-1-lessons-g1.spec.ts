@@ -181,7 +181,11 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
 
 /** Says the own sentence of structure n with the self-check tap. */
 async function ownSentence(page: Page) {
-  await page.getByTestId("p11-use-example").click();
+  // P1.1-U7: "Misolni ishlatish" is a real secondary button: outlined, 44 px high, not a white pill on a white card.
+  const useExample = page.getByTestId("p11-use-example");
+  expect(await useExample.evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe("0px");
+  expect((await useExample.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await useExample.click();
   await page.getByTestId("p11-own-tap").click();
   await expect(page.getByTestId("p11-own-ok")).toBeVisible();
 }

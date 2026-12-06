@@ -632,7 +632,7 @@ function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (re
           </label>
         ))}
         {phase !== "result" && (
-          <PillAction size="md" variant="light" onClick={useExample} testId="p11-use-example">
+          <PillAction size="lg" variant="outline" onClick={useExample} testId="p11-use-example">
             Misolni ishlatish
           </PillAction>
         )}

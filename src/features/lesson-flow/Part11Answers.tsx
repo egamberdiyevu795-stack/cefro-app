@@ -253,7 +253,7 @@ export function BuildAnswer({ q, saved, onDone, onReset }: { q: number; saved?: 
             ))}
           </div>
         )}
-        <PillAction size="md" variant="light" onClick={useExample} testId="p11-use-example">
+        <PillAction size="lg" variant="outline" onClick={useExample} testId="p11-use-example">
           Misolni ishlatish
         </PillAction>
       </Card>

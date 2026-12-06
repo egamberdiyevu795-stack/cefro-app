@@ -108,9 +108,10 @@ test.describe("scored (mock evaluator) @scored", () => {
     const resultUrl = page.url();
     await expect(page.getByTestId("development-evaluator")).toContainText("Development evaluator");
     await expect(page.getByTestId("demo-label")).toHaveCount(0); // a real result is never labelled a demo
-    for (const title of ["Fikrlaringiz", "Asosiy tuzatish", "Ro’yxatdagi so’zlar", "Ko’nikmalar", "Javobingiz"]) {
+    for (const title of ["Fikrlaringiz", "Ro’yxatdagi so’zlar", "Ko’nikmalar", "Javobingiz"]) {
       await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
     }
+    await expect(page.getByRole("heading", { name: /^Nega \d, \d emas\?$/ })).toBeVisible(); // "Nega X, Y emas?" replaces the biggest fix
     // Nothing is ticked any more, so no point says "Siz bu fikrni tanladingiz".
     await expect(page.getByText("Siz bu fikrni tanladingiz")).toHaveCount(0);
     // The stored recording plays, and says when it will be deleted (30 days after scoring).

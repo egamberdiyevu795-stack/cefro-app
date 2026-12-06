@@ -59,7 +59,7 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByTestId("development-evaluator")).toContainText("Development evaluator");
   await expect(page.getByTestId("demo-label")).toHaveCount(0); // a real result is never labelled as a demo
   // The new page's cards, and nothing from the old report.
-  for (const title of ["Savollar", /^(Asosiy tuzatish|Sizga tavsiya)$/, "Ko’nikmalar", "Javobingiz"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
+  for (const title of ["Savollar", /^(Asosiy tuzatish|Sizga tavsiya|Nega \d+, \d+ emas\?)$/, "Ko’nikmalar", "Javobingiz"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
   await expect(page.getByText("The biggest thing to fix")).toHaveCount(0);
   await expect(page.getByText(/estimated level|\/10\b|Scores by criterion/)).toHaveCount(0);
   await expect(page.getByText(/^[123]-savol$/)).toHaveCount(3);

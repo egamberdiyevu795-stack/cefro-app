@@ -30,12 +30,12 @@ export const PLACEHOLDER_COPY = {
   copyLabel: "Nusxa olish",
   /** P2-B4: the button of the lesson 6 adaptation screens (team, tradition); it opens the preparation, so it says so. PLACEHOLDER (TODO(Umid) U-19). */
   startPrep: "[TODO(Umid) U-19] Tayyorlanishni boshlash",
-  /** P1.1-U1: the task line of the "what is missing" quiz (Part 1.1, lesson 2). PLACEHOLDER (TODO(Umid) U-22). */
-  missingTask: "[TODO(Umid) U-22] Which part of the answer is missing?",
+  /** P1.1-U1: the task line of the "what is missing" quiz (Part 1.1, lesson 2). PLACEHOLDER (TODO(Umid) U-7). */
+  missingTask: "[TODO(Umid) U-7] Which part of the answer is missing?",
   /** P1.1-U7: the hint under an empty field of lesson 3's own sentence (the grey placeholder read as a filled answer). PLACEHOLDER (TODO(Umid) U-24). */
   exampleHint: (example: string) => `[TODO(Umid) U-24] Example: ${example}`,
-  /** P1.2-U2: the title of the word-chip block in Part 1.2 lesson 6 (crowded, spacious …). PLACEHOLDER (TODO(Umid) U-25). */
-  wordChipsTitle: "[TODO(Umid) U-25] Words you can use",
+  /** P1.2-U2: the title of the word-chip block in Part 1.2 lesson 6 (crowded, spacious …). PLACEHOLDER (TODO(Umid) U-8). */
+  wordChipsTitle: "[TODO(Umid) U-8] Words you can use",
   /** STT-1: shown before recording when the phone is offline. PLACEHOLDER (TODO(Umid) U-16). */
   offlineWarn: "[TODO(Umid) U-16] The phone is offline. Connect to the internet, then try again.",
   /** STT-1: the main action after a network stop (Umid's label). */

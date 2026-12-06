@@ -102,7 +102,7 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   // 2.3 what's missing: 0 of 3 right → how to find, then a second set
   await expect(page.getByTestId("p11-quiz-header")).toHaveText("1-misol / 3");
   // P1.1-U1: a task line, and the missing part is a visible dashed gap in its place (first, for "Javob")
-  await expect(page.getByTestId("p11-quiz-task")).toContainText("TODO(Umid) U-22");
+  await expect(page.getByTestId("p11-quiz-task")).toContainText("TODO(Umid) U-7");
   await expect(page.getByTestId("p11-quiz-gap")).toHaveText("[ ? ]");
   await expect(page.getByTestId("p11-quiz-answer").locator("li").first()).toHaveAttribute("data-testid", "p11-quiz-gap");
   await page.getByTestId("p11-quiz-tafsilot").click();

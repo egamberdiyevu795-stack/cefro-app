@@ -164,9 +164,10 @@ export function BuildView({ id, steps, onDone }: { id: string; steps: [Part3Buil
             )}
           >
             <span className="flex items-center justify-between gap-2">
-              <span>
+              <span className="min-w-0">
                 {option.label}
-                {option.chip && <span lang="uz" className="ml-2 rounded-full bg-well px-2 py-0.5 text-caption font-normal text-fg-muted">{option.chip}</span>}
+                {/* P3-U4: the gloss sits under the answer, apart from it, so it does not read as part of the sentence. */}
+                {option.chip && <span lang="uz" data-testid="p3-option-gloss" className="mt-1 block text-caption font-normal text-fg-muted">{option.chip}</span>}
               </span>
               {chosen && <Icon name="check" size={16} className="shrink-0" />}
             </span>
@@ -754,7 +755,7 @@ export function ResultView({ answer, onChange }: { answer: string | undefined; o
         </ul>
         <p className="mt-3 flex items-center gap-2 text-label text-fg-muted" data-testid="p3-time">
           <Icon name="clock" size={16} />
-          <span className="tabular-nums">{COPY.time(formatClock(Math.round(take.seconds)))}</span>
+          <span className="whitespace-nowrap tabular-nums" data-testid="p3-time-text">{COPY.time(formatClock(Math.round(take.seconds)))}</span>
           {take.peeks > 0 && <span> · {COPY.peeked(take.peeks)}</span>}
         </p>
       </Card>

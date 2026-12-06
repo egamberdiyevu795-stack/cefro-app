@@ -179,6 +179,11 @@ export type Item =
       advance?: boolean;
       /** Wrong picks fade and the student picks again; the screen continues once it is correct. */
       retry?: boolean;
+      /**
+       * P1.1-U3: a spotting pick with no gate. The pick stays on screen with its option marked, the feedback appears under
+       * the question (`right` for the correct option, `wrong` for the others) and the black button moves on.
+       */
+      reveal?: boolean;
       layout: "row" | "stack";
     };
 

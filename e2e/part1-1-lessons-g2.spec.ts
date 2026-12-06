@@ -124,6 +124,9 @@ test("Part 1.1 lesson 4: build, say twice and a hidden round for each part; hone
   await page.getByRole("button", { name: "Yopish" }).click();
   await page.getByTestId("lesson-retry").click();
   await onScreen(page, "p11-4-h1");
+  // P1.1-B5: the mixed round has its own counter, so the header carries none that disagrees ("Savol 5/5" with a full bar).
+  await expect(page.getByTestId("lesson-step")).toHaveClass(/sr-only/);
+  await expect(page.getByTestId("card-progress")).toHaveCount(0);
   await hidden(page);
   await expect(page.getByText("Ko’rdingiz")).toHaveCount(0);
   await next(page);
@@ -183,7 +186,7 @@ async function set(page: Page, setNo: 1 | 2 | 3, opts: { first?: boolean; strong
   const banner = page.getByText("0:20 → Tugating");
   for (let i = 1; i <= 3; i++) {
     await expect(page.getByTestId("p11-set")).toHaveAttribute("data-index", String(i));
-    if (setNo === 1) await expect(page.getByTestId("p11-peek")).toHaveText("Javobimni ko’rish");
+    if (setNo === 1) await expect(page.getByTestId("p11-peek")).toHaveText("Ko’rish");
     else await expect(page.getByTestId("p11-peek")).toHaveCount(0);
     if (setNo === 1) await expect(page.getByTestId("p11-formula")).toHaveCount(0);
     else await expect(page.getByTestId("p11-formula")).toBeVisible();
@@ -215,8 +218,8 @@ test("Part 1.1 lesson 6: two practice sets with less help each time, the final t
   await expect(page.getByText("3 · Yakuniy sinov — imtihondagidek tasodifiy savollar")).toBeVisible();
   await next(page);
 
-  // 1 · Oson: the student's own questions, Javobimni ko’rish, the banner
-  await expect(page.getByTestId("lesson-step")).toHaveText("To’plam 1/3");
+  // 1 · Oson: the student's own questions, Ko’rish, the banner
+  await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 1/3");
   await expect(page.getByText("Tell me about your hometown.")).toBeVisible();
   await set(page, 1);
   await expect(page.getByTestId("p11-set-note")).toHaveText("✓ 1/3 tayyor");
@@ -224,7 +227,7 @@ test("Part 1.1 lesson 6: two practice sets with less help each time, the final t
   await next(page);
 
   // 2 · O’rtacha: two new questions, the formula and the structures one tap away
-  await expect(page.getByTestId("lesson-step")).toHaveText("To’plam 2/3");
+  await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 2/3");
   await expect(page.getByText("Tell me about your neighbourhood.")).toBeVisible();
   await set(page, 2, { formula: true });
   await expect(page.getByText("Ko’rdingiz: 1 marta")).toBeVisible();
@@ -232,7 +235,7 @@ test("Part 1.1 lesson 6: two practice sets with less help each time, the final t
   await next(page);
 
   // 3 · Yakuniy sinov: no banners; looking at the help is counted and said
-  await expect(page.getByTestId("lesson-step")).toHaveText("To’plam 3/3");
+  await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 3/3");
   await expect(page.getByText("Endi yakuniy sinov.", { exact: false })).toBeVisible();
   await set(page, 3, { first: false, strong: false, formula: true });
   await expect(page.getByTestId("p11-set-help-note")).toHaveText("Imtihonda bu tugma bo’lmaydi. Keyingi safar qaramasdan urinib ko’ring.");

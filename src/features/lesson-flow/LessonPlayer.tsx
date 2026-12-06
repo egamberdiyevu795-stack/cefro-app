@@ -38,7 +38,7 @@ import { MyAnswersSheet } from "./Part11Answers";
 import { PART11_RULES } from "@/content/lesson-flow/part1-1-practice";
 import { mockLink } from "@/features/demo/demo-mode";
 import { speaksOn } from "@/content/lesson-flow/shared";
-import { Part12AnswerMap, Part12View } from "./Part12Pieces";
+import { Part12AnswerMap, Part12View, PreloadPairs } from "./Part12Pieces";
 import { part11Open } from "@/content/lesson-flow/part1-1-pieces";
 import { part12Open } from "@/content/lesson-flow/part1-2-pieces";
 
@@ -215,8 +215,10 @@ export function LessonPlayer({
     }
     return { order, of };
   }, [visible, screens, index]);
+  // P1.1-B5/B6: a lesson that counts its own cards ("Savol 1/5") counts them only on a card's own screens; the mixed round,
+  // the intro and the results carry no counter that would disagree with what is on the screen.
   const cardProgress =
-    cards.order.length > 1
+    cards.order.length > 1 && (!flow.cardLabel || !!screens[index]?.card)
       ? {
           number: Math.max(1, cards.order.filter((c) => cards.of[c][0] <= index).length),
           total: cards.order.length,
@@ -236,7 +238,11 @@ export function LessonPlayer({
     if (typedDetails) setDetails((d) => ({ ...d, ...typedDetails }));
     if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
     if (store.lesson6) setLesson6(store.lesson6);
-    if (step === "part-3-lesson-6") setLesson4(store.finishedResults?.["part-3-lesson-4"]?.answers["p3-4-result"]);
+    if (step === "part-3-lesson-6") {
+      // P3-B1: lesson 4's take is its own ticks (p3-4-result) when it has them, else what the browser heard (p3-4-answer).
+      const l4 = store.finishedResults?.["part-3-lesson-4"]?.answers;
+      setLesson4(l4?.["p3-4-result"] ?? l4?.["p3-4-answer"]);
+    }
     if (step.startsWith("part-1-2-") || step.startsWith("part-1-1-")) setFinishedAnswers(Object.fromEntries(Object.entries(store.finishedResults ?? {}).map(([s, r]) => [s, r.answers])));
     if (store.done[step] && store.finishedAnswers?.[step]) setAnswers(store.finishedAnswers[step]);
     const finishedResult = store.done[step] ? store.finishedResults?.[step] : undefined;
@@ -408,6 +414,7 @@ export function LessonPlayer({
           cardProgress={cardProgress}
           speaking={speaking}
         />
+        {step.startsWith("part-1-2-") && <PreloadPairs />}
         {demo && <DemoLabel variant="lesson" className="mt-2 self-start bg-card" />}
         {restored ? (
           <ScreenView
@@ -509,7 +516,7 @@ function TopBar({
               {coverageText(coverageSeconds)}
             </p>
           )}
-          <p className={cx("text-caption text-fg-muted", coverageSeconds !== null && "sr-only")} data-testid="lesson-step">
+          <p className={cx("text-caption text-fg-muted", (coverageSeconds !== null || (!!flow.cardLabel && !cardProgress)) && "sr-only")} data-testid="lesson-step">
             {cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
           </p>
         </div>
@@ -812,6 +819,13 @@ function ScreenView({
         window.setTimeout(onNext, reduce ? 0 : 350);
         return;
       }
+      if (item.reveal) {
+        playSound(option.correct ? "correct" : "mistake", muted);
+        setPicked(option.id);
+        onAnswer(item.id, option.id, false);
+        setExtras((e) => [...e, ...(option.correct ? option.right ?? [] : option.wrong ?? []).map((text, i, all): Item => ({ kind: "msg", text, ...(i === 0 && all.length > 0 ? { tone: option.correct ? "good" as const : "mistake" as const } : {}) }))]);
+        return;
+      }
       if (option.correct) {
         playSound("correct", muted);
         setSolved((s) => ({ ...s, [item.id]: true }));
@@ -881,7 +895,7 @@ function ScreenView({
   );
   // A reading or round screen (the student reads their own text aloud): the pinned card folds to one line.
   const reading = items.some((i) => i.kind === "round" || i.kind === "p3-round" || i.kind === "flip" || (i.kind === "start" && i.mode === "personal"));
-  const blocked = !revisit && ((!!choice && !!choice.retry && !solved[choice.id]) || round.some((item) => !solved[item.id]));
+  const blocked = !revisit && ((!!choice && !!choice.retry && !solved[choice.id]) || (!!choice?.reveal && picked === null) || round.some((item) => !solved[item.id]));
   // A screen that moves on by itself (a pick, a passed round) has no button; back on it, "Davom etish" moves on.
   const buttonLabel = screen.button?.(ctx) ?? (revisit && !last ? "Davom etish" : undefined);
   const showButton = !!buttonLabel && delivered && !blocked && !part12Open(items, ctx, revisit) && !part11Open(items, ctx, revisit);
@@ -1080,7 +1094,10 @@ function revisitState(screen: Screen, ctx: LessonContext): { picked: string | nu
       const answer = ctx.answers[item.id];
       const option = item.options.find((o) => o.id === answer);
       // A pick that moved on by itself can be made again (it is the way forward); a retry task stays answered.
-      if (option && !item.advance) {
+      if (option && item.reveal) {
+        picked = option.id;
+        extras.push(...(option.correct ? option.right ?? [] : option.wrong ?? []).map((text, i): Item => ({ kind: "msg", text, ...(i === 0 ? { tone: option.correct ? "good" as const : "mistake" as const } : {}) })));
+      } else if (option && !item.advance) {
         picked = option.id;
         if (item.retry && option.correct) {
           solved[item.id] = true;
@@ -1302,7 +1319,7 @@ function ItemView({
     case "p12":
       return <Part12View item={item} ctx={ctx} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
     case "p11":
-      return <Part11View item={item} answers={ctx.answers} saved={item.id ? ctx.answers[item.id] : undefined} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
+      return <Part11View item={item} answers={ctx.answers} finished={ctx.finished} saved={item.id ? ctx.answers[item.id] : undefined} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
     case "folded":
       return <details className="lesson-pop max-w-[95%] rounded-tile bg-card p-4" data-testid="folded-middle"><summary className="cursor-pointer text-body font-semibold">{item.label}</summary><p className="mt-3 text-body" lang="en">{item.text}</p></details>;
     case "bridge-attempt":
@@ -1409,12 +1426,13 @@ function ItemView({
       );
     case "choice":
       return (
-        <div className={cx("lesson-pop", item.layout === "row" ? "flex flex-wrap gap-2" : "space-y-2")} role="group" aria-label="Javob variantlari">
+        <div className="lesson-pop space-y-2" role="group" aria-label="Javob variantlari">
           {/* Rule 2: options are shuffled per student (not before hydration, so the server and the browser agree). */}
           {(hydrated ? shuffleFor(studentSeed(), item.id, item.options) : item.options).map((option) => {
             const faded = wrong.includes(option.id);
             const chosen = picked === option.id;
             const locked = !hydrated || faded || (item.retry ? solved : picked !== null);
+            const marked = chosen && (item.retry || item.reveal);
             return (
               <button
                 key={option.id}
@@ -1426,16 +1444,17 @@ function ItemView({
                 onClick={() => onPick(item, option)}
                 className={cx(
                   "rounded-tile border px-4 py-3 text-left text-lead font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                  item.layout === "row" ? "h-11 rounded-full py-0" : "w-full",
+                  // One choice style (P1.1-U2): full-width, bordered, the whole card is the target; a row layout looks the same.
+                  "w-full",
                   // Right answer: the soft green fill. A pick that only moves on: a grey well. A wrong pick: faded, with the thin amber line.
-                  chosen && item.retry ? "border-fg bg-well" : chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-line bg-card hover:bg-well",
+                  chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-line bg-card hover:bg-well",
                   faded && "opacity-50",
                   "disabled:cursor-not-allowed",
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
                   {option.label}
-                  {chosen && item.retry && <Icon name="check" size={16} className="shrink-0" />}
+                  {marked && (item.reveal ? option.correct : true) && <Icon name="check" size={16} className="shrink-0" />}
                 </span>
               </button>
             );

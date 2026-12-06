@@ -158,12 +158,25 @@ export function Part12View({
 
 /* ───────────────────────── static pieces ───────────────────────── */
 
+/**
+ * P1.2-B2: the picture pairs load while the student reads the lesson's first screens, so a screen with pictures never opens
+ * on two empty grey boxes (on a slow connection too). The images are eager and off screen; the screen's own images then
+ * come from the cache.
+ */
+export function PreloadPairs({ pairs = ["A", "B"] }: { pairs?: PairKey[] }) {
+  return (
+    <div className="hidden" aria-hidden="true" data-testid="p12-preload">
+      {pairs.flatMap((pair) => PAIRS[pair].map((picture) => <Image key={picture.src} src={picture.src} alt="" width={picture.width} height={picture.height} priority />))}
+    </div>
+  );
+}
+
 function Pictures({ pair, label, question }: { pair: PairKey; label?: string; question?: string }) {
   return (
     <Card className="lesson-pop max-w-[95%] !p-3 sm:!p-3" data-testid="p12-pictures" data-pair={pair}>
       <div className="grid grid-cols-2 gap-2">
         {PAIRS[pair].map((picture) => (
-          <Image key={picture.src} src={picture.src} alt={picture.alt} width={picture.width} height={picture.height} className="h-auto w-full rounded-tile bg-well" />
+          <Image key={picture.src} src={picture.src} alt={picture.alt} width={picture.width} height={picture.height} priority className="h-auto w-full rounded-tile bg-well" />
         ))}
       </div>
       {(label || question) && (
@@ -454,7 +467,7 @@ function roundTokens(sentence: string, round: 1 | 2 | 3): Token[] {
   );
 }
 
-function Word({ token, open }: { token: Token; open: boolean }) {
+export function Word({ token, open }: { token: Token; open: boolean }) {
   if (!token.hidden || open) return <span className={cx(token.cue && "rounded-md bg-accent/10 px-0.5")}>{token.word}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
   const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
@@ -470,6 +483,45 @@ function Word({ token, open }: { token: Token; open: boolean }) {
       {trail}
     </span>
   );
+}
+
+const ARTICLE = /^(a|an|the)$/i;
+
+/**
+ * One sentence of a round. A detail (a run of slot words) is highlighted once as a phrase, not word by word, and a leading
+ * article ("the", "a") stays outside the highlight (P1.1-U8). No space goes before , . ; : ! ? when the punctuation is its
+ * own token (P1.1-B3).
+ */
+function RoundLine({ tokens, open }: { tokens: Token[]; open: boolean }) {
+  const gap = (next?: Token) => (/^[,.;:!?]/.test(next?.word ?? "") ? "" : " ");
+  const nodes: React.ReactNode[] = [];
+  for (let j = 0; j < tokens.length; ) {
+    if (!tokens[j].cue) {
+      nodes.push(
+        <Fragment key={j}>
+          <Word token={tokens[j]} open={open} />
+          {gap(tokens[j + 1])}
+        </Fragment>,
+      );
+      j += 1;
+      continue;
+    }
+    let end = j;
+    while (end < tokens.length && tokens[end].cue) end += 1;
+    let lead = j;
+    while (lead < end - 1 && ARTICLE.test(tokens[lead].word.replace(/[^\p{L}]/gu, ""))) lead += 1;
+    for (let k = j; k < lead; k++) nodes.push(<Fragment key={k}>{tokens[k].word} </Fragment>);
+    nodes.push(
+      <Fragment key={lead}>
+        <mark className="rounded-md bg-accent/10 px-0.5 font-medium text-fg" data-testid="p12-detail">
+          {tokens.slice(lead, end).map((t) => t.word).join(" ")}
+        </mark>
+        {gap(tokens[end])}
+      </Fragment>,
+    );
+    j = end;
+  }
+  return <>{nodes}</>;
 }
 
 const TRIES_BEFORE_CONTINUE = 3;
@@ -555,11 +607,9 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="p12-round-text">
           {sentences.map((sentence, i) => (
             <span key={i}>
-              {roundTokens(sentence, done ? 1 : round).map((t, j) => (
-                <Fragment key={j}>
-                  <Word token={t} open={peeking || passed[i] || done} />{" "}
-                </Fragment>
-              ))}
+              <RoundLine tokens={roundTokens(sentence, done ? 1 : round)} open={peeking || passed[i] || done} />
+              {/* P1.1-U8: a sentence that was said gets a tick (neutral), not a green fill. */}
+              {passed[i] && !done && <Icon name="check" size={14} className="mr-1 inline align-text-bottom text-fg-muted" aria-label="Eshitildi" />}
             </span>
           ))}
         </p>
@@ -1617,6 +1667,9 @@ function FullTaskView({
   const words = [...BETTER_WORDS.map((w) => w.better), ...PLACE_WORDS];
   const chips = (
     <Card className="!p-3" data-testid="p12-word-chips">
+      <p className="mb-1.5 text-label font-semibold text-fg-muted" data-testid="p12-word-chips-title">
+        {PLACEHOLDER_COPY.wordChipsTitle}
+      </p>
       <div className="flex flex-wrap gap-1.5" lang="en">
         {words.map((w) => (
           <span key={w} className="rounded-full bg-well px-2.5 py-1 text-label">

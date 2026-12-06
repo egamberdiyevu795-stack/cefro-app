@@ -135,5 +135,10 @@ export function finalPassed(final: readonly SetAnswer[] | null): boolean {
 export const lesson6Passed = (ctx: Pick<LessonContext, "answers">): boolean => finalPassed(decodeSet(ctx.answers[SET_IDS[3]]));
 
 /** The lesson 2 answer (the cold take), for the side-by-side result; null when lesson 2 was skipped (1-day plan). */
-export const baselineOf = (ctx: Pick<LessonContext, "answers">): Take11 | null => decodeTake11(ctx.answers["p11-2-base"]);
+/**
+ * Lesson 2's cold answer. Lesson 6 is a different lesson, so its own answers do not hold it: it comes from the finished
+ * lessons kept in this browser (P1.1-B7: the side-by-side table had no lesson 2 column).
+ */
+export const baselineOf = (ctx: Pick<LessonContext, "answers" | "finished">): Take11 | null =>
+  decodeTake11(ctx.answers["p11-2-base"] ?? ctx.finished?.["part-1-1-lesson-2"]?.["p11-2-base"]);
 export const FINAL_HINT_SECONDS = 15;

@@ -54,14 +54,20 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await expect(page.getByText("Part 1.1 bahosi (5 dan)")).toBeVisible();
   await next(page);
   await expect(page.getByText("“What do you usually do at the weekends?”")).toBeVisible();
+  await expect(page.getByTestId("lesson-next")).toHaveCount(0); // a pick comes first
   await page.getByTestId("option-p11-1-answered-dilnoza").click();
-  await onScreen(page, "p11-1-3");
+  // P1.1-U3: the question and the chosen answer stay; the feedback is under them; the button moves on.
+  await onScreen(page, "p11-1-2");
+  await expect(page.getByText("“What do you usually do at the weekends?”")).toBeVisible();
+  await expect(page.getByTestId("option-p11-1-answered-dilnoza")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('[data-tone="mistake"]')).toContainText("Afsuski, yo’q. Dilnoza ravon gapirdi");
   await next(page);
   await expect(page.getByText("“Tell me about your hometown.”")).toBeVisible();
   await page.getByTestId("option-p11-1-closer-b").click();
-  await onScreen(page, "p11-1-5");
+  await onScreen(page, "p11-1-4");
   await expect(page.locator('[data-tone="good"]')).toContainText("To’g’ri! B da ikkita kuchli tuzilma bor");
+  await next(page);
+  await onScreen(page, "p11-1-5");
   await expect(page.getByTestId("p12-phrases").getByTestId("p12-say")).toHaveCount(3);
   await next(page);
   // 1.4 must be answered correctly: a wrong pick fades and asks again.
@@ -94,8 +100,13 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await next(page);
 
   // 2.3 what's missing: 0 of 3 right → how to find, then a second set
-  await expect(page.getByTestId("p11-quiz-header")).toHaveText("1/3");
+  await expect(page.getByTestId("p11-quiz-header")).toHaveText("1-misol / 3");
+  // P1.1-U1: a task line, and the missing part is a visible dashed gap in its place (first, for "Javob")
+  await expect(page.getByTestId("p11-quiz-task")).toContainText("TODO(Umid) U-22");
+  await expect(page.getByTestId("p11-quiz-gap")).toHaveText("[ ? ]");
+  await expect(page.getByTestId("p11-quiz-answer").locator("li").first()).toHaveAttribute("data-testid", "p11-quiz-gap");
   await page.getByTestId("p11-quiz-tafsilot").click();
+  await expect(page.getByTestId("p11-quiz-gap")).toHaveAttribute("data-state", "wrong");
   await expect(page.getByTestId("p11-quiz-line")).toContainText("Javob yo’q: qaysi fasl ekani aytilmadi.");
   await page.getByTestId("p11-quiz-next").click();
   await page.getByTestId("p11-quiz-javob").click();
@@ -217,6 +228,7 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   await next(page);
   await expect(page.getByText("I have been living with my grandparents since ten years.")).toBeVisible();
   for (const n of [1, 2, 3, 4, 5]) {
+    await expect(page.getByTestId("lesson-step")).toHaveText(`Tuzilma ${n}/5`); // P1.1-B6: the extra set counts its own five
     await page.getByTestId(`option-p11-3-${n}-spot2-c`).click();
     await next(page);
   }
@@ -224,6 +236,8 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   // 3.7 recall: round 1 full, with the student's own facts; round 2 first letters; round 3 hidden
   await onScreen(page, "p11-3-r1");
   await expect(page.getByTestId("p12-round-text")).toContainText("I have been living in Chirchiq for six years.");
+  // P1.1-B3: no space before punctuation after a highlighted detail ("Samarkand ,", "food .").
+  expect(((await page.getByTestId("p12-round-text").textContent()) ?? "").replace(/\s+/g, " ")).not.toMatch(/\s[,.;:!?]/);
   await page.getByTestId("p12-round-tap").click();
   await next(page);
   await onScreen(page, "p11-3-r2");

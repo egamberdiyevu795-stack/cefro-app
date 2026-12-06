@@ -330,10 +330,10 @@ describe("Part 1.2 lessons 0–3 (E1)", () => {
     ]);
   });
 
-  it("answer map: none in lessons 0–1, 4-SAVOL in progress from 2.2, then 4 ✓ and 5–6 in progress in lesson 3", () => {
+  it("answer map: none in lessons 0–1, 4-SAVOL in progress from 2.2, then 4 ✓ and 5 in progress in lesson 3 (one current part: P1.2-B1)", () => {
     for (const s of ["part-1-2-lesson-0", "part-1-2-lesson-1"]) expect(flow(s).screens.every((sc) => !sc.part12Map)).toBe(true);
     expect(flow("part-1-2-lesson-2").screens.map((sc) => sc.part12Map?.join(",") ?? null)).toEqual([null, ...Array(8).fill("progress,,")]);
-    expect(flow("part-1-2-lesson-3").screens.every((sc) => sc.part12Map?.join(",") === "done,progress,progress")).toBe(true);
+    expect(flow("part-1-2-lesson-3").screens.every((sc) => sc.part12Map?.join(",") === "done,progress,")).toBe(true);
   });
 
   it("rounds get harder (full → first letters → hidden), and timed tasks start only on a tap", () => {

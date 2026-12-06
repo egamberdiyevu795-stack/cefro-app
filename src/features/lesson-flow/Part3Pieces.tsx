@@ -15,6 +15,10 @@ import { coverageText } from "./coverage";
  * Part 1.1 reuses them, so they take their content as props and know nothing about a particular lesson.
  */
 
+/** P3-U2: small everyday words are not underlined, even where a meaning is stored: only the words worth a translation are. */
+const PLAIN = new Set("a an the of to in on at for and or but is are was be been can could will would may might should must do does it its they them their he she we you i my your our with from by as that this these those not no more most very than so if when who which what have has had get got".split(" "));
+const hasMeaning = (key: string, meanings: Record<string, string>) => meanings[key] !== undefined && !PLAIN.has(key) && key.length > 2;
+
 const wordKey = (word: string) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 
 /** One FOR or AGAINST point: every word with a known meaning is a button; the tapped one is reported up. */
@@ -23,7 +27,7 @@ function Point({ text, meanings, tap, open, highlight, reasons, onTap }: { text:
     <li className={cx("rounded-lg px-1.5 py-0.5 text-body", highlight && "bg-well font-semibold")} data-highlight={highlight || undefined} lang="en">
       {text.split(" ").map((word, i) => {
         const key = wordKey(word);
-        const known = tap && meanings[key] !== undefined;
+        const known = tap && hasMeaning(key, meanings);
         return (
           <span key={i}>
             {i > 0 && " "}

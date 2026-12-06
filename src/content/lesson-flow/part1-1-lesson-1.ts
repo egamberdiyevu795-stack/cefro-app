@@ -6,8 +6,6 @@ import type { Item, LessonFlow } from "./types";
 /** Part 1.1, lesson 1 · Ikki sir (~3 min): spotting only, no speaking. Every task shows its question in full. */
 
 const good = (text: string): Item => ({ kind: "msg", tone: "good", text });
-const amber = (text: string): Item => ({ kind: "msg", tone: "mistake", text });
-const textCard = (title: string, text: string): Item => ({ kind: "card", title, lines: [{ text }] });
 
 const Q_WEEKENDS = "What do you usually do at the weekends?";
 const RETRY = "Qayta urinib ko’ring";
@@ -38,6 +36,7 @@ export const PART11_LESSON_1: LessonFlow = {
     },
     {
       id: "p11-1-2",
+      button: () => "2-sir",
       items: () => [
         ...msgs("1-sir: birinchi gapingiz savolga javob bo’lsin. 30 soniya tez tugaydi, ko’pchilik esa savoldan uzoqlashib ketadi."),
         question(Q_WEEKENDS),
@@ -59,40 +58,49 @@ export const PART11_LESSON_1: LessonFlow = {
         {
           kind: "choice",
           id: "p11-1-answered",
-          advance: true,
-          layout: "row",
+          reveal: true,
+          layout: "stack",
           options: [
-            { id: "dilnoza", label: "Dilnoza" },
-            { id: "sherbek", label: "Sherbek", correct: true },
+            {
+              id: "dilnoza",
+              label: "Dilnoza",
+              wrong: ["Afsuski, yo’q. Dilnoza ravon gapirdi, lekin dam olish kunlari nima qilishini aytib ulgurmadi.", "Uchta savoldan bittasi javobsiz qolsa, maksimal 3 ball. Shuning uchun javob doim birinchi gapda."],
+            },
+            {
+              id: "sherbek",
+              label: "Sherbek",
+              correct: true,
+              right: ["To’g’ri! Sherbek birinchi gapdayoq javob berdi: “At the weekends, I usually visit my grandparents.”", "Uchta savoldan bittasi javobsiz qolsa, maksimal 3 ball. Shuning uchun javob doim birinchi gapda."],
+            },
           ],
         },
       ],
     },
     {
-      id: "p11-1-3",
-      button: () => "2-sir",
-      items: ({ answers }) => [
-        answers["p11-1-answered"] === "sherbek"
-          ? good("To’g’ri! Sherbek birinchi gapdayoq javob berdi: “At the weekends, I usually visit my grandparents.”")
-          : amber("Afsuski, yo’q. Dilnoza ravon gapirdi, lekin dam olish kunlari nima qilishini aytib ulgurmadi."),
-        ...msgs("Uchta savoldan bittasi javobsiz qolsa, maksimal 3 ball. Shuning uchun javob doim birinchi gapda."),
-      ],
-    },
-    {
       id: "p11-1-4",
+      button: () => "Keyingisi",
       items: () => [
         ...msgs("2-sir: ikkala javob ham savolga javob beradi. Qaysi biri 5 ballga yaqinroq?"),
         question(Q_HOMETOWN),
-        textCard("A", "I'm from Samarkand. It is a big and beautiful city. There are many old buildings there. I like my city very much."),
-        textCard("B", "I'm from Samarkand, and I have been living there for seventeen years. It's a historic city, which is famous for the Registan. I like it very much."),
         {
           kind: "choice",
           id: "p11-1-closer",
-          advance: true,
-          layout: "row",
+          reveal: true,
+          layout: "stack",
           options: [
-            { id: "a", label: "A" },
-            { id: "b", label: "B", correct: true },
+            {
+              id: "a",
+              label: "A · I'm from Samarkand. It is a big and beautiful city. There are many old buildings there. I like my city very much.",
+              english: true,
+              wrong: ["Afsuski, yo’q. A javob ham yaxshi: gaplar to’g’ri va savolga javob bor. Lekin hammasi oddiy tuzilmalar, bu A2 darajasi, ya’ni maksimal 4."],
+            },
+            {
+              id: "b",
+              label: "B · I'm from Samarkand, and I have been living there for seventeen years. It's a historic city, which is famous for the Registan. I like it very much.",
+              english: true,
+              correct: true,
+              right: ["To’g’ri! B da ikkita kuchli tuzilma bor: “I have been living there for…” va “which is famous for…”."],
+            },
           ],
         },
       ],
@@ -100,10 +108,7 @@ export const PART11_LESSON_1: LessonFlow = {
     {
       id: "p11-1-5",
       button: () => "Keyingisi",
-      items: ({ answers }) => [
-        answers["p11-1-closer"] === "b"
-          ? good("To’g’ri! B da ikkita kuchli tuzilma bor: “I have been living there for…” va “which is famous for…”.")
-          : amber("Afsuski, yo’q. A javob ham yaxshi: gaplar to’g’ri va savolga javob bor. Lekin hammasi oddiy tuzilmalar, bu A2 darajasi, ya’ni maksimal 4."),
+      items: () => [
         ...msgs("Bunday tuzilmalar ko’p emas: 5 tasini 3-darsda o’rganasiz."),
         p12piece({ type: "phrases", phrases: ["I have been living there for", "which is famous for", "historic"] }),
       ],

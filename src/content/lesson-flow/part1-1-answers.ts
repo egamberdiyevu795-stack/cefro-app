@@ -82,7 +82,7 @@ export const hasPronoun = (q: BankQuestion, a: MyAnswer): boolean => chosen(q, a
 export const answerComplete = (q: BankQuestion, a: MyAnswer): boolean => slotInputs(q, a).every((s) => a.slots[s.key]?.trim());
 
 /** What a slot shows: the student's words, else Sherbek's (so a lost session still reads as an answer). */
-function slotText(s: Seg, a: MyAnswer): string {
+export function slotText(s: Seg, a: MyAnswer): string {
   if (isPronounSlot(s.text)) return pronoun(s.text, a.he);
   return a.slots[slotKey(s.text)]?.trim() || s.text;
 }

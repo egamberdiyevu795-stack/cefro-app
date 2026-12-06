@@ -233,10 +233,11 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
     expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });
 
-  it("with a retry the black button is 'Shu maqsad bilan qayta urinish' and 'Mashq sahifasiga qaytish' is quiet", async () => {
+  it("with the plan card the retry lives on each part's own page, so 'Mashq sahifasiga qaytish' is the black button", async () => {
     const html = render(await demoMockResult());
-    expect(html).toMatch(/bg-primary text-on-primary[^>]*>(<svg.*?<\/svg>)?Shu maqsad bilan qayta urinish/s);
-    expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
+    expect(html).toContain('data-testid="mock-plan"');
+    expect(html).not.toContain('data-testid="mock-fix"');
+    expect(html).toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });
 });
 
@@ -299,6 +300,7 @@ describe("a full mock whose Part 3 reads the prompts (Umid approved p3_reads_pro
     result.scoring.zero_reason = null;
     result.overlap.copied_ratio = 0.4;
     result.scoring.band = 1;
+    result.scoring.dependence_cap = 1; // the cap that held the band, as the scorer stores it
     result.scoring.target_band = 4;
     const view = part3AttemptView(key, { ...evaluation, result });
     const task = getArgumentTask(view.taskId)!;

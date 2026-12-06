@@ -7,6 +7,7 @@ import { PRICING_COPY } from "@/content/copy/uz";
 import { fetchMockResult } from "@/features/speaking-practice/lib/api-client";
 import type { MockResultSource } from "./part-source";
 import { buildMockResultView, type FixView, type LevelTile, type MockResultView, type MockRowView } from "./view-model";
+import { PlanCard } from "@/features/explain/PlanCard";
 import { PracticeButton } from "@/features/shortcuts/ShortcutActions";
 
 /** How often a mock with parts still being scored asks for news. Each poll is one small read of the student's own mock. */
@@ -74,14 +75,15 @@ export function MockResult({
       <p role="status" className="sr-only">
         {announce}
       </p>
+      {view.plan && <PlanCard plan={view.plan} mockId={source.id} demo={demo} />}
       <div className="grid gap-4">
         {view.scoring ? <WaitingCard view={view} /> : <LevelCard view={view} />}
         <PartsCard rows={view.rows} />
       </div>
       <div className="grid gap-4">
-        <FixCard view={view} retryNote={demo ? null : retryNote} />
+        {!view.plan && <FixCard view={view} retryNote={demo ? null : retryNote} />}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <PillButton href={practiceHref} variant={hasRetry || view.scoring ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
+          <PillButton href={practiceHref} variant={(hasRetry && !view.plan) || view.scoring ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
             Mashq sahifasiga qaytish
           </PillButton>
           <PillButton href={pricingHref} variant="quiet" size="lg" className="w-full sm:w-auto">

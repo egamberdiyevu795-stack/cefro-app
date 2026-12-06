@@ -16,6 +16,8 @@ import { part3BiggestFix } from "@/features/part3/view-model";
 import { levelOfBand } from "@/features/history/view-model";
 import { resultSourceFromAttempt } from "@/features/result/from-attempt";
 import { resultPageState, type BandLabel } from "@/features/result/view-model";
+import { explainMultilevel, explainQ8 } from "@/features/explain/explain";
+import type { Explanation } from "@/features/explain/types";
 import { detectShortcuts, type ShortcutView } from "@/features/shortcuts";
 
 export type MockPartState = "not_done" | "scoring" | "scored" | "not_scored";
@@ -62,6 +64,8 @@ export interface MockPartSource {
   /** Set only for a scored part: the part's biggest fix with its retry and its lesson, where they exist. */
   fix: { gap: number; view: PartFix; retryHref: string | null; lesson: { href: string; title: string } | null; /** The part's shortcuts by weakness (at most two): the same detectors as its own result page. */ shortcuts: ShortcutView[] } | null;
   teacher: PartTeacherRating | null;
+  /** Set only for a scored part: why this band and not higher, read from the stored caps (no new AI call). */
+  explanation?: Explanation | null;
 }
 
 /** The whole mock result's input. The owner's mock only (the route and page ask `getMock` first). */
@@ -153,6 +157,7 @@ export function speakingPartSource(
           lesson: lesson ? { href: links.lesson(lesson), title: lesson.title } : null,
           shortcuts: view.shortcuts,
         },
+        explanation: result ? explainMultilevel(result, part, view.shortcuts) : null,
       };
     }
   }
@@ -171,6 +176,7 @@ export function part3Source(
   if (status !== "completed" && status !== "failed") return { ...common, state: "scoring", reason: null, band: null, fix: null };
   if (status === "completed" && result) {
     const s = result.scoring;
+    const shortcuts = detectShortcuts({ part: "3", ml: null, q8: result, transcript: attempt.transcript?.text ?? "", durationMs: attempt.recordingDurationMs ?? 0, prompts: [], q3Kind: null });
     return {
       ...common,
       state: "scored",
@@ -181,8 +187,9 @@ export function part3Source(
         view: fixOf(part3BiggestFix(result, task, attempt.transcript?.text ?? "")),
         retryHref: links.retry,
         lesson: null,
-        shortcuts: detectShortcuts({ part: "3", ml: null, q8: result, transcript: attempt.transcript?.text ?? "", durationMs: attempt.recordingDurationMs ?? 0, prompts: [], q3Kind: null }),
+        shortcuts,
       },
+      explanation: explainQ8(result, shortcuts),
     };
   }
   const aiPending = Boolean(attempt.transcript?.text.trim()) && failure?.stage === "evaluation";

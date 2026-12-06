@@ -7,9 +7,17 @@ test.use({ viewport: { width: 360, height: 740 }, reducedMotion: "reduce" });
 test("teacher messages are borderless bubbles with an avatar slot; the English text card has a thin border", async ({ page }) => {
   await page.goto("/learn/part-2-lesson-3a?mock=1");
   await expect(page.getByTestId("lesson-player")).toBeVisible();
-  const msg = page.getByTestId("lesson-msg").first();
-  await expect(msg).toBeVisible();
-  await expect(msg.getByTestId("teacher-avatar")).toBeVisible();
+  await expect(page.getByTestId("lesson-msg").first()).toBeVisible();
+  await expect(page.getByTestId("lesson-next")).toBeVisible(); // every message has arrived
+  // R4: the avatar sits on the last bubble of a group only (consecutive messages share one).
+  const msgs = page.getByTestId("lesson-msg");
+  const n = await msgs.count();
+  expect(n).toBeGreaterThan(1);
+  for (let i = 0; i < n; i++) {
+    const last = i === n - 1 || (await msgs.nth(i + 1).evaluate((el, cur) => el.previousElementSibling !== cur, await msgs.nth(i).elementHandle()));
+    await expect(msgs.nth(i).getByTestId("teacher-avatar")).toHaveCount(last ? 1 : 0);
+  }
+  const msg = msgs.last();
   const bubble = msg.locator("div").first();
   const style = await bubble.evaluate((el) => {
     const c = getComputedStyle(el);

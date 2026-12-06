@@ -114,6 +114,8 @@ export function SpeakButton({
  * The small round slot to the left of every teacher message. A plain placeholder until the microphone symbol exists
  * (then only this component changes).
  */
-export function TeacherAvatar() {
-  return <span className="size-6 shrink-0 rounded-full bg-fg-subtle/30" aria-hidden="true" data-testid="teacher-avatar" />;
+export function TeacherAvatar({ hidden = false }: { hidden?: boolean }) {
+  // Hidden: the slot stays (so the bubbles of a group line up) but no circle is drawn (review R4: the avatar sits on the
+  // last bubble of a group only).
+  return hidden ? <span className="size-6 shrink-0" aria-hidden="true" /> : <span className="size-6 shrink-0 rounded-full bg-fg-subtle/30" aria-hidden="true" data-testid="teacher-avatar" />;
 }

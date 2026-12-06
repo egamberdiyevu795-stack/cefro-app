@@ -26,7 +26,8 @@ const sayRound = async (page: Page) => {
     if (i < 2) await page.getByTestId("round-next-try").click();
   }
 };
-const timer = (page: Page) => page.getByTestId("timer-bar");
+/** What the answer covers (the header's second line). */
+const timer = (page: Page) => page.getByTestId("timer-covered");
 
 /** A hidden word of a round, drawn invisible (its real width kept) over an underline. */
 const hiddenPart = (page: Page, round: number, text: string) =>
@@ -103,7 +104,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await next(page);
   await expect(page.getByText("Endi ikkala qismni birga, bir nafasda ayting.")).toHaveCount(0);
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-screen", "l3b-done");
-  await expect(timer(page)).toContainText("70 soniya tayyor");
+  await expect(timer(page)).toContainText("1 daqiqa 10 soniya tayyor");
   await expect(page.getByTestId("notebook-middle")).toContainText("Back in 9th grade");
 
   // 4: no warm-up, university, END rounds, the flip drill on the failure card, the full answer.
@@ -126,7 +127,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await expect(page.getByTestId("flip-help").getByTestId("slot-badge")).toHaveCount(5);
   await say(page); // the flip drill moves on by itself
   await next(page);
-  await expect(timer(page)).toContainText("90 soniya tayyor");
+  await expect(timer(page)).toContainText("1 daqiqa 30 soniya tayyor");
   await page.getByTestId("lesson-full-answer").click();
   const full = page.getByTestId("full-answer");
   await expect(full).toContainText("accepted to Westminster");
@@ -148,7 +149,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await expect(page.getByTestId("speak-result")).toBeVisible();
   await expect(page.getByTestId("speak-short")).toBeVisible(); // under 20 seconds: told so, never blocked
   await next(page);
-  await expect(timer(page)).toContainText("120 soniya tayyor");
+  await expect(timer(page)).toContainText("2 daqiqa tayyor");
   await expect(page.getByTestId("lesson-full-answer")).toBeVisible();
 });
 

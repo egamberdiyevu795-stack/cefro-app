@@ -8,6 +8,7 @@ import { MODEL_CARD_1, SKELETON, SLOT_LABEL, SLOT_LABEL_CHOICE, type SkelSeg } f
 import { REASON_CHIPS } from "@/content/lesson-flow/part3-shared";
 import type { AnswerMapState, Part3PartLabel } from "@/content/lesson-flow/types";
 import { formatClock } from "@/domain/part2/answer";
+import { coverageText } from "./coverage";
 
 /*
  * The shared Part 3 pieces: task card (tap a word for its Uzbek meaning), recording card, skeleton card and answer map.
@@ -221,19 +222,20 @@ const MAP_PARTS: { name: Part3PartLabel; label: string; span: number }[] = [
 ];
 
 /**
- * The answer map: Kirish · Tarafdor · Qarshi · Xulosa as 8px segments with "Javobingiz · 15 soniya tayyor" (what is
- * covered, not a running clock), a marker at 1:00 (Qarshi must have started) and at 1:45 (the emergency exit). Grey =
+ * The answer map: Kirish · Tarafdor · Qarshi · Xulosa as 8px segments (what is covered, "15 soniya tayyor", is the
+ * header's second line, not a running clock), a marker at 1:00 (Qarshi must have started) and at 1:45 (the emergency exit). Grey =
  * not reached, blue = done or in progress; the current part's label is bold.
  */
-export function AnswerMap({ map }: { map: AnswerMapState }) {
-  const seconds = map.seconds ?? 0;
+export function AnswerMap({ map, coverage = true }: { map: AnswerMapState; /** In the page header the coverage is the header's second line instead. */ coverage?: boolean }) {
   return (
-    <div className="mt-2" data-testid="answer-map">
-      <p className="flex items-baseline justify-between text-caption text-fg-muted">
-        <span className="font-medium text-fg">Javobingiz</span>
-        <span className="tabular-nums" data-testid="answer-map-covered">{Math.round(seconds)} soniya tayyor</span>
-      </p>
-      <ol aria-label="Javob qismlari" className="relative mt-1 grid gap-1" style={{ gridTemplateColumns: MAP_PARTS.map((p) => `${p.span}fr`).join(" ") }}>
+    <div className="mt-1" data-testid="answer-map">
+      {coverage && (
+        <p className="mb-1 flex items-baseline justify-between text-caption text-fg-muted">
+          <span className="font-medium text-fg">Javobingiz</span>
+          <span className="tabular-nums" data-testid="answer-map-covered">{coverageText(map.seconds ?? 0)}</span>
+        </p>
+      )}
+      <ol aria-label="Javob qismlari" className="relative grid gap-1" style={{ gridTemplateColumns: MAP_PARTS.map((p) => `${p.span}fr`).join(" ") }}>
         {MAP_PARTS.map((part, i) => {
           const state = map.parts[i];
           return (
@@ -241,7 +243,7 @@ export function AnswerMap({ map }: { map: AnswerMapState }) {
               <span className={cx("block h-2 overflow-hidden rounded-full bg-well", state === "progress" && "ring-1 ring-accent ring-offset-1 ring-offset-page")}>
                 {state && <span className="block h-full rounded-full bg-accent" style={{ width: state === "done" ? "100%" : "40%" }} />}
               </span>
-              <span className={cx("mt-1 flex items-center gap-0.5 whitespace-nowrap text-[0.625rem]", i === MAP_PARTS.length - 1 ? "justify-end" : "justify-center", state === "progress" ? "font-bold text-fg" : state ? "font-normal text-fg" : "font-normal text-fg-muted")}>
+              <span className={cx("mt-0.5 flex items-center gap-0.5 whitespace-nowrap text-[0.625rem] leading-3", i === MAP_PARTS.length - 1 ? "justify-end" : "justify-center", state === "progress" ? "font-bold text-fg" : state ? "font-normal text-fg" : "font-normal text-fg-muted")}>
                 {state === "done" && <Icon name="check" size={9} className="shrink-0" />}
                 <span>{part.label}</span>
                 {state === "done" && <span className="sr-only">tayyor</span>}
@@ -251,9 +253,9 @@ export function AnswerMap({ map }: { map: AnswerMapState }) {
           );
         })}
       </ol>
-      <div className="relative h-4 text-[0.625rem] tabular-nums text-fg-muted" aria-hidden="true" data-testid="answer-map-markers">
-        <span className="absolute top-0 -translate-x-1/2 border-l border-fg-subtle pl-1 pt-0.5" style={{ left: "50%" }}>1:00</span>
-        <span className="absolute top-0 -translate-x-1/2 border-l border-fg-subtle pl-1 pt-0.5" style={{ left: "87.5%" }}>1:45</span>
+      <div className="relative h-3 text-[0.625rem] leading-3 tabular-nums text-fg-muted" aria-hidden="true" data-testid="answer-map-markers">
+        <span className="absolute top-0 -translate-x-1/2 border-l border-fg-subtle pl-1" style={{ left: "50%" }}>1:00</span>
+        <span className="absolute top-0 -translate-x-1/2 border-l border-fg-subtle pl-1" style={{ left: "87.5%" }}>1:45</span>
       </div>
     </div>
   );

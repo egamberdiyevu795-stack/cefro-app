@@ -30,6 +30,7 @@ import { PART3_RULES } from "@/content/lesson-flow/part3-rules";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
+import { coverageText } from "./coverage";
 import { MUTE_KEY, playSound } from "./sounds";
 import { PART11_MAP_PARTS, Part11View } from "./Part11Pieces";
 import { MyAnswersSheet } from "./Part11Answers";
@@ -479,9 +480,10 @@ function TopBar({
   cardProgress?: { number: number; total: number; segments: number[] };
 }) {
   const answerBar = flow.number !== null && flow.number >= ANSWER_BAR_FROM && screen.timer !== undefined;
+  const coverageSeconds = answerBar ? (screen.timer ?? 0) : screen.answerMap ? (screen.answerMap.seconds ?? 0) : null;
   return (
-    <header className="shrink-0 pt-2">
-      <div className="flex h-12 items-center gap-1">
+    <header className="shrink-0 pt-1">
+      <div className="flex h-11 items-center gap-1">
         {position > 0 ? (
           <button type="button" onClick={onBack} aria-label="Oldingi qadam" className={BACK_BUTTON} data-testid="lesson-back">
             <Icon name="chevronLeft" size={24} />
@@ -492,8 +494,9 @@ function TopBar({
         )}
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-body font-semibold">{topBarTitleOf(flow)}</p>
-          <p className="text-caption text-fg-muted" data-testid="lesson-step">
-            {cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
+          {/* On a screen with the answer map the second line says what the answer covers (R3: no separate row for it). */}
+          <p className="text-caption tabular-nums text-fg-muted" data-testid="lesson-step">
+            {coverageSeconds !== null ? <span data-testid={answerBar ? "timer-covered" : "answer-map-covered"}>{coverageText(coverageSeconds)}</span> : cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
           </p>
         </div>
         <button
@@ -533,7 +536,7 @@ function TopBar({
       {screen.part12Map && <Part12AnswerMap map={screen.part12Map} />}
       {screen.part11Map && <Part12AnswerMap map={screen.part11Map} parts={PART11_MAP_PARTS} />}
       {answerBar && <AnswerBar screen={screen} seconds={screen.timer ?? 0} />}
-      {screen.answerMap && <AnswerMap map={screen.answerMap} />}
+      {screen.answerMap && <AnswerMap map={screen.answerMap} coverage={false} />}
     </header>
   );
 }
@@ -552,21 +555,14 @@ function LessonBar({ value, label }: { value: number; label: string }) {
 }
 
 /**
- * One labelled bar for the answer being built (from lesson 2): "Javobingiz · 15 soniya tayyor" (what is covered, not a
- * clock that reads as a running timer), then the four parts side by side as 8px segments, each with its own sentence-case
- * label under it. Grey = not reached; blue = done (full) or in progress (partly filled; the current part's label is bold).
+ * The bar for the answer being built (from lesson 2): the four parts side by side as 8px segments, each with its own
+ * small sentence-case label right under it; what is covered ("15 soniya tayyor") is the header's second line. Grey = not reached; blue = done (full) or in progress (partly filled; the current part's label is bold).
  */
 function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
   const states = [screen.boshi, screen.ortasi, screen.oxiri, screen.savol3];
   return (
-    <div className="mt-2" data-testid="timer-bar">
-      <p className="flex items-baseline justify-between text-caption text-fg-muted">
-        <span className="font-medium text-fg">Javobingiz</span>
-        <span className="tabular-nums" data-testid="timer-covered">
-          {seconds} soniya tayyor
-        </span>
-      </p>
-      <ol aria-label="Javob qismlari" className="mt-1 grid grid-cols-4 gap-1" data-testid="answer-tracker">
+    <div className="mt-1" data-testid="timer-bar">
+      <ol aria-label="Javob qismlari" className="grid grid-cols-4 gap-1" data-testid="answer-tracker">
         {TRACKER.map((part, i) => {
           const state = states[i];
           // In progress: as far as the answer reaches into this part, never less than a visible start.
@@ -578,7 +574,7 @@ function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
               </span>
               <span
                 className={cx(
-                  "mt-1 flex items-center justify-center gap-0.5 text-[0.6875rem]",
+                  "mt-0.5 flex items-center justify-center gap-0.5 text-[0.625rem] leading-3",
                   state === "progress" ? "font-bold text-fg" : state === "done" ? "font-normal text-fg" : "font-normal text-fg-muted",
                 )}
               >
@@ -876,8 +872,10 @@ function ScreenView({
   const buttonLabel = screen.button?.(ctx) ?? (revisit && !last ? "Davom etish" : undefined);
   const showButton = !!buttonLabel && delivered && !blocked && !part12Open(items, ctx, revisit) && !part11Open(items, ctx, revisit);
   const notReady = screen.ready ? !screen.ready(ctx) : false;
-  // "Orqaga" next to the black button, from step 2 on. Screens with recording controls keep only the top ‹.
-  const showBack = !!onBack && !hasRecordingControls(items);
+  // "Orqaga" next to the black button, from step 2 on. Screens with recording controls keep only the top ‹, and so do the
+  // lesson-finish screens (review R6: they already stack the next lesson, the full answer and "Keyinroq"; item 35 covers
+  // "Davom etish" screens only).
+  const showBack = !!onBack && !hasRecordingControls(items) && !screen.finish;
   const withBack = (button: React.ReactNode) =>
     showBack ? (
       <div className="flex gap-2">
@@ -930,6 +928,8 @@ function ScreenView({
             hydrated={hydrated}
             onPick={pickChoice}
             revisit={revisit}
+            // The avatar sits on the last bubble of a group of messages (the typing bubble counts as the tail while it shows).
+            avatar={!(items[i + 1]?.kind === "msg" && i + 1 < count) && !(i === count - 1 && !delivered)}
           />
         ))}
         {!delivered && <Typing />}
@@ -1193,9 +1193,12 @@ function ItemView({
   hydrated,
   onPick,
   revisit,
+  avatar = true,
 }: {
   item: Item;
   ctx: LessonContext;
+  /** A teacher message shows its avatar only when it is the last bubble of a group. */
+  avatar?: boolean;
   onDetails: (patch: StartDetails) => void;
   onExtras: (patch: ExtraDetails) => void;
   onRoundPassed: (item: Extract<Item, { kind: "round" | "flip" }>, stats: RoundStats) => void;
@@ -1218,7 +1221,7 @@ function ItemView({
     case "msg":
       return (
         <div data-testid="lesson-msg" data-tone={item.tone} className="lesson-pop flex max-w-[95%] items-end gap-2">
-          <TeacherAvatar />
+          <TeacherAvatar hidden={!avatar} />
           {/* A chat bubble: white fill, no border, no shadow. The cards (English text) keep their own thin border. */}
           <div
             className={cx(

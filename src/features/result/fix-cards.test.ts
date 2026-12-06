@@ -31,11 +31,18 @@ describe("fix cards (Part 2)", () => {
   });
 
   it("Q3 answered with the student's own story: Q3 missing, story words in what they said for it → the people rule", () => {
-    const card = detectFixCard(result(["on_topic", "on_topic", "off_topic"], ["", "", "For me that day money was not important, I played football."]), TRANSCRIPT, 100_000)!;
+    const card = detectFixCard(result(["on_topic", "on_topic", "off_topic"], ["", "", "For me that day money was not important, I played football."]), TRANSCRIPT, 100_000, "general")!;
     expect(card.id).toBe("q3_story");
     expect(card.saw.quote).toMatch(/^For me that day/);
     expect(card.words).toContain("I think people");
     expect(card.lesson.step).toBe("part-2-lesson-1");
+  });
+
+  it("Q3 own story fires only when the card's Q3 is tagged general (decided 6 Dec): never on a personal or an untagged Q3", () => {
+    const own = result(["on_topic", "on_topic", "off_topic"], ["", "", "For me that day money was not important, I played football."]);
+    expect(detectFixCard(own, TRANSCRIPT, 100_000, "personal")).toBeNull();
+    expect(detectFixCard(own, TRANSCRIPT, 100_000, null)).toBeNull();
+    expect(detectFixCard(own, TRANSCRIPT, 100_000)).toBeNull();
   });
 
   it("Q1 details missing: Q1 missing → the START structure, quoting how the answer began", () => {

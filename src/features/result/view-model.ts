@@ -7,6 +7,7 @@
  *
  * The quality-gate report (`evaluation.quality`) is optional and never read: the page needs nothing from it.
  */
+import { q3KindOfPrompt } from "@/content/speaking/part2-q3-kind";
 import { detectFixCard, type FixCardView } from "./fix-cards";
 import { buildTranscriptFixes, type TranscriptFixesView } from "./transcript-fixes";
 import { mistakeTitle } from "@/domain/evaluation/mistake-titles";
@@ -280,7 +281,7 @@ export function buildResultView(
       };
     }),
     fix: biggestFix(result, ctx.task.prompts, ctx.transcript),
-    fixCard: detectFixCard(result, ctx.transcript, ctx.durationMs),
+    fixCard: detectFixCard(result, ctx.transcript, ctx.durationMs, q3KindOfPrompt(ctx.task.prompts[2])),
     patterns: patternRows(result),
     // Only the part's own skills (Part 1.1 has no cohesion).
     skills: FEATURES.filter((feature) => result.assessment.features[feature]).map((feature) => skillRow(result, feature, prev)),

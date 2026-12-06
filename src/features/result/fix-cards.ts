@@ -1,4 +1,5 @@
 import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
+import type { Q3Kind } from "@/content/speaking/part2-q3-kind";
 
 /*
  * Fix cards (decided 29 Nov): after a scored Part 2 attempt, the result page looks for specific problems it has a lesson
@@ -9,6 +10,8 @@ import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
  * Pure and browser-safe. Checked in this order, the first that fires wins:
  *   1. q3_time    Question 3 missing and the answer ran ~2:00          → emergency exit at 1:30 (lessons 6 and 7)
  *   2. q3_story   Question 3 answered with the student's own story     → the “people” rule (lessons 1 and 5)
+ *                 only when the card's Q3 is tagged "general" (part2-q3-kind.ts): on a "personal" Q3 an answer about
+ *                 yourself is right, and an untagged card never fires it (precision over coverage, decided 6 Dec)
  *   3. q1_details Question 1 missing                                   → the START structure (lesson 2)
  *   4. too_short  speech under ~1:30                                   → the MIDDLE (lesson 3)
  */
@@ -51,7 +54,7 @@ function mmss(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export function detectFixCard(result: MultilevelResult, transcript: string, durationMs: number): FixCardView | null {
+export function detectFixCard(result: MultilevelResult, transcript: string, durationMs: number, q3Kind: Q3Kind | null = null): FixCardView | null {
   if (result.part !== 2 || result.scoring.zero_reason) return null;
   const questions = result.assessment.questions;
   const q1 = questions.find((q) => q.id === 1);
@@ -72,7 +75,7 @@ export function detectFixCard(result: MultilevelResult, transcript: string, dura
   }
 
   const q3Said = q3?.evidence.trim() ?? "";
-  if (q3Missing && q3Said && STORY.test(q3Said)) {
+  if (q3Kind === "general" && q3Missing && q3Said && STORY.test(q3Said)) {
     return {
       id: "q3_story",
       title: "3-savolda yana o’z hikoyangizni aytdingiz",

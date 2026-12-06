@@ -228,6 +228,7 @@ test("lesson 4: an answer that misses a check gets no congratulation and goes ba
   await page.getByTestId("p3-answer-stop").click();
   await screenIs(page, "p3-4-result");
   await page.getByTestId("tick-reasons").check(); // everything else stays unticked
+  await page.getByTestId("p3-compare-confirm").click();
   await expect(page.getByTestId("p3-hint-oneSide")).toBeVisible();
   await next(page);
   await screenIs(page, "p3-4-flip");

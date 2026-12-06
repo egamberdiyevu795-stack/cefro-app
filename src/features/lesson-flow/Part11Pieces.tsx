@@ -29,6 +29,7 @@ import { formatClock } from "@/domain/part2/answer";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { Banner, Clock, Rounds, Row, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
 import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
+import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 import { BuildAnswer, Compare6, Hidden4, Rules11, Set6, Take4 } from "./Part11Answers";
 
 /*
@@ -231,15 +232,14 @@ function Say({ watch, sentences, saved, onDone, onReset }: { watch: string[]; se
       {busy && <TakeClock phase={take.phase} t={take.elapsed} onStop={() => void take.stop()} />}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p11-selfcheck">
+          <SelfCheckIntro />
           <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p11-tick-first">
             Birinchi gapda javob
           </Tick>
           <Tick checked={self.three} onChange={(v) => setSelf({ ...self, three: v })} testId="p11-tick-three">
             3 ta gap
           </Tick>
-          <PillAction size="lg" className="mt-2 w-full" onClick={() => finish({ seconds: self.seconds, first: self.first, three: self.three, strong: 0, heard: false })} testId="p11-selfcheck-confirm">
-            Tekshirish
-          </PillAction>
+          <SelfCheckConfirm testId="p11-selfcheck-confirm" onClick={() => finish({ seconds: self.seconds, first: self.first, three: self.three, strong: 0, heard: false })} />
         </Card>
       )}
       {result && (
@@ -298,6 +298,8 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
   const [index, setIndex] = useState(0);
   const [pick, setPick] = useState<FormulaPart | null>(null);
   const [rights, setRights] = useState(0);
+  // Which of the set's questions were answered right (for the end screen; unknown after a reload).
+  const [marks, setMarks] = useState<boolean[]>([]);
   const [first, setFirst] = useState(stored?.set1 ?? 0);
   const [summary, setSummary] = useState<number | null>(stored ? (stored.set2 ?? stored.set1) : null);
   const [howTo, setHowTo] = useState(false);
@@ -308,6 +310,7 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
   const choose = (part: FormulaPart) => {
     if (pick) return;
     setPick(part);
+    setMarks((m) => [...m.slice(0, index), part === item.missing]);
     if (part === item.missing) setRights((n) => n + 1);
   };
   const next = () => {
@@ -329,6 +332,7 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
     setSet(2);
     setIndex(0);
     setRights(0);
+    setMarks([]);
     setSummary(null);
     setHowTo(false);
   };
@@ -339,6 +343,18 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
         <p className="px-1 text-body font-semibold" data-testid="p11-quiz-score">
           {summary} / 3 to’g’ri
         </p>
+        {/* Rule 4: a finished quiz keeps its content: each question, its answer and which part was missing. */}
+        {items.map((it, i) => (
+          <Card key={it.question} className="space-y-1.5 !p-4 sm:!p-4" data-testid={`p11-quiz-review-${i}`}>
+            <p lang="en" className="text-body font-semibold">
+              “{it.question}”
+            </p>
+            <p lang="en" className="text-body">
+              {it.answer}
+            </p>
+            {marks[i] !== undefined ? <Row ok={marks[i]}>{it.line}</Row> : <p className="px-2 text-label text-fg-muted">{it.line}</p>}
+          </Card>
+        ))}
         {howTo && (
           <>
             <Card className="!p-4 sm:!p-4" data-testid="p11-how-to">
@@ -380,7 +396,7 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
             data-testid={`p11-quiz-${part === "Sabab yoki fikr" ? "sabab" : part.toLowerCase()}`}
             className={cx(
               "w-full rounded-tile border border-line bg-card px-4 py-3 text-left text-lead font-medium hover:bg-well disabled:cursor-default",
-              pick === part && (part === item.missing ? "bg-good" : "border-l-2 border-mark"),
+              pick === part && (part === item.missing ? "bg-well" : "border-l-2 border-mark"),
             )}
           >
             {part}

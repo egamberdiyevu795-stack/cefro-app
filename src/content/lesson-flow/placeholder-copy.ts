@@ -26,3 +26,29 @@ export const PLACEHOLDER_COPY = {
   /** STT-1: the main action after a network stop (Umid's label). */
   retry: "Qayta urinish",
 } as const;
+
+/*
+ * The shared self-check card (P1.1-U14, copy U-15) and the grey "not heard" result mark (P1.1-U10). PLACEHOLDERS, not
+ * Uzbek: Umid writes the real lines. The English example lines are drafts for him to approve and translate.
+ */
+export const SELF_CHECK_COPY = {
+  /** First line: why the card shows at all. */
+  why: "[TODO(Umid) U-15] The speech check could not run, so you mark what you did.",
+  /** The button: it confirms the student's own marks (it does not check anything). */
+  confirm: "[TODO(Umid) U-15] Confirm",
+  /** "Yozuvimni tinglash" (Umid's label) sits above the items. */
+  listen: "Yozuvimni tinglash",
+  /** The example line under an item's question, by item key (English drafts, TODO(Umid) U-15). */
+  example: {
+    first: "[U-15] Q: “Where do you live?” → “I live in Tashkent.” is a first sentence that answers.",
+    strong: "[U-15] A strong structure, e.g. “who/which”: “my sister, who is a doctor”.",
+    three: "[U-15] Answer, detail, reason or opinion: three sentences.",
+    contrast: "[U-15] “In contrast, the second picture shows …”",
+    difference: "[U-15] “The main difference is that …”",
+    both: "[U-15] You described both pictures, not just one.",
+    skeleton: "[U-15] You followed the skeleton: who + what + where.",
+    pattern: "[U-15] You used the pattern you chose.",
+    full: "[U-15] A full sentence, not a single word.",
+    reason: "[U-15] “… because …”",
+  } as Record<string, string>,
+} as const;

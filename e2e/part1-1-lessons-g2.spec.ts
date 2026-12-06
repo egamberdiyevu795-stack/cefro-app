@@ -245,7 +245,7 @@ test("Part 1.1 lesson 6: two practice sets with less help each time, the final t
   await expect(page.getByTestId("p11-compare-Birinchi gapda javob")).toContainText("0 / 3");
   await expect(page.getByTestId("p11-compare-Kuchli tuzilmalar")).toContainText("ta");
   await expect(page.getByTestId("p11-compare-Yordamga qaradingiz")).toContainText("1 marta");
-  await expect(page.getByText("Birinchi gapda javob yo’q ⌄")).toBeVisible();
+  await expect(page.getByText("Birinchi gapda javob yo’q")).toBeVisible();
   await expect(page.getByTestId("p11-compare-note")).toHaveText("Bu tekshiruv javobingiz tuzilishini ko’radi. Grammatika va lug’atingizni baholamaydi.");
   await expect(page.getByTestId("lesson-retry")).toHaveText("Qayta urinish");
   await next(page);
@@ -259,7 +259,7 @@ test("Part 1.1 lesson 6: two practice sets with less help each time, the final t
   await set(page, 3);
   await next(page);
   await expect(page.getByTestId("p11-compare-Birinchi gapda javob")).toContainText("3 / 3");
-  await expect(page.getByText("Birinchi gapda javob yo’q ⌄")).toHaveCount(0);
+  await expect(page.getByText("Birinchi gapda javob yo’q")).toHaveCount(0);
   await next(page);
   await expect(page.getByText("✓ Tabriklayman! Part 1.1 darslari tugadi.")).toBeVisible();
   await expect(page.getByText("Endi sizda Part 1.1 uchun to’liq usul bor", { exact: false })).toBeVisible();

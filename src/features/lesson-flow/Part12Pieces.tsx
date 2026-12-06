@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
-import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
+import { PLACEHOLDER_COPY, SELF_CHECK_COPY } from "@/content/lesson-flow/placeholder-copy";
 import { useOnline } from "@/features/part2/speech";
 import { track } from "@/features/speaking-practice/lib/analytics";
 import type { Item, LessonContext } from "@/content/lesson-flow";
@@ -62,6 +62,7 @@ import { withMock } from "@/features/demo/demo-mode";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { useAudioRecorder } from "@/features/speaking-practice/hooks/useAudioRecorder";
 import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
+import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 
 /*
  * Part 1.2 lessons (picture questions 4–6), in the lessons' own design language: white cards on the grey page, the soft
@@ -554,7 +555,7 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
       <Card className="max-w-[95%] !p-4 sm:!p-4">
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="p12-round-text">
           {sentences.map((sentence, i) => (
-            <span key={i} className={cx("rounded", (passed[i] || done) && "bg-good px-0.5")}>
+            <span key={i}>
               {roundTokens(sentence, done ? 1 : round).map((t, j) => (
                 <Fragment key={j}>
                   <Word token={t} open={peeking || passed[i] || done} />{" "}
@@ -882,9 +883,10 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
 /** A result row: ✓ on the soft green, or ! with the thin amber line. */
 export function Row({ ok, children, testId }: { ok: boolean; children: React.ReactNode; testId?: string }) {
   return (
-    <p className={cx("flex items-start gap-2 rounded-lg px-2 py-1.5 text-body", ok ? "bg-good" : "border-l-2 border-mark")} data-testid={testId} data-ok={ok}>
+    // Rule 4 (P1.1-U10): done = ✓ on a neutral fill; not heard = a grey dash, never orange.
+    <p className={cx("flex items-start gap-2 rounded-lg px-2 py-1.5 text-body", ok ? "bg-well" : "text-fg-muted")} data-testid={testId} data-ok={ok}>
       <span aria-hidden="true" className="w-3 shrink-0 font-semibold">
-        {ok ? "✓" : "!"}
+        {ok ? "✓" : "–"}
       </span>
       <span className="sr-only">{ok ? "Bor:" : "Yo’q:"}</span>
       <span className="min-w-0">{children}</span>
@@ -895,7 +897,7 @@ export function Row({ ok, children, testId }: { ok: boolean; children: React.Rea
 export function Hint({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <details className="rounded-tile bg-well px-3 py-2" data-testid="p12-hint">
-      <summary className="cursor-pointer text-label font-semibold">{title} ⌄</summary>
+      <summary className="cursor-pointer text-label font-semibold">{title}</summary>
       <p className="mt-1 text-label">{children}</p>
     </details>
   );
@@ -903,9 +905,15 @@ export function Hint({ title, children }: { title: string; children: React.React
 
 export function Tick({ checked, onChange, children, testId }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; testId: string }) {
   return (
-    <label className="flex min-h-11 items-center gap-3 text-body">
-      <input type="checkbox" className="size-5" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />
-      {children}
+    <label className="flex min-h-11 items-start gap-3 py-1 text-body">
+      <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />
+      <span className="min-w-0">
+        {children}
+        {/* Each self-check item: a short example line under the question (U-15; the key is the test id's last word). */}
+        {SELF_CHECK_COPY.example[testId.replace(/^p1[12]-tick-/, "").replace(/-\d$/, "")] && (
+          <span className="mt-0.5 block text-label text-fg-muted">{SELF_CHECK_COPY.example[testId.replace(/^p1[12]-tick-/, "").replace(/-\d$/, "")]}</span>
+        )}
+      </span>
     </label>
   );
 }
@@ -966,6 +974,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
       </Card>
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          <SelfCheckIntro />
           {take.interrupted && <NetworkStop kind="network" onRetry={() => {
               setSelf(null);
               take.reset();
@@ -976,17 +985,10 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
           <Tick checked={self.difference} onChange={(v) => setSelf({ ...self, difference: v })} testId="p12-tick-difference">
             “difference” — 0:35 gacha
           </Tick>
-          <PillAction
-            size="lg"
-            className="w-full"
-            testId="p12-selfcheck-confirm"
-            onClick={() => {
+          <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={() => {
               setResult(self);
               onDone(encodeTimedRead(self.contrast, self.difference));
-            }}
-          >
-            Tekshirish
-          </PillAction>
+            }} />
         </Card>
       )}
       {result && (
@@ -1090,6 +1092,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
       )}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          <SelfCheckIntro playback={playback} />
           {take.interrupted && <NetworkStop kind="network" onRetry={again} testId="p12-network" />}
           <Tick checked={self.both} onChange={(v) => setSelf({ ...self, both: v })} testId="p12-tick-both">
             Ikkala rasm
@@ -1107,7 +1110,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
                   type="button"
                   aria-pressed={on}
                   onClick={() => setSelf({ ...self, words: on ? self.words.filter((w) => w !== better) : [...self.words, better] })}
-                  className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-line bg-good" : "border-line bg-card")}
+                  className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-fg bg-well" : "border-line bg-card")}
                   data-testid={`p12-tick-word-${better.replace(/\s+/g, "-")}`}
                 >
                   {better}
@@ -1115,18 +1118,11 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
               );
             })}
           </div>
-          <PillAction
-            size="lg"
-            className="mt-2 w-full"
-            testId="p12-selfcheck-confirm"
-            onClick={() => {
+          <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={() => {
               const r: PictureResult = { both: self.both, skeleton: self.skeleton, words: self.words.length, seconds: self.seconds, peeks: peeks.current, contrastAt: null };
               setResult(r);
               onDone(encodePicture(r));
-            }}
-          >
-            Tekshirish
-          </PillAction>
+            }} />
         </Card>
       )}
       {result && (
@@ -1239,7 +1235,7 @@ function TypeQuiz({ saved, onDone }: { saved?: string; onDone: (result: string) 
                   data-testid={`p12-type-${b.key}`}
                   className={cx(
                     "w-full rounded-tile border px-4 py-3 text-left text-lead font-medium transition-colors disabled:cursor-not-allowed",
-                    chosen && b.key === q.type ? "border-line bg-good" : chosen ? "border-mark bg-card opacity-70" : "border-line bg-card hover:bg-well",
+                    chosen && b.key === q.type ? "border-fg bg-well" : chosen ? "border-mark bg-card opacity-70" : "border-line bg-card hover:bg-well",
                   )}
                 >
                   {b.label}
@@ -1265,9 +1261,24 @@ function TypeQuiz({ saved, onDone }: { saved?: string; onDone: (result: string) 
           )}
         </Card>
       ) : (
-        <p className="px-1 text-lead font-semibold" data-testid="p12-quiz-score">
-          {finalScore} / 6 to’g’ri
-        </p>
+        <div className="space-y-2" data-testid="p12-quiz-end">
+          <p className="px-1 text-lead font-semibold" data-testid="p12-quiz-score">
+            {finalScore} / 6 to’g’ri
+          </p>
+          {/* Rule 4: a finished quiz keeps its content: each question with its type and whether it was right. */}
+          {questions.map((question, i) => (
+            <Card key={i} className="space-y-1.5 !p-4 sm:!p-4" data-testid={`p12-quiz-review-${i}`}>
+              <p lang="en" className="text-body font-semibold">
+                {bolded(question.text)}
+              </p>
+              {picks[i] ? (
+                <Row ok={picks[i] === question.type}>{TYPE_BUTTONS.find((b) => b.key === question.type)?.label}</Row>
+              ) : (
+                <p className="px-2 text-label text-fg-muted">{TYPE_BUTTONS.find((b) => b.key === question.type)?.label}</p>
+              )}
+            </Card>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -1357,6 +1368,7 @@ function FollowUp({ question, questionType, saved, onDone }: { question: string;
       {busy && skeleton.open && <SkeletonOrPatterns what="patterns" />}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          <SelfCheckIntro />
           {take.interrupted && <NetworkStop kind="network" onRetry={() => {
               setSelf(null);
               take.reset();
@@ -1367,18 +1379,11 @@ function FollowUp({ question, questionType, saved, onDone }: { question: string;
           <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p12-tick-first">
             Birinchi gapda javob
           </Tick>
-          <PillAction
-            size="lg"
-            className="mt-2 w-full"
-            testId="p12-selfcheck-confirm"
-            onClick={() => {
+          <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={() => {
               const r: FollowUpResult = { pattern: self.pattern, first: self.first, seconds: self.seconds, peeks: peeks.current };
               setResult(r);
               onDone(encodeFollowUp(r));
-            }}
-          >
-            Tekshirish
-          </PillAction>
+            }} />
         </Card>
       )}
       {result && (
@@ -1703,6 +1708,7 @@ function FullTaskView({
 
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          <SelfCheckIntro />
           {runs.some((run) => run.interrupted) && <NetworkStop kind="network" onRetry={again} testId="p12-network" />}
           {self.pic && (
             <div data-testid="p12-self-4">
@@ -1733,7 +1739,7 @@ function FullTaskView({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setSelf({ ...self, pic: { ...self.pic!, words: on ? self.pic!.words.filter((w) => w !== better) : [...self.pic!.words, better] } })}
-                      className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-line bg-good" : "border-line bg-card")}
+                      className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-fg bg-well" : "border-line bg-card")}
                       data-testid={`p12-tick-word-${better.replace(/\s+/g, "-")}`}
                     >
                       {better}
@@ -1758,9 +1764,7 @@ function FullTaskView({
               </div>
             );
           })}
-          <PillAction size="lg" className="mt-2 w-full" testId="p12-selfcheck-confirm" onClick={confirmSelf}>
-            Tekshirish
-          </PillAction>
+          <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={confirmSelf} />
         </Card>
       )}
 
@@ -2076,7 +2080,7 @@ export function RuleSheet12({ rule, onClose }: { rule: Pick<Part12Rule, "title" 
               )}
               {phase === "done" && (
                 <>
-                  <p className={cx("rounded-lg px-3 py-2 text-body", ok ? "bg-good" : "border-l-2 border-mark")} data-testid="rule-result" data-ok={ok}>
+                  <p className={cx("rounded-lg px-3 py-2 text-body", ok ? "bg-well" : "text-fg-muted")} data-testid="rule-result" data-ok={ok}>
                     {ok ? "Zo’r! Aynan shunday ayting." : "Yana bir marta urinib ko’ring: gapni to’liq ayting."}
                   </p>
                   <PillAction variant="light" icon="retry" onClick={() => setPhase("idle")} testId="rule-again">

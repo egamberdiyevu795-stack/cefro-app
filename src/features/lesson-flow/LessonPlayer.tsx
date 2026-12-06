@@ -1155,7 +1155,7 @@ function PinnedCard({ task, pinned, compact }: { task: { title: string; prompts:
             <li key={prompt} className={cx("flex items-start gap-2 rounded-lg px-1.5 py-0.5 text-label", on ? "bg-well font-semibold" : "text-fg-muted")} data-highlight={on || undefined}>
               <span className="w-3 shrink-0">{i + 1}</span>
               <span className="min-w-0 flex-1">{prompt}</span>
-              {mark && <Icon name={mark === "check" ? "check" : "cross"} size={14} className={cx("mt-0.5 shrink-0", mark === "cross" ? "text-mark" : "text-fg")} />}
+              {mark && <Icon name={mark === "check" ? "check" : "cross"} size={14} className={cx("mt-0.5 shrink-0", mark === "cross" ? "text-fg-muted" : "text-fg")} />}
               {mark && <span className="sr-only">{mark === "check" ? "javob bor" : "javob yo’q"}</span>}
             </li>
           );
@@ -1237,7 +1237,8 @@ function ItemView({
               item.tone === "mistake" && "border-l-2 border-mark",
             )}
           >
-            {item.tone && <Icon name={item.tone === "good" ? "check" : "alert"} size={16} className={cx("mt-0.5 shrink-0", item.tone === "mistake" ? "text-mark" : "text-fg")} />}
+            {/* One tick: a "good" line whose text already starts with "✓" does not get the icon as well (P1.1-B2). */}
+            {item.tone && !(item.tone === "good" && item.text.trimStart().startsWith("✓")) && <Icon name={item.tone === "good" ? "check" : "alert"} size={16} className={cx("mt-0.5 shrink-0", item.tone === "mistake" ? "text-mark" : "text-fg")} />}
             {item.tone && <span className="sr-only">{item.tone === "good" ? "To’g’ri:" : "Xato:"}</span>}
             <p className="min-w-0 whitespace-pre-line text-lead">{richText(item.text)}</p>
           </div>
@@ -1250,7 +1251,7 @@ function ItemView({
           <ul className="space-y-1.5">
             {item.lines.map((line) => (
               <li key={line.text} className="flex items-start gap-2 text-body">
-                {line.mark && <Icon name={line.mark === "check" ? "check" : "cross"} size={16} className={cx("mt-0.5 shrink-0", line.mark === "cross" ? "text-mark" : "text-fg")} />}
+                {line.mark && <Icon name={line.mark === "check" ? "check" : "cross"} size={16} className={cx("mt-0.5 shrink-0", line.mark === "cross" ? "text-fg-muted" : "text-fg")} />}
                 {line.mark && <span className="sr-only">{line.mark === "check" ? "To’g’ri:" : "Xato:"}</span>}
                 <span>{richText(line.text)}</span>
               </li>
@@ -1419,7 +1420,7 @@ function ItemView({
                   "rounded-tile border px-4 py-3 text-left text-lead font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   item.layout === "row" ? "h-11 rounded-full py-0" : "w-full",
                   // Right answer: the soft green fill. A pick that only moves on: a grey well. A wrong pick: faded, with the thin amber line.
-                  chosen && item.retry ? "border-line bg-good" : chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-line bg-card hover:bg-well",
+                  chosen && item.retry ? "border-fg bg-well" : chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-line bg-card hover:bg-well",
                   faded && "opacity-50",
                   "disabled:cursor-not-allowed",
                 )}

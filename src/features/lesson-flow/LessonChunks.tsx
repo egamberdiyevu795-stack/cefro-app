@@ -16,6 +16,7 @@ import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-pr
 import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
 import { HelpNotice, SpeakButton, TeacherAvatar, micMessage } from "./LessonHelp";
 import { KEY_PHRASE, KeyCount, SlotBadge } from "./LessonStart";
+import { ResultMark, SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 
 /*
  * Lessons 3–5, in the app's own design language: white cards on the grey page, grey chips for the words that change,
@@ -281,8 +282,7 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
 
       {phase === "selfcheck" && (
         <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="speak-selfcheck">
-          <h2 className="mb-1 text-body font-semibold">O’zingizni tekshiring</h2>
-          <p className="mb-2 text-label text-fg-muted">Brauzeringiz so’zlarni tekshira olmaydi. Aytgan qadamlaringizni belgilang:</p>
+          <SelfCheckIntro />
           <ul className="space-y-1">
             {STEPS.map((step) => (
               <li key={step.id}>
@@ -299,9 +299,7 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
               </li>
             ))}
           </ul>
-          <PillAction size="lg" className="mt-3 w-full" onClick={confirmSelf} testId="speak-confirm">
-            Tekshirish
-          </PillAction>
+          <SelfCheckConfirm testId="speak-confirm" onClick={confirmSelf} />
         </Card>
       )}
 
@@ -315,13 +313,9 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
                   data-step={step.id}
                   data-found={found[step.id] ? "yes" : "no"}
                   // A missing step: the thin amber line beside it, never a fill.
-                  className={cx("flex items-start gap-2 text-body", !found[step.id] && "border-l-2 border-mark pl-2")}
+                  className={cx("flex items-start gap-2 text-body", !found[step.id] && "text-fg-muted")}
                 >
-                  {found[step.id] ? (
-                    <Icon name="check" size={16} className="mt-1 shrink-0" />
-                  ) : (
-                    <Icon name="alert" size={16} className="mt-1 shrink-0 text-mark" />
-                  )}
+                  <ResultMark ok={!!found[step.id]} className="mt-1" />
                   <span>
                     <span className="sr-only">{found[step.id] ? "Bor: " : "Yo’q: "}</span>
                     {found[step.id] ? step.label : step.hint}

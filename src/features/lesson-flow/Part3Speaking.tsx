@@ -28,6 +28,8 @@ import { useSpeechCheck } from "@/features/part2/speech";
 import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
 import { HelpNotice, micMessage } from "./LessonHelp";
 import { AnswerMap, MiniChips, SkeletonCard, TaskCard } from "./Part3Pieces";
+import { SELF_CHECK_COPY } from "@/content/lesson-flow/placeholder-copy";
+import { ResultMark, SelfCheckCard, SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 
 /*
  * Part 3 lessons 3 and 4: the tapping and speaking pieces (B2). Everything here is free: the browser's own speech check
@@ -60,8 +62,8 @@ function Bubble({ children, tone, testId }: { children: React.ReactNode; tone?: 
 /** The amber/green marker of a check row: ✓ or ! with its words. */
 function Row({ ok, children, testId }: { ok: boolean; children: React.ReactNode; testId?: string }) {
   return (
-    <li data-testid={testId} data-ok={ok ? "yes" : "no"} className={cx("flex items-start gap-2 text-body", !ok && "border-l-2 border-mark pl-2")}>
-      <Icon name={ok ? "check" : "alert"} size={16} className={cx("mt-1 shrink-0", !ok && "text-mark")} />
+    <li data-testid={testId} data-ok={ok ? "yes" : "no"} className={cx("flex items-start gap-2 text-body", !ok && "text-fg-muted")}>
+      <ResultMark ok={ok} className="mt-1" />
       <span>
         <span className="sr-only">{ok ? "Bor: " : "Yo’q: "}</span>
         {children}
@@ -72,9 +74,12 @@ function Row({ ok, children, testId }: { ok: boolean; children: React.ReactNode;
 
 const Tick = ({ id, checked, onChange, children }: { id: string; checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) => (
   <li>
-    <label className="flex min-h-11 items-center gap-3 text-body">
-      <input type="checkbox" className="size-5 accent-[var(--color-primary)]" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={`tick-${id}`} />
-      {children}
+    <label className="flex min-h-11 items-start gap-3 py-1 text-body">
+      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={`tick-${id}`} />
+      <span className="min-w-0">
+        {children}
+        {SELF_CHECK_COPY.example[id] && <span className="mt-0.5 block text-label text-fg-muted">{SELF_CHECK_COPY.example[id]}</span>}
+      </span>
     </label>
   </li>
 );
@@ -149,7 +154,7 @@ export function BuildView({ id, steps, onDone }: { id: string; steps: [Part3Buil
             onClick={() => pick(s, i)}
             className={cx(
               "w-full rounded-tile border px-4 py-3 text-left text-lead font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              chosen ? "border-line bg-good" : isFaded ? "border-mark bg-card opacity-50" : "border-line bg-card hover:bg-well",
+              chosen ? "border-fg bg-well" : isFaded ? "border-mark bg-card opacity-50" : "border-line bg-card hover:bg-well",
               "disabled:cursor-not-allowed",
             )}
           >
@@ -386,13 +391,12 @@ export function SayView({ cardId, points, onDone }: { cardId: string; points: Pa
       )}
       {needTicks && (
         <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p3-say-selfcheck">
+          <SelfCheckIntro />
           <ul className="space-y-1">
             <Tick id="full" checked={ticked.full} onChange={(v) => setTicked((t) => ({ ...t, full: v }))}>{COPY.selfFull}</Tick>
             <Tick id="reason" checked={ticked.reason} onChange={(v) => setTicked((t) => ({ ...t, reason: v }))}>{COPY.selfReason}</Tick>
           </ul>
-          <PillAction size="lg" className="mt-3 w-full" onClick={() => record({ full: ticked.full, reason: ticked.reason, onlyPoint: false })} testId="p3-say-confirm">
-            {COPY.check}
-          </PillAction>
+          <SelfCheckConfirm testId="p3-say-confirm" onClick={() => record({ full: ticked.full, reason: ticked.reason, onlyPoint: false })} />
         </Card>
       )}
       {verdict && (
@@ -779,17 +783,20 @@ export function CompareView({ answer, lesson4, onChange }: { answer: string | un
   const before = decodeTake(lesson4);
   const [ticks, setTicks] = useState(taken?.checks ?? { both: false, reasons: false, conclusion: false, own: false });
   const [listening, setListening] = useState(false);
+  // Nothing was heard: the student marks what they did first (the shared self-check card); the table then shows ticks.
+  const [confirmed, setConfirmed] = useState(false);
   const take: Lesson4Take | null = taken && { ...taken, checks: taken.heard ? taken.checks : ticks };
   const encoded = take ? encodeTake(take) : null;
+  const marking = !!taken && !taken.heard && !confirmed;
   useEffect(() => {
-    if (encoded) onChange(encoded, false);
+    if (encoded && !marking) onChange(encoded, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [encoded]);
+  }, [encoded, marking]);
   if (!take) return null;
 
   const mark = (ok: boolean) => (
-    <span className={cx("inline-flex items-center gap-1", !ok && "text-mark")} data-ok={ok ? "yes" : "no"}>
-      <Icon name={ok ? "check" : "alert"} size={16} />
+    <span className={cx("inline-flex items-center gap-1", !ok && "text-fg-muted")} data-ok={ok ? "yes" : "no"}>
+      <ResultMark ok={ok} />
       <span className="sr-only">{ok ? "Bor" : "Yo’q"}</span>
     </span>
   );
@@ -802,6 +809,19 @@ export function CompareView({ answer, lesson4, onChange }: { answer: string | un
   const hints = hintsFor(take);
   const th = "px-2 py-1 text-left text-label font-semibold text-fg-muted";
   const td = "px-2 py-2 text-body";
+  if (marking) {
+    const items: Array<[keyof AnswerChecks, string]> = [["both", COPY.checkBoth], ["reasons", COPY.checkReasons], ...rows.slice(1)];
+    return (
+      <div className="space-y-3" data-testid="p3-compare" data-heard="no" data-has-lesson4={before ? "yes" : "no"}>
+        <SelfCheckCard
+          testId="p3-compare-selfcheck"
+          confirmTestId="p3-compare-confirm"
+          onConfirm={() => setConfirmed(true)}
+          items={items.map(([key, label]) => ({ id: key, label, checked: ticks[key], onChange: (v: boolean) => setTicks((t) => ({ ...t, [key]: v })), testId: `tick-${key}`, example: key }))}
+        />
+      </div>
+    );
+  }
   return (
     <div className="space-y-3" data-testid="p3-compare" data-heard={take.heard ? "yes" : "no"} data-has-lesson4={before ? "yes" : "no"}>
       <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">
@@ -817,18 +837,18 @@ export function CompareView({ answer, lesson4, onChange }: { answer: string | un
             <tr data-testid="p3-cmp-both">
               <td className={td}>{COPY.checkBoth}</td>
               {before && <td className={td}>{mark(before.checks.both)}</td>}
-              <td className={td}>{take.heard ? mark(take.checks.both) : <input type="checkbox" className="size-5" checked={ticks.both} onChange={(e) => setTicks((t) => ({ ...t, both: e.target.checked }))} aria-label={COPY.checkBoth} data-testid="tick-both" />}</td>
+              <td className={td}>{mark(take.checks.both)}</td>
             </tr>
             <tr data-testid="p3-cmp-reasons">
               <td className={td}>{COMPARE_COPY.checkReasonsCount}</td>
               {before && <td className={td}>{count(before)}</td>}
-              <td className={td}>{take.heard ? count(take) : <input type="checkbox" className="size-5" checked={ticks.reasons} onChange={(e) => setTicks((t) => ({ ...t, reasons: e.target.checked }))} aria-label={COPY.checkReasons} data-testid="tick-reasons" />}</td>
+              <td className={td}>{count(take)}</td>
             </tr>
             {rows.slice(1).map(([key, label]) => (
               <tr key={key} data-testid={`p3-cmp-${key}`}>
                 <td className={td}>{label}</td>
                 {before && <td className={td}>{mark(before.checks[key])}</td>}
-                <td className={td}>{take.heard ? mark(take.checks[key]) : <input type="checkbox" className="size-5" checked={ticks[key]} onChange={(e) => setTicks((t) => ({ ...t, [key]: e.target.checked }))} aria-label={label} data-testid={`tick-${key}`} />}</td>
+                <td className={td}>{mark(take.checks[key])}</td>
               </tr>
             ))}
             <tr data-testid="p3-cmp-time">
@@ -924,13 +944,12 @@ export function FlipView({ side, onDone }: { side: "advantages" | "disadvantages
       )}
       {needTicks && (
         <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p3-flip-selfcheck">
+          <SelfCheckIntro />
           <ul className="space-y-1">
             <Tick id="side" checked={ticked.side} onChange={(v) => setTicked((t) => ({ ...t, side: v }))}>{COPY.flipSelfSide(other)}</Tick>
             <Tick id="reason" checked={ticked.reason} onChange={(v) => setTicked((t) => ({ ...t, reason: v }))}>{COPY.selfReason}</Tick>
           </ul>
-          <PillAction size="lg" className="mt-3 w-full" onClick={() => record(ticked.side && ticked.reason)} testId="p3-flip-confirm">
-            {COPY.check}
-          </PillAction>
+          <SelfCheckConfirm testId="p3-flip-confirm" onClick={() => record(ticked.side && ticked.reason)} />
         </Card>
       )}
       {verdict === true && <Bubble tone="good">{COPY.flipOk}</Bubble>}

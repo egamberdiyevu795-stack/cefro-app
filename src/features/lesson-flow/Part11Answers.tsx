@@ -44,6 +44,7 @@ import { FORMULA, STRUCTURES, strongCount, type Facts } from "@/content/lesson-f
 import { heardPhrase } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
 import { Banner, Clock, Row, RuleSheet12, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
+import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 import { SpeakButton } from "./LessonHelp";
 
 /*
@@ -424,20 +425,14 @@ export function AnswerTake({
       )}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p11-selfcheck">
+          <SelfCheckIntro playback={self.playback} />
           <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p11-tick-first">
             Birinchi gapda javob
           </Tick>
           <Tick checked={self.strong} onChange={(v) => setSelf({ ...self, strong: v })} testId="p11-tick-strong">
             Kuchli tuzilma
           </Tick>
-          <PillAction
-            size="lg"
-            className="mt-2 w-full"
-            testId="p11-selfcheck-confirm"
-            onClick={() => finish({ first: self.first, strong: self.strong, strongN: self.strong ? 1 : 0, seconds: self.seconds, playback: self.playback })}
-          >
-            Tekshirish
-          </PillAction>
+          <SelfCheckConfirm testId="p11-selfcheck-confirm" onClick={() => finish({ first: self.first, strong: self.strong, strongN: self.strong ? 1 : 0, seconds: self.seconds, playback: self.playback })} />
         </Card>
       )}
       {result && (
@@ -654,7 +649,7 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
           </p>
         )}
         {SET_NOTE[set] && (
-          <p className="rounded-lg bg-good px-3 py-2 text-body" data-testid="p11-set-note">
+          <p className="rounded-lg bg-well px-3 py-2 text-body" data-testid="p11-set-note">
             ✓ {SET_NOTE[set]}
           </p>
         )}
@@ -748,7 +743,7 @@ export function Compare6({ answers }: { answers: Record<string, string> }) {
 function HintLine({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <details className="rounded-tile bg-well px-3 py-2" data-testid="p11-hint">
-      <summary className="cursor-pointer text-label font-semibold">{title} ⌄</summary>
+      <summary className="cursor-pointer text-label font-semibold">{title}</summary>
       <p className="mt-1 text-label">{children}</p>
     </details>
   );

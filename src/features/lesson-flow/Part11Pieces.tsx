@@ -28,7 +28,7 @@ import { heardPhrase } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { Banner, Clock, Rounds, Row, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
-import { HelpNotice, SpeakButton } from "./LessonHelp";
+import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
 import { BuildAnswer, Compare6, Hidden4, Rules11, Set6, Take4 } from "./Part11Answers";
 
 /*
@@ -537,6 +537,8 @@ function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (re
     }
   };
   const noCheck = speech.ready && (!speech.supported || tapOnly);
+  // STT-1: the connection dropped twice, or the phone is offline: "Qayta urinish" replaces "Aytish".
+  const netKind = !speech.listening && !noCheck && (speech.error === "network" || speech.error === "offline") ? speech.error : null;
   return (
     <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-own" data-phase={phase} data-structure={n}>
       <Card className="space-y-3 !p-4 sm:!p-4">
@@ -577,6 +579,9 @@ function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (re
       </Card>
       {phase !== "result" && (
         <div className="space-y-2">
+          {netKind && (
+            <NetworkStop kind={netKind} onRetry={() => speech.start(check)} onSelfCheck={() => setTapOnly(true)} testId="p11-network" />
+          )}
           {noCheck && <HelpNotice>Gapni ovoz chiqarib ayting, keyin “Aytdim” ni bosing.</HelpNotice>}
           {heardOk === false && !speech.listening && (
             <Row ok={false} testId="p11-own-miss">
@@ -598,7 +603,7 @@ function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (re
               <PillAction icon="stop" onClick={speech.stop} testId="p11-own-stop">
                 To’xtatish
               </PillAction>
-            ) : (
+            ) : netKind ? null : (
               <PillAction icon="mic" disabled={!filled || !speech.ready} onClick={() => speech.start(check)} testId="p11-own-say">
                 Aytish
               </PillAction>

@@ -4,6 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
+import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
+import { useOnline } from "@/features/part2/speech";
+import { track } from "@/features/speaking-practice/lib/analytics";
 import type { Item, LessonContext } from "@/content/lesson-flow";
 import {
   BETTER_WORDS,
@@ -58,7 +61,7 @@ import { formatClock } from "@/domain/part2/answer";
 import { withMock } from "@/features/demo/demo-mode";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { useAudioRecorder } from "@/features/speaking-practice/hooks/useAudioRecorder";
-import { HelpNotice, SpeakButton } from "./LessonHelp";
+import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
 
 /*
  * Part 1.2 lessons (picture questions 4–6), in the lessons' own design language: white cards on the grey page, the soft
@@ -654,12 +657,18 @@ const recognitionCtor = (): RecognitionCtor | undefined => {
 
 export interface Heard {
   text: string;
+  /** The connection dropped twice (or the phone was offline): the words may be incomplete. */
+  interrupted?: boolean;
   /** When each watched phrase was first heard (seconds from the start). */
   at: Record<string, number>;
 }
 
 interface TimedRun {
   active: boolean;
+  /** Network drops in this take: the first is reopened by itself (words kept), the second ends listening (STT-1). */
+  drops: number;
+  /** The connection cut listening short: the free check is not used for this take, the student self-checks. */
+  interrupted: boolean;
   base: string;
   text: string;
   at: Record<string, number>;
@@ -686,7 +695,18 @@ function openRecognition(rec: React.RefObject<Recognition | null>, run: React.Re
     for (const phrase of s.watch) if (s.at[phrase] === undefined && said(s.text, phrase)) s.at[phrase] = t;
   };
   r.onerror = (event) => {
-    if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "network" || event.error === "audio-capture") {
+    if (event.error === "network") {
+      // A weak connection is not a browser that cannot check speech: never switch the check off for the session.
+      const s = run.current;
+      s.drops += 1;
+      if (s.drops >= 2 && !s.interrupted) {
+        s.interrupted = true;
+        s.active = false;
+        track("speech_network_stop", { properties: { restarted: true, heard_words: s.text.trim() === "" ? 0 : s.text.trim().split(/\s+/).length } });
+      }
+      return;
+    }
+    if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
       run.current.active = false;
       onFail();
     }
@@ -719,7 +739,7 @@ function useTimedSpeech() {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
   const rec = useRef<Recognition | null>(null);
-  const run = useRef<TimedRun>({ active: false, base: "", text: "", at: {}, watch: [], t0: 0, onEnd: null });
+  const run = useRef<TimedRun>({ active: false, drops: 0, interrupted: false, base: "", text: "", at: {}, watch: [], t0: 0, onEnd: null });
 
   useEffect(() => {
     // Support can only be known in the browser, after mount.
@@ -743,8 +763,12 @@ function useTimedSpeech() {
       } catch {
         // Nothing playing.
       }
-      run.current = { active: true, base: "", text: "", at: {}, watch, t0: performance.now(), onEnd: null };
-      if (recognitionCtor()) listen();
+      run.current = { active: true, drops: 0, interrupted: false, base: "", text: "", at: {}, watch, t0: performance.now(), onEnd: null };
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        // Offline: no free check for this take (the student self-checks); said plainly before it, logged here.
+        run.current.interrupted = true;
+        track("speech_network_stop", { properties: { restarted: false, offline: true, heard_words: 0 } });
+      } else if (recognitionCtor()) listen();
     },
     [listen],
   );
@@ -755,7 +779,7 @@ function useTimedSpeech() {
       new Promise<Heard>((resolve) => {
         const s = run.current;
         s.active = false;
-        const finish = () => resolve({ text: s.text, at: { ...s.at } });
+        const finish = () => resolve({ text: s.text, at: { ...s.at }, interrupted: s.interrupted });
         if (!rec.current) return finish();
         const timer = window.setTimeout(finish, 1500);
         s.onEnd = () => {
@@ -777,6 +801,8 @@ export interface Take {
   heard: Heard;
   /** The browser could listen and heard something: the free check decides; otherwise the student self-checks. */
   checked: boolean;
+  /** The connection cut the free check short (STT-1): the student self-checks, and may try again. */
+  interrupted: boolean;
   playback: string | null;
 }
 
@@ -789,6 +815,8 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
   const recorder = useAudioRecorder();
   const [phase, setPhase] = useState<TakePhase>("idle");
   const [elapsed, setElapsed] = useState(0);
+  const [interrupted, setInterrupted] = useState(false);
+  const online = useOnline();
   const began = useRef(0);
   const ending = useRef(false);
   const latest = useRef({ onEnd, recorder, speech });
@@ -804,10 +832,11 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
     setPhase("end");
     const { recorder: rec, speech: sp } = latest.current;
     const [heard, recording] = await Promise.all([sp.stop(), rec.stop().catch(() => null)]);
+    setInterrupted(Boolean(heard.interrupted));
     const playback = recording?.blob ? URL.createObjectURL(recording.blob) : null;
     rec.discard();
     rec.releaseStream();
-    latest.current.onEnd({ seconds, heard, checked: sp.usable && heard.text.trim() !== "", playback });
+    latest.current.onEnd({ seconds, heard, checked: sp.usable && heard.text.trim() !== "" && !heard.interrupted, interrupted: Boolean(heard.interrupted), playback });
   }, [speak]);
 
   const beginSpeaking = useCallback(async () => {
@@ -843,10 +872,11 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
   const reset = useCallback(() => {
     ending.current = false;
     setElapsed(0);
+    setInterrupted(false);
     setPhase("idle");
   }, []);
 
-  return { phase, elapsed, start, stop: end, reset };
+  return { phase, elapsed, start, stop: end, reset, interrupted, offline: !online };
 }
 
 /** A result row: ✓ on the soft green, or ! with the thin amber line. */
@@ -922,6 +952,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
         <div className="mt-3 min-h-8">{take.phase === "speak" && t >= 30 ? <Banner text="0:30 → Farq" /> : take.phase === "speak" && t >= 15 ? <Banner text="0:15 → Ikkinchi rasm" /> : null}</div>
         <Clock label="Vaqt" elapsed={take.phase === "idle" ? 0 : t} total={45} />
         <TimeBar elapsed={take.phase === "idle" ? 0 : t} />
+        {!result && !self && take.phase === "idle" && take.offline && <HelpNotice className="mt-3" testId="p12-offline">{PLACEHOLDER_COPY.offlineWarn}</HelpNotice>}
         {!result && !self && take.phase === "idle" && (
           <PillAction size="lg" icon="clock" className="mt-3 w-full" onClick={take.start} testId="p12-timer-start">
             Vaqtni boshlash
@@ -935,6 +966,10 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
       </Card>
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          {take.interrupted && <NetworkStop kind="network" onRetry={() => {
+              setSelf(null);
+              take.reset();
+            }} testId="p12-network" />}
           <Tick checked={self.contrast} onChange={(v) => setSelf({ ...self, contrast: v })} testId="p12-tick-contrast">
             “In contrast” — 0:20 gacha
           </Tick>
@@ -1018,6 +1053,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
               <TimeBar elapsed={take.phase === "speak" ? t : 0} />
             </>
           )}
+          {take.phase === "idle" && take.offline && <HelpNotice className="mt-3" testId="p12-offline">{PLACEHOLDER_COPY.offlineWarn}</HelpNotice>}
           {take.phase === "idle" && (
             <PillAction size="lg" icon="clock" className="mt-3 w-full" onClick={take.start} testId="p12-prep-start">
               Tayyorlanishni boshlash
@@ -1054,6 +1090,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
       )}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          {take.interrupted && <NetworkStop kind="network" onRetry={again} testId="p12-network" />}
           <Tick checked={self.both} onChange={(v) => setSelf({ ...self, both: v })} testId="p12-tick-both">
             Ikkala rasm
           </Tick>
@@ -1270,6 +1307,7 @@ function FollowUp({ question, questionType, saved, onDone }: { question: string;
         <p lang="en" className="text-lead font-semibold" data-testid="p12-question">
           “{question}”
         </p>
+        {busy && take.phase === "idle" && take.offline && <HelpNotice className="mt-3" testId="p12-offline">{PLACEHOLDER_COPY.offlineWarn}</HelpNotice>}
         {busy && take.phase === "idle" && (
           <div className="mt-3 space-y-2">
             {TYPE_BUTTONS.map((b) => (
@@ -1319,6 +1357,10 @@ function FollowUp({ question, questionType, saved, onDone }: { question: string;
       {busy && skeleton.open && <SkeletonOrPatterns what="patterns" />}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          {take.interrupted && <NetworkStop kind="network" onRetry={() => {
+              setSelf(null);
+              take.reset();
+            }} testId="p12-network" />}
           <Tick checked={self.pattern} onChange={(v) => setSelf({ ...self, pattern: v })} testId="p12-tick-pattern">
             To’g’ri qolip
           </Tick>
@@ -1590,6 +1632,7 @@ function FullTaskView({
       data-phase={result ? "result" : self ? "selfcheck" : stage < 0 ? "idle" : stage}
       data-run={reading ? "read" : (run?.phase ?? "")}
     >
+      {busy && stage < 0 && runs[0].offline && <HelpNotice testId="p12-offline">{PLACEHOLDER_COPY.offlineWarn}</HelpNotice>}
       {busy && help === "easy" && chips}
       {busy && (
         <Card className="!p-4 sm:!p-4">
@@ -1660,6 +1703,7 @@ function FullTaskView({
 
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          {runs.some((run) => run.interrupted) && <NetworkStop kind="network" onRetry={again} testId="p12-network" />}
           {self.pic && (
             <div data-testid="p12-self-4">
               <p className="pt-1 text-label font-semibold">{QUESTION_LABELS[0]}</p>

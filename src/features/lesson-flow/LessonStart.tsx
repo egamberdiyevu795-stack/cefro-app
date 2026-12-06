@@ -29,7 +29,7 @@ import { nowMs } from "@/features/part2/log";
 import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
 import { SHERBEK } from "@/content/lesson-flow/part2-lesson-2";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
-import { HelpNotice, SpeakButton, speechMessage } from "./LessonHelp";
+import { HelpNotice, NetworkStop, SpeakButton, speechMessage } from "./LessonHelp";
 
 /** Tapping a key phrase plays it at 0.75x; "Tinglash" plays the whole text at 1x. */
 const KEY_PHRASE_RATE = 0.75;
@@ -560,6 +560,8 @@ export function StartRound({
   const phraseVoice = useSpeak();
   // The round's "Tinglash" button registers how to stop its voice: reading aloud stops it first.
   const stopVoiceRef = useRef<(() => void) | null>(null);
+  // The last try was cut off by the connection (STT-1): it is not counted, and the retry repeats it as it was.
+  const netStopped = useRef(false);
   const stopVoice = () => {
     stopVoiceRef.current?.();
     phraseVoice.stop();
@@ -689,15 +691,25 @@ export function StartRound({
   /** "O’qish"/"Aytish": the voice stops first (it would be heard as the student), then the check listens. */
   function listen() {
     stopVoice();
+    // Offline: the check says so (nothing starts, nothing counts), without touching the round.
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      speech.start(check);
+      return;
+    }
     // A new try after a try that did not pass is a retry: every word closes again (passed sentences do not stay open)
-    // and round 2 hides different words of each key phrase.
-    if (tried && !done && !triesRound) {
+    // and round 2 hides different words of each key phrase. A try the connection cut off was not a try: the retry
+    // after it does not move on to other words.
+    const cutOff = netStopped.current;
+    netStopped.current = false;
+    if (tried && !done && !triesRound && !cutOff) {
       setPassed(texts.map(() => false));
       setTried(false);
       setHeardText(null);
       setAttempt((n) => n + 1);
     }
-    speech.start(check);
+    speech.start(check, undefined, () => {
+      netStopped.current = true;
+    });
   }
 
   /** "Qayta o’qish": every sentence check is cleared and the step starts again (both with the microphone and with ticks). */
@@ -738,6 +750,8 @@ export function StartRound({
   const showList = !done && !repeatOffer && speech.ready && (noCheck || tapList);
   // Heard nothing once: the likely fix (iPhone: Siri & Dictation) and one more try with the microphone.
   const silentOffer = speech.ready && speech.supported && !done && !repeatOffer && !speech.listening && !showList && emptyTries === 1;
+  // STT-1: the connection dropped twice, or the phone is offline: a plain message, "Qayta urinish" and the self-check.
+  const netKind = !done && !repeatOffer && !tryDone && !speech.listening && !showList && (speech.error === "network" || speech.error === "offline") ? speech.error : null;
   const help = speech.ready && !done && !speech.listening && !silentOffer ? speechMessage(speech.error, speech.available, emptyTries) : null;
   const canRestart = !done && !repeatOffer && !tryDone && !speech.listening && (tried || passed.some(Boolean));
   const failedTry = tried && !done && !repeatOffer && !triesRound && !speech.listening && !showList;
@@ -780,6 +794,7 @@ export function StartRound({
           Yozilmoqda… Tugatgach “To’xtatish” ni bosing.
         </p>
       )}
+      {netKind && <NetworkStop kind={netKind} onRetry={listen} onSelfCheck={() => setTapList(true)} testId="round-network" />}
       {silentOffer && (
         <div className="space-y-2" data-testid="round-silent">
           <HelpNotice>{PLACEHOLDER_COPY.heardNothing}</HelpNotice>
@@ -876,7 +891,7 @@ export function StartRound({
           )}
         </div>
       )}
-      {!done && !repeatOffer && !tryDone && !silentOffer && speech.ready && (
+      {!done && !repeatOffer && !tryDone && !silentOffer && !netKind && speech.ready && (
         <div className="flex flex-wrap items-center gap-2">
           {round === 1 ? (
             // "Tinglash": the whole text at normal speed (1x); the sentence being read is highlighted.

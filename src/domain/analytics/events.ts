@@ -25,6 +25,8 @@ export const CLIENT_EVENT_NAMES = [
   "part2_round_done",
   /** Part 2 lessons: a lesson finished (time on the lesson, total peeks and retries). */
   "part2_lesson_done",
+  /** The free speech check stopped because the connection dropped (twice) or the phone was offline: how often it happens. */
+  "speech_network_stop",
 ] as const;
 
 export const SERVER_EVENT_NAMES = [

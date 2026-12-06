@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Notice, PillAction, cx } from "@/components/ds";
+import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import type { SpeechError } from "@/features/part2/speech";
 import { useSpeak } from "@/features/part2/speech";
 import type { RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
@@ -23,12 +24,49 @@ export function speechMessage(error: SpeechError | null, available: boolean, emp
       return `Mikrofonga ruxsat berilmagan. ${ALLOW_MIC} Hozircha har bir gapni ovoz chiqarib ayting va pastda belgilang.`;
     case "no-mic":
       return "Mikrofon topilmadi. Quloqchin yoki mikrofonni ulab, sahifani yangilang. Hozircha har bir gapni ovoz chiqarib ayting va pastda belgilang.";
+    case "network":
+    case "offline":
+      // Not a dead end and not "this browser cannot": shown by NetworkStop (U-16, Qayta urinish + self-check).
+      return null;
     case "unavailable":
       return "Ovoz tekshiruvi hozir ishlamayapti: internet sekin yoki uzilgan bo’lishi mumkin. Har bir gapni ovoz chiqarib ayting va pastda belgilang.";
     default:
       // Heard nothing: probably the microphone or the browser's speech service, not the student.
       return emptyTries >= 1 ? "Hech narsa eshitilmadi (mikrofon yoki brauzerning ovoz tekshiruvi ishlamadi). Har bir gapni ovoz chiqarib ayting va pastda belgilang." : null;
   }
+}
+
+/**
+ * STT-1: the speech check lost the connection (twice) or the phone is offline. One plain message (U-16 placeholder),
+ * "Qayta urinish" as the main action and the self-check as the second. `onSelfCheck` is omitted where the lesson has
+ * no self-check to offer.
+ */
+export function NetworkStop({
+  kind,
+  onRetry,
+  onSelfCheck,
+  testId = "speech-network",
+}: {
+  kind: "network" | "offline";
+  onRetry: () => void;
+  onSelfCheck?: () => void;
+  testId?: string;
+}) {
+  return (
+    <div className="space-y-2" data-testid={testId} data-kind={kind}>
+      <HelpNotice>{kind === "offline" ? PLACEHOLDER_COPY.offlineWarn : PLACEHOLDER_COPY.networkLost}</HelpNotice>
+      <div className="flex flex-wrap items-center gap-2">
+        <PillAction icon="retry" onClick={onRetry} testId={`${testId}-retry`}>
+          {PLACEHOLDER_COPY.retry}
+        </PillAction>
+        {onSelfCheck && (
+          <PillAction variant="light" icon="check" onClick={onSelfCheck} testId={`${testId}-selfcheck`}>
+            {PLACEHOLDER_COPY.tapInstead}
+          </PillAction>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** The recording of a whole answer (lessons 5 and 6): why the microphone did not open. The clock still counts. */

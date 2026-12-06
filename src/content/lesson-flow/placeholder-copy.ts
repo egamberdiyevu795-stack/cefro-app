@@ -16,4 +16,13 @@ export const PLACEHOLDER_COPY = {
   topicsCount: (n: number) => `Bu darsda ${n} ta mavzu bor. Har birini birma-bir o’tamiz.`,
   /** Item 24: the short moment at the end of each card. */
   cardDone: (n: number, m: number) => `${n}/${m} tayyor!`,
+  /**
+   * STT-1 (U-16): the speech check lost the internet twice. PLACEHOLDER, not Uzbek: Umid writes the real line. It must say
+   * plainly that the internet is weak (not that the browser cannot check speech) and that this try did not count.
+   */
+  networkLost: "[TODO(Umid) U-16] The internet is weak, so the speech check stopped. This try did not count.",
+  /** STT-1: shown before recording when the phone is offline. PLACEHOLDER (TODO(Umid) U-16). */
+  offlineWarn: "[TODO(Umid) U-16] The phone is offline. Connect to the internet, then try again.",
+  /** STT-1: the main action after a network stop (Umid's label). */
+  retry: "Qayta urinish",
 } as const;

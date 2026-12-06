@@ -63,9 +63,15 @@ test("round 1: no slow-listening button; a key phrase plays at 0.75x; Tinglash p
   await expect.poll(async () => (await said(page)).length).toBe(1);
   expect((await said(page))[0]).toEqual({ text: phraseText.replace(/[^\p{L}\p{N}]+$/u, ""), rate: 0.75 });
 
-  await page.getByRole("button", { name: "Tinglash" }).click();
+  // Item 31: each key-phrase tap is counted for the log (Tinglash is not a phrase tap).
+  await expect(page.getByTestId("round-1")).toHaveAttribute("data-phrase-taps", "1");
+  await page.getByTestId("key-phrase").nth(1).click();
+  await expect(page.getByTestId("round-1")).toHaveAttribute("data-phrase-taps", "2");
   await expect.poll(async () => (await said(page)).length).toBe(2);
-  const whole = (await said(page))[1];
+  await page.getByRole("button", { name: "Tinglash" }).click();
+  await expect(page.getByTestId("round-1")).toHaveAttribute("data-phrase-taps", "2");
+  await expect.poll(async () => (await said(page)).length).toBe(3);
+  const whole = (await said(page))[2];
   expect(whole.rate).toBe(1);
   expect(whole.text.startsWith("Back in 9th grade, my teacher advised me to learn a foreign language.")).toBe(true);
   expect(whole.text.endsWith("I studied for 2 hours every day.")).toBe(true);

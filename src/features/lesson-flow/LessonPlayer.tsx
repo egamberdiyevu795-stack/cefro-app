@@ -171,7 +171,7 @@ export function LessonPlayer({
   // Lesson 4's stored result (this browser), for lesson 6's side-by-side comparison.
   const [lesson4, setLesson4] = useState<string | undefined>(undefined);
   // Totals of the lesson for the "lesson done" log; the clock starts when the lesson appears.
-  const totals = useRef({ peeks: 0, retries: 0, rounds: 0, openedAt: 0 });
+  const totals = useRef({ peeks: 0, retries: 0, rounds: 0, phraseTaps: 0, openedAt: 0 });
   const finished = useRef(false);
   useEffect(() => {
     totals.current.openedAt = performance.now();
@@ -375,6 +375,7 @@ export function LessonPlayer({
     totals.current.peeks += stats.peeks;
     totals.current.retries += stats.retries;
     totals.current.rounds += 1;
+    totals.current.phraseTaps += stats.phraseTaps ?? 0;
     const peeks = { ...roundPeeks, [stats.round]: stats.peeks };
     setRoundPeeks(peeks);
     if (demo) return;
@@ -383,7 +384,7 @@ export function LessonPlayer({
   const onLessonDone = () => {
     if (demo || totals.current.rounds === 0) return;
     const t = totals.current;
-    logLesson({ lesson: String(flow.number), ms: performance.now() - t.openedAt, peeks: t.peeks, retries: t.retries, rounds: t.rounds }, "b2-part2-happy-day");
+    logLesson({ lesson: String(flow.number), ms: performance.now() - t.openedAt, peeks: t.peeks, retries: t.retries, rounds: t.rounds, phraseTaps: t.phraseTaps }, "b2-part2-happy-day");
   };
   const screen = screens[index];
   const last = atLast;

@@ -11,6 +11,8 @@ export interface RoundStats {
   round: number;
   /** Times the student revealed the hidden text. Unlimited, never blocks. */
   peeks: number;
+  /** Times the student tapped a key phrase to hear it at 0.75x (round 1; item 31). Optional: older callers do not count it. */
+  phraseTaps?: number;
   /** Attempts that did not pass (speech below the threshold, or "Again"). */
   retries: number;
   /** From the first look at the round to passing it. */
@@ -25,7 +27,7 @@ export interface RoundStats {
 export const isCleanRun = (s: Pick<RoundStats, "peeks" | "retries">): boolean => s.peeks === 0 && s.retries === 0;
 
 export function roundProperties(s: RoundStats): EventProperties {
-  return { lesson: s.lesson, chunk: s.chunk, round: s.round, peeks: s.peeks, retries: s.retries, ms: Math.round(s.ms), match_pct: s.matchPct, method: s.method, clean: isCleanRun(s) };
+  return { lesson: s.lesson, chunk: s.chunk, round: s.round, peeks: s.peeks, retries: s.retries, ms: Math.round(s.ms), match_pct: s.matchPct, method: s.method, clean: isCleanRun(s), phrase_taps: s.phraseTaps ?? 0 };
 }
 
 export interface LessonStats {
@@ -35,6 +37,8 @@ export interface LessonStats {
   peeks: number;
   retries: number;
   rounds: number;
+  /** Key-phrase taps over the whole lesson (item 31). */
+  phraseTaps?: number;
 }
 
-export const lessonProperties = (s: LessonStats): EventProperties => ({ lesson: s.lesson, ms: Math.round(s.ms), peeks: s.peeks, retries: s.retries, rounds: s.rounds });
+export const lessonProperties = (s: LessonStats): EventProperties => ({ lesson: s.lesson, ms: Math.round(s.ms), peeks: s.peeks, retries: s.retries, rounds: s.rounds, phrase_taps: s.phraseTaps ?? 0 });

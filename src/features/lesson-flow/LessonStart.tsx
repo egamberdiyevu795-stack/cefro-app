@@ -554,6 +554,7 @@ export function StartRound({
   const [tries, setTries] = useState(0);
   const [repeatOffer, setRepeatOffer] = useState<{ method: "speech" | "tap"; matchPct: number | null; allPeeks: number } | null>(null);
   const earlierPeeks = useRef(0);
+  const [phraseTaps, setPhraseTaps] = useState(0);
   const startedAt = useRef(0);
   // Tapping a key phrase plays just that phrase at 0.75x (a sound the student starts: the mute switch never silences it).
   const phraseVoice = useSpeak();
@@ -571,7 +572,7 @@ export function StartRound({
   function pass(method: "speech" | "tap", matchPct: number | null, allPeeks: number, keepMarks = false) {
     setDone(true);
     if (!keepMarks) setPassed(texts.map(() => true));
-    onPassed({ lesson: LESSON_OF[chunk], chunk: flip ? "flip" : chunk, round: flip ? 5 : round, peeks: allPeeks, retries, ms: nowMs() - startedAt.current, matchPct, method, card });
+    onPassed({ lesson: LESSON_OF[chunk], chunk: flip ? "flip" : chunk, round: flip ? 5 : round, peeks: allPeeks, retries, ms: nowMs() - startedAt.current, matchPct, method, card, phraseTaps });
   }
 
   /** A try of round 2 or 3 is over (what was said is marked): the next try, or after the last one the round is done. */
@@ -724,6 +725,7 @@ export function StartRound({
   const keyCheck = keyCount > 0 && heardText !== null ? checkKeyPhrases(flat, heardText) : null;
   const missed = new Set(keyCheck ? flat.filter((_, i) => !keyCheck.heard[i]) : []);
   const phraseTap = (phrase: { text: string; reason?: string }) => {
+    setPhraseTaps((n) => n + 1); // counted per round and per lesson, like peeks (item 31)
     phraseVoice.say(phrase.text, KEY_PHRASE_RATE);
     setReason((r) => (phrase.reason && r !== phrase.reason ? phrase.reason : null));
   };
@@ -743,7 +745,7 @@ export function StartRound({
   const showAgain = done && !peekRepeat && round === 3 && manyPeeks(priorPeeks + peeks);
 
   return (
-    <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>
+    <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries} data-phrase-taps={phraseTaps}>
       <Card className="max-w-[90%] border border-line !p-4 sm:!p-4">
         {(round === 2 || round === 3) && (tried || passed.some(Boolean)) ? (
           // Rounds 2 and 3: how many sentences were said (the hidden words of those come back in place, with a ✓).

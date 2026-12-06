@@ -4,7 +4,7 @@ import { listAllSpeakingTasks } from "@/content/speaking";
 import { CARDS, DETAILS, MIDDLE_CUES, WORDS_PER_MINUTE, allDetailKeys, buildAnswer, chunkText, countWords, secondsFor } from "./answer";
 import { fadedCues, hiddenShare, joinTokens, roundTokens } from "./rounds";
 import { matchShare, passes, q3FrameCheck } from "./speech-match";
-import { isCleanRun, roundProperties } from "./round-log";
+import { isCleanRun, lessonProperties, roundProperties } from "./round-log";
 import { CLIENT_EVENT_NAMES } from "@/domain/analytics/events";
 
 const example = Object.fromEntries(Object.entries(DETAILS).map(([k, v]) => [k, v.example]));
@@ -139,6 +139,10 @@ describe("logging", () => {
     const stats = { lesson: "2", chunk: "start", round: 3, peeks: 2, retries: 1, ms: 12345.6, matchPct: 85, method: "speech" as const, card: "b2-part2-happy-day" };
     expect(roundProperties(stats)).toMatchObject({ peeks: 2, retries: 1, ms: 12346, match_pct: 85, clean: false });
     expect(isCleanRun({ peeks: 0, retries: 0 })).toBe(true);
+    // Item 31: key-phrase taps are logged per round and per lesson (0 when not counted).
+    expect(roundProperties({ ...stats, phraseTaps: 4 })).toMatchObject({ phrase_taps: 4 });
+    expect(roundProperties(stats)).toMatchObject({ phrase_taps: 0 });
+    expect(lessonProperties({ lesson: "3", ms: 1000, peeks: 1, retries: 0, rounds: 3, phraseTaps: 6 })).toMatchObject({ phrase_taps: 6 });
     expect(b2Part2HappyDay.id).toBe("b2-part2-happy-day");
   });
 });

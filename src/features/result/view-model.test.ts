@@ -181,7 +181,7 @@ describe("result page markup", () => {
     if (state.kind !== "scored") throw new Error(state.kind);
     expect(render(state)).not.toContain("Qanday qilishni o’rganing");
     const html = renderToStaticMarkup(
-      createElement(ScoredResult, { view: state.view, task, lesson: { href: "/lessons/l-t1?demo=demo-5&mock=1", title: "Answer every question" } }),
+      createElement(ScoredResult, { view: { ...state.view, explanation: null }, task, lesson: { href: "/lessons/l-t1?demo=demo-5&mock=1", title: "Answer every question" } }),
     );
     expect(html).toContain('href="/lessons/l-t1?demo=demo-5&amp;mock=1"');
     expect(html).toContain('aria-label="Qanday qilishni o’rganing: Answer every question"');

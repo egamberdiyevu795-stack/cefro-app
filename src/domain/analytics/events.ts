@@ -35,6 +35,8 @@ export const CLIENT_EVENT_NAMES = [
   "shortcut_shown",
   "shortcut_opened",
   "shortcut_retried",
+  /** The student tapped "Bu noto‘g‘ri" on a reason of the "why this score" explanation (properties: part, kind, band). Read by the Tahlil page. */
+  "explanation_flagged",
 ] as const;
 
 export const SERVER_EVENT_NAMES = [

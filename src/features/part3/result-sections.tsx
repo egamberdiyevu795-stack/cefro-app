@@ -1,4 +1,5 @@
 import { Card, CardHeader, DeltaLabel, DemoLabel, Icon, Notice, PillButton, cx, styles, type IconName } from "@/components/ds";
+import { ExplanationCard } from "@/features/explain/ExplanationCard";
 import { TranscriptWithFixes } from "@/features/result/TranscriptWithFixes";
 import { FeedbackHelpful, type FeedbackHelpfulTarget } from "@/features/result/FeedbackHelpful";
 import { audioRetentionNote } from "@/domain/audio-retention";
@@ -49,7 +50,16 @@ export function Part3ScoredResult({
       <div className="contents lg:flex lg:flex-col lg:gap-4">
         <ResultCard view={view} demo={demo} teacher={teacher} yourTeacher={yourTeacher} className="order-1 lg:order-none" />
         {children && <div className="order-1 lg:order-none">{children}</div>}
-        {view.shortcuts.length > 0 && !teacher ? (
+        {view.explanation.title && !teacher ? (
+          <div className="order-3 lg:order-none" data-testid="explanation-slot">
+            <ExplanationCard explanation={view.explanation} demo={demo} />
+            <div className="mt-3">
+              <PillButton href={retryHref} icon="retry" className="w-full sm:w-auto">
+                Shu maqsad bilan qayta urinish
+              </PillButton>
+            </div>
+          </div>
+        ) : view.shortcuts.length > 0 && !teacher ? (
           view.shortcuts.map((card, i) => <FixCardCard key={card.id} card={card} retry={i > 0 ? null : retryHref} className="order-3 lg:order-none" />)
         ) : (
           <FixCard view={view} retryHref={teacher ? null : retryHref} className="order-3 lg:order-none" />

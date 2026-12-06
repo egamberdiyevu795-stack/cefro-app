@@ -1,3 +1,4 @@
+import { isMockQuery } from "@/features/demo/demo-mode";
 import type { ClientEventName, EventProperties } from "@/domain/analytics/events";
 
 interface QueuedEvent {
@@ -33,6 +34,8 @@ export function track(
   data: { taskId?: string | null; attemptId?: string | null; properties?: EventProperties } = {},
 ): void {
   if (typeof window === "undefined") return;
+  // Demo mode (?mock=1) sends nothing to the server.
+  if (isMockQuery(Object.fromEntries(new URLSearchParams(window.location.search)))) return;
   queue.push({ name, ...data, sessionId: currentSessionId ?? undefined, occurredAt: new Date().toISOString() });
   if (queue.length >= 20) flush();
   else if (!flushTimer) flushTimer = setTimeout(flush, 1500);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Card, DemoLabel, Icon, PillAction, PillButton, cx } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
+import { shuffleFor, studentSeed } from "./shuffle";
 import {
   SHERBEK,
   getLessonFlow,
@@ -1403,7 +1404,8 @@ function ItemView({
     case "choice":
       return (
         <div className={cx("lesson-pop", item.layout === "row" ? "flex flex-wrap gap-2" : "space-y-2")} role="group" aria-label="Javob variantlari">
-          {item.options.map((option) => {
+          {/* Rule 2: options are shuffled per student (not before hydration, so the server and the browser agree). */}
+          {(hydrated ? shuffleFor(studentSeed(), item.id, item.options) : item.options).map((option) => {
             const faded = wrong.includes(option.id);
             const chosen = picked === option.id;
             const locked = !hydrated || faded || (item.retry ? solved : picked !== null);

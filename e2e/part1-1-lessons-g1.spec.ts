@@ -187,7 +187,7 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   await expect(page.getByTestId("p11-structure").getByTestId("p11-say")).toHaveCount(1);
   await expect(page.getByText("for + muddat (for ten years) · since + boshlangan vaqt (since 2015).")).toBeVisible();
   await page.getByTestId("option-p11-3-1-spot-a").click();
-  await expect(page.getByText("“since” dan keyin muddat emas, boshlangan vaqt keladi: since 2015.")).toBeVisible();
+  await expect(page.getByText("“since” dan keyin muddat emas, boshlangan vaqt keladi: since 2022.")).toBeVisible();
   await expect(page.getByTestId("lesson-next")).toHaveCount(0);
   await page.getByTestId("option-p11-3-1-spot-c").click();
   await next(page);
@@ -215,7 +215,7 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   await onScreen(page, "p11-3-x");
   await expect(page.getByText("Eng ko’p xatolar", { exact: true })).toBeVisible();
   await next(page);
-  await expect(page.getByText("I have been studying English since three years.")).toBeVisible();
+  await expect(page.getByText("I have been living with my grandparents since ten years.")).toBeVisible();
   for (const n of [1, 2, 3, 4, 5]) {
     await page.getByTestId(`option-p11-3-${n}-spot2-c`).click();
     await next(page);

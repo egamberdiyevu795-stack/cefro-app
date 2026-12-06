@@ -259,14 +259,14 @@ export const STRUCTURES: readonly Structure[] = [
       "Mos savollar: uy, shahar, maktab. Do’st uchun: “I have known him for five years.”",
     ],
     spot: [
-      { text: "I have been living here since ten years.", note: "“since” dan keyin muddat emas, boshlangan vaqt keladi: since 2015." },
-      { text: "I am living here for ten years.", note: "“am living” “10 yildan beri” ma’nosini bermaydi." },
-      { text: "I have been living here for ten years.", correct: true, note: "To’g’ri!" },
-    ],
-    spot2: [
       { text: "I have been studying English since three years.", note: "“since” dan keyin muddat emas, boshlangan vaqt keladi: since 2022." },
       { text: "I am studying English for three years.", note: "“am studying” “3 yildan beri” ma’nosini bermaydi." },
       { text: "I have been studying English for three years.", correct: true, note: "To’g’ri!" },
+    ],
+    spot2: [
+      { text: "I have been living with my grandparents since ten years.", note: "“since” dan keyin muddat emas, boshlangan vaqt keladi: since 2015." },
+      { text: "I am living with my grandparents for ten years.", note: "“am living” “10 yildan beri” ma’nosini bermaydi." },
+      { text: "I have been living with my grandparents for ten years.", correct: true, note: "To’g’ri!" },
     ],
     fields: [
       { key: "city1", label: "Shahringiz", example: "Tashkent" },
@@ -282,14 +282,14 @@ export const STRUCTURES: readonly Structure[] = [
     examples: ["I used to play football, but now I go to the gym."],
     notes: ["Ma’nosi: avval shunday qilardim, endi qilmayman.", "Mos savollar: bo’sh vaqt, kechqurun, nonushta, ovqat, maktab."],
     spot: [
-      { text: "I use to play football, but now I go to the gym.", note: "o’tgan zamon: “used”, oxirida “d” bilan." },
-      { text: "I was used to play football, but now I go to the gym.", note: "“was used to” boshqa ma’no: “ko’nikkan edim”." },
-      { text: "I used to play football, but now I go to the gym.", correct: true, note: "To’g’ri!" },
-    ],
-    spot2: [
       { text: "I use to walk to school, but now I take the bus.", note: "o’tgan zamon: “used”, oxirida “d” bilan." },
       { text: "I was used to walk to school, but now I take the bus.", note: "“was used to” boshqa ma’no: “ko’nikkan edim”." },
       { text: "I used to walk to school, but now I take the bus.", correct: true, note: "To’g’ri!" },
+    ],
+    spot2: [
+      { text: "I use to eat late, but now I have dinner early.", note: "o’tgan zamon: “used”, oxirida “d” bilan." },
+      { text: "I was used to eat late, but now I have dinner early.", note: "“was used to” boshqa ma’no: “ko’nikkan edim”." },
+      { text: "I used to eat late, but now I have dinner early.", correct: true, note: "To’g’ri!" },
     ],
     fields: [
       { key: "before", label: "Avval nima qilardingiz?", example: "play computer games a lot" },
@@ -308,14 +308,14 @@ export const STRUCTURES: readonly Structure[] = [
       "Mos savollar: xona, shahar, do’st, o’qituvchi, ovqat.",
     ],
     spot: [
-      { text: "My first teacher, which was very kind, helped me a lot.", note: "odam uchun “who”." },
-      { text: "My first teacher, she was very kind, helped me a lot.", note: "“she” emas, “who” kerak." },
-      { text: "My first teacher, who was very kind, helped me a lot.", correct: true, note: "To’g’ri!" },
-    ],
-    spot2: [
       { text: "My best friend, which is very funny, lives near me.", note: "odam uchun “who”." },
       { text: "My best friend, he is very funny, lives near me.", note: "“he” emas, “who” kerak." },
       { text: "My best friend, who is very funny, lives near me.", correct: true, note: "To’g’ri!" },
+    ],
+    spot2: [
+      { text: "My aunt, which is a nurse, lives in Samarkand.", note: "odam uchun “who”." },
+      { text: "My aunt, she is a nurse, lives in Samarkand.", note: "“she” emas, “who” kerak." },
+      { text: "My aunt, who is a nurse, lives in Samarkand.", correct: true, note: "To’g’ri!" },
     ],
     fields: [
       { key: "city3", label: "Shahringiz", example: "Samarkand" },
@@ -332,19 +332,16 @@ export const STRUCTURES: readonly Structure[] = [
     notes: ["Ma’nosi: “garchi… bo’lsa ham”.", "Mos savollar: deyarli hammasi, ayniqsa fikr aytganda."],
     spot: [
       {
-        text: "Although my room is small, but I really love it.",
-        note: "o’zbekchada “garchi… lekin” deymiz, inglizchada “although” va “but” bitta gapda birga kelmaydi.",
-      },
-      { text: "Although my room is small, so I really love it.", note: "“so” ham kerak emas." },
-      { text: "Although my room is small, I really love it.", correct: true, note: "To’g’ri!" },
-    ],
-    spot2: [
-      {
         text: "Although it is cold, but I like winter.",
         note: "o’zbekchada “garchi… lekin” deymiz, inglizchada “although” va “but” bitta gapda birga kelmaydi.",
       },
       { text: "Although it is cold, so I like winter.", note: "“so” ham kerak emas." },
       { text: "Although it is cold, I like winter.", correct: true, note: "To’g’ri!" },
+    ],
+    spot2: [
+      { text: "Although the film was long, but I enjoyed it.", note: "o’zbekchada “garchi… lekin” deymiz, inglizchada “although” va “but” bitta gapda birga kelmaydi." },
+      { text: "Although the film was long, so I enjoyed it.", note: "“so” ham kerak emas." },
+      { text: "Although the film was long, I enjoyed it.", correct: true, note: "To’g’ri!" },
     ],
     fields: [{ key: "flaw", label: "Uyingizning bitta kamchiligi", example: "not very big", chips: ["not very big", "quite old", "a bit noisy"] }],
     template: "Although my home is {{flaw}}, it is really comfortable.",
@@ -357,14 +354,14 @@ export const STRUCTURES: readonly Structure[] = [
     examples: ["It's much tastier than fast food.", "It's the best dish I have ever eaten."],
     notes: ["Ma’nosi: “dan ancha…” va “hayotimda… eng yaxshi…”", "Mos savollar: sevimli ovqat, fasl, do’st, dam olish kunlari."],
     spot: [
-      { text: "It is more better than fast food.", note: "“better” o’zi qiyosiy, “more” kerak emas." },
-      { text: "It is much more better than fast food.", note: "yana “more” ortiqcha: “much better”." },
-      { text: "It is much better than fast food.", correct: true, note: "To’g’ri!" },
-    ],
-    spot2: [
       { text: "Plov is more tastier than pasta.", note: "“tastier” o’zi qiyosiy, “more” kerak emas." },
       { text: "Plov is much more tastier than pasta.", note: "yana “more” ortiqcha: “much tastier”." },
       { text: "Plov is much tastier than pasta.", correct: true, note: "To’g’ri!" },
+    ],
+    spot2: [
+      { text: "My new phone is more better than my old one.", note: "“better” o’zi qiyosiy, “more” kerak emas." },
+      { text: "My new phone is much more better than my old one.", note: "yana “more” ortiqcha: “much better”." },
+      { text: "My new phone is much better than my old one.", correct: true, note: "To’g’ri!" },
     ],
     fields: [
       { key: "food", label: "Sevimli ovqatingiz", example: "Plov" },

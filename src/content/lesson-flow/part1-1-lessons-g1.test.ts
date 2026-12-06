@@ -208,3 +208,18 @@ describe("Part 1.1 lessons 0–3: free checks and content data", () => {
     expect(recallText(facts)).toContain("{{");
   });
 });
+
+describe("P1.1-U13: the checks do not repeat the model sentence", () => {
+  it("no option of either set is a model example of the same structure, word for word", () => {
+    for (const s of STRUCTURES) {
+      const examples = s.examples.map((e) => e.toLowerCase());
+      for (const o of [...s.spot, ...s.spot2]) expect(examples, `${s.n}: ${o.text}`).not.toContain(o.text.toLowerCase());
+    }
+  });
+  it("the two sets use different sentences", () => {
+    for (const s of STRUCTURES) {
+      const first = new Set(s.spot.map((o) => o.text));
+      for (const o of s.spot2) expect(first.has(o.text), `${s.n}: ${o.text}`).toBe(false);
+    }
+  });
+});

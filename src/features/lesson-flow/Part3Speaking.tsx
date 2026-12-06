@@ -29,6 +29,8 @@ import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-pr
 import { HelpNotice, micMessage } from "./LessonHelp";
 import { AnswerMap, MiniChips, SkeletonCard, TaskCard } from "./Part3Pieces";
 import { SELF_CHECK_COPY } from "@/content/lesson-flow/placeholder-copy";
+import { useHydrated } from "@/components/ds/useHydrated";
+import { shuffleFor, studentSeed } from "./shuffle";
 import { ResultMark, SelfCheckCard, SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 
 /*
@@ -119,6 +121,7 @@ export function BuildView({ id, steps, onDone }: { id: string; steps: [Part3Buil
   const [faded, setFaded] = useState<[string[], string[]]>([[], []]);
   const [picked, setPicked] = useState<[number | null, number | null]>([null, null]);
   const [lines, setLines] = useState<[Line[], Line[]]>([[], []]);
+  const hydrated = useHydrated();
 
   const pick = (s: 0 | 1, i: number) => {
     const option = steps[s].options[i];
@@ -140,7 +143,9 @@ export function BuildView({ id, steps, onDone }: { id: string; steps: [Part3Buil
 
   const options = (s: 0 | 1) => (
     <div className="lesson-pop space-y-2" role="group" aria-label="Javob variantlari">
-      {steps[s].options.map((option, i) => {
+      {/* Rule 2: shuffled per student; `i` stays the option's own index. */}
+      {(hydrated ? shuffleFor(studentSeed(), `${id}-${s}`, steps[s].options.map((_, k) => k)) : steps[s].options.map((_, k) => k)).map((i) => {
+        const option = steps[s].options[i];
         const isFaded = faded[s].includes(String(i));
         const chosen = picked[s] === i;
         return (

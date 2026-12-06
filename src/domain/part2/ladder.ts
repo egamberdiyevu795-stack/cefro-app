@@ -1,4 +1,4 @@
-import { CARDS, DETAILS, buildAnswer, cardById, slotsFor, type BuiltAnswer, type CardFit, type Sentence, type Tier } from "./answer";
+import { CARDS, MIDDLE_CUES, DETAILS, buildAnswer, cardById, slotsFor, type BuiltAnswer, type CardFit, type Sentence, type Tier } from "./answer";
 import { answerDetails } from "./chunk-rounds";
 import type { ExtraDetails, StartDetails } from "./start-details";
 
@@ -109,3 +109,13 @@ export const Q3_SAMPLE: Record<string, string> = {
   team: "I think people usually achieve more in a team, because they share ideas and help each other. For example, when I prepared for my exam with my friends, we corrected each other’s mistakes, and that made us faster.",
   tradition: "I think young people should keep old traditions, because traditions connect families and keep our culture alive. For example, our family dinner reminds me how important my relatives are.",
 };
+
+/**
+ * The MIDDLE cue of "Yordam" (item 40), fading with the ladder: easy cards show the key phrases of the MIDDLE, normal cards
+ * one cue word per sentence (as in the 3b join round), hard cards nothing by default (a counted "Ko’rish" shows the cue words).
+ */
+export function middleCue(key: string, details: StartDetails, extras: ExtraDetails): { tier: Tier; phrases: string; cues: string } {
+  const a = ladderAnswer(key, details, extras);
+  const phrases = [...a.middle1, ...a.middle2].flatMap((s) => s.segments.flatMap((g) => (g.kind === "score" ? [g.text] : []))).join(" · ");
+  return { tier: ladderCard(key).tier, phrases, cues: MIDDLE_CUES.join(" · ") };
+}

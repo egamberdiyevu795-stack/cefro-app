@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import { pickPart11Questions } from "@/content/speaking/part1/part1-1-sets";
 import {
@@ -13,13 +13,13 @@ import {
   decodePicks,
   encodeHidden,
   encodePicks,
-  firstLetters,
   hasPronoun,
   newAnswer,
   plainAnswer,
   prefill,
   segments,
   slotInputs,
+  slotText,
   strongPhrases,
   ANSWER_ORDER,
   type AnswerResult,
@@ -43,7 +43,9 @@ import {
 import { FORMULA, STRUCTURES, strongCount, type Facts } from "@/content/lesson-flow/part1-1-pieces";
 import { heardPhrase } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
-import { Banner, Clock, Row, RuleSheet12, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
+import { Banner, Clock, Row, RuleSheet12, TimeBar, Tick, Word, useTake, type Take } from "./Part12Pieces";
+import { firstLetterToken } from "@/domain/part2/rounds";
+import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 import { SpeakButton } from "./LessonHelp";
 
 /*
@@ -101,7 +103,17 @@ function AnswerText({ sentences, letters }: { sentences: BuiltSeg[][]; letters?:
                 {s.text}
               </mark>
             ) : s.kind === "bold" ? (
-              <strong key={j}>{letters ? firstLetters(s.text) : s.text}</strong>
+              // P1.1-U5: hidden words look the same here as in lesson 3 (first letters, then a line), not "h… b…".
+              <strong key={j}>
+                {letters
+                  ? s.text.split(/\s+/).filter(Boolean).map((w, k, all) => (
+                      <Fragment key={k}>
+                        <Word token={firstLetterToken(w)} open={false} />
+                        {k < all.length - 1 ? " " : ""}
+                      </Fragment>
+                    ))
+                  : s.text}
+              </strong>
             ) : (
               <span key={j}>{s.text}</span>
             ),
@@ -191,8 +203,9 @@ export function BuildAnswer({ q, saved, onDone, onReset }: { q: number; saved?: 
                     s.kind === "bold" ? (
                       <strong key={j}>{s.text}</strong>
                     ) : s.kind === "slot" ? (
+                      // P1.1-B4: the option shows the student's own words, as the built answer will.
                       <mark key={j} className="rounded bg-accent/10 px-0.5 font-semibold text-fg">
-                        {s.text}
+                        {slotText(s, a)}
                       </mark>
                     ) : (
                       <span key={j}>{s.text}</span>
@@ -240,7 +253,7 @@ export function BuildAnswer({ q, saved, onDone, onReset }: { q: number; saved?: 
             ))}
           </div>
         )}
-        <PillAction size="md" variant="light" onClick={useExample} testId="p11-use-example">
+        <PillAction size="lg" variant="outline" onClick={useExample} testId="p11-use-example">
           Misolni ishlatish
         </PillAction>
       </Card>
@@ -424,20 +437,14 @@ export function AnswerTake({
       )}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p11-selfcheck">
+          <SelfCheckIntro playback={self.playback} />
           <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p11-tick-first">
-            Birinchi gapda javob
+            Birinchi gapingiz savolga javob berdimi?
           </Tick>
           <Tick checked={self.strong} onChange={(v) => setSelf({ ...self, strong: v })} testId="p11-tick-strong">
-            Kuchli tuzilma
+            Kuchli tuzilma ishlatdingizmi? (masalan, who, which, although)
           </Tick>
-          <PillAction
-            size="lg"
-            className="mt-2 w-full"
-            testId="p11-selfcheck-confirm"
-            onClick={() => finish({ first: self.first, strong: self.strong, strongN: self.strong ? 1 : 0, seconds: self.seconds, playback: self.playback })}
-          >
-            Tekshirish
-          </PillAction>
+          <SelfCheckConfirm testId="p11-selfcheck-confirm" onClick={() => finish({ first: self.first, strong: self.strong, strongN: self.strong ? 1 : 0, seconds: self.seconds, playback: self.playback })} />
         </Card>
       )}
       {result && (
@@ -583,14 +590,14 @@ export function Hidden4({ part, saved, onDone }: { part: 1 | 2; saved?: string; 
   return (
     <div className="space-y-3" data-testid="p11-hidden" data-phase="question" data-index={pos + 1}>
       <p className="px-1 text-label font-semibold text-fg-muted">
-        {Math.min(pos + 1, queue.length)}/{queue.length}
+        {Math.min(pos + 1, queue.length)}-savol / {queue.length}
       </p>
       <AnswerTake
         key={`${q}-${pos}`}
         question={bank!.text}
         keys={keys}
         strongWatch={phrases}
-        peek={{ label: "Javobni ko’rish", content: mine ? <AnswerText sentences={builtSentences(bank!, mine)} /> : null }}
+        peek={{ label: "Ko’rish", content: mine ? <AnswerText sentences={builtSentences(bank!, mine)} /> : null }}
         onResult={setLast}
       />
       {last && (
@@ -643,7 +650,7 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
             peeks: a.peeks,
             extra: (
               <p className="flex items-center gap-2 px-2 text-label text-fg-muted">
-                <Icon name="clock" size={16} /> Vaqt: {formatClock(a.seconds)} / 0:30
+                <Icon name="clock" size={16} /> Vaqt: {formatClock(Math.round(a.seconds))} / 0:30
               </p>
             ),
           }))}
@@ -654,7 +661,7 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
           </p>
         )}
         {SET_NOTE[set] && (
-          <p className="rounded-lg bg-good px-3 py-2 text-body" data-testid="p11-set-note">
+          <p className="rounded-lg bg-well px-3 py-2 text-body" data-testid="p11-set-note">
             ✓ {SET_NOTE[set]}
           </p>
         )}
@@ -664,7 +671,7 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
   return (
     <div className="space-y-3" data-testid="p11-set" data-phase="question" data-set={set} data-index={pos + 1}>
       <p className="px-1 text-label font-semibold text-fg-muted">
-        {pos + 1}/{questions.length}
+        {pos + 1}-savol / {questions.length}
       </p>
       <AnswerTake
         key={`${set}-${pos}-${q}`}
@@ -672,7 +679,7 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
         keys={keys}
         strongWatch={[]}
         banner={set !== 3}
-        peek={set === 1 ? { label: "Javobimni ko’rish", content: mine ? <AnswerText sentences={builtSentences(bankQuestion(q), mine)} /> : null } : undefined}
+        peek={set === 1 ? { label: "Ko’rish", content: mine ? <AnswerText sentences={builtSentences(bankQuestion(q), mine)} /> : null } : undefined}
         formula={set !== 1}
         onResult={setLast}
       />
@@ -690,9 +697,9 @@ export const finalPlaybacks = (): string[] => (playbacks.s3 ?? []).filter(Boolea
 
 /* ───────────────────────── 6.3 · the final test, next to lesson 2 ───────────────────────── */
 
-export function Compare6({ answers }: { answers: Record<string, string> }) {
+export function Compare6({ answers, finished }: { answers: Record<string, string>; finished?: Record<string, Record<string, string>> }) {
   const final = decodeSet(answers["p11-6-final"]);
-  const base = baselineOf({ answers });
+  const base = baselineOf({ answers, finished });
   const [listening, setListening] = useState(false);
   if (!final) return null;
   const firsts = final.filter((a) => a.first).length;
@@ -701,7 +708,7 @@ export function Compare6({ answers }: { answers: Record<string, string> }) {
   const rows: Array<[string, string | null, string]> = [
     ["Birinchi gapda javob", base ? (!base.heard ? "—" : base.first ? "✓" : "!") : null, `${firsts} / 3`],
     ["Kuchli tuzilmalar", base ? `${base.strong} ta` : null, `${strong} ta`],
-    ["Vaqtdan foydalanish", base ? formatClock(base.seconds) : null, final.map((a) => formatClock(a.seconds)).join(" · ")],
+    ["Vaqtdan foydalanish", base ? formatClock(Math.round(base.seconds)) : null, final.map((a) => formatClock(Math.round(a.seconds))).join(" · ")],
     ["Yordamga qaradingiz", base ? "—" : null, `${peeks} marta`],
   ];
   const urls = finalPlaybacks();
@@ -748,7 +755,7 @@ export function Compare6({ answers }: { answers: Record<string, string> }) {
 function HintLine({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <details className="rounded-tile bg-well px-3 py-2" data-testid="p11-hint">
-      <summary className="cursor-pointer text-label font-semibold">{title} ⌄</summary>
+      <summary className="cursor-pointer text-label font-semibold">{title}</summary>
       <p className="mt-1 text-label">{children}</p>
     </details>
   );

@@ -15,7 +15,6 @@ import {
   decodeTake11,
   encodeQuiz,
   encodeTake11,
-  ownSentence,
   recallText,
   strongCount,
   structureOf,
@@ -26,9 +25,11 @@ import {
 } from "@/content/lesson-flow/part1-1-pieces";
 import { heardPhrase } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
+import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { Banner, Clock, Rounds, Row, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
-import { HelpNotice, SpeakButton } from "./LessonHelp";
+import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
+import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 import { BuildAnswer, Compare6, Hidden4, Rules11, Set6, Take4 } from "./Part11Answers";
 
 /*
@@ -37,11 +38,11 @@ import { BuildAnswer, Compare6, Hidden4, Rules11, Set6, Take4 } from "./Part11An
  * this browser; where it cannot listen, the student ticks the same rows. Timers start only on a tap. The voice is the browser's.
  */
 
-/** 1-SAVOL · 2-SAVOL · 3-SAVOL (30 s each) for the answer map under the top bar. */
+/** 1-savol · 2-savol · 3-savol for the answer map under the top bar (no times, sentence case: item 30). */
 export const PART11_MAP_PARTS = [
-  { name: "1-SAVOL", time: "0:30" },
-  { name: "2-SAVOL", time: "0:30" },
-  { name: "3-SAVOL", time: "0:30" },
+  { name: "1-savol" },
+  { name: "2-savol" },
+  { name: "3-savol" },
 ] as const;
 
 type Part11Item = Extract<Item, { kind: "p11" }>;
@@ -64,7 +65,7 @@ function saveFacts(facts: Facts): void {
 }
 const clean = (text: string) => text.replace(/[{}]/g, "");
 
-export function Part11View({ item, onDone, onReset, saved, answers }: { item: Part11Item; onDone: (result: string) => void; onReset: () => void; saved?: string; answers: Record<string, string> }) {
+export function Part11View({ item, onDone, onReset, saved, answers, finished }: { item: Part11Item; onDone: (result: string) => void; onReset: () => void; saved?: string; answers: Record<string, string>; finished?: Record<string, Record<string, string>> }) {
   const p = item.piece;
   switch (p.type) {
     case "baseline":
@@ -92,7 +93,7 @@ export function Part11View({ item, onDone, onReset, saved, answers }: { item: Pa
     case "set6":
       return <Set6 set={p.set} saved={saved} onDone={onDone} />;
     case "compare6":
-      return <Compare6 answers={answers} />;
+      return <Compare6 answers={answers} finished={finished} />;
     case "rules11":
       return <Rules11 />;
   }
@@ -231,15 +232,14 @@ function Say({ watch, sentences, saved, onDone, onReset }: { watch: string[]; se
       {busy && <TakeClock phase={take.phase} t={take.elapsed} onStop={() => void take.stop()} />}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p11-selfcheck">
+          <SelfCheckIntro />
           <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p11-tick-first">
-            Birinchi gapda javob
+            Birinchi gapingiz savolga javob berdimi?
           </Tick>
           <Tick checked={self.three} onChange={(v) => setSelf({ ...self, three: v })} testId="p11-tick-three">
             3 ta gap
           </Tick>
-          <PillAction size="lg" className="mt-2 w-full" onClick={() => finish({ seconds: self.seconds, first: self.first, three: self.three, strong: 0, heard: false })} testId="p11-selfcheck-confirm">
-            Tekshirish
-          </PillAction>
+          <SelfCheckConfirm testId="p11-selfcheck-confirm" onClick={() => finish({ seconds: self.seconds, first: self.first, three: self.three, strong: 0, heard: false })} />
         </Card>
       )}
       {result && (
@@ -292,12 +292,21 @@ function Tagged({ question, sentences }: { question: string; sentences: readonly
 
 /* ───────────────────────── 2.3 · what's missing ───────────────────────── */
 
+/** The answer's sentences with `null` where the missing part belongs (the formula's order: Javob · Tafsilot · Sabab yoki fikr). */
+function answerLines(item: { answer: string; missing: FormulaPart }): Array<string | null> {
+  const sentences = item.answer.match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [item.answer];
+  const at = FORMULA.indexOf(item.missing);
+  return [...sentences.slice(0, at), null, ...sentences.slice(at)];
+}
+
 function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => void }) {
   const stored = decodeQuiz(saved);
   const [set, setSet] = useState<1 | 2>(stored?.set2 !== undefined ? 2 : 1);
   const [index, setIndex] = useState(0);
   const [pick, setPick] = useState<FormulaPart | null>(null);
   const [rights, setRights] = useState(0);
+  // Which of the set's questions were answered right (for the end screen; unknown after a reload).
+  const [marks, setMarks] = useState<boolean[]>([]);
   const [first, setFirst] = useState(stored?.set1 ?? 0);
   const [summary, setSummary] = useState<number | null>(stored ? (stored.set2 ?? stored.set1) : null);
   const [howTo, setHowTo] = useState(false);
@@ -308,6 +317,7 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
   const choose = (part: FormulaPart) => {
     if (pick) return;
     setPick(part);
+    setMarks((m) => [...m.slice(0, index), part === item.missing]);
     if (part === item.missing) setRights((n) => n + 1);
   };
   const next = () => {
@@ -329,6 +339,7 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
     setSet(2);
     setIndex(0);
     setRights(0);
+    setMarks([]);
     setSummary(null);
     setHowTo(false);
   };
@@ -339,6 +350,18 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
         <p className="px-1 text-body font-semibold" data-testid="p11-quiz-score">
           {summary} / 3 to’g’ri
         </p>
+        {/* Rule 4: a finished quiz keeps its content: each question, its answer and which part was missing. */}
+        {items.map((it, i) => (
+          <Card key={it.question} className="space-y-1.5 !p-4 sm:!p-4" data-testid={`p11-quiz-review-${i}`}>
+            <p lang="en" className="text-body font-semibold">
+              “{it.question}”
+            </p>
+            <p lang="en" className="text-body">
+              {it.answer}
+            </p>
+            {marks[i] !== undefined ? <Row ok={marks[i]}>{it.line}</Row> : <p className="px-2 text-label text-fg-muted">{it.line}</p>}
+          </Card>
+        ))}
         {howTo && (
           <>
             <Card className="!p-4 sm:!p-4" data-testid="p11-how-to">
@@ -360,29 +383,63 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
   return (
     <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-quiz" data-phase="question" data-set={set}>
       <p className="px-1 text-label font-semibold text-fg-muted" data-testid="p11-quiz-header">
-        {index + 1}/3
+        {index + 1}-misol / 3
       </p>
       <Card className="!p-4 sm:!p-4">
         <p lang="en" className="text-lead font-semibold">
           “{item.question}”
         </p>
-        <p lang="en" className="mt-2 text-body">
-          {item.answer}
+        <p className="mt-2 text-label text-fg-muted" data-testid="p11-quiz-task">
+          {PLACEHOLDER_COPY.missingTask}
         </p>
+        {/* P1.1-U1: the missing part is a visible dashed gap in its place; after a pick it holds the pick (✓ on a neutral fill when right). */}
+        <ol className="mt-2 space-y-1.5" lang="en" data-testid="p11-quiz-answer">
+          {answerLines(item).map((line, i) =>
+            line === null ? (
+              <li
+                key={i}
+                data-testid="p11-quiz-gap"
+                data-state={pick ? (right ? "right" : "wrong") : "empty"}
+                className={cx(
+                  "flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-body",
+                  pick ? (right ? "bg-well font-medium" : "border border-mark bg-card text-fg-muted") : "border border-dashed border-fg-subtle text-fg-muted",
+                )}
+              >
+                {pick ? (
+                  <>
+                    {right && <Icon name="check" size={14} className="shrink-0" />}
+                    <span lang="uz">{pick}</span>
+                  </>
+                ) : (
+                  "[ ? ]"
+                )}
+              </li>
+            ) : (
+              <li key={i} className="text-body">
+                {line}
+              </li>
+            ),
+          )}
+        </ol>
       </Card>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2" role="radiogroup" aria-label="Javob variantlari">
         {FORMULA.map((part) => (
           <button
             key={part}
             type="button"
+            role="radio"
+            aria-checked={pick === part}
             disabled={!!pick}
             onClick={() => choose(part)}
             data-testid={`p11-quiz-${part === "Sabab yoki fikr" ? "sabab" : part.toLowerCase()}`}
             className={cx(
-              "w-full rounded-tile border border-line bg-card px-4 py-3 text-left text-lead font-medium hover:bg-well disabled:cursor-default",
-              pick === part && (part === item.missing ? "bg-good" : "border-l-2 border-mark"),
+              "flex w-full items-center gap-3 rounded-tile border border-line bg-card px-4 py-3 text-left text-lead font-medium hover:bg-well disabled:cursor-default",
+              pick === part && (part === item.missing ? "border-fg bg-well" : "border-mark"),
             )}
           >
+            <span aria-hidden="true" className={cx("flex size-5 shrink-0 items-center justify-center rounded-full border-2", pick === part ? "border-fg" : "border-fg-subtle")}>
+              {pick === part && <span className="size-2.5 rounded-full bg-fg" />}
+            </span>
             {part}
           </button>
         ))}
@@ -452,8 +509,7 @@ function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => 
         // P1.1-U11: the finished state says what happened (the chips were shuffled).
         <p role="status" className="flex items-center gap-2 rounded-tile bg-well px-3 py-2 text-body" data-testid="p11-build-done">
           <Icon name="check" size={16} className="shrink-0" />
-          {/* TODO(Umid): U-11, the confirmation line after the sentences are in order; placeholder wording. */}
-          Gaplar formula tartibida joylashdi.
+          To’g’ri! Javob → Tafsilot → Sabab. Shu tartibni eslab qoling.
         </p>
       )}
       {note && (
@@ -471,15 +527,19 @@ function StructureCard({ n }: { n: StructureNo }) {
   const s = structureOf(n);
   return (
     <Card className="lesson-pop max-w-[95%] space-y-2 !p-4 sm:!p-4" data-testid="p11-structure" data-structure={n}>
-      <div className="flex flex-col items-start gap-1.5" lang="en">
+      {/* P1.1-U6: the English model sentence is the largest text on the card, left-aligned; the explanation is smaller. */}
+      <div className="flex flex-col items-stretch gap-2" lang="en">
         {s.examples.map((example) => (
-          <SpeakButton key={example} size="sm" variant="light" text={example} rate={0.85} testId="p11-say">
-            {example}
-          </SpeakButton>
+          <div key={example} className="flex items-start gap-2">
+            <p className="min-w-0 flex-1 text-left text-lead font-semibold" data-testid="p11-example">
+              {example}
+            </p>
+            <SpeakButton size="sm" variant="light" text={example} rate={0.85} testId="p11-say" />
+          </div>
         ))}
       </div>
       {s.notes.map((line) => (
-        <p key={line} className="text-body">
+        <p key={line} className="text-label text-fg-muted">
           {line}
         </p>
       ))}
@@ -493,7 +553,7 @@ function Marked({ text }: { text: string }) {
     <span lang="en">
       {text.split(/(\{\{[^}]*\}\})/).map((part, i) =>
         part.startsWith("{{") ? (
-          <mark key={i} className="rounded bg-accent/10 px-0.5 font-semibold text-fg">
+          <mark key={i} className={part.slice(2, -2) === "…" ? "rounded border border-dashed border-fg-subtle px-1 font-normal text-fg-muted" : "rounded bg-accent/10 px-0.5 font-semibold text-fg"}>
             {part.slice(2, -2)}
           </mark>
         ) : (
@@ -537,6 +597,8 @@ function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (re
     }
   };
   const noCheck = speech.ready && (!speech.supported || tapOnly);
+  // STT-1: the connection dropped twice, or the phone is offline: "Qayta urinish" replaces "Aytish".
+  const netKind = !speech.listening && !noCheck && (speech.error === "network" || speech.error === "offline") ? speech.error : null;
   return (
     <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-own" data-phase={phase} data-structure={n}>
       <Card className="space-y-3 !p-4 sm:!p-4">
@@ -547,12 +609,17 @@ function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (re
               type="text"
               lang="en"
               value={facts[f.key] ?? ""}
-              placeholder={f.example}
               onChange={(e) => set(f.key, e.target.value)}
               disabled={phase === "result"}
               data-testid={`p11-field-${f.key}`}
               className="mt-1 block min-h-11 w-full rounded-tile border border-line bg-card px-3 text-body"
             />
+            {/* P1.1-U7: the field is empty, with a hint line under it; a grey placeholder read as a filled answer. */}
+            {!facts[f.key]?.trim() && phase !== "result" && (
+              <span className="mt-1 block text-label text-fg-muted" data-testid={`p11-hint-${f.key}`}>
+                {PLACEHOLDER_COPY.exampleHint(f.example)}
+              </span>
+            )}
             {f.chips && (
               <span className="mt-1.5 flex flex-wrap gap-1.5" lang="en">
                 {f.chips.map((chip) => (
@@ -565,18 +632,21 @@ function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (re
           </label>
         ))}
         {phase !== "result" && (
-          <PillAction size="md" variant="light" onClick={useExample} testId="p11-use-example">
+          <PillAction size="lg" variant="outline" onClick={useExample} testId="p11-use-example">
             Misolni ishlatish
           </PillAction>
         )}
       </Card>
       <Card className="!p-4 sm:!p-4" data-testid="p11-own-sentence">
         <p className="text-lead font-semibold">
-          <Marked text={ownSentence(n, facts)} />
+          <Marked text={s.template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => `{{${facts[key]?.trim() || "…"}}}`)} />
         </p>
       </Card>
       {phase !== "result" && (
         <div className="space-y-2">
+          {netKind && (
+            <NetworkStop kind={netKind} onRetry={() => speech.start(check)} onSelfCheck={() => setTapOnly(true)} testId="p11-network" />
+          )}
           {noCheck && <HelpNotice>Gapni ovoz chiqarib ayting, keyin “Aytdim” ni bosing.</HelpNotice>}
           {heardOk === false && !speech.listening && (
             <Row ok={false} testId="p11-own-miss">
@@ -598,7 +668,7 @@ function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (re
               <PillAction icon="stop" onClick={speech.stop} testId="p11-own-stop">
                 To’xtatish
               </PillAction>
-            ) : (
+            ) : netKind ? null : (
               <PillAction icon="mic" disabled={!filled || !speech.ready} onClick={() => speech.start(check)} testId="p11-own-say">
                 Aytish
               </PillAction>

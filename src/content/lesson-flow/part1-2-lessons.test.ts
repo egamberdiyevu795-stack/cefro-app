@@ -125,7 +125,7 @@ const SPEC: Record<string, Record<string, string[]>> = {
       "kim + nima + qayerda",
       "qanday ko’rinadi",
       "farq",
-      "Yashil gaplar ballni ko’taradi: “appear to be”, “In contrast” va “while” B1 dan yuqori tuzilmalar. Shuning uchun ularni yaxshilab yodlab oling.",
+      "Kalit iboralar ballni ko’taradi: “appear to be”, “In contrast” va “while” B1 dan yuqori tuzilmalar. Shuning uchun ularni yaxshilab yodlab oling.",
     ],
     "p12-2-3": ["Mana skelet ishda:", "What can you see in these pictures?", "Ko’rdingizmi? Faqat qavs ichidagilar rasmga qarab tanlandi. Qolgani o’sha skelet."],
     "p12-2-4-r1": ["Endi uni ovoz chiqarib o’qing. Diqqat: keyingi bosqichlarda skelet so’zlari asta-sekin yashiriladi."],
@@ -330,10 +330,10 @@ describe("Part 1.2 lessons 0–3 (E1)", () => {
     ]);
   });
 
-  it("answer map: none in lessons 0–1, 4-SAVOL in progress from 2.2, then 4 ✓ and 5–6 in progress in lesson 3", () => {
+  it("answer map: none in lessons 0–1, 4-SAVOL in progress from 2.2, then 4 ✓ and 5 in progress in lesson 3 (one current part: P1.2-B1)", () => {
     for (const s of ["part-1-2-lesson-0", "part-1-2-lesson-1"]) expect(flow(s).screens.every((sc) => !sc.part12Map)).toBe(true);
     expect(flow("part-1-2-lesson-2").screens.map((sc) => sc.part12Map?.join(",") ?? null)).toEqual([null, ...Array(8).fill("progress,,")]);
-    expect(flow("part-1-2-lesson-3").screens.every((sc) => sc.part12Map?.join(",") === "done,progress,progress")).toBe(true);
+    expect(flow("part-1-2-lesson-3").screens.every((sc) => sc.part12Map?.join(",") === "done,progress,")).toBe(true);
   });
 
   it("rounds get harder (full → first letters → hidden), and timed tasks start only on a tap", () => {

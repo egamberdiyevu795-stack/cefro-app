@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADDED_IDS, LADDER, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard, textOf } from "@/domain/part2/ladder";
+import { ADDED_IDS, LADDER, middleCue, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard, textOf } from "@/domain/part2/ladder";
 import { LESSON_FLOWS, RULES, getLessonFlow, type IntroContext, type LessonContext } from "./index";
 import { finalCard } from "./part2-lesson-8";
 
@@ -90,6 +90,30 @@ describe("lessons 6, 7 and 8", () => {
     expect(ladderCard("team").tier).toBe("hard");
   });
 
+  it("P2-B4: the adaptation screens' button names the preparation it opens", () => {
+    for (const key of ["team", "tradition"]) {
+      const label = l6().screens.find((sc) => sc.id === `l6-${key}-show`)!.button?.(ctx());
+      expect(label).not.toBe("Gapirishni boshlash");
+      expect(label).toContain("Tayyorlanishga o’tish");
+    }
+  });
+
+  it("P2-B5: the lesson 0 roadmap shows no minutes until they are measured", async () => {
+    const { PART2_LESSON_0 } = await import("./part2-lesson-0");
+    const text = PART2_LESSON_0.screens.flatMap((sc) => sc.items(ctx())).map((i) => (i.kind === "msg" ? i.text : "")).join("\n");
+    expect(text).not.toMatch(/daqiqa\)|~1 soat/);
+    expect(text).toContain("9-dars — **Yakuniy sinov**");
+  });
+
+  it("item 40: the MIDDLE cue fades with the ladder (key phrases, one cue word per sentence, then a peek)", () => {
+    const d = ctx();
+    expect(middleCue("happy", d.details, d.extras).tier).toBe("easy");
+    expect(middleCue("happy", d.details, d.extras).phrases).toContain("put a lot of effort into");
+    expect(middleCue("advice", d.details, d.extras).tier).toBe("normal");
+    expect(middleCue("advice", d.details, d.extras).cues.split(" · ")).toHaveLength(7);
+    expect(middleCue("team", d.details, d.extras).tier).toBe("hard");
+  });
+
   it("the summary lists each finished card with its level and time", () => {
     const summary = l6().screens.at(-1)!.items(ctx({}, { practice: { happy: 118, team: 125 } })).find((i) => i.kind === "card");
     expect(summary && summary.kind === "card" && summary.lines.map((l) => l.text)).toEqual(["Happy day · Oson · 1:58", "Team · Qiyin · 2:05"]);
@@ -136,11 +160,16 @@ describe("lessons 6, 7 and 8", () => {
     expect(pin(LADDER.map((c) => c.key))).toBe("b2-part2-goal-you-set");
   });
 
-  it("lessons 6–8 keep the answer tracker full and the timer at 2:00, except a card's own screens: grey and 0:00 for each new card", () => {
+  it("fresh state (P2-B1): lessons 6 and 8 start empty, every card and the test start grey at 0:00; the finished map is only on summary/result and lesson 7", () => {
+    const c = ctx();
     for (const step of ["part-2-lesson-6", "part-2-lesson-7", "part-2-lesson-8"]) {
-      for (const sc of getLessonFlow(step)!.screens) {
-        if (sc.card) expect([sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer], sc.id).toEqual([undefined, undefined, undefined, undefined, 0]);
-        else expect([sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer], sc.id).toEqual(["done", "done", "done", "done", 120]);
+      const flow = getLessonFlow(step)!;
+      for (const sc of flow.screens) {
+        const empty = (x: typeof sc) => [x.boshi, x.ortasi, x.oxiri, x.savol3, x.timer];
+        const speaking = sc.items(c).some((it) => it.kind === "practice");
+        if (speaking) expect(sc.timer, `${sc.id}: one map while speaking (the recorder's)`).toBeUndefined();
+        else if (sc.card || sc.id === "l6-1" || sc.id === "l8-1" || sc.id === "l8-prep") expect(empty(sc), sc.id).toEqual([undefined, undefined, undefined, undefined, 0]);
+        else expect(empty(sc), sc.id).toEqual(["done", "done", "done", "done", 120]);
       }
     }
     const cards = new Set(getLessonFlow("part-2-lesson-6")!.screens.flatMap((s) => (s.card ? [s.card] : [])));

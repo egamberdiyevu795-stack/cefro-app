@@ -34,6 +34,7 @@ import { PART3_LESSON_3 } from "./part3-lesson-3";
 import { PART3_LESSON_4 } from "./part3-lesson-4";
 import { PART3_LESSON_5 } from "./part3-lesson-5";
 import { PART3_LESSON_6 } from "./part3-lesson-6";
+import { SHORTCUT_PRACTICE, SHORTCUT_STEP_PREFIX, buildShortcutFlow } from "./shortcut-flows";
 import type { LessonFlow } from "./types";
 
 export const LESSON_FLOWS: readonly LessonFlow[] = [
@@ -75,8 +76,18 @@ export const LESSON_FLOWS: readonly LessonFlow[] = [
   PART3_LESSON_6,
 ];
 
+const SHORTCUT_FLOWS = new Map<string, LessonFlow | undefined>();
+
 export function getLessonFlow(step: string): LessonFlow | undefined {
-  return LESSON_FLOWS.find((flow) => flow.step === step);
+  const found = LESSON_FLOWS.find((flow) => flow.step === step);
+  if (found || !step.startsWith(SHORTCUT_STEP_PREFIX)) return found;
+  // A shortcut's sheet (features/shortcuts): the screens of lessons that teach one weakness, in a row.
+  // Built once per shortcut: the player reads the flow on every render and needs the same screens each time.
+  if (!SHORTCUT_FLOWS.has(step)) {
+    const id = step.slice(SHORTCUT_STEP_PREFIX.length);
+    SHORTCUT_FLOWS.set(step, id in SHORTCUT_PRACTICE ? buildShortcutFlow(id, "Mashq qilish", (s) => LESSON_FLOWS.find((flow) => flow.step === s)) : undefined);
+  }
+  return SHORTCUT_FLOWS.get(step);
 }
 
 export type * from "./types";

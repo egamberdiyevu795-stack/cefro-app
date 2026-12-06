@@ -35,6 +35,7 @@ export const PART2_LESSON_1: LessonFlow = {
           text: "1 va 2-savollar sizning hikoyangiz haqida bo’ladi. 3-savol esa umuman boshqacha savol: odamlar haqidagi fikringizni so’raydi.",
         },
         { kind: "msg", text: "Tuzoq shu yerda: ko’pchilik 3-savolda yana o’z hikoyasini aytib, bir ballni yo’qotadi. Keling, birgalikda ko’rib chiqamiz." },
+        { kind: "msg", text: "Eslatma: kamdan-kam hollarda 3-savol sizning o’zingiz haqida bo’ladi (masalan, “Would you do it again?”). Unda o’zingiz haqida javob bering." },
       ],
     },
     {
@@ -230,16 +231,9 @@ export const PART2_LESSON_1: LessonFlow = {
 };
 
 /**
- * “Natijangiz: 4 / 4 topshiriq birinchi urinishda ✓”, counting all 4 tasks (1.2, 1.4, 1.6, 1.7); otherwise
- * “N / 4 birinchi urinishda, 4 / 4 bajarildi”. Screens 1.2 and 1.4 are one pick (right or wrong); 1.6 and 1.7 are
- * done when picked right, so a wrong pick there is a retry.
+ * The end-of-lesson line (approved copy U-21): all four tasks are done. The card's own tick is its mark, so the text has
+ * no second ✓. Retries inside the lesson are not counted against the student here.
  */
-export function resultLine({ answers, mistakes }: LessonContext): string {
-  const first = [
-    answers["l1-2"] === "q3",
-    answers["l1-4"] === "no",
-    (mistakes["l1-6"] ?? 0) === 0,
-    (mistakes["l1-7"] ?? 0) === 0,
-  ].filter(Boolean).length;
-  return first === 4 ? "Natijangiz: 4 / 4 topshiriq birinchi urinishda" : `Natijangiz: ${first} / 4 birinchi urinishda, 4 / 4 bajarildi`;
+export function resultLine(_ctx: LessonContext): string {
+  return "4 ta topshiriqning hammasi bajarildi.";
 }

@@ -4,10 +4,11 @@ import type { LessonContext, LessonFlow, Screen } from "./types";
 
 /**
  * Part 1.2, lesson 3 · Uchta savol turi (~12 min): qo’shimcha savollar (5 va 6). Pair A stays on top of every screen
- * with the question being answered. Answer map: 4-SAVOL ✓, 5-SAVOL and 6-SAVOL in progress.
+ * with the question being answered. Answer map (speaking screens only): 4-savol ✓, 5-savol in progress.
  */
 
-const MAP: Part12MapState = ["done", "progress", "progress"];
+// P1.2-B1: one current part. The lesson teaches 5-savol and 6-savol together; 5-savol leads, 6-savol stays empty until lesson 4.
+const MAP: Part12MapState = ["done", "progress", undefined];
 export const SAY_IDS = ["p12-3-say-1", "p12-3-say-2", "p12-3-say-3"] as const;
 
 /** 3.3: the three patterns, each under its question (“Keyingisi” between them). */

@@ -16,6 +16,7 @@ import { part3BiggestFix } from "@/features/part3/view-model";
 import { levelOfBand } from "@/features/history/view-model";
 import { resultSourceFromAttempt } from "@/features/result/from-attempt";
 import { resultPageState, type BandLabel } from "@/features/result/view-model";
+import { detectShortcuts, type ShortcutView } from "@/features/shortcuts";
 
 export type MockPartState = "not_done" | "scoring" | "scored" | "not_scored";
 
@@ -59,7 +60,7 @@ export interface MockPartSource {
   /** The part's own result page ("Batafsil ko’rish"); null when the part was not done. */
   detailHref: string | null;
   /** Set only for a scored part: the part's biggest fix with its retry and its lesson, where they exist. */
-  fix: { gap: number; view: PartFix; retryHref: string | null; lesson: { href: string; title: string } | null } | null;
+  fix: { gap: number; view: PartFix; retryHref: string | null; lesson: { href: string; title: string } | null; /** The part's shortcuts by weakness (at most two): the same detectors as its own result page. */ shortcuts: ShortcutView[] } | null;
   teacher: PartTeacherRating | null;
 }
 
@@ -150,6 +151,7 @@ export function speakingPartSource(
           view: fixOf(view.fix),
           retryHref: links.retry,
           lesson: lesson ? { href: links.lesson(lesson), title: lesson.title } : null,
+          shortcuts: view.shortcuts,
         },
       };
     }
@@ -179,6 +181,7 @@ export function part3Source(
         view: fixOf(part3BiggestFix(result, task, attempt.transcript?.text ?? "")),
         retryHref: links.retry,
         lesson: null,
+        shortcuts: detectShortcuts({ part: "3", ml: null, q8: result, transcript: attempt.transcript?.text ?? "", durationMs: attempt.recordingDurationMs ?? 0, prompts: [], q3Kind: null }),
       },
     };
   }

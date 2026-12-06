@@ -19,6 +19,7 @@ import {
 import { estimateMockSpeaking } from "@/domain/speaking/mock-score";
 import { PART_NAMES } from "@/features/dashboard/progress";
 import { formatDate, levelOfBand } from "@/features/history/view-model";
+import type { ShortcutView } from "@/features/shortcuts";
 import type { MockPartSource, MockResultSource, NotScoredReason, PartFix } from "./part-source";
 
 /** A level shown next to a name: "CEFRO: B2", "Your teacher: B2". `value` is null while it cannot be given. */
@@ -55,6 +56,8 @@ export interface FixView {
   fix: PartFix;
   retryHref: string | null;
   lesson: { href: string; title: string } | null;
+  /** The weakest part's shortcuts by weakness (at most two), each opening its practice sheet over this result. */
+  shortcuts: ShortcutView[];
 }
 
 export interface MockResultView {
@@ -187,7 +190,7 @@ export function buildMockResultView(source: MockResultSource): MockResultView {
       status: statusOf(p),
       detailHref: p.detailHref,
     })),
-    fix: weakest?.fix ? { partLabel: examPartLabel(weakest.part), fix: weakest.fix.view, retryHref: weakest.fix.retryHref, lesson: weakest.fix.lesson } : null,
+    fix: weakest?.fix ? { partLabel: examPartLabel(weakest.part), fix: weakest.fix.view, retryHref: weakest.fix.retryHref, lesson: weakest.fix.lesson, shortcuts: weakest.fix.shortcuts } : null,
     fixWaiting: scoring,
     scoring,
   };

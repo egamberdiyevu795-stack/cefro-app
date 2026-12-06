@@ -16,6 +16,8 @@ import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-pr
 import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
 import { HelpNotice, SpeakButton, TeacherAvatar, micMessage } from "./LessonHelp";
 import { KEY_PHRASE, KeyCount, SlotBadge } from "./LessonStart";
+import { CopyButton } from "./CopyButton";
+import { ResultMark, SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 
 /*
  * Lessons 3–5, in the app's own design language: white cards on the grey page, grey chips for the words that change,
@@ -105,6 +107,9 @@ export function ChunkCard({
   );
 }
 
+/** The card named on the first line of a copied text ("BOSHI · A happy day"). */
+const COPY_CARD = "A happy day";
+
 /** A plain copy of a part to write by hand in the notebook (end of lessons 2–4). A home study aid only. */
 export function NotebookCard({ part, details, extras }: { part: "start" | "middle1" | "middle" | "end"; details: StartDetails; extras: ExtraDetails }) {
   const lines =
@@ -112,10 +117,14 @@ export function NotebookCard({ part, details, extras }: { part: "start" | "middl
       ? startSentences(START_TOPIC, details).map((s) => s.map((p) => p.text).join(""))
       : (part === "middle" ? middleSentences(details, extras) : part === "middle1" ? chunkSentences("middle1", details, extras) : chunkSentences("end", details, extras)).map((s) => s.text);
   const title = part === "start" ? "BOSHI" : part === "middle1" ? "O’RTASI, 1-qism" : part === "middle" ? "O’RTASI" : "OXIRI";
+  const textRef = useRef<HTMLParagraphElement>(null);
   return (
     <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid={`notebook-${part}`}>
-      <h2 className="mb-2 text-body font-semibold">Daftaringizga yozing: {title}</h2>
-      <p lang="en" className="text-body leading-7">
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <h2 className="text-body font-semibold">Daftaringizga yozing: {title}</h2>
+        <CopyButton name={`notebook-${part}`} text={`${title} · ${COPY_CARD}\n${lines.join(" ")}`} selectRef={textRef} />
+      </div>
+      <p ref={textRef} lang="en" className="text-body leading-7">
         {lines.join(" ")}
       </p>
     </Card>
@@ -281,8 +290,7 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
 
       {phase === "selfcheck" && (
         <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="speak-selfcheck">
-          <h2 className="mb-1 text-body font-semibold">O’zingizni tekshiring</h2>
-          <p className="mb-2 text-label text-fg-muted">Brauzeringiz so’zlarni tekshira olmaydi. Aytgan qadamlaringizni belgilang:</p>
+          <SelfCheckIntro />
           <ul className="space-y-1">
             {STEPS.map((step) => (
               <li key={step.id}>
@@ -299,9 +307,7 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
               </li>
             ))}
           </ul>
-          <PillAction size="lg" className="mt-3 w-full" onClick={confirmSelf} testId="speak-confirm">
-            Tekshirish
-          </PillAction>
+          <SelfCheckConfirm testId="speak-confirm" onClick={confirmSelf} />
         </Card>
       )}
 
@@ -315,13 +321,9 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
                   data-step={step.id}
                   data-found={found[step.id] ? "yes" : "no"}
                   // A missing step: the thin amber line beside it, never a fill.
-                  className={cx("flex items-start gap-2 text-body", !found[step.id] && "border-l-2 border-mark pl-2")}
+                  className={cx("flex items-start gap-2 text-body", !found[step.id] && "text-fg-muted")}
                 >
-                  {found[step.id] ? (
-                    <Icon name="check" size={16} className="mt-1 shrink-0" />
-                  ) : (
-                    <Icon name="alert" size={16} className="mt-1 shrink-0 text-mark" />
-                  )}
+                  <ResultMark ok={!!found[step.id]} className="mt-1" />
                   <span>
                     <span className="sr-only">{found[step.id] ? "Bor: " : "Yo’q: "}</span>
                     {found[step.id] ? step.label : step.hint}
@@ -373,6 +375,7 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
 /** The whole answer so far, grouped by part, with the Q badges (the END answers Q2, the Q3 frame is Q3). */
 export function FullAnswerSheet({ includeQ3, details, extras, onClose }: { includeQ3: boolean; details: StartDetails; extras: ExtraDetails; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -403,6 +406,12 @@ export function FullAnswerSheet({ includeQ3, details, extras, onClose }: { inclu
       <div role="dialog" aria-modal="true" aria-label="To’liq javobim" className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-t-2xl bg-card shadow-card sm:rounded-2xl">
         <div className="flex shrink-0 items-center justify-between px-4 pt-3">
           <h2 className="text-title font-semibold">To’liq javobim</h2>
+          <span className="flex items-center">
+          <CopyButton
+            name="full-answer"
+            text={sections.map((sec) => `${sec.name} · ${COPY_CARD}\n${sec.sentences.map((x) => x.text).join(" ")}`).join("\n\n")}
+            selectRef={bodyRef}
+          />
           <button
             ref={closeRef}
             type="button"
@@ -412,8 +421,9 @@ export function FullAnswerSheet({ includeQ3, details, extras, onClose }: { inclu
           >
             <Icon name="cross" size={20} />
           </button>
+          </span>
         </div>
-        <div className="space-y-4 overflow-y-auto px-4 pb-5">
+        <div ref={bodyRef} className="space-y-4 overflow-y-auto px-4 pb-5">
           {sections.map((section) => (
             <section key={section.name} aria-label={section.name}>
               <h3 className="mb-1 text-caption font-semibold tracking-wide text-fg-muted">{section.name}</h3>
@@ -439,6 +449,7 @@ export function FullAnswerSheet({ includeQ3, details, extras, onClose }: { inclu
 /* ───────────────────────── listening ───────────────────────── */
 
 /** The "Tinglash" button of an audio card: the browser's voice (no sound file). */
-export function ListenButton({ text }: { text: string }) {
-  return <SpeakButton size="sm" text={text.replace(/\*\*/g, "")} rate={0.9} testId="audio-listen" />;
+export function ListenButton({ text, label }: { text: string; label?: string }) {
+  // `label`: what the button plays, when the card has several (a phrase), so no two buttons are both just "Tinglash" (P2-U1).
+  return <SpeakButton size="sm" text={text.replace(/\*\*/g, "")} rate={0.9} testId="audio-listen">{label ?? "Tinglash"}</SpeakButton>;
 }

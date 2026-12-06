@@ -16,6 +16,8 @@ export const cardsFor = (ctx: LessonContext): string[] => CARD_ORDER.filter((key
 
 /** A card's own screens: the answer map starts again for each card (grey parts, 0:00). */
 const C = (key: string) => ({ card: key, timer: 0 }) as const satisfies Partial<Screen>;
+/** A card's speaking screen: the recorder draws its own map (0:00 / 2:00), so there is no second map in the header (P2-B2). */
+const SPEAK = (key: string) => ({ card: key }) as const satisfies Partial<Screen>;
 
 /** The preparation minute and the speaking screens of one card (plan 6.2, 6.3–6.4). */
 function practiceScreens(key: string): Screen[] {
@@ -35,7 +37,7 @@ function practiceScreens(key: string): Screen[] {
     },
     {
       id: `l6-${key}-speak`,
-      ...C(key),
+      ...SPEAK(key),
       pinned: { taskId },
       skip: skipCard(key),
       button: () => "Davom etish",
@@ -62,7 +64,7 @@ function adaptationScreens(key: "team" | "tradition"): Screen[] {
       ...C(key),
       pinned: { taskId, marks: ["cross", "cross", "check"] },
       skip,
-      button: () => "Gapirishni boshlash",
+      button: () => PLACEHOLDER_COPY.startPrep,
       items: (): Item[] => [
         { kind: "msg", text: "Endi qiyinroq savol. Keling, strukturamizni shu savolga qo’yib ko’rib chiqamiz:" },
         { kind: "ladder-text", card: key, part: "own" },
@@ -82,7 +84,8 @@ export const PART2_LESSON_6: LessonFlow = {
   screens: [
     {
       id: "l6-1",
-      ...T,
+      // Fresh state (P2-B1): the practice starts with an empty answer map, not the finished one from lesson 5.
+      timer: 0,
       button: () => "Birinchi savol",
       items: (ctx): Item[] => [
         ...msgs(PLACEHOLDER_COPY.topicsCount(cardsFor(ctx).length)),

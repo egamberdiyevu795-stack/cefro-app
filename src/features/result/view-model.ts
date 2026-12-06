@@ -7,7 +7,8 @@
  *
  * The quality-gate report (`evaluation.quality`) is optional and never read: the page needs nothing from it.
  */
-import { detectFixCard, type FixCardView } from "./fix-cards";
+import { q3KindOfPrompt } from "@/content/speaking/part2-q3-kind";
+import { detectFixCards, type FixCardView } from "./fix-cards";
 import { buildTranscriptFixes, type TranscriptFixesView } from "./transcript-fixes";
 import { mistakeTitle } from "@/domain/evaluation/mistake-titles";
 import { FEATURES, FEATURE_LABELS, LEVEL_LABELS, ladderOf, levelValue, type Feature, type FeatureLevel, type PronunciationLevel, type QuestionStatus } from "@/domain/evaluation/multilevel/levels";
@@ -203,6 +204,8 @@ export interface ResultView {
    * on the page; null when nothing is detected (then Biggest fix stays).
    */
   fixCard: FixCardView | null;
+  /** All the shortcuts of this attempt (Parts 1.1, 1.2, 2), at most two, the first being `fixCard`. */
+  shortcuts: FixCardView[];
   /** "Bu javobdagi takrorlanuvchi xatolar": empty when the evaluator listed none (the section is then hidden). */
   patterns: PatternRow[];
   skills: SkillRow[];
@@ -250,6 +253,8 @@ export function buildResultView(
   const partLabel = examPart ? examPartLabel(examPart) : `Part ${result.part}`;
   const first = firstQuestionNumberOfResult(result);
 
+  const shortcuts = detectFixCards(result, ctx.transcript, ctx.durationMs, q3KindOfPrompt(ctx.task.prompts[2]), ctx.task.prompts);
+
   return {
     taskTitle: ctx.task.title,
     part: result.part,
@@ -280,7 +285,8 @@ export function buildResultView(
       };
     }),
     fix: biggestFix(result, ctx.task.prompts, ctx.transcript),
-    fixCard: detectFixCard(result, ctx.transcript, ctx.durationMs),
+    fixCard: shortcuts[0] ?? null,
+    shortcuts,
     patterns: patternRows(result),
     // Only the part's own skills (Part 1.1 has no cohesion).
     skills: FEATURES.filter((feature) => result.assessment.features[feature]).map((feature) => skillRow(result, feature, prev)),

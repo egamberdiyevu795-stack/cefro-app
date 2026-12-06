@@ -35,7 +35,7 @@ test("lesson 2 shows the honest milestone after a peek, retry clears round 3, an
   await page.getByTestId("people-my-friends").click();
   await next(page);
 
-  await finishRound(page);
+  for (let i = 0; i < 3; i++) await finishRound(page); // round 1: three reads (item 37)
   await expect(screen(page)).toHaveAttribute("data-screen", "l2-6");
   await finishTries(page);
   await next(page);

@@ -54,14 +54,20 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await expect(page.getByText("Part 1.1 bahosi (5 dan)")).toBeVisible();
   await next(page);
   await expect(page.getByText("“What do you usually do at the weekends?”")).toBeVisible();
+  await expect(page.getByTestId("lesson-next")).toHaveCount(0); // a pick comes first
   await page.getByTestId("option-p11-1-answered-dilnoza").click();
-  await onScreen(page, "p11-1-3");
+  // P1.1-U3: the question and the chosen answer stay; the feedback is under them; the button moves on.
+  await onScreen(page, "p11-1-2");
+  await expect(page.getByText("“What do you usually do at the weekends?”")).toBeVisible();
+  await expect(page.getByTestId("option-p11-1-answered-dilnoza")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('[data-tone="mistake"]')).toContainText("Afsuski, yo’q. Dilnoza ravon gapirdi");
   await next(page);
   await expect(page.getByText("“Tell me about your hometown.”")).toBeVisible();
   await page.getByTestId("option-p11-1-closer-b").click();
-  await onScreen(page, "p11-1-5");
+  await onScreen(page, "p11-1-4");
   await expect(page.locator('[data-tone="good"]')).toContainText("To’g’ri! B da ikkita kuchli tuzilma bor");
+  await next(page);
+  await onScreen(page, "p11-1-5");
   await expect(page.getByTestId("p12-phrases").getByTestId("p12-say")).toHaveCount(3);
   await next(page);
   // 1.4 must be answered correctly: a wrong pick fades and asks again.
@@ -90,12 +96,17 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
 
   // 2.2 the formula on an example
   await expect(page.getByText("Javob formulasi", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("p11-tagged")).toContainText("For breakfast, I usually have eggs, bread and tea.");
+  await expect(page.getByTestId("p11-tagged")).toContainText("I usually have eggs and bread for breakfast.");
   await next(page);
 
   // 2.3 what's missing: 0 of 3 right → how to find, then a second set
-  await expect(page.getByTestId("p11-quiz-header")).toHaveText("1/3");
+  await expect(page.getByTestId("p11-quiz-header")).toHaveText("1-misol / 3");
+  // P1.1-U1: a task line, and the missing part is a visible dashed gap in its place (first, for "Javob")
+  await expect(page.getByTestId("p11-quiz-task")).toContainText("Bu javobda qaysi qism yo’q?");
+  await expect(page.getByTestId("p11-quiz-gap")).toHaveText("[ ? ]");
+  await expect(page.getByTestId("p11-quiz-answer").locator("li").first()).toHaveAttribute("data-testid", "p11-quiz-gap");
   await page.getByTestId("p11-quiz-tafsilot").click();
+  await expect(page.getByTestId("p11-quiz-gap")).toHaveAttribute("data-state", "wrong");
   await expect(page.getByTestId("p11-quiz-line")).toContainText("Javob yo’q: qaysi fasl ekani aytilmadi.");
   await page.getByTestId("p11-quiz-next").click();
   await page.getByTestId("p11-quiz-javob").click();
@@ -133,7 +144,7 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await next(page);
 
   // 2.4 say it: no speech check here, so the student ticks; nothing ticked → no congratulation
-  await expect(page.getByText("Endi eslab ayting, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish.")).toBeVisible();
+  await expect(page.getByText("Endi javobingizni yoddan ayting, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish. Formula pastda turibdi.")).toBeVisible();
   // P1.1-U12: from memory with the formula as the only cue: three labelled empty slots, the answer only on a 3 s peek.
   await expect(page.getByTestId("p11-cue")).toBeVisible();
   await expect(page.getByTestId("p11-cue").getByText("In my free time, I usually read books.")).toHaveCount(0);
@@ -170,7 +181,11 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
 
 /** Says the own sentence of structure n with the self-check tap. */
 async function ownSentence(page: Page) {
-  await page.getByTestId("p11-use-example").click();
+  // P1.1-U7: "Misolni ishlatish" is a real secondary button: outlined, 44 px high, not a white pill on a white card.
+  const useExample = page.getByTestId("p11-use-example");
+  expect(await useExample.evaluate((el) => getComputedStyle(el).borderTopWidth)).not.toBe("0px");
+  expect((await useExample.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await useExample.click();
   await page.getByTestId("p11-own-tap").click();
   await expect(page.getByTestId("p11-own-ok")).toBeVisible();
 }
@@ -187,7 +202,7 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   await expect(page.getByTestId("p11-structure").getByTestId("p11-say")).toHaveCount(1);
   await expect(page.getByText("for + muddat (for ten years) · since + boshlangan vaqt (since 2015).")).toBeVisible();
   await page.getByTestId("option-p11-3-1-spot-a").click();
-  await expect(page.getByText("“since” dan keyin muddat emas, boshlangan vaqt keladi: since 2015.")).toBeVisible();
+  await expect(page.getByText("“since” dan keyin muddat emas, boshlangan vaqt keladi: since 2022.")).toBeVisible();
   await expect(page.getByTestId("lesson-next")).toHaveCount(0);
   await page.getByTestId("option-p11-3-1-spot-c").click();
   await next(page);
@@ -215,8 +230,9 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   await onScreen(page, "p11-3-x");
   await expect(page.getByText("Eng ko’p xatolar", { exact: true })).toBeVisible();
   await next(page);
-  await expect(page.getByText("I have been studying English since three years.")).toBeVisible();
+  await expect(page.getByText("I have been living with my grandparents since ten years.")).toBeVisible();
   for (const n of [1, 2, 3, 4, 5]) {
+    await expect(page.getByTestId("lesson-step")).toHaveText(`Tuzilma ${n}/5`); // P1.1-B6: the extra set counts its own five
     await page.getByTestId(`option-p11-3-${n}-spot2-c`).click();
     await next(page);
   }
@@ -224,6 +240,8 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   // 3.7 recall: round 1 full, with the student's own facts; round 2 first letters; round 3 hidden
   await onScreen(page, "p11-3-r1");
   await expect(page.getByTestId("p12-round-text")).toContainText("I have been living in Chirchiq for six years.");
+  // P1.1-B3: no space before punctuation after a highlighted detail ("Samarkand ,", "food .").
+  expect(((await page.getByTestId("p12-round-text").textContent()) ?? "").replace(/\s+/g, " ")).not.toMatch(/\s[,.;:!?]/);
   await page.getByTestId("p12-round-tap").click();
   await next(page);
   await onScreen(page, "p11-3-r2");

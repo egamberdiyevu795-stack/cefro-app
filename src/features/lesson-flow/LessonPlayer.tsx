@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Card, DemoLabel, Icon, PillAction, PillButton, cx } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
+import { shuffleFor, studentSeed } from "./shuffle";
 import {
   SHERBEK,
   getLessonFlow,
@@ -36,7 +37,8 @@ import { PART11_MAP_PARTS, Part11View } from "./Part11Pieces";
 import { MyAnswersSheet } from "./Part11Answers";
 import { PART11_RULES } from "@/content/lesson-flow/part1-1-practice";
 import { mockLink } from "@/features/demo/demo-mode";
-import { Part12AnswerMap, Part12View } from "./Part12Pieces";
+import { speaksOn } from "@/content/lesson-flow/shared";
+import { Part12AnswerMap, Part12View, PreloadPairs } from "./Part12Pieces";
 import { part11Open } from "@/content/lesson-flow/part1-1-pieces";
 import { part12Open } from "@/content/lesson-flow/part1-2-pieces";
 
@@ -120,7 +122,14 @@ export function LessonPlayer({
   serverProgress,
   demo = false,
   lesson7Ai = false,
+  embedded,
 }: {
+  /**
+   * A shortcut's practice sheet (features/shortcuts): the player runs inside the sheet, not as the page. It keeps no
+   * progress and no history (fresh every time, Rule 1), ✕ and the last button close the sheet, and `onPractising` tells
+   * the sheet when the student starts to record or say something, so it can grow to full height.
+   */
+  embedded?: { onClose: () => void; onPractising?: (practising: boolean) => void; closeLabel: string; exitLabel: string };
   /** Part 1.1 / 1.2 lesson 7: the owner switched "AI baholi 7-dars" on for this student. */
   lesson7Ai?: boolean;
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
@@ -213,8 +222,10 @@ export function LessonPlayer({
     }
     return { order, of };
   }, [visible, screens, index]);
+  // P1.1-B5/B6: a lesson that counts its own cards ("Savol 1/5") counts them only on a card's own screens; the mixed round,
+  // the intro and the results carry no counter that would disagree with what is on the screen.
   const cardProgress =
-    cards.order.length > 1
+    cards.order.length > 1 && (!flow.cardLabel || !!screens[index]?.card)
       ? {
           number: Math.max(1, cards.order.filter((c) => cards.of[c][0] <= index).length),
           total: cards.order.length,
@@ -234,7 +245,16 @@ export function LessonPlayer({
     if (typedDetails) setDetails((d) => ({ ...d, ...typedDetails }));
     if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
     if (store.lesson6) setLesson6(store.lesson6);
-    if (step === "part-3-lesson-6") setLesson4(store.finishedResults?.["part-3-lesson-4"]?.answers["p3-4-result"]);
+    if (embedded) {
+      setIndex(visible[0] ?? 0);
+      setRestored(true);
+      return;
+    }
+    if (step === "part-3-lesson-6") {
+      // P3-B1: lesson 4's take is its own ticks (p3-4-result) when it has them, else what the browser heard (p3-4-answer).
+      const l4 = store.finishedResults?.["part-3-lesson-4"]?.answers;
+      setLesson4(l4?.["p3-4-result"] ?? l4?.["p3-4-answer"]);
+    }
     if (step.startsWith("part-1-2-") || step.startsWith("part-1-1-")) setFinishedAnswers(Object.fromEntries(Object.entries(store.finishedResults ?? {}).map(([s, r]) => [s, r.answers])));
     if (store.done[step] && store.finishedAnswers?.[step]) setAnswers(store.finishedAnswers[step]);
     const finishedResult = store.done[step] ? store.finishedResults?.[step] : undefined;
@@ -297,35 +317,36 @@ export function LessonPlayer({
   // finishes the lesson (the map shows it done); a finished lesson keeps no place: it opens from the beginning next time.
   const atLast = index === visible[visible.length - 1];
   useEffect(() => {
-    if (!restored || finished.current) return;
+    if (!restored || finished.current || embedded) return;
     if (atLast) {
       finished.current = true;
       markDone(owner, step, { answers, mistakes, roundPeeks, practice });
       return;
     }
     saveResume(owner, step, { index, completed: Object.keys(completed), answers, mistakes, roundPeeks, practice, role, at: Date.now() });
-  }, [restored, atLast, owner, step, index, completed, answers, mistakes, roundPeeks, practice, role]);
+  }, [restored, embedded, atLast, owner, step, index, completed, answers, mistakes, roundPeeks, practice, role]);
 
   // The details and extras typed so far, kept in this browser too: the next lesson has them even before the server does.
   useEffect(() => {
-    if (restored) saveTyped(owner, { details, extras });
-  }, [restored, owner, details, extras]);
+    if (restored && !embedded) saveTyped(owner, { details, extras });
+  }, [restored, embedded, owner, details, extras]);
 
   // The phone's back button: back to the previous screen (the lesson's own history entries).
   useEffect(() => {
+    if (embedded) return;
     const onPop = (e: PopStateEvent) => {
       const mark = (e.state as Record<string, unknown> | null)?.[HISTORY_KEY] as HistoryMark | undefined;
       if (mark && mark.step === step && typeof mark.index === "number") setIndex(mark.index);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [step]);
+  }, [step, embedded]);
 
   const goTo = (to: number) => {
     const from = screens[index];
     if (from) setCompleted((c) => (c[from.id] ? c : { ...c, [from.id]: true }));
     setIndex(to);
-    markHistory({ step, index: to }, "push");
+    if (!embedded) markHistory({ step, index: to }, "push");
   };
   const onNext = () => {
     const to = visible.find((v) => v > index);
@@ -355,6 +376,10 @@ export function LessonPlayer({
   // browser's and the phone's back button, and the two always stay in step.
   const onBack = () => {
     if (position === 0) return;
+    if (embedded) {
+      setIndex(visible[position - 1]);
+      return;
+    }
     const mark = historyMark();
     // The history entry is this screen's own: step back through it, so the phone's back button stays in step.
     if (mark && mark.step === step && mark.index === index) window.history.back();
@@ -366,7 +391,8 @@ export function LessonPlayer({
   };
   // ✕: straight out on the first screen and on a finished lesson; otherwise asked first (where they are is kept anyway).
   const onExit = () => {
-    if (position === 0 || atLast) router.push(exitHref);
+    if (embedded) embedded.onClose();
+    else if (position === 0 || atLast) router.push(exitHref);
     else setConfirmExit(true);
   };
 
@@ -382,15 +408,23 @@ export function LessonPlayer({
     logRound(stats);
   };
   const onLessonDone = () => {
-    if (demo || totals.current.rounds === 0) return;
+    if (demo || embedded || totals.current.rounds === 0) return;
     const t = totals.current;
     logLesson({ lesson: String(flow.number), ms: performance.now() - t.openedAt, peeks: t.peeks, retries: t.retries, rounds: t.rounds, phraseTaps: t.phraseTaps }, "b2-part2-happy-day");
   };
   const screen = screens[index];
   const last = atLast;
+  // Part 1.1 and 1.2: the answer map shows only where the student speaks (item 30).
+  const speaking = useMemo(() => speaksOn(screen.items(ctx)), [screen, ctx]);
+  // The practice sheet grows to full height when the student starts to record or say something (rounds, speaking, preparation).
+  const practising = useMemo(() => speaking || screen.items(ctx).some((item) => PRACTISING_KINDS.has(item.kind)), [speaking, screen, ctx]);
+  const onPractising = embedded?.onPractising;
+  useEffect(() => {
+    onPractising?.(practising);
+  }, [onPractising, practising]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-page font-ui text-fg" data-testid="lesson-player" data-step={flow.step} data-screen={screen.id}>
+    <div className={cx(embedded ? "absolute inset-0" : "fixed inset-0 z-50", "flex flex-col bg-page font-ui text-fg")} data-testid="lesson-player" data-step={flow.step} data-screen={screen.id}>
       <div className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-4">
         <TopBar
           flow={flow}
@@ -402,7 +436,10 @@ export function LessonPlayer({
           position={position}
           total={visible.length}
           cardProgress={cardProgress}
+          speaking={speaking}
+          exitLabel={embedded?.exitLabel}
         />
+        {step.startsWith("part-1-2-") && <PreloadPairs />}
         {demo && <DemoLabel variant="lesson" className="mt-2 self-start bg-card" />}
         {restored ? (
           <ScreenView
@@ -416,8 +453,9 @@ export function LessonPlayer({
             hydrated={hydrated}
             last={last}
             nextHref={nextHref}
-            smallHref={smallHref}
+            smallHref={embedded ? undefined : smallHref}
             smallLabel={flow.next.small?.label}
+            embedded={embedded}
             recordIntro={recordIntro}
             recordDetails={recordDetails}
             demo={demo}
@@ -450,6 +488,9 @@ export function LessonPlayer({
   );
 }
 
+/** Items where the student speaks, records or repeats from memory: in a practice sheet they take the full height. */
+const PRACTISING_KINDS: ReadonlySet<string> = new Set(["round", "speak", "prep", "practice", "bridge-attempt", "flip", "p3-round", "p3-say", "p3-prep", "p3-answer", "p3-flip"]);
+
 /** What the top bar says as its title. */
 const topBarTitleOf = (flow: LessonFlow): string => flow.title ?? "CEFRO qanday o’rgatadi";
 
@@ -469,7 +510,11 @@ function TopBar({
   position,
   total,
   cardProgress,
+  speaking,
+  exitLabel = "Darsdan chiqish",
 }: {
+  /** In a practice sheet the ✕ is the sheet's close button and says so. */
+  exitLabel?: string;
   flow: LessonFlow;
   screen: Screen;
   muted: boolean;
@@ -479,6 +524,7 @@ function TopBar({
   position: number;
   total: number;
   cardProgress?: { number: number; total: number; segments: number[] };
+  speaking: boolean;
 }) {
   const answerBar = flow.number !== null && flow.number >= ANSWER_BAR_FROM && screen.timer !== undefined;
   const coverageSeconds = answerBar ? (screen.timer ?? 0) : screen.answerMap ? (screen.answerMap.seconds ?? 0) : null;
@@ -502,7 +548,7 @@ function TopBar({
               {coverageText(coverageSeconds)}
             </p>
           )}
-          <p className={cx("text-caption text-fg-muted", coverageSeconds !== null && "sr-only")} data-testid="lesson-step">
+          <p className={cx("text-caption text-fg-muted", (coverageSeconds !== null || (!!flow.cardLabel && !cardProgress)) && "sr-only")} data-testid="lesson-step">
             {cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
           </p>
         </div>
@@ -516,7 +562,7 @@ function TopBar({
         >
           <Icon name={muted ? "soundOff" : "sound"} size={20} />
         </button>
-        <button type="button" onClick={onExit} aria-label="Darsdan chiqish" className={ROUND_BUTTON} data-testid="lesson-exit">
+        <button type="button" onClick={onExit} aria-label={exitLabel} className={ROUND_BUTTON} data-testid="lesson-exit">
           <Icon name="cross" size={20} />
         </button>
       </div>
@@ -540,8 +586,8 @@ function TopBar({
       ) : (
         <LessonBar value={(position + 1) / total} label="Dars qadamlari" />
       )}
-      {screen.part12Map && <Part12AnswerMap map={screen.part12Map} />}
-      {screen.part11Map && <Part12AnswerMap map={screen.part11Map} parts={PART11_MAP_PARTS} />}
+      {speaking && screen.part12Map && <Part12AnswerMap map={screen.part12Map} />}
+      {speaking && screen.part11Map && <Part12AnswerMap map={screen.part11Map} parts={PART11_MAP_PARTS} />}
       {answerBar && <AnswerBar screen={screen} seconds={screen.timer ?? 0} />}
       {screen.answerMap && <AnswerMap map={screen.answerMap} coverage={false} />}
     </header>
@@ -665,6 +711,7 @@ function ScreenView({
   nextHref,
   smallHref,
   smallLabel,
+  embedded,
   recordIntro,
   recordDetails,
   demo,
@@ -694,6 +741,8 @@ function ScreenView({
   smallHref?: string;
   /** The last screen's small grey link text (the lesson's `next.small.label`). */
   smallLabel?: string;
+  /** In a practice sheet the last button closes the sheet instead of opening the next lesson. */
+  embedded?: { onClose: () => void; closeLabel: string };
   recordIntro: boolean;
   recordDetails: boolean;
   demo: boolean;
@@ -805,6 +854,13 @@ function ScreenView({
         window.setTimeout(onNext, reduce ? 0 : 350);
         return;
       }
+      if (item.reveal) {
+        playSound(option.correct ? "correct" : "mistake", muted);
+        setPicked(option.id);
+        onAnswer(item.id, option.id, false);
+        setExtras((e) => [...e, ...(option.correct ? option.right ?? [] : option.wrong ?? []).map((text, i, all): Item => ({ kind: "msg", text, ...(i === 0 && all.length > 0 ? { tone: option.correct ? "good" as const : "mistake" as const } : {}) }))]);
+        return;
+      }
       if (option.correct) {
         playSound("correct", muted);
         setSolved((s) => ({ ...s, [item.id]: true }));
@@ -874,7 +930,7 @@ function ScreenView({
   );
   // A reading or round screen (the student reads their own text aloud): the pinned card folds to one line.
   const reading = items.some((i) => i.kind === "round" || i.kind === "p3-round" || i.kind === "flip" || (i.kind === "start" && i.mode === "personal"));
-  const blocked = !revisit && ((!!choice && !!choice.retry && !solved[choice.id]) || round.some((item) => !solved[item.id]));
+  const blocked = !revisit && ((!!choice && !!choice.retry && !solved[choice.id]) || (!!choice?.reveal && picked === null) || round.some((item) => !solved[item.id]));
   // A screen that moves on by itself (a pick, a passed round) has no button; back on it, "Davom etish" moves on.
   const buttonLabel = screen.button?.(ctx) ?? (revisit && !last ? "Davom etish" : undefined);
   const showButton = !!buttonLabel && delivered && !blocked && !part12Open(items, ctx, revisit) && !part11Open(items, ctx, revisit);
@@ -968,6 +1024,10 @@ function ScreenView({
               last && recordIntro ? (
                 <PillAction size="lg" className="w-full" onClick={finishIntro} disabled={!hydrated || leaving} testId="lesson-next">
                   {leaving ? "Yuklanmoqda…" : buttonLabel}
+                </PillAction>
+              ) : last && embedded ? (
+                <PillAction size="lg" className="w-full" onClick={embedded.onClose} testId="lesson-next">
+                  {embedded.closeLabel}
                 </PillAction>
               ) : last ? (
                 <PillButton href={nextHref} size="lg" className={cx("w-full", leaving && "pointer-events-none opacity-60")} onClick={() => setLeaving(true)}>
@@ -1073,7 +1133,10 @@ function revisitState(screen: Screen, ctx: LessonContext): { picked: string | nu
       const answer = ctx.answers[item.id];
       const option = item.options.find((o) => o.id === answer);
       // A pick that moved on by itself can be made again (it is the way forward); a retry task stays answered.
-      if (option && !item.advance) {
+      if (option && item.reveal) {
+        picked = option.id;
+        extras.push(...(option.correct ? option.right ?? [] : option.wrong ?? []).map((text, i): Item => ({ kind: "msg", text, ...(i === 0 ? { tone: option.correct ? "good" as const : "mistake" as const } : {}) })));
+      } else if (option && !item.advance) {
         picked = option.id;
         if (item.retry && option.correct) {
           solved[item.id] = true;
@@ -1155,7 +1218,7 @@ function PinnedCard({ task, pinned, compact }: { task: { title: string; prompts:
             <li key={prompt} className={cx("flex items-start gap-2 rounded-lg px-1.5 py-0.5 text-label", on ? "bg-well font-semibold" : "text-fg-muted")} data-highlight={on || undefined}>
               <span className="w-3 shrink-0">{i + 1}</span>
               <span className="min-w-0 flex-1">{prompt}</span>
-              {mark && <Icon name={mark === "check" ? "check" : "cross"} size={14} className={cx("mt-0.5 shrink-0", mark === "cross" ? "text-mark" : "text-fg")} />}
+              {mark && <Icon name={mark === "check" ? "check" : "cross"} size={14} className={cx("mt-0.5 shrink-0", mark === "cross" ? "text-fg-muted" : "text-fg")} />}
               {mark && <span className="sr-only">{mark === "check" ? "javob bor" : "javob yo’q"}</span>}
             </li>
           );
@@ -1237,7 +1300,8 @@ function ItemView({
               item.tone === "mistake" && "border-l-2 border-mark",
             )}
           >
-            {item.tone && <Icon name={item.tone === "good" ? "check" : "alert"} size={16} className={cx("mt-0.5 shrink-0", item.tone === "mistake" ? "text-mark" : "text-fg")} />}
+            {/* One tick: a "good" line whose text already starts with "✓" does not get the icon as well (P1.1-B2). */}
+            {item.tone && !(item.tone === "good" && item.text.trimStart().startsWith("✓")) && <Icon name={item.tone === "good" ? "check" : "alert"} size={16} className={cx("mt-0.5 shrink-0", item.tone === "mistake" ? "text-mark" : "text-fg")} />}
             {item.tone && <span className="sr-only">{item.tone === "good" ? "To’g’ri:" : "Xato:"}</span>}
             <p className="min-w-0 whitespace-pre-line text-lead">{richText(item.text)}</p>
           </div>
@@ -1250,7 +1314,7 @@ function ItemView({
           <ul className="space-y-1.5">
             {item.lines.map((line) => (
               <li key={line.text} className="flex items-start gap-2 text-body">
-                {line.mark && <Icon name={line.mark === "check" ? "check" : "cross"} size={16} className={cx("mt-0.5 shrink-0", line.mark === "cross" ? "text-mark" : "text-fg")} />}
+                {line.mark && <Icon name={line.mark === "check" ? "check" : "cross"} size={16} className={cx("mt-0.5 shrink-0", line.mark === "cross" ? "text-fg-muted" : "text-fg")} />}
                 {line.mark && <span className="sr-only">{line.mark === "check" ? "To’g’ri:" : "Xato:"}</span>}
                 <span>{richText(line.text)}</span>
               </li>
@@ -1274,7 +1338,7 @@ function ItemView({
           <p lang="en" className="mt-2 text-body italic">
             {withBold(item.text)}
           </p>
-          {item.listenPhrases && <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Phrase playback">{item.listenPhrases.map((phrase) => <ListenButton key={phrase} text={phrase} />)}</div>}
+          {item.listenPhrases && <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Phrase playback">{item.listenPhrases.map((phrase) => <ListenButton key={phrase} text={phrase} label={phrase} />)}</div>}
         </Card>
       );
     case "start":
@@ -1294,7 +1358,7 @@ function ItemView({
     case "p12":
       return <Part12View item={item} ctx={ctx} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
     case "p11":
-      return <Part11View item={item} answers={ctx.answers} saved={item.id ? ctx.answers[item.id] : undefined} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
+      return <Part11View item={item} answers={ctx.answers} finished={ctx.finished} saved={item.id ? ctx.answers[item.id] : undefined} onDone={(result) => item.id && onTaskDone(item.id, result)} onReset={() => item.id && onTaskRetry(item.id)} />;
     case "folded":
       return <details className="lesson-pop max-w-[95%] rounded-tile bg-card p-4" data-testid="folded-middle"><summary className="cursor-pointer text-body font-semibold">{item.label}</summary><p className="mt-3 text-body" lang="en">{item.text}</p></details>;
     case "bridge-attempt":
@@ -1401,11 +1465,13 @@ function ItemView({
       );
     case "choice":
       return (
-        <div className={cx("lesson-pop", item.layout === "row" ? "flex flex-wrap gap-2" : "space-y-2")} role="group" aria-label="Javob variantlari">
-          {item.options.map((option) => {
+        <div className="lesson-pop space-y-2" role="group" aria-label="Javob variantlari">
+          {/* Rule 2: options are shuffled per student (not before hydration, so the server and the browser agree). */}
+          {(hydrated ? shuffleFor(studentSeed(), item.id, item.options) : item.options).map((option) => {
             const faded = wrong.includes(option.id);
             const chosen = picked === option.id;
             const locked = !hydrated || faded || (item.retry ? solved : picked !== null);
+            const marked = chosen && (item.retry || item.reveal);
             return (
               <button
                 key={option.id}
@@ -1417,16 +1483,17 @@ function ItemView({
                 onClick={() => onPick(item, option)}
                 className={cx(
                   "rounded-tile border px-4 py-3 text-left text-lead font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                  item.layout === "row" ? "h-11 rounded-full py-0" : "w-full",
+                  // One choice style (P1.1-U2): full-width, bordered, the whole card is the target; a row layout looks the same.
+                  "w-full",
                   // Right answer: the soft green fill. A pick that only moves on: a grey well. A wrong pick: faded, with the thin amber line.
-                  chosen && item.retry ? "border-line bg-good" : chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-line bg-card hover:bg-well",
+                  chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-line bg-card hover:bg-well",
                   faded && "opacity-50",
                   "disabled:cursor-not-allowed",
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
                   {option.label}
-                  {chosen && item.retry && <Icon name="check" size={16} className="shrink-0" />}
+                  {marked && (item.reveal ? option.correct : true) && <Icon name="check" size={16} className="shrink-0" />}
                 </span>
               </button>
             );

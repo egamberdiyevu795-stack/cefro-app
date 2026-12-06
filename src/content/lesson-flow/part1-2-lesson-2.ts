@@ -34,7 +34,7 @@ export const PART12_LESSON_2: LessonFlow = {
       items: () => [
         ...msgs("Mana rasm savoli (4-savol) uchun skelet. Avval birinchi rasmni to’liq tasvirlaysiz, keyin ikkinchisini, oxirida esa farqini aytasiz."),
         piece({ type: "gaps", text: SKELETON_GAPS, green: SKELETON_GREEN }),
-        ...msgs("Yashil gaplar ballni ko’taradi: “appear to be”, “In contrast” va “while” B1 dan yuqori tuzilmalar. Shuning uchun ularni yaxshilab yodlab oling."),
+        ...msgs("Kalit iboralar ballni ko’taradi: “appear to be”, “In contrast” va “while” B1 dan yuqori tuzilmalar. Shuning uchun ularni yaxshilab yodlab oling."),
       ],
     },
     {

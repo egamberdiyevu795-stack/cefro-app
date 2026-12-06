@@ -4,6 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
+import { PLACEHOLDER_COPY, SELF_CHECK_COPY } from "@/content/lesson-flow/placeholder-copy";
+import { useOnline } from "@/features/part2/speech";
+import { track } from "@/features/speaking-practice/lib/analytics";
 import type { Item, LessonContext } from "@/content/lesson-flow";
 import {
   BETTER_WORDS,
@@ -58,7 +61,8 @@ import { formatClock } from "@/domain/part2/answer";
 import { withMock } from "@/features/demo/demo-mode";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { useAudioRecorder } from "@/features/speaking-practice/hooks/useAudioRecorder";
-import { HelpNotice, SpeakButton } from "./LessonHelp";
+import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
+import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 
 /*
  * Part 1.2 lessons (picture questions 4–6), in the lessons' own design language: white cards on the grey page, the soft
@@ -70,13 +74,13 @@ import { HelpNotice, SpeakButton } from "./LessonHelp";
 /* ───────────────────────── the answer map ───────────────────────── */
 
 const MAP_PARTS = [
-  { name: "4-SAVOL", time: "0:45" },
-  { name: "5-SAVOL", time: "0:30" },
-  { name: "6-SAVOL", time: "0:30" },
+  { name: "4-savol" },
+  { name: "5-savol" },
+  { name: "6-savol" },
 ] as const;
 
 /** 4-SAVOL · 5-SAVOL · 6-SAVOL under the top bar: grey = not reached, blue = done or in progress. */
-export function Part12AnswerMap({ map, parts = MAP_PARTS }: { map: readonly ("done" | "progress" | undefined)[]; parts?: readonly { name: string; time: string }[] }) {
+export function Part12AnswerMap({ map, parts = MAP_PARTS }: { map: readonly ("done" | "progress" | undefined)[]; parts?: readonly { name: string }[] }) {
   return (
     <ol aria-label="Javob xaritasi" className="mt-2 grid grid-cols-3 gap-1" data-testid="p12-answer-map">
       {parts.map((part, i) => {
@@ -90,7 +94,6 @@ export function Part12AnswerMap({ map, parts = MAP_PARTS }: { map: readonly ("do
               {state === "done" && <Icon name="check" size={10} className="shrink-0" />}
               {state === "progress" && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
               <span className="truncate">{part.name}</span>
-              {!state && <span className="shrink-0 tabular-nums">{part.time}</span>}
               {state === "done" && <span className="sr-only">tayyor</span>}
             </span>
           </li>
@@ -155,12 +158,25 @@ export function Part12View({
 
 /* ───────────────────────── static pieces ───────────────────────── */
 
+/**
+ * P1.2-B2: the picture pairs load while the student reads the lesson's first screens, so a screen with pictures never opens
+ * on two empty grey boxes (on a slow connection too). The images are eager and off screen; the screen's own images then
+ * come from the cache.
+ */
+export function PreloadPairs({ pairs = ["A", "B"] }: { pairs?: PairKey[] }) {
+  return (
+    <div className="hidden" aria-hidden="true" data-testid="p12-preload">
+      {pairs.flatMap((pair) => PAIRS[pair].map((picture) => <Image key={picture.src} src={picture.src} alt="" width={picture.width} height={picture.height} priority />))}
+    </div>
+  );
+}
+
 function Pictures({ pair, label, question }: { pair: PairKey; label?: string; question?: string }) {
   return (
     <Card className="lesson-pop max-w-[95%] !p-3 sm:!p-3" data-testid="p12-pictures" data-pair={pair}>
       <div className="grid grid-cols-2 gap-2">
         {PAIRS[pair].map((picture) => (
-          <Image key={picture.src} src={picture.src} alt={picture.alt} width={picture.width} height={picture.height} className="h-auto w-full rounded-tile bg-well" />
+          <Image key={picture.src} src={picture.src} alt={picture.alt} width={picture.width} height={picture.height} priority className="h-auto w-full rounded-tile bg-well" />
         ))}
       </div>
       {(label || question) && (
@@ -451,7 +467,7 @@ function roundTokens(sentence: string, round: 1 | 2 | 3): Token[] {
   );
 }
 
-function Word({ token, open }: { token: Token; open: boolean }) {
+export function Word({ token, open }: { token: Token; open: boolean }) {
   if (!token.hidden || open) return <span className={cx(token.cue && "rounded-md bg-accent/10 px-0.5")}>{token.word}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
   const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
@@ -467,6 +483,45 @@ function Word({ token, open }: { token: Token; open: boolean }) {
       {trail}
     </span>
   );
+}
+
+const ARTICLE = /^(a|an|the)$/i;
+
+/**
+ * One sentence of a round. A detail (a run of slot words) is highlighted once as a phrase, not word by word, and a leading
+ * article ("the", "a") stays outside the highlight (P1.1-U8). No space goes before , . ; : ! ? when the punctuation is its
+ * own token (P1.1-B3).
+ */
+function RoundLine({ tokens, open }: { tokens: Token[]; open: boolean }) {
+  const gap = (next?: Token) => (/^[,.;:!?]/.test(next?.word ?? "") ? "" : " ");
+  const nodes: React.ReactNode[] = [];
+  for (let j = 0; j < tokens.length; ) {
+    if (!tokens[j].cue) {
+      nodes.push(
+        <Fragment key={j}>
+          <Word token={tokens[j]} open={open} />
+          {gap(tokens[j + 1])}
+        </Fragment>,
+      );
+      j += 1;
+      continue;
+    }
+    let end = j;
+    while (end < tokens.length && tokens[end].cue) end += 1;
+    let lead = j;
+    while (lead < end - 1 && ARTICLE.test(tokens[lead].word.replace(/[^\p{L}]/gu, ""))) lead += 1;
+    for (let k = j; k < lead; k++) nodes.push(<Fragment key={k}>{tokens[k].word} </Fragment>);
+    nodes.push(
+      <Fragment key={lead}>
+        <mark className="rounded-md bg-accent/10 px-0.5 font-medium text-fg" data-testid="p12-detail">
+          {tokens.slice(lead, end).map((t) => t.word).join(" ")}
+        </mark>
+        {gap(tokens[end])}
+      </Fragment>,
+    );
+    j = end;
+  }
+  return <>{nodes}</>;
 }
 
 const TRIES_BEFORE_CONTINUE = 3;
@@ -551,12 +606,10 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
       <Card className="max-w-[95%] !p-4 sm:!p-4">
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="p12-round-text">
           {sentences.map((sentence, i) => (
-            <span key={i} className={cx("rounded", (passed[i] || done) && "bg-good px-0.5")}>
-              {roundTokens(sentence, done ? 1 : round).map((t, j) => (
-                <Fragment key={j}>
-                  <Word token={t} open={peeking || passed[i] || done} />{" "}
-                </Fragment>
-              ))}
+            <span key={i}>
+              <RoundLine tokens={roundTokens(sentence, done ? 1 : round)} open={peeking || passed[i] || done} />
+              {/* P1.1-U8: a sentence that was said gets a tick (neutral), not a green fill. */}
+              {passed[i] && !done && <Icon name="check" size={14} className="mr-1 inline align-text-bottom text-fg-muted" aria-label="Eshitildi" />}
             </span>
           ))}
         </p>
@@ -590,7 +643,7 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
             {noCheck && <HelpNotice>Har bir gapni ovoz chiqarib ayting, keyin “Hammasini aytdim” ni bosing.</HelpNotice>}
             {failed && (
               <p role="status" className="px-1 text-label text-fg-muted">
-                {passed.filter(Boolean).length} / {sentences.length} gap eshitildi. Belgilanmaganlarini qayta o’qing.
+                {PLACEHOLDER_COPY.missedSentences}
               </p>
             )}
             {speech.listening && (
@@ -654,12 +707,18 @@ const recognitionCtor = (): RecognitionCtor | undefined => {
 
 export interface Heard {
   text: string;
+  /** The connection dropped twice (or the phone was offline): the words may be incomplete. */
+  interrupted?: boolean;
   /** When each watched phrase was first heard (seconds from the start). */
   at: Record<string, number>;
 }
 
 interface TimedRun {
   active: boolean;
+  /** Network drops in this take: the first is reopened by itself (words kept), the second ends listening (STT-1). */
+  drops: number;
+  /** The connection cut listening short: the free check is not used for this take, the student self-checks. */
+  interrupted: boolean;
   base: string;
   text: string;
   at: Record<string, number>;
@@ -686,7 +745,18 @@ function openRecognition(rec: React.RefObject<Recognition | null>, run: React.Re
     for (const phrase of s.watch) if (s.at[phrase] === undefined && said(s.text, phrase)) s.at[phrase] = t;
   };
   r.onerror = (event) => {
-    if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "network" || event.error === "audio-capture") {
+    if (event.error === "network") {
+      // A weak connection is not a browser that cannot check speech: never switch the check off for the session.
+      const s = run.current;
+      s.drops += 1;
+      if (s.drops >= 2 && !s.interrupted) {
+        s.interrupted = true;
+        s.active = false;
+        track("speech_network_stop", { properties: { restarted: true, heard_words: s.text.trim() === "" ? 0 : s.text.trim().split(/\s+/).length } });
+      }
+      return;
+    }
+    if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
       run.current.active = false;
       onFail();
     }
@@ -719,7 +789,7 @@ function useTimedSpeech() {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
   const rec = useRef<Recognition | null>(null);
-  const run = useRef<TimedRun>({ active: false, base: "", text: "", at: {}, watch: [], t0: 0, onEnd: null });
+  const run = useRef<TimedRun>({ active: false, drops: 0, interrupted: false, base: "", text: "", at: {}, watch: [], t0: 0, onEnd: null });
 
   useEffect(() => {
     // Support can only be known in the browser, after mount.
@@ -743,8 +813,12 @@ function useTimedSpeech() {
       } catch {
         // Nothing playing.
       }
-      run.current = { active: true, base: "", text: "", at: {}, watch, t0: performance.now(), onEnd: null };
-      if (recognitionCtor()) listen();
+      run.current = { active: true, drops: 0, interrupted: false, base: "", text: "", at: {}, watch, t0: performance.now(), onEnd: null };
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        // Offline: no free check for this take (the student self-checks); said plainly before it, logged here.
+        run.current.interrupted = true;
+        track("speech_network_stop", { properties: { restarted: false, offline: true, heard_words: 0 } });
+      } else if (recognitionCtor()) listen();
     },
     [listen],
   );
@@ -755,7 +829,7 @@ function useTimedSpeech() {
       new Promise<Heard>((resolve) => {
         const s = run.current;
         s.active = false;
-        const finish = () => resolve({ text: s.text, at: { ...s.at } });
+        const finish = () => resolve({ text: s.text, at: { ...s.at }, interrupted: s.interrupted });
         if (!rec.current) return finish();
         const timer = window.setTimeout(finish, 1500);
         s.onEnd = () => {
@@ -777,6 +851,8 @@ export interface Take {
   heard: Heard;
   /** The browser could listen and heard something: the free check decides; otherwise the student self-checks. */
   checked: boolean;
+  /** The connection cut the free check short (STT-1): the student self-checks, and may try again. */
+  interrupted: boolean;
   playback: string | null;
 }
 
@@ -789,6 +865,8 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
   const recorder = useAudioRecorder();
   const [phase, setPhase] = useState<TakePhase>("idle");
   const [elapsed, setElapsed] = useState(0);
+  const [interrupted, setInterrupted] = useState(false);
+  const online = useOnline();
   const began = useRef(0);
   const ending = useRef(false);
   const latest = useRef({ onEnd, recorder, speech });
@@ -804,10 +882,11 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
     setPhase("end");
     const { recorder: rec, speech: sp } = latest.current;
     const [heard, recording] = await Promise.all([sp.stop(), rec.stop().catch(() => null)]);
+    setInterrupted(Boolean(heard.interrupted));
     const playback = recording?.blob ? URL.createObjectURL(recording.blob) : null;
     rec.discard();
     rec.releaseStream();
-    latest.current.onEnd({ seconds, heard, checked: sp.usable && heard.text.trim() !== "", playback });
+    latest.current.onEnd({ seconds, heard, checked: sp.usable && heard.text.trim() !== "" && !heard.interrupted, interrupted: Boolean(heard.interrupted), playback });
   }, [speak]);
 
   const beginSpeaking = useCallback(async () => {
@@ -843,18 +922,20 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
   const reset = useCallback(() => {
     ending.current = false;
     setElapsed(0);
+    setInterrupted(false);
     setPhase("idle");
   }, []);
 
-  return { phase, elapsed, start, stop: end, reset };
+  return { phase, elapsed, start, stop: end, reset, interrupted, offline: !online };
 }
 
 /** A result row: ✓ on the soft green, or ! with the thin amber line. */
 export function Row({ ok, children, testId }: { ok: boolean; children: React.ReactNode; testId?: string }) {
   return (
-    <p className={cx("flex items-start gap-2 rounded-lg px-2 py-1.5 text-body", ok ? "bg-good" : "border-l-2 border-mark")} data-testid={testId} data-ok={ok}>
+    // Rule 4 (P1.1-U10): done = ✓ on a neutral fill; not heard = a grey dash, never orange.
+    <p className={cx("flex items-start gap-2 rounded-lg px-2 py-1.5 text-body", ok ? "bg-well" : "text-fg-muted")} data-testid={testId} data-ok={ok}>
       <span aria-hidden="true" className="w-3 shrink-0 font-semibold">
-        {ok ? "✓" : "!"}
+        {ok ? "✓" : "–"}
       </span>
       <span className="sr-only">{ok ? "Bor:" : "Yo’q:"}</span>
       <span className="min-w-0">{children}</span>
@@ -865,7 +946,7 @@ export function Row({ ok, children, testId }: { ok: boolean; children: React.Rea
 export function Hint({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <details className="rounded-tile bg-well px-3 py-2" data-testid="p12-hint">
-      <summary className="cursor-pointer text-label font-semibold">{title} ⌄</summary>
+      <summary className="cursor-pointer text-label font-semibold">{title}</summary>
       <p className="mt-1 text-label">{children}</p>
     </details>
   );
@@ -873,9 +954,15 @@ export function Hint({ title, children }: { title: string; children: React.React
 
 export function Tick({ checked, onChange, children, testId }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; testId: string }) {
   return (
-    <label className="flex min-h-11 items-center gap-3 text-body">
-      <input type="checkbox" className="size-5" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />
-      {children}
+    <label className="flex min-h-11 items-start gap-3 py-1 text-body">
+      <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} data-testid={testId} />
+      <span className="min-w-0">
+        {children}
+        {/* Each self-check item: a short example line under the question (U-15; the key is the test id's last word). */}
+        {SELF_CHECK_COPY.example[testId.replace(/^p1[12]-tick-/, "").replace(/-\d$/, "")] && (
+          <span className="mt-0.5 block text-label text-fg-muted">{SELF_CHECK_COPY.example[testId.replace(/^p1[12]-tick-/, "").replace(/-\d$/, "")]}</span>
+        )}
+      </span>
     </label>
   );
 }
@@ -922,6 +1009,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
         <div className="mt-3 min-h-8">{take.phase === "speak" && t >= 30 ? <Banner text="0:30 → Farq" /> : take.phase === "speak" && t >= 15 ? <Banner text="0:15 → Ikkinchi rasm" /> : null}</div>
         <Clock label="Vaqt" elapsed={take.phase === "idle" ? 0 : t} total={45} />
         <TimeBar elapsed={take.phase === "idle" ? 0 : t} />
+        {!result && !self && take.phase === "idle" && take.offline && <HelpNotice className="mt-3" testId="p12-offline">{PLACEHOLDER_COPY.offlineWarn}</HelpNotice>}
         {!result && !self && take.phase === "idle" && (
           <PillAction size="lg" icon="clock" className="mt-3 w-full" onClick={take.start} testId="p12-timer-start">
             Vaqtni boshlash
@@ -935,23 +1023,21 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
       </Card>
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          <SelfCheckIntro />
+          {take.interrupted && <NetworkStop kind="network" onRetry={() => {
+              setSelf(null);
+              take.reset();
+            }} testId="p12-network" />}
           <Tick checked={self.contrast} onChange={(v) => setSelf({ ...self, contrast: v })} testId="p12-tick-contrast">
             “In contrast” — 0:20 gacha
           </Tick>
           <Tick checked={self.difference} onChange={(v) => setSelf({ ...self, difference: v })} testId="p12-tick-difference">
             “difference” — 0:35 gacha
           </Tick>
-          <PillAction
-            size="lg"
-            className="w-full"
-            testId="p12-selfcheck-confirm"
-            onClick={() => {
+          <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={() => {
               setResult(self);
               onDone(encodeTimedRead(self.contrast, self.difference));
-            }}
-          >
-            Tekshirish
-          </PillAction>
+            }} />
         </Card>
       )}
       {result && (
@@ -1018,6 +1104,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
               <TimeBar elapsed={take.phase === "speak" ? t : 0} />
             </>
           )}
+          {take.phase === "idle" && take.offline && <HelpNotice className="mt-3" testId="p12-offline">{PLACEHOLDER_COPY.offlineWarn}</HelpNotice>}
           {take.phase === "idle" && (
             <PillAction size="lg" icon="clock" className="mt-3 w-full" onClick={take.start} testId="p12-prep-start">
               Tayyorlanishni boshlash
@@ -1054,6 +1141,8 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
       )}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          <SelfCheckIntro playback={playback} />
+          {take.interrupted && <NetworkStop kind="network" onRetry={again} testId="p12-network" />}
           <Tick checked={self.both} onChange={(v) => setSelf({ ...self, both: v })} testId="p12-tick-both">
             Ikkala rasm
           </Tick>
@@ -1070,7 +1159,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
                   type="button"
                   aria-pressed={on}
                   onClick={() => setSelf({ ...self, words: on ? self.words.filter((w) => w !== better) : [...self.words, better] })}
-                  className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-line bg-good" : "border-line bg-card")}
+                  className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-fg bg-well" : "border-line bg-card")}
                   data-testid={`p12-tick-word-${better.replace(/\s+/g, "-")}`}
                 >
                   {better}
@@ -1078,18 +1167,11 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
               );
             })}
           </div>
-          <PillAction
-            size="lg"
-            className="mt-2 w-full"
-            testId="p12-selfcheck-confirm"
-            onClick={() => {
+          <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={() => {
               const r: PictureResult = { both: self.both, skeleton: self.skeleton, words: self.words.length, seconds: self.seconds, peeks: peeks.current, contrastAt: null };
               setResult(r);
               onDone(encodePicture(r));
-            }}
-          >
-            Tekshirish
-          </PillAction>
+            }} />
         </Card>
       )}
       {result && (
@@ -1202,7 +1284,7 @@ function TypeQuiz({ saved, onDone }: { saved?: string; onDone: (result: string) 
                   data-testid={`p12-type-${b.key}`}
                   className={cx(
                     "w-full rounded-tile border px-4 py-3 text-left text-lead font-medium transition-colors disabled:cursor-not-allowed",
-                    chosen && b.key === q.type ? "border-line bg-good" : chosen ? "border-mark bg-card opacity-70" : "border-line bg-card hover:bg-well",
+                    chosen && b.key === q.type ? "border-fg bg-well" : chosen ? "border-mark bg-card opacity-70" : "border-line bg-card hover:bg-well",
                   )}
                 >
                   {b.label}
@@ -1228,9 +1310,24 @@ function TypeQuiz({ saved, onDone }: { saved?: string; onDone: (result: string) 
           )}
         </Card>
       ) : (
-        <p className="px-1 text-lead font-semibold" data-testid="p12-quiz-score">
-          {finalScore} / 6 to’g’ri
-        </p>
+        <div className="space-y-2" data-testid="p12-quiz-end">
+          <p className="px-1 text-lead font-semibold" data-testid="p12-quiz-score">
+            {finalScore} / 6 to’g’ri
+          </p>
+          {/* Rule 4: a finished quiz keeps its content: each question with its type and whether it was right. */}
+          {questions.map((question, i) => (
+            <Card key={i} className="space-y-1.5 !p-4 sm:!p-4" data-testid={`p12-quiz-review-${i}`}>
+              <p lang="en" className="text-body font-semibold">
+                {bolded(question.text)}
+              </p>
+              {picks[i] ? (
+                <Row ok={picks[i] === question.type}>{TYPE_BUTTONS.find((b) => b.key === question.type)?.label}</Row>
+              ) : (
+                <p className="px-2 text-label text-fg-muted">{TYPE_BUTTONS.find((b) => b.key === question.type)?.label}</p>
+              )}
+            </Card>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -1270,6 +1367,7 @@ function FollowUp({ question, questionType, saved, onDone }: { question: string;
         <p lang="en" className="text-lead font-semibold" data-testid="p12-question">
           “{question}”
         </p>
+        {busy && take.phase === "idle" && take.offline && <HelpNotice className="mt-3" testId="p12-offline">{PLACEHOLDER_COPY.offlineWarn}</HelpNotice>}
         {busy && take.phase === "idle" && (
           <div className="mt-3 space-y-2">
             {TYPE_BUTTONS.map((b) => (
@@ -1319,24 +1417,22 @@ function FollowUp({ question, questionType, saved, onDone }: { question: string;
       {busy && skeleton.open && <SkeletonOrPatterns what="patterns" />}
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          <SelfCheckIntro />
+          {take.interrupted && <NetworkStop kind="network" onRetry={() => {
+              setSelf(null);
+              take.reset();
+            }} testId="p12-network" />}
           <Tick checked={self.pattern} onChange={(v) => setSelf({ ...self, pattern: v })} testId="p12-tick-pattern">
             To’g’ri qolip
           </Tick>
           <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p12-tick-first">
             Birinchi gapda javob
           </Tick>
-          <PillAction
-            size="lg"
-            className="mt-2 w-full"
-            testId="p12-selfcheck-confirm"
-            onClick={() => {
+          <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={() => {
               const r: FollowUpResult = { pattern: self.pattern, first: self.first, seconds: self.seconds, peeks: peeks.current };
               setResult(r);
               onDone(encodeFollowUp(r));
-            }}
-          >
-            Tekshirish
-          </PillAction>
+            }} />
         </Card>
       )}
       {result && (
@@ -1571,6 +1667,9 @@ function FullTaskView({
   const words = [...BETTER_WORDS.map((w) => w.better), ...PLACE_WORDS];
   const chips = (
     <Card className="!p-3" data-testid="p12-word-chips">
+      <p className="mb-1.5 text-label font-semibold text-fg-muted" data-testid="p12-word-chips-title">
+        {PLACEHOLDER_COPY.wordChipsTitle}
+      </p>
       <div className="flex flex-wrap gap-1.5" lang="en">
         {words.map((w) => (
           <span key={w} className="rounded-full bg-well px-2.5 py-1 text-label">
@@ -1590,6 +1689,7 @@ function FullTaskView({
       data-phase={result ? "result" : self ? "selfcheck" : stage < 0 ? "idle" : stage}
       data-run={reading ? "read" : (run?.phase ?? "")}
     >
+      {busy && stage < 0 && runs[0].offline && <HelpNotice testId="p12-offline">{PLACEHOLDER_COPY.offlineWarn}</HelpNotice>}
       {busy && help === "easy" && chips}
       {busy && (
         <Card className="!p-4 sm:!p-4">
@@ -1660,6 +1760,8 @@ function FullTaskView({
 
       {self && !result && (
         <Card className="space-y-1 !p-4" data-testid="p12-selfcheck">
+          <SelfCheckIntro />
+          {runs.some((run) => run.interrupted) && <NetworkStop kind="network" onRetry={again} testId="p12-network" />}
           {self.pic && (
             <div data-testid="p12-self-4">
               <p className="pt-1 text-label font-semibold">{QUESTION_LABELS[0]}</p>
@@ -1689,7 +1791,7 @@ function FullTaskView({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setSelf({ ...self, pic: { ...self.pic!, words: on ? self.pic!.words.filter((w) => w !== better) : [...self.pic!.words, better] } })}
-                      className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-line bg-good" : "border-line bg-card")}
+                      className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-fg bg-well" : "border-line bg-card")}
                       data-testid={`p12-tick-word-${better.replace(/\s+/g, "-")}`}
                     >
                       {better}
@@ -1714,9 +1816,7 @@ function FullTaskView({
               </div>
             );
           })}
-          <PillAction size="lg" className="mt-2 w-full" testId="p12-selfcheck-confirm" onClick={confirmSelf}>
-            Tekshirish
-          </PillAction>
+          <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={confirmSelf} />
         </Card>
       )}
 
@@ -2032,7 +2132,7 @@ export function RuleSheet12({ rule, onClose }: { rule: Pick<Part12Rule, "title" 
               )}
               {phase === "done" && (
                 <>
-                  <p className={cx("rounded-lg px-3 py-2 text-body", ok ? "bg-good" : "border-l-2 border-mark")} data-testid="rule-result" data-ok={ok}>
+                  <p className={cx("rounded-lg px-3 py-2 text-body", ok ? "bg-well" : "text-fg-muted")} data-testid="rule-result" data-ok={ok}>
                     {ok ? "Zo’r! Aynan shunday ayting." : "Yana bir marta urinib ko’ring: gapni to’liq ayting."}
                   </p>
                   <PillAction variant="light" icon="retry" onClick={() => setPhase("idle")} testId="rule-again">

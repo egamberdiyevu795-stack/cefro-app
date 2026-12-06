@@ -75,7 +75,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await expect(page.getByText("The park is quite crowded at the weekend.")).toBeVisible();
   await noHorizontalOverflow(page);
   await next(page);
-  await expect(page.getByTestId("p12-answer-map").locator("li").first()).toHaveAttribute("data-state", "progress");
+  await expect(page.getByTestId("p12-answer-map")).toHaveCount(0); // a teaching screen: no map (item 30, P1.2-U1)
   await expect(page.getByTestId("p12-gaps")).toContainText("kim + nima + qayerda");
   await next(page);
   await expect(page.getByTestId("p12-model-text")).toContainText("a group of young people working out in a spacious gym");
@@ -165,7 +165,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
 
   // Lesson 3 · Uchta savol turi
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-3");
-  await expect(page.getByTestId("p12-answer-map").locator("li").first()).toHaveAttribute("data-state", "done");
+  await expect(page.getByTestId("p12-answer-map")).toHaveCount(0); // lesson 3 opens on a teaching screen
   await next(page);
 
   // 3.2: 3 or fewer right → the rule card and a second set; never a third.

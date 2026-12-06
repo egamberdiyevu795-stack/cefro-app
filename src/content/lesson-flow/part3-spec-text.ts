@@ -39,7 +39,7 @@ export const PART3_B1_SPEC_TEXT: readonly string[] = [
   "Keyingi darsda bu ikki sirni bitta tayyor skeletga joylaymiz.",
   "2-darsga o’tish",
   "Endi javobingizning skeleti. Bu Part 3 ning eng muhim qismi: ballingizga eng ko’p ta’sir qiladigan struktura aynan shu. U har bir mavzuda bir xil bo’ladi, faqat ichidagi fikrlar almashadi.",
-  "Yashil gaplar ballni ko’taradi: ularda murakkab grammatika va bog’lovchi so’zlar bor. Shuning uchun ularni yaxshilab yodlab oling, ular har bir mavzuda kerak bo’ladi.",
+  "Kalit iboralar ballni ko’taradi: ularda murakkab grammatika va bog’lovchi so’zlar bor. Shuning uchun ularni yaxshilab yodlab oling, ular har bir mavzuda kerak bo’ladi.",
   "Skelet uzunroq, shuning uchun uni 2 qismga bo’lib yodlaymiz: avval KIRISH va TARAFDOR, keyin QARSHI va XULOSA.",
   "Misolni ko’rish",
   "Mana skelet ishda:",

@@ -29,7 +29,7 @@ import { nowMs } from "@/features/part2/log";
 import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
 import { SHERBEK } from "@/content/lesson-flow/part2-lesson-2";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
-import { HelpNotice, SpeakButton, speechMessage } from "./LessonHelp";
+import { HelpNotice, NetworkStop, SpeakButton, speechMessage } from "./LessonHelp";
 
 /** Tapping a key phrase plays it at 0.75x; "Tinglash" plays the whole text at 1x. */
 const KEY_PHRASE_RATE = 0.75;
@@ -192,9 +192,9 @@ export function DetailsForm({ details, onChange }: { details: StartDetails; onCh
         <TextInput value={details.year ?? ""} onChange={(year) => onChange({ year: year.replace(/\D/g, "").slice(0, 4) })} numeric label="Yil" testId="detail-year" />
         <Fallback value={FALLBACKS.year} on={details.year === FALLBACKS.year} onPick={() => onChange({ year: FALLBACKS.year })} testId="fallback-year" />
       </Field>
-      <Field label="Yoshingiz">
-        <TextInput value={details.age ?? ""} onChange={(age) => onChange({ age: age.replace(/\D/g, "").slice(0, 2) })} numeric label="Yoshingiz" testId="detail-age" />
-        <Fallback value={FALLBACKS.age} on={details.age === FALLBACKS.age} onPick={() => onChange({ age: FALLBACKS.age })} testId="fallback-age" />
+      <Field label={AGE_LABEL}>
+        <TextInput value={details.age ?? ""} onChange={(age) => onChange({ age: age.replace(/\D/g, "").slice(0, 2) })} numeric label={AGE_LABEL} testId="detail-age" />
+        <Fallback hint={AGE_HINT} value={FALLBACKS.age} on={details.age === FALLBACKS.age} onPick={() => onChange({ age: FALLBACKS.age })} testId="fallback-age" />
       </Field>
       <ChipsField label="Qayerda" chips={PLACE_CHIPS} value={details.place ?? ""} onChange={(place) => onChange({ place })} id="place" />
       <ChipsField label="Kim bilan" chips={PEOPLE_CHIPS} value={details.people ?? ""} onChange={(people) => onChange({ people })} id="people" />
@@ -255,12 +255,15 @@ export function ExtrasForm({ form, extras, onChange }: { form: "middle" | "unive
  * know, tap this") and a tappable pill with "+" that fills the field with it. Typed text or the fallback both count.
  * Year and age use the example student's (Sherbek) answers, so the sentence stays true to the master answer.
  */
-const FALLBACKS = { year: SHERBEK.year, age: SHERBEK.age } as const;
+const FALLBACKS = { year: SHERBEK.year, age: "15" } as const;
+/** The age field (approved copy U-20): the label, and the hint that sits where the other fallbacks say "Bilmasangiz, shuni bosing:". */
+const AGE_LABEL = "Natijani olganingizda necha yoshda edingiz?";
+const AGE_HINT = "Hali natija olmagan bo’lsangiz, 15 ni bossangiz bo’ladi.";
 
-function Fallback({ value, on, onPick, testId }: { value: string; on: boolean; onPick: () => void; testId: string }) {
+function Fallback({ value, on, onPick, testId, hint }: { value: string; on: boolean; onPick: () => void; testId: string; hint?: string }) {
   return (
     <div className="mt-2">
-      <p className="mb-1 text-caption text-fg-muted">{PLACEHOLDER_COPY.fallbackLabel}</p>
+      <p className="mb-1 text-caption text-fg-muted">{hint ?? PLACEHOLDER_COPY.fallbackLabel}</p>
       <button
         type="button"
         aria-pressed={on}
@@ -543,6 +546,8 @@ export function StartRound({
   const [done, setDone] = useState(initiallyPassed);
   // The MIDDLE drill (lessons 3a and 3b): reads of round 1 so far, and tries of rounds 2–3 that used "Ko’rish".
   const middle = !flip && (chunk === "middle1" || chunk === "middle2");
+  // Round 1 is read three times in every Part 2 drill (START, 3a, 3b, END); the peek rule above stays MIDDLE-only.
+  const threeReads = !flip && !content;
   // Rounds 2 and 3 of the Part 2 drills (START, 3a, 3b, 4) are exactly ROUND_TRIES tries, each with its own hidden words,
   // all closed at the start of a try (plan item 27, 6 Dec). This replaces "a retry only after a peek".
   const triesRound = !flip && !content && (round === 2 || round === 3);
@@ -560,6 +565,8 @@ export function StartRound({
   const phraseVoice = useSpeak();
   // The round's "Tinglash" button registers how to stop its voice: reading aloud stops it first.
   const stopVoiceRef = useRef<(() => void) | null>(null);
+  // The last try was cut off by the connection (STT-1): it is not counted, and the retry repeats it as it was.
+  const netStopped = useRef(false);
   const stopVoice = () => {
     stopVoiceRef.current?.();
     phraseVoice.stop();
@@ -608,7 +615,7 @@ export function StartRound({
       return;
     }
     // MIDDLE round 1: the full text is read three times (1/3 · 2/3 · 3/3) before round 2 opens.
-    if (middle && round === 1 && reads + 1 < MIDDLE_READS) {
+    if (threeReads && round === 1 && reads + 1 < MIDDLE_READS) {
       setReads((r) => r + 1);
       setPassed(texts.map(() => false));
       setTried(false);
@@ -689,15 +696,25 @@ export function StartRound({
   /** "O’qish"/"Aytish": the voice stops first (it would be heard as the student), then the check listens. */
   function listen() {
     stopVoice();
+    // Offline: the check says so (nothing starts, nothing counts), without touching the round.
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      speech.start(check);
+      return;
+    }
     // A new try after a try that did not pass is a retry: every word closes again (passed sentences do not stay open)
-    // and round 2 hides different words of each key phrase.
-    if (tried && !done && !triesRound) {
+    // and round 2 hides different words of each key phrase. A try the connection cut off was not a try: the retry
+    // after it does not move on to other words.
+    const cutOff = netStopped.current;
+    netStopped.current = false;
+    if (tried && !done && !triesRound && !cutOff) {
       setPassed(texts.map(() => false));
       setTried(false);
       setHeardText(null);
       setAttempt((n) => n + 1);
     }
-    speech.start(check);
+    speech.start(check, undefined, () => {
+      netStopped.current = true;
+    });
   }
 
   /** "Qayta o’qish": every sentence check is cleared and the step starts again (both with the microphone and with ticks). */
@@ -738,6 +755,8 @@ export function StartRound({
   const showList = !done && !repeatOffer && speech.ready && (noCheck || tapList);
   // Heard nothing once: the likely fix (iPhone: Siri & Dictation) and one more try with the microphone.
   const silentOffer = speech.ready && speech.supported && !done && !repeatOffer && !speech.listening && !showList && emptyTries === 1;
+  // STT-1: the connection dropped twice, or the phone is offline: a plain message, "Qayta urinish" and the self-check.
+  const netKind = !done && !repeatOffer && !tryDone && !speech.listening && !showList && (speech.error === "network" || speech.error === "offline") ? speech.error : null;
   const help = speech.ready && !done && !speech.listening && !silentOffer ? speechMessage(speech.error, speech.available, emptyTries) : null;
   const canRestart = !done && !repeatOffer && !tryDone && !speech.listening && (tried || passed.some(Boolean));
   const failedTry = tried && !done && !repeatOffer && !triesRound && !speech.listening && !showList;
@@ -780,6 +799,7 @@ export function StartRound({
           Yozilmoqda… Tugatgach “To’xtatish” ni bosing.
         </p>
       )}
+      {netKind && <NetworkStop kind={netKind} onRetry={listen} onSelfCheck={() => setTapList(true)} testId="round-network" />}
       {silentOffer && (
         <div className="space-y-2" data-testid="round-silent">
           <HelpNotice>{PLACEHOLDER_COPY.heardNothing}</HelpNotice>
@@ -795,8 +815,7 @@ export function StartRound({
       )}
       {failedTry && (
         <p role="status" className="px-1 text-label text-fg-muted" data-testid="round-note">
-          {/* TODO(Umid): a retry now says the whole text again (all words close), so this note's "Belgilanmaganlarini qayta o’qing" no longer fits. New Uzbek copy needed. */}
-          {passed.filter(Boolean).length} / {texts.length} gap eshitildi. Belgilanmaganlarini qayta o’qing.
+          {PLACEHOLDER_COPY.missedSentences}
         </p>
       )}
 
@@ -828,7 +847,7 @@ export function StartRound({
         </div>
       )}
 
-      {middle && round === 1 && !done && (
+      {threeReads && round === 1 && !done && (
         <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-reads">
           <span className="font-medium text-fg">O’qish {reads + 1}/{MIDDLE_READS}</span>
           {Array.from({ length: MIDDLE_READS }, (_, i) => (
@@ -856,7 +875,7 @@ export function StartRound({
       )}
       {triesRound && !done && (
         <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-tries">
-          {/* TODO(Umid): Uzbek copy for the tries ("Urinish", "Keyingi urinish"); placeholder wording. */}
+          {/* U-12/U-13: approved as they are. */}
           <span className="font-medium text-fg">{attempt < ROUND_TRIES ? `Urinish ${attempt + 1}/${ROUND_TRIES}` : `Urinish ${attempt + 1}`}</span>
           {Array.from({ length: ROUND_TRIES }, (_, i) => (
             <span key={i} aria-hidden="true" className={cx("h-1.5 w-6 rounded-full", i < attempt ? "bg-accent" : i === attempt ? "bg-fg-subtle" : "bg-well")} />
@@ -865,7 +884,7 @@ export function StartRound({
       )}
       {tryDone && (
         <div className="flex flex-wrap items-center gap-2" data-testid="round-try-done">
-          {/* TODO(Umid): Uzbek copy for "one more try" (weak last try) and its note; placeholder wording. */}
+          {/* U-12/U-13: approved as they are. */}
           <PillAction icon="retry" onClick={nextTry} testId={weakEnd ? "round-one-more" : "round-next-try"}>
             {weakEnd ? "Yana bir urinish" : "Keyingi urinish"}
           </PillAction>
@@ -876,7 +895,7 @@ export function StartRound({
           )}
         </div>
       )}
-      {!done && !repeatOffer && !tryDone && !silentOffer && speech.ready && (
+      {!done && !repeatOffer && !tryDone && !silentOffer && !netKind && speech.ready && (
         <div className="flex flex-wrap items-center gap-2">
           {round === 1 ? (
             // "Tinglash": the whole text at normal speed (1x); the sentence being read is highlighted.

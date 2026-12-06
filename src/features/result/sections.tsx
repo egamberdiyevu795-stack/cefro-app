@@ -129,14 +129,16 @@ export function ScoredResult({
         {lesson7Card && !teacher && <div className="order-2 lg:order-none">{lesson7Card}</div>}
         {retest && !teacher && <RetestCard onCompareEntry={retest.onCompareEntry} homeHref={retest.homeHref} className="order-2 lg:order-none" />}
         {view.fixCard && !teacher ? (
-          <FixCardCard
-            card={view.fixCard}
-            retry={retryHref ?? practiceHref(task)}
-            lessonHref={mockLink(`/learn/${view.fixCard.lesson.step}`, demo)}
-            moreLesson={teacher ? null : lesson}
-            retryNote={teacher ? null : retryNote}
-            className="order-3 lg:order-none"
-          />
+          view.shortcuts.map((card, i) => (
+            <FixCardCard
+              key={card.id}
+              card={card}
+              retry={i > 0 ? null : (retryHref ?? practiceHref(task))}
+              moreLesson={teacher || i > 0 ? null : lesson}
+              retryNote={teacher || i > 0 ? null : retryNote}
+              className="order-3 lg:order-none"
+            />
+          ))
         ) : (
           <BiggestFixCard view={view} retryHref={teacher ? null : (retryHref ?? practiceHref(task))} lesson={teacher ? null : lesson} retryNote={teacher ? null : retryNote} className="order-3 lg:order-none" />
         )}

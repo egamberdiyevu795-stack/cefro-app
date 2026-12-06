@@ -8,6 +8,7 @@ import { tokenize } from "@/domain/evaluation/multilevel/prompt-overlap";
 import { Q8_LEVEL_LABELS, type Q8Level } from "@/domain/evaluation/q8/levels";
 import type { PointStatus } from "@/domain/evaluation/q8/model-output";
 import { CHOOSE_TWO, EXPLAIN_HEADLINE, OWN_WORDS_HEADLINE, REBUTTAL_HEADLINE, type Q8Result } from "@/domain/evaluation/q8/result";
+import { detectShortcuts, type ShortcutView } from "@/features/shortcuts";
 import { SIDE_LABELS, pointById, type PointId, type PublicArgumentTask, type Side } from "@/domain/speaking/argument-task";
 
 export type PointVerdict = "developed" | "stated" | "not_used" | "misread";
@@ -71,6 +72,8 @@ export interface Part3ResultView {
   ownPoints: { side: Side; quote: string }[];
   dependence: { label: string; note: string; copied: string[] };
   fix: FixView;
+  /** The shortcuts of this attempt (features/shortcuts): at most two; empty when no approved detector fires (then `fix` stays). */
+  shortcuts: ShortcutView[];
   skills: SkillView[];
   transcript: { text: string; copied: boolean }[];
   /** The transcript with the student's mistakes marked (also marks the copied runs); null for a result scored before argument-evaluator 0.2.0. */
@@ -242,6 +245,7 @@ export function buildPart3View(
     ownPoints: a.own_points.map((p) => ({ side: p.side, quote: p.evidence })),
     dependence: { label: DEPENDENCE_LABEL[s.dependence], note: a.prompt_dependence.note, copied: copiedSentences },
     fix: fixView(result, task, copiedSentences),
+    shortcuts: detectShortcuts({ part: "3", ml: null, q8: result, transcript: context.transcript, durationMs: context.durationMs, prompts: [], q3Kind: null }),
     skills,
     transcript: pieces,
     transcriptFixes: buildTranscriptFixes(context.transcript, a.sentence_fixes, copiedRanges(pieces), a.strengths.map((s) => s.quote)),

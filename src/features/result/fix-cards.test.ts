@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
 import { LIVE_36_FLASH_FIXTURES } from "../../../test/fixtures/live-3.6-flash";
-import { RAN_OUT_MS, SHORT_MS, detectFixCard } from "./fix-cards";
+import { RAN_OUT_MS, SHORT_MS, detectFixCard, detectFixCards } from "./fix-cards";
 import { usedLessonPhrases } from "./lesson-phrases";
 
 /** A real saved Part 2 result with the three questions answered, changed per test. */
@@ -11,6 +11,8 @@ function result(statuses: [string, string, string], evidence: [string, string, s
     (q as { status: string }).status = statuses[i];
     q.evidence = evidence[i];
   });
+  // These tests are about the four first detectors: a language that is not capped at B1 keeps language_b1 (approved 6 Dec) quiet.
+  (base.scoring as { language_level: string }).language_level = "B2";
   return base;
 }
 const TRANSCRIPT = "I have had many happy days. It was a good day. We went to the park. In the end I was tired.";
@@ -31,11 +33,18 @@ describe("fix cards (Part 2)", () => {
   });
 
   it("Q3 answered with the student's own story: Q3 missing, story words in what they said for it → the people rule", () => {
-    const card = detectFixCard(result(["on_topic", "on_topic", "off_topic"], ["", "", "For me that day money was not important, I played football."]), TRANSCRIPT, 100_000)!;
+    const card = detectFixCard(result(["on_topic", "on_topic", "off_topic"], ["", "", "For me that day money was not important, I played football."]), TRANSCRIPT, 100_000, "general")!;
     expect(card.id).toBe("q3_story");
     expect(card.saw.quote).toMatch(/^For me that day/);
     expect(card.words).toContain("I think people");
     expect(card.lesson.step).toBe("part-2-lesson-1");
+  });
+
+  it("Q3 own story fires only when the card's Q3 is tagged general (decided 6 Dec): never on a personal or an untagged Q3", () => {
+    const own = result(["on_topic", "on_topic", "off_topic"], ["", "", "For me that day money was not important, I played football."]);
+    expect(detectFixCard(own, TRANSCRIPT, 100_000, "personal")).toBeNull();
+    expect(detectFixCard(own, TRANSCRIPT, 100_000, null)).toBeNull();
+    expect(detectFixCard(own, TRANSCRIPT, 100_000)).toBeNull();
   });
 
   it("Q1 details missing: Q1 missing → the START structure, quoting how the answer began", () => {
@@ -59,10 +68,15 @@ describe("fix cards (Part 2)", () => {
     expect(detectFixCard(result(["missing", "on_topic", "on_topic"]), TRANSCRIPT, 60_000)!.id).toBe("q1_details");
   });
 
-  it("is for Part 2 results with a real rating only", () => {
-    const part1 = result(OK);
-    (part1 as { part: number }).part = 1;
-    expect(detectFixCard(part1, TRANSCRIPT, 30_000)).toBeNull();
+  it("a result that belongs to no exam part, and a Part 3 result, get no card here", () => {
+    const odd = result(OK);
+    (odd as { rubric_id: string }).rubric_id = "something-else";
+    (odd as { part: number }).part = 9;
+    expect(detectFixCard(odd, TRANSCRIPT, 30_000)).toBeNull();
+    const part3 = result(OK);
+    (part3 as { part: number }).part = 3;
+    (part3 as { rubric_id: string }).rubric_id = "multilevel-q8";
+    expect(detectFixCards(part3, TRANSCRIPT, 30_000)).toEqual([]);
   });
 });
 

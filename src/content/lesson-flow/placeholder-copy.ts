@@ -16,4 +16,54 @@ export const PLACEHOLDER_COPY = {
   topicsCount: (n: number) => `Bu darsda ${n} ta mavzu bor. Har birini birma-bir o’tamiz.`,
   /** Item 24: the short moment at the end of each card. */
   cardDone: (n: number, m: number) => `${n}/${m} tayyor!`,
+  /** STT-1 (U-16, approved): the speech check lost the internet twice; says the internet is weak and that this try did not count. */
+  networkLost: "Internet sust, ovoz tekshiruvi to’xtadi. Bu urinish hisoblanmaydi: yana bir marta aytib ko’ring.",
+  /** Item 40: the label of the MIDDLE line in "Yordam" (like "Boshida", "Oxirida"). */
+  middleLabel: "O’rtasida",
+  /** Item 36: the toast after the copy button, and when the clipboard is blocked. */
+  copied: "Nusxa olindi",
+  copyByHand: "Matnni belgilab, nusxa oling",
+  /** Item 36: the accessible name of the copy icon. */
+  copyLabel: "Nusxa olish",
+  /** P2-B4: the button of the lesson 6 adaptation screens (team, tradition); it opens the preparation, so it says so. */
+  startPrep: "Tayyorlanishga o’tish",
+  /** P1.1-U1: the task line of the "what is missing" quiz (Part 1.1, lesson 2). */
+  missingTask: "Bu javobda qaysi qism yo’q?",
+  /** U-5 (approved): under a round after a try with missed sentences, in every round of every part. */
+  missedSentences: "Ba’zi gaplar eshitilmadi. Matnni boshidan yana bir marta ayting.",
+  /** P1.1-U7: the hint under an empty field of lesson 3's own sentence (the grey placeholder read as a filled answer). Approved U-24. */
+  exampleHint: (example: string) => `Masalan: ${example}`,
+  /** P1.2-U2: the title of the word-chip block in Part 1.2 lesson 6 (crowded, spacious …). */
+  wordChipsTitle: "Rasmni tasvirlash uchun so’zlar",
+  /** Item 9 (U-43, approved): the practice sheet's last button, back to the same result. */
+  shortcutBack: "Natijaga qaytish",
+  /** Item 9 (U-43, approved): the accessible name of the area outside the practice sheet (tapping it closes the sheet). */
+  shortcutClose: "Yopish",
+  /** STT-1 (U-16, approved): shown before recording when the phone is offline. */
+  offlineWarn: "Internet yo’q. Ovoz tekshiruvi ishlashi uchun internetga ulaning.",
+  /** STT-1: the main action after a network stop (Umid's label). */
+  retry: "Qayta urinish",
+} as const;
+
+/*
+ * The shared self-check card (P1.1-U14, copy U-15 and batch 3, all approved by Umid) and the grey "not heard" result mark (P1.1-U10).
+ */
+export const SELF_CHECK_COPY = {
+  /** First line: why the card shows at all. */
+  why: "Ovoz tekshiruvi ishlamadi. Yozuvingizni tinglang va nima qilganingizni o’zingiz belgilang.",
+  /** The button: it confirms the student's own marks (it does not check anything). */
+  confirm: "Tasdiqlash",
+  /** "Yozuvimni tinglash" (Umid's label) sits above the items. */
+  listen: "Yozuvimni tinglash",
+  /** The example line under an item's question, by item key (approved, batch 3). */
+  example: {
+    three: "Javob, tafsilot, sabab yoki fikr: 3 ta gap.",
+    contrast: "“In contrast, the second picture shows …”",
+    difference: "“The main difference is that …”",
+    both: "Ikkala rasm, faqat bittasi emas.",
+    skeleton: "Skelet: kim + nima + qayerda.",
+    pattern: "O’zingiz tanlagan qolip bilan.",
+    full: "Bitta so’z emas, to’liq gap.",
+    reason: "“… because …”",
+  } as Record<string, string>,
 } as const;

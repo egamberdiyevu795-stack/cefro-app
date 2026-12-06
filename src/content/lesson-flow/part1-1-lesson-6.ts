@@ -6,7 +6,7 @@ import type { LessonContext, LessonFlow } from "./types";
 /**
  * Part 1.1, lesson 6 · Mashq va yakuniy sinov (3 sets, ~8 min): two practice sets with less help each time, then the
  * final test next to the lesson 2 answer. Each set = 3 questions as in the exam (one home, one daily life, one
- * preference), 5 s + 30 s each, one after another. Header “To’plam 1/3”; progress is saved after each set. 1-day plan: only
+ * preference), 5 s + 30 s each, one after another. Header “Mavzu 1/3”; progress is saved after each set. 1-day plan: only
  * the final test. Free, no AI scoring; where the browser cannot listen the student ticks the same rows.
  */
 
@@ -18,7 +18,7 @@ export { lesson6Passed };
  * “Better than lesson 2” is only said when it is true: the final test passed, and lesson 2's answer had fewer strong
  * structures (or no answer to the question in its first sentence). With no lesson 2 answer (1-day plan) there is nothing to compare.
  */
-export function beatsLesson2(ctx: Pick<LessonContext, "answers">): boolean {
+export function beatsLesson2(ctx: Pick<LessonContext, "answers" | "finished">): boolean {
   const base = baselineOf(ctx);
   const final = decodeSet(ctx.answers[SET_IDS[3]]);
   return lesson6Passed(ctx) && !!base && !!final && (!base.first || final.reduce((n, a) => n + a.strong, 0) > base.strong);
@@ -29,7 +29,8 @@ export const PART11_LESSON_6: LessonFlow = {
   title: "Part 1.1 · 6-dars",
   number: 6,
   next: { href: "/learn/part-1-1-lesson-7", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
-  cardLabel: "To’plam",
+  // P1.2-U3: the header says "Mavzu" (the default), as in Parts 1.2, 2 and 3.
+  cardLabel: "Mavzu",
   screens: [
     {
       id: "p11-6-1",

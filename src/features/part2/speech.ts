@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { track } from "@/features/speaking-practice/lib/analytics";
 
 interface Recognition {
   lang: string;
@@ -21,10 +22,12 @@ function recognitionCtor(): RecognitionCtor | undefined {
 
 /**
  * Why the speech check did not hear anything: `denied` microphone permission refused; `no-mic` no microphone
- * (audio-capture); `unavailable` the browser's speech service is off or unreachable (Chrome's needs the internet, so a
- * slow or broken connection lands here); `silent` nothing was heard; `failed` anything else.
+ * (audio-capture); `unavailable` the browser's speech service is off or not offered for this language; `network` the
+ * connection dropped while listening (Chrome's service needs the internet): a weak connection, NOT a browser that cannot
+ * check speech, so it never switches the check off; `offline` the phone is offline before recording starts; `silent`
+ * nothing was heard; `failed` anything else.
  */
-export type SpeechError = "denied" | "no-mic" | "unavailable" | "silent" | "failed";
+export type SpeechError = "denied" | "no-mic" | "unavailable" | "network" | "offline" | "silent" | "failed";
 
 export function speechErrorOf(code: string | undefined): SpeechError {
   switch (code) {
@@ -33,6 +36,7 @@ export function speechErrorOf(code: string | undefined): SpeechError {
     case "audio-capture":
       return "no-mic";
     case "network":
+      return "network";
     case "service-not-allowed":
     case "language-not-supported":
       return "unavailable";
@@ -56,47 +60,68 @@ export function useSpeechCheck() {
   const rec = useRef<Recognition | null>(null);
   const heard = useRef("");
   const onDone = useRef<((text: string) => void) | null>(null);
+  const onInterrupted = useRef<((text: string) => void) | null>(null);
+  const onTextRef = useRef<((text: string) => void) | undefined>(undefined);
+  const base = useRef("");
+  const drops = useRef(0);
+  const sawNetwork = useRef(false);
+  const stopping = useRef(false);
 
   useEffect(() => {
     // Support can only be known in the browser, after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(Boolean(recognitionCtor()));
-    return () => rec.current?.stop();
+    return () => {
+      stopping.current = true;
+      rec.current?.stop();
+    };
   }, []);
 
-  const start = useCallback((done: (text: string) => void, onText?: (text: string) => void) => {
+  const reopen = useRef<() => void>(() => undefined);
+  /** One recognition run. A network drop reopens it once, keeping the words heard so far (`base`). */
+  const open = useCallback(() => {
     const Ctor = recognitionCtor();
     if (!Ctor) return;
-    // Reading aloud starts: any voice still playing stops (it would be heard as the student).
-    try {
-      window.speechSynthesis?.cancel();
-    } catch {
-      // Nothing playing.
-    }
-    setError(null);
-    heard.current = "";
-    onDone.current = done;
+    sawNetwork.current = false;
     const r = new Ctor();
     r.lang = "en-GB";
     r.continuous = true;
     r.interimResults = true;
     r.onresult = (event) => {
-      heard.current = Array.from(event.results)
+      const now = Array.from(event.results)
         .map((res) => res[0]?.transcript ?? "")
         .join(" ");
-      onText?.(heard.current);
+      heard.current = `${base.current} ${now}`.trim();
+      onTextRef.current?.(heard.current);
     };
     r.onerror = (event) => {
-      setError(speechErrorOf(event.error));
+      if (event.error === "network") sawNetwork.current = true;
+      else setError(speechErrorOf(event.error));
     };
     r.onend = () => {
-      setListening(false);
       rec.current = null;
+      if (sawNetwork.current && !stopping.current) {
+        if (drops.current < 1) {
+          // First drop: start again by itself, the words heard stay.
+          drops.current += 1;
+          base.current = heard.current;
+          reopen.current();
+          return;
+        }
+        // Second drop: the try is interrupted. It does not count (done is not called); the lesson says so plainly.
+        setListening(false);
+        setError("network");
+        track("speech_network_stop", { properties: { restarted: true, heard_words: heard.current.trim() === "" ? 0 : heard.current.trim().split(/\s+/).length } });
+        onInterrupted.current?.(heard.current);
+        onDone.current = null;
+        onInterrupted.current = null;
+        return;
+      }
+      setListening(false);
       onDone.current?.(heard.current);
       onDone.current = null;
     };
     rec.current = r;
-    setListening(true);
     try {
       r.start();
     } catch {
@@ -104,10 +129,50 @@ export function useSpeechCheck() {
       setError("failed");
     }
   }, []);
+  useEffect(() => {
+    reopen.current = open;
+  }, [open]);
 
-  const stop = useCallback(() => rec.current?.stop(), []);
+  /**
+   * Starts listening. `onText` gets the words heard so far; `onNetworkStop` is called (with the words heard) when the
+   * connection dropped twice: that try is interrupted and `done` is NOT called, so it never counts as a try.
+   */
+  const start = useCallback(
+    (done: (text: string) => void, onText?: (text: string) => void, onNetworkStop?: (text: string) => void) => {
+      if (!recognitionCtor()) return;
+      // Offline: say so instead of starting (nothing would be heard).
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        setError("offline");
+        track("speech_network_stop", { properties: { restarted: false, offline: true, heard_words: 0 } });
+        return;
+      }
+      // Reading aloud starts: any voice still playing stops (it would be heard as the student).
+      try {
+        window.speechSynthesis?.cancel();
+      } catch {
+        // Nothing playing.
+      }
+      setError(null);
+      heard.current = "";
+      base.current = "";
+      drops.current = 0;
+      stopping.current = false;
+      onDone.current = done;
+      onInterrupted.current = onNetworkStop ?? null;
+      onTextRef.current = onText;
+      setListening(true);
+      open();
+    },
+    [open],
+  );
+
+  const stop = useCallback(() => {
+    stopping.current = true;
+    rec.current?.stop();
+  }, []);
   return {
     ready: supported !== null,
+    // A network drop or being offline never switches the check off: only "the browser cannot" or a refused microphone do.
     supported: supported === true && error !== "denied" && error !== "unavailable",
     /** The browser has speech recognition at all (false: tap-to-confirm from the start). */
     available: supported === true,
@@ -116,6 +181,23 @@ export function useSpeechCheck() {
     start,
     stop,
   };
+}
+
+/** Live "is the phone online" (navigator.onLine): true on the server and before the first check. */
+export function useOnline(): boolean {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine !== false);
+    // Read once after mount, then follow the browser's events.
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return online;
 }
 
 /** Say a sentence aloud with the browser's voice (slowly: rate < 1). Silent where unsupported. */

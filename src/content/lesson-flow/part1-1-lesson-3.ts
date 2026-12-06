@@ -67,6 +67,9 @@ const secondSet: Screen[] = [
   ...STRUCTURES.map(
     (s): Screen => ({
       id: `p11-3-x${s.n}`,
+      // P1.1-B6: the extra set counts its own five ("Tuzilma 1/5" again), not the first set's full bar.
+      card: `x${s.n}`,
+      cardGroup: "second-set",
       skip: (ctx) => !needsSecondSet(ctx),
       button: () => "Davom etish",
       items: () => [...msgs(PROMPT), spotItem(`p11-3-${s.n}-spot2`, s.spot2)],

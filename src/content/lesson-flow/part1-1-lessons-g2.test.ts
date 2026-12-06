@@ -27,6 +27,7 @@ import {
   pronoun,
   segments,
   slotInputs,
+  slotText,
   strongPhrases,
   type MyAnswer,
 } from "./part1-1-answers";
@@ -73,7 +74,7 @@ describe("Part 1.1 lessons 4–6: registration and map", () => {
     expect(flow(G2[1]).next).toMatchObject({ href: "/learn/part-1-1-lesson-6", small: { href: "/dashboard" } });
     expect(flow(G2[2]).next).toMatchObject({ href: "/learn/part-1-1-lesson-7", small: { label: "To’liq baho olish: Part 1 mock" } });
     expect(flow(G2[0]).cardLabel).toBe("Savol");
-    expect(flow(G2[2]).cardLabel).toBe("To’plam");
+    expect(flow(G2[2]).cardLabel).toBe("Mavzu");
     for (const s of G2) {
       expect(isProgressStep(s)).toBe(true);
       expect(LESSON_FLOWS.includes(flow(s))).toBe(true);
@@ -290,6 +291,12 @@ describe("Part 1.1 lesson 6: sets and the final test", () => {
     expect(lesson6Passed(ctx({ "p11-6-final": encodeSet(good) }))).toBe(true);
     expect(lesson6Passed(ctx())).toBe(false);
   });
+  it("P1.1-B4: an option's slot shows the student's words, else the example", () => {
+    const seg = segments("I live in {Tashkent}.").find((x) => x.kind === "slot")!;
+    const mine = { picks: [0, 0, 0], slots: { tashkent: "Chirchiq" } } as MyAnswer;
+    expect(slotText(seg, mine)).toBe("Chirchiq");
+    expect(slotText(seg, { picks: [0, 0, 0], slots: {} } as MyAnswer)).toBe("Tashkent");
+  });
   it("says 'better than lesson 2' only when it is true", () => {
     const final = encodeSet([{ first: true, strong: 2, peeks: 0, seconds: 26 }, { first: true, strong: 1, peeks: 0, seconds: 24 }, { first: true, strong: 2, peeks: 0, seconds: 27 }]);
     const base = (strong: number, first = true) => encodeTake11({ seconds: 14, first, strong, three: false, heard: true });
@@ -297,6 +304,10 @@ describe("Part 1.1 lesson 6: sets and the final test", () => {
     expect(beatsLesson2(ctx({ "p11-6-final": final, "p11-2-base": base(5) }))).toBe(false);
     expect(beatsLesson2(ctx({ "p11-6-final": final }))).toBe(false);
     expect(baselineOf(ctx({ "p11-2-base": base(2) }))?.strong).toBe(2);
+    // P1.1-B7: lesson 6 finds lesson 2's cold answer among the finished lessons kept in the browser.
+    const kept = { finished: { "part-1-1-lesson-2": { "p11-2-base": base(1) } } };
+    expect(baselineOf(ctx({}, kept))?.strong).toBe(1);
+    expect(beatsLesson2(ctx({ "p11-6-final": final }, kept))).toBe(true);
     const done = flow(G2[2]).screens.find((s) => s.id === "p11-6-done")!;
     const text = (c: LessonContext) => JSON.stringify(done.items(c));
     expect(text(ctx({ "p11-6-final": final, "p11-2-base": base(0) }))).toContain("natijangiz 2-darsdagidan yaxshiroq");

@@ -44,7 +44,7 @@ async function openRound2(page: Page) {
   await page.getByTestId("detail-university").fill("Westminster");
   await page.getByTestId("lesson-next").click();
   await hear(page, END);
-  await tryOnce(page, "round-say"); // round 1: the whole END read aloud; the lesson moves on by itself
+  for (let i = 0; i < 3; i++) await tryOnce(page, "round-say"); // round 1: the whole END read three times (item 37)
   await expect(page.getByTestId("round-2")).toBeVisible();
 }
 

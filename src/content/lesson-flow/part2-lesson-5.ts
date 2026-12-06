@@ -26,6 +26,7 @@ export const PART2_LESSON_5: LessonFlow = {
         ...msgs(
           "Eng muhimi: “people” so’zi. U javobingizni umumiy fikrga aylantiradi, o’z hikoyangizga emas. 1-darsdagi tuzoqni eslang!",
           "Misolga esa o’z hikoyangizni ishlatsangiz bo’ladi, faqat fikrdan keyin.",
+          "Eslatma: kamdan-kam hollarda 3-savol sizning o’zingiz haqida bo’ladi (masalan, “Would you do it again?”). Unda o’zingiz haqida javob bering.",
         ),
       ],
     },
@@ -55,6 +56,7 @@ export const PART2_LESSON_5: LessonFlow = {
       button: () => "Davom etish",
       items: () => [
         { kind: "msg", text: "Navbat sizda! Formula bilan javob bering, taxminan 30 soniya." },
+        { kind: "msg", text: "Murakkab gap shart emas. Bilgan so’zlaringiz bilan sodda gapiring, faqat xato qilmaslikka harakat qiling. Shuning o’zi yetadi." },
         FORMULA(),
         { kind: "speak", id: "q3-speak" },
       ],

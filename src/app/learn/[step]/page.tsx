@@ -79,7 +79,8 @@ const PART2_SAVING = new Set(["part-2-lesson-2", "part-2-lesson-3a", "part-2-les
 export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   const [{ step }, query] = await Promise.all([props.params, props.searchParams]);
   const flow = getLessonFlow(step);
-  if (!flow) notFound();
+  // A shortcut's practice screens only run inside the result's sheet, never as a lesson page of their own.
+  if (!flow || step.startsWith("shortcut:")) notFound();
   const mock = isMockQuery(query);
   let userId: string | null = null;
   if (!mock) {

@@ -5,10 +5,13 @@ import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import { RULES, type AnswerCheck, type LessonContext, type Rule } from "@/content/lesson-flow";
 import { formatClock, type Sentence } from "@/domain/part2/answer";
 import { checkQ3 } from "@/domain/part2/chunk-rounds";
-import { ADDED_IDS, Q3_SAMPLE, ROLES, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard, ladderDetails } from "@/domain/part2/ladder";
+import { ADDED_IDS, Q3_SAMPLE, ROLES, bridgeLines, emergencyExit, helpLines, middleCue, ladderAnswer, ladderCard, ladderDetails } from "@/domain/part2/ladder";
+import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
+import { track } from "@/features/speaking-practice/lib/analytics";
 import { matchShare, PASS_SHARE } from "@/domain/part2/speech-match";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
+import { ResultMark, SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 import { useAudioRecorder, type RecorderErrorKind } from "@/features/speaking-practice/hooks/useAudioRecorder";
 import { ListenButton, SentencesText } from "./LessonChunks";
 
@@ -20,7 +23,7 @@ import { ListenButton, SentencesText } from "./LessonChunks";
 /** A message line inside an interactive piece (the lesson's own bubble look). */
 function Say({ children, good = false, testId }: { children: React.ReactNode; good?: boolean; testId?: string }) {
   return (
-    <div className={cx("lesson-pop flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md px-4 py-2.5 shadow-card", good ? "bg-good" : "bg-card")} data-testid={testId}>
+    <div className={cx("lesson-pop flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md px-4 py-2.5 shadow-card", "bg-card")} data-testid={testId}>
       {good && <Icon name="check" size={16} className="mt-1 shrink-0" />}
       <p className="min-w-0 text-lead">{children}</p>
     </div>
@@ -83,6 +86,8 @@ export function BridgeAttempt({ ctx, enabled = true, phrases, onResult, onRetry 
   }, [ctx.extras.friend1, onResult, phrases, speech.supported]);
   const stop = useCallback(() => {
     if (phase !== "recording") return;
+    // The real time of the try, from the clock (the 200 ms tick may not have run yet when the stop comes quickly).
+    setSeconds(Math.min(30, (performance.now() - began.current) / 1000));
     speech.stop();
     void recorder.stop().then((recording) => {
       if (recording?.blob) setPlaybackUrl(URL.createObjectURL(recording.blob));
@@ -123,17 +128,46 @@ export function BridgeAttempt({ ctx, enabled = true, phrases, onResult, onRetry 
       {phase === "idle" && <PillAction size="lg" icon="mic" onClick={begin} testId="bridge-record-start">Gapirish</PillAction>}
       {phase === "recording" && <Card className="!p-4"><p className="text-label text-fg-muted">{`0:${String(Math.floor(30 - seconds)).padStart(2, "0")}`}</p><PillAction size="md" variant="light" onClick={stop} testId="bridge-record-stop">To’xtatish</PillAction></Card>}
       {phase === "selfcheck" && <Card className="space-y-2 !p-4" data-testid="bridge-selfcheck">
+        <SelfCheckIntro playback={playbackUrl} playbackTestId="bridge-selfcheck-playback" />
         <label className="flex min-h-11 items-center gap-3"><input data-testid="bridge-tick-start" type="checkbox" checked={checks.start} onChange={(e) => setChecks((v) => ({ ...v, start: e.target.checked }))} />{rowLabels[0]}</label>
         <label className="flex min-h-11 items-center gap-3"><input data-testid="bridge-tick-end" type="checkbox" checked={checks.end} onChange={(e) => setChecks((v) => ({ ...v, end: e.target.checked }))} />{rowLabels[1]}</label>
-        <PillAction size="lg" onClick={confirm} testId="bridge-selfcheck-confirm">Tekshirish</PillAction>
+        <SelfCheckConfirm onClick={confirm} testId="bridge-selfcheck-confirm" />
       </Card>}
       {phase === "result" && <Card className="!p-4" data-testid="bridge-result">
-        <p className={cx("py-1", !checks.start && "border-l-2 border-mark pl-2")}>{checks.start ? "✓" : "!"} {rowLabels[0]}</p>
-        <p className={cx("py-1", !checks.end && "border-l-2 border-mark pl-2")}>{checks.end ? "✓" : "!"} {rowLabels[1]}</p>
-        <p className="mt-2 flex items-center gap-2 text-label text-fg-muted"><Icon name="clock" size={16} /> Vaqt · {Math.round(seconds)}s</p>
+        <p className={cx("flex items-center gap-2 py-1", !checks.start && "text-fg-muted")}><ResultMark ok={checks.start} /> {rowLabels[0]}</p>
+        <p className={cx("flex items-center gap-2 py-1", !checks.end && "text-fg-muted")}><ResultMark ok={checks.end} /> {rowLabels[1]}</p>
+        {Math.round(seconds) >= 1 && <p className="mt-2 flex items-center gap-2 text-label text-fg-muted" data-testid="bridge-time"><Icon name="clock" size={16} /> Vaqt · {Math.round(seconds)}s</p>}
         {playbackUrl && <div className="mt-3"><p className="mb-1 text-label font-semibold text-fg-muted">Yozuvimni tinglash</p><audio controls src={playbackUrl} className="w-full" data-testid="bridge-playback" /></div>}
         <PillAction size="md" variant="light" className="mt-3" onClick={() => { onRetry(); setPhase("idle"); }} testId="bridge-attempt-retry">Qayta urinish</PillAction>
       </Card>}
+    </div>
+  );
+}
+
+/**
+ * "Yordam" with the MIDDLE cue (item 40): easy cards show the key phrases, normal cards one cue word per sentence, hard cards
+ * no card at all, only a counted "Ko’rish" that shows the cue words.
+ */
+function HelpBlock({ cardKey, ctx }: { cardKey: string; ctx: LessonContext }) {
+  const [peeks, setPeeks] = useState(0);
+  const lines = helpLines(cardKey, ctx.details, ctx.extras);
+  const mid = middleCue(cardKey, ctx.details, ctx.extras);
+  if (mid.tier === "easy") return <HelpCard title="Yordam" lines={[...lines, `${PLACEHOLDER_COPY.middleLabel}: ${mid.phrases}`]} />;
+  if (mid.tier === "normal") return <HelpCard title="Yordam" lines={[...lines, `${PLACEHOLDER_COPY.middleLabel}: ${mid.cues}`]} />;
+  return (
+    <div className="max-w-[95%] space-y-2" data-testid="middle-peek-block">
+      <PillAction
+        size="md"
+        variant="light"
+        onClick={() => {
+          setPeeks((n) => n + 1);
+          track("middle_cue_peek", { properties: { card: cardKey, peeks: peeks + 1 } });
+        }}
+        testId="middle-peek"
+      >
+        Ko’rish
+      </PillAction>
+      {peeks > 0 && <HelpCard title="Yordam" lines={[`${PLACEHOLDER_COPY.middleLabel}: ${mid.cues}`]} />}
     </div>
   );
 }
@@ -178,7 +212,6 @@ export function PrepView({ cardKey, ctx, exam = false, startOnTap = true, mapPee
   useEffect(() => {
     if (finished) ready();
   }, [finished, ready]);
-  const hard = ladderCard(cardKey).tier === "hard";
   return (
     <>
       <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="prep" data-exam={exam || undefined}>
@@ -208,7 +241,7 @@ export function PrepView({ cardKey, ctx, exam = false, startOnTap = true, mapPee
           {showHint && <Card className="!p-4" data-testid="bridge-hint-copy">Do’stingiz sizni qanday xafa qilishi mumkin edi? Masalan, sir haqida.</Card>}
         </div>
       )}
-      {!hard && !exam && !hideHelp && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
+      {!exam && !hideHelp && <HelpBlock cardKey={cardKey} ctx={ctx} />}
     </>
   );
 }
@@ -408,7 +441,7 @@ export function PracticeView({
         <Say>Mana bitta misol</Say>
         <LadderText cardKey={cardKey} part="example" ctx={ctx} />
       </>}
-      {phase !== "result" && !hard && !exam && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
+      {phase !== "result" && !exam && <HelpBlock cardKey={cardKey} ctx={ctx} />}
       {phase !== "result" && (
         <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">
           <div className="flex items-center justify-between text-label text-fg-muted">
@@ -460,9 +493,9 @@ export function PracticeView({
                     key={step.id}
                     data-step={step.id}
                     data-found={found[step.id] ? "yes" : "no"}
-                    className={cx("flex items-start gap-2 text-body", !found[step.id] && "border-l-2 border-mark pl-2")}
+                    className={cx("flex items-start gap-2 text-body", !found[step.id] && "text-fg-muted")}
                   >
-                    {found[step.id] ? <Icon name="check" size={16} className="mt-1 shrink-0" /> : <Icon name="alert" size={16} className="mt-1 shrink-0 text-mark" />}
+                    <ResultMark ok={!!found[step.id]} className="mt-1" />
                     <span>
                       <span className="sr-only">{found[step.id] ? "Bor: " : "Yo’q: "}</span>
                       {found[step.id] ? step.label : step.hint}
@@ -539,15 +572,10 @@ const COMPARE_ROWS: ReadonlyArray<{ id: string; label: string; ok: (c: AnswerChe
 ];
 
 function Mark({ ok }: { ok: boolean }) {
-  return ok ? (
-    <span className="inline-flex items-center">
-      <Icon name="check" size={16} />
-      <span className="sr-only">Bor</span>
-    </span>
-  ) : (
-    <span className="inline-flex items-center text-mark">
-      <Icon name="alert" size={16} />
-      <span className="sr-only">Yo’q</span>
+  return (
+    <span className={`inline-flex items-center ${ok ? "" : "text-fg-muted"}`}>
+      <ResultMark ok={ok} />
+      <span className="sr-only">{ok ? "Bor" : "Yo’q"}</span>
     </span>
   );
 }

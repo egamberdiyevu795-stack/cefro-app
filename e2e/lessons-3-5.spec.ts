@@ -60,7 +60,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await say(page);
   await say(page); // round 1 done: round 2 opens
   // Round 2: exactly three tries; each hides about a third of the words, a different set each time, all closed at the start.
-  await expect(page.getByText("Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring.")).toBeVisible();
+  await expect(page.getByText("Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirin. 3 marta aytasiz, har safar har xil so’zlar yashiriladi.")).toBeVisible();
   await expect(page.getByTestId("round-tries")).toContainText("Urinish 1/3");
   const tries: string[][] = [];
   for (let i = 0; i < 3; i++) {
@@ -80,11 +80,11 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   expect(tries[2].length).toBe(tries[0].length);
   expect(new Set(tries.map((t) => t.join("|"))).size).toBe(3); // a different set every try
   await expect(page.getByTestId("round-repeat")).toHaveCount(0);
-  await expect(page.getByText("Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi.")).toBeVisible();
+  await expect(page.getByText("Ajoyib! Oxirgi bosqich qoldi: so’zlarning faqat bosh harflari qoladi.")).toBeVisible();
   await next(page);
   // Round 3: the first letters of every word, the student's own words too ("teacher" → "t" + hidden "eacher"); the
   // grade "9th" is a number and, like every number, stays in full.
-  await expect(page.getByText("Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki.")).toBeVisible();
+  await expect(page.getByText("Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi.")).toBeVisible();
   await expect(hiddenPart(page, 3, "eacher")).toHaveCount(2);
   await expect(hiddenPart(page, 3, "teacher")).toHaveCount(0);
   await expect(hiddenPart(page, 3, "9th")).toHaveCount(0);
@@ -115,7 +115,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await page.getByTestId("detail-university").fill("Westminster");
   await next(page);
   await expect(page.getByTestId("round-text")).toContainText("accepted to Westminster");
-  await say(page); // round 1
+  for (let i = 0; i < 3; i++) await say(page); // round 1, three reads (item 37)
   await sayRound(page); // round 2
   await next(page);
   await sayRound(page); // round 3
@@ -178,4 +178,28 @@ test("key phrases: no colour legend, a count header, a green fill and a 2px unde
   expect(style.width).toBe("2px");
   expect(style.color).toBe("rgb(22, 163, 74)"); // #16A34A
   expect(style.bg).not.toBe("rgba(0, 0, 0, 0)");
+});
+
+test("item 36: the notebook card and the full answer have a copy button; the text starts with the part and card; a blocked clipboard selects the text", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/learn/part-2-lesson-2?mock=1&at=end");
+  const card = page.getByTestId("notebook-start");
+  await expect(card).toBeVisible();
+  const btn = card.getByTestId("copy-button");
+  await expect(btn).toHaveText("Nusxa olish");
+  const box = await btn.boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  await btn.click();
+  await expect(page.getByTestId("copy-toast")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.split("\n")[0]).toBe("BOSHI · A happy day");
+  expect(copied.split("\n")[1]).toContain("I have had many happy days");
+  await expect(page.getByTestId("copy-toast")).toHaveCount(0, { timeout: 4000 });
+  // Blocked clipboard: the text gets selected and the toast says to copy by hand.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("blocked")) }, configurable: true }));
+  await btn.click();
+  await expect(page.getByTestId("copy-toast")).toContainText("Matnni belgilab, nusxa oling");
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toContain("I have had many happy days");
+  await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/copy-notebook.png` });
 });

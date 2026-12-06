@@ -43,3 +43,23 @@ test("a lesson-finish screen has no Orqaga (only the top ‹); a Davom etish scr
   await page.getByTestId("lesson-next").click();
   await expect(page.getByTestId("lesson-back-button")).toBeVisible();
 });
+
+test("fresh state (P2-B1) and one map (P2-B2): lesson 6 and the final test start with an empty map; the speaking screen has only the recorder's", async ({ page }) => {
+  await page.goto("/learn/part-2-lesson-6?mock=1");
+  await expect(page.getByTestId("timer-covered")).toHaveText("0 soniya tayyor");
+  await expect(page.getByTestId("answer-tracker").locator("li[data-state=done]")).toHaveCount(0);
+  await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/l6-fresh.png` : "/tmp/l6-fresh.png" });
+
+  await page.goto("/learn/part-2-lesson-8?mock=1");
+  await expect(page.getByTestId("timer-covered")).toHaveText("0 soniya tayyor");
+  await expect(page.getByTestId("answer-tracker").locator("li[data-state=done]")).toHaveCount(0);
+  await page.getByTestId("lesson-next").click(); // prep: still empty
+  await expect(page.getByTestId("timer-covered")).toHaveText("0 soniya tayyor");
+  await page.getByTestId("prep-start").click();
+  await page.getByTestId("prep-ready").click();
+  await page.getByTestId("lesson-next").click(); // the speaking screen: no header map, the recorder has its own
+  await expect(page.getByTestId("practice-start")).toBeVisible();
+  await expect(page.getByTestId("timer-bar")).toHaveCount(0);
+  await expect(page.getByTestId("timer-covered")).toHaveCount(0);
+  await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/l8-speak.png` : "/tmp/l8-speak.png" });
+});

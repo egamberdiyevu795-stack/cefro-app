@@ -32,13 +32,14 @@ export const PART2_LESSON_8: LessonFlow = {
   screens: [
     {
       id: "l8-1",
-      ...T,
+      // Fresh state (P2-B1): the test starts with an empty answer map; the finished one is earned on the result screen.
+      timer: 0,
       button: () => "Testni boshlash",
       items: () => msgs("Oxirgi qadam: haqiqiy test. Yangi savol, xuddi imtihondagidek: 1 daqiqa tayyorlanish, 2 daqiqa gapirish."),
     },
     {
       id: "l8-prep",
-      ...T,
+      timer: 0,
       pinnedFor: pinFinal,
       button: () => "Gapirishni boshlash",
       items: (ctx) => [
@@ -48,7 +49,7 @@ export const PART2_LESSON_8: LessonFlow = {
     },
     {
       id: "l8-speak",
-      ...T,
+      // The recorder's own map is the only one while speaking (P2-B2).
       pinnedFor: pinFinal,
       button: () => "Davom etish",
       items: (ctx) => [

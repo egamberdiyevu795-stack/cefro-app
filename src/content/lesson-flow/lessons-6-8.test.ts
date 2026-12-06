@@ -136,11 +136,16 @@ describe("lessons 6, 7 and 8", () => {
     expect(pin(LADDER.map((c) => c.key))).toBe("b2-part2-goal-you-set");
   });
 
-  it("lessons 6–8 keep the answer tracker full and the timer at 2:00, except a card's own screens: grey and 0:00 for each new card", () => {
+  it("fresh state (P2-B1): lessons 6 and 8 start empty, every card and the test start grey at 0:00; the finished map is only on summary/result and lesson 7", () => {
+    const c = ctx();
+    const empty = (sc: Screen) => [sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer];
     for (const step of ["part-2-lesson-6", "part-2-lesson-7", "part-2-lesson-8"]) {
-      for (const sc of getLessonFlow(step)!.screens) {
-        if (sc.card) expect([sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer], sc.id).toEqual([undefined, undefined, undefined, undefined, 0]);
-        else expect([sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer], sc.id).toEqual(["done", "done", "done", "done", 120]);
+      const flow = getLessonFlow(step)!;
+      for (const sc of flow.screens) {
+        const speaking = sc.items(c).some((it) => it.kind === "practice");
+        if (speaking) expect(sc.timer, `${sc.id}: one map while speaking (the recorder's)`).toBeUndefined();
+        else if (sc.card || sc.id === "l6-1" || sc.id === "l8-1" || sc.id === "l8-prep") expect(empty(sc), sc.id).toEqual([undefined, undefined, undefined, undefined, 0]);
+        else expect(empty(sc), sc.id).toEqual(["done", "done", "done", "done", 120]);
       }
     }
     const cards = new Set(getLessonFlow("part-2-lesson-6")!.screens.flatMap((s) => (s.card ? [s.card] : [])));

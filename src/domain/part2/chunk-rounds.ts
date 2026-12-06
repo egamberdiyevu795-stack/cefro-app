@@ -44,7 +44,7 @@ export const reviewChunkOf = (chunk: ChunkId): ReviewChunk => (chunk === "middle
 /**
  * The words of the sentences with their key phrases marked: every score line is one key phrase (the grammar and linking
  * words that raise the band). The student's own details and the changing slot words are plain words here: round 2 shows
- * them, round 3 hides them like every other word.
+ * them, round 3 gives them first letters like every other word.
  */
 export function keyWordsOf(sentences: readonly Sentence[]): KeyWord[][] {
   let phrase = 0;
@@ -69,7 +69,7 @@ export const keyPhraseCount = (sentences: readonly Sentence[]): number => senten
 
 /**
  * The words shown in a round of a chunk, each round harder than the one before: 1 all, 2 only 1–2 words of each key
- * phrase hidden (different ones on every try: `attempt`), 3 every word hidden, the student's own words too.
+ * phrase hidden (different ones on every try: `attempt`), 3 first letters of every word, the student's own words too.
  */
 export const chunkRoundTokens = (sentences: readonly Sentence[], round: 1 | 2 | 3, attempt = 0): Token[][] => keyRoundTokens(keyWordsOf(sentences), round, attempt);
 

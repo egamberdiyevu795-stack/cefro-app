@@ -70,10 +70,13 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await say(page); // round 2 again, no peek: passed
   await expect(page.getByText("Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi.")).toBeVisible();
   await next(page);
-  // Round 3: every word fully hidden (no first letter), the student's own words too.
+  // Round 3: the first letters of every word, the student's own words too ("teacher" → "t" + hidden "eacher"); the
+  // grade "9th" is a number and, like every number, stays in full.
   await expect(page.getByText("Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki.")).toBeVisible();
-  await expect(hiddenPart(page, 3, "teacher")).toHaveCount(2);
-  await expect(hiddenPart(page, 3, "9th")).toHaveCount(1);
+  await expect(hiddenPart(page, 3, "eacher")).toHaveCount(2);
+  await expect(hiddenPart(page, 3, "teacher")).toHaveCount(0);
+  await expect(hiddenPart(page, 3, "9th")).toHaveCount(0);
+  await expect(page.getByTestId("round-3").getByText("9th", { exact: false }).first()).toBeVisible();
   await say(page); // round 3
   await next(page);
   await expect(timer(page)).toContainText("40 soniya tayyor");

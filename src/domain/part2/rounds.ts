@@ -3,8 +3,9 @@
  *   1 = the full text, read aloud
  *   2 = only 1–2 words hidden inside each key phrase, every other word visible (`keyRoundTokens`); a retry hides
  *       different words of the same phrase, and across retries every word of a key phrase is hidden at least once
- *   3 = every word hidden, the student's own details too (an invisible word of the real width over an underline)
- * The first-letters round is dropped for Part 2 (`firstLetterToken` stays for the older drills that still use it).
+ *   3 = the first letters of every word, the student's own details too (changed 6 Dec): `firstLetterToken`'s rules, so
+ *       words of 1–3 letters and numbers stay in full, th/sh/ch/wh/ph keep two letters, the rest of each word is hidden
+ * First letters were too hard as round 2, so they are round 3; round 2 is the key-phrase gaps.
  * Pure and deterministic.
  */
 export type RoundNo = 1 | 2 | 3;
@@ -101,7 +102,7 @@ export function gapWindow(candidates: number, attempt: number): number[] {
 /**
  * The words of the Part 2 memorising rounds, from sentences whose key phrases are marked: round 1 all words visible;
  * round 2 only the window of 1–2 words of each key phrase hidden (`attempt` = how often the round was tried before);
- * round 3 every word hidden. Words of key phrases carry `key` in every round.
+ * round 3 the first letters of every word (own details too). Words of key phrases carry `key` in every round.
  */
 export function keyRoundTokens(sentences: readonly (readonly KeyWord[])[], round: RoundNo, attempt = 0): Token[][] {
   // The hidden words of round 2: per phrase, the window of its hideable words.
@@ -118,7 +119,7 @@ export function keyRoundTokens(sentences: readonly (readonly KeyWord[])[], round
   return sentences.map((sentence) =>
     sentence.map((w) => {
       const key = w.phrase !== undefined;
-      const tok = round === 3 || hidden.has(w) ? hiddenToken(w.word) : { word: w.word, shown: w.word, hidden: false, cue: false };
+      const tok = round === 3 ? firstLetterToken(w.word) : hidden.has(w) ? hiddenToken(w.word) : { word: w.word, shown: w.word, hidden: false, cue: false };
       return key ? { ...tok, key, phrase: w.phrase, ...(w.reason && { reason: w.reason }) } : tok;
     }),
   );

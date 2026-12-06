@@ -123,14 +123,23 @@ describe("rounds of a chunk (items 27 and 34)", () => {
     }
   });
 
-  it("round 3 hides every word, the student's own details and the changing words too", () => {
+  it("round 3 shows the first letters of every word, the student's own details and the changing words too", () => {
+    const rule = (t: { word: string; shown: string; hidden: boolean }) => {
+      const c = core(t.word);
+      if (c.length <= 3 || /^\d+(st|nd|rd|th)?$/i.test(c)) return !t.hidden && t.shown === t.word; // short words and numbers stay in full
+      const keep = ["th", "sh", "ch", "wh", "ph"].includes(c.slice(0, 2).toLowerCase()) ? 2 : 1;
+      return t.hidden && core(t.shown) === c.slice(0, keep); // only the first letter(s) show; punctuation stays
+    };
     for (const chunk of CHUNKS) {
       const tokens = chunkRoundTokens(sentencesOf(chunk), 3).flat();
-      expect(tokens.every((t) => t.hidden && /^_+[^\p{L}\p{N}]*$/u.test(t.shown))).toBe(true);
+      expect(tokens.filter((t) => !rule(t)).map((t) => t.word), chunk).toEqual([]);
+      // Words of 4+ letters are the ones that close: all of them, none of the others.
+      expect(tokens.filter((t) => t.hidden).length).toBeGreaterThan(0);
     }
+    // Own details get the same rule (no exceptions): the grade and hours are numbers, so they show in full by the number rule.
     const own = chunkRoundTokens(sentencesOf("middle1"), 3).flat().filter((t) => ["9th", "2"].includes(core(t.word)));
     expect(own.length).toBeGreaterThan(0);
-    expect(own.every((t) => t.hidden)).toBe(true);
+    expect(own.every((t) => !t.hidden && t.shown === t.word)).toBe(true);
     // Round 3 is the same on every try (nothing rotates), and harder than round 2.
     expect(chunkRoundTokens(sentencesOf("end"), 3, 0)).toEqual(chunkRoundTokens(sentencesOf("end"), 3, 4));
     const r2 = chunkRoundTokens(sentencesOf("end"), 2).flat().filter((t) => t.hidden).length;

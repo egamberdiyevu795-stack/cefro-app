@@ -54,6 +54,15 @@ test("lesson 4, round 2: a try that does not pass, then a retry: all words close
   await expect(page.getByTestId("round-note")).toContainText("1 / 4");
   const sentences = page.getByTestId("round-text").locator("[data-passed]");
   await expect(sentences).toHaveCount(1); // only the heard sentence is marked passed
+  // Said = no colour fill on the sentence (green is only for key phrases), a ✓ after it, the count in the header,
+  // and the hidden words of that sentence are back in place.
+  const said = sentences.first();
+  expect(await said.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  await expect(said.getByTestId("sentence-said")).toHaveCount(1);
+  expect(await said.evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("sentence-said"); // after the sentence
+  await expect(said.locator("span.text-transparent")).toHaveCount(0);
+  await expect(page.getByTestId("key-count")).toHaveText("1/4 gap aytildi");
+  await expect(page.getByTestId("round-text").getByTestId("sentence-said")).toHaveCount(1); // the others have none
   // Start the retry: every word closes again (nothing stays passed or open) and other words of each key phrase are hidden.
   await hear(page, "nothing useful");
   await page.getByTestId("round-say").click();
@@ -87,4 +96,25 @@ test("the speech check counts the key phrases said and shows a missed word in ne
     const [r, g, b] = c.match(/\d+/g)!.map(Number);
     expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(40); // a grey, not a hue
   }
+});
+
+test("round 3 shows the first letters of every word (own details too), not hidden words", async ({ page }) => {
+  await page.goto("/learn/part-2-lesson-4?mock=1");
+  await page.getByTestId("lesson-next").click();
+  await page.getByTestId("detail-university").fill("Westminster");
+  await page.getByTestId("lesson-next").click();
+  const end =
+    "When I saw my result, I could not believe my eyes, because it was the score I had dreamed of. I was so happy that I could not sleep that night. Thanks to this result, I was accepted to Westminster. That is why this was the happiest day of my life.";
+  await hear(page, end);
+  await tryOnce(page, "round-say"); // round 1
+  await tryOnce(page, "round-say"); // round 2 (the whole text is heard)
+  await page.getByTestId("lesson-next").click();
+  await expect(page.getByTestId("round-3")).toBeVisible();
+  const text = page.getByTestId("round-text");
+  // "Westminster" is the student's own word: first letter shown, the rest invisible. Short words stay in full.
+  await expect(text).toContainText("W");
+  const hidden = await text.locator("span.text-transparent").allTextContents();
+  expect(hidden).toContain("estminster");
+  expect(hidden).toContain("en"); // "When": the digraph "Wh" shows, "en" is hidden
+  expect(hidden.some((h) => h === "was" || h === "my" || h === "I")).toBe(false); // 1–3 letter words are not hidden
 });

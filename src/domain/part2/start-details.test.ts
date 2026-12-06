@@ -37,7 +37,7 @@ describe("rounds", () => {
     expect(words.find((w) => clean(w.word) === "happy")?.phrase).toBeUndefined();
   });
 
-  it("round 1 shows everything; round 2 hides 1–2 words per key phrase and nothing else; round 3 hides every word, the details too", () => {
+  it("round 1 shows everything; round 2 hides 1–2 words per key phrase and nothing else; round 3 shows the first letters of every word, the details too", () => {
     expect(flat(1).every((t) => !t.hidden)).toBe(true);
     const r2 = flat(2);
     expect(r2.filter((t) => t.hidden).every((t) => t.key)).toBe(true);
@@ -48,10 +48,22 @@ describe("rounds", () => {
     for (const word of ["happy", "days", "special", "result", "saw"]) expect(r2.find((t) => clean(t.word) === word)?.hidden, word).toBe(false);
     expect(r2.filter((t) => ["have", "had", "many"].includes(t.word) && t.hidden)).toHaveLength(1);
     const r3 = flat(3);
-    expect(r3.every((t) => t.hidden)).toBe(true);
-    // The student's own details are hidden in round 3 (the exam gives no cues).
-    for (const word of ["CEFR", "2024", "18", "home", "family", "happy"]) expect(r3.find((t) => clean(t.word) === word)?.hidden, word).toBe(true);
-    expect(r3.find((t) => t.word === "special")?.shown).toBe("_______");
+    // Round 3: first letters of every word. Words of 1–3 letters stay in full ("I", "had", "my").
+    for (const t of r3) {
+      const c = clean(t.word);
+      if (c.length <= 3 || /^\d+$/.test(c)) expect(t.hidden, t.word).toBe(false);
+      else expect(t.hidden, t.word).toBe(true);
+    }
+    // The student's own details too (no exception): CEFR → "C", home → "h", family → "f"; "2024" and "18" are numbers (in full).
+    const shown = (w: string) => clean(r3.find((t) => clean(t.word) === w)?.shown ?? "");
+    expect(shown("CEFR")).toBe("C");
+    expect(shown("home")).toBe("h");
+    expect(shown("family")).toBe("f");
+    expect(shown("happy")).toBe("h");
+    expect(shown("2024")).toBe("2024");
+    expect(shown("18")).toBe("18");
+    // Never a whole word hidden: every 4+ letter word keeps its first letter, a digraph keeps two.
+    expect(r3.every((t) => !/^_+/.test(t.shown))).toBe(true);
   });
 
   it("a retry hides a different word of 'I have had many'; across retries each of its words is hidden", () => {

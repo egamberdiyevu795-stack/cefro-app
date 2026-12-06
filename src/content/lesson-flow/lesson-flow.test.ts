@@ -247,7 +247,7 @@ describe("lesson flows", () => {
     const flipScreen = getLessonFlow("part-2-lesson-4")!.screens.find((sc) => sc.items(ctx()).some((i) => i.kind === "flip"))!;
     expect(flipScreen.pinned).toEqual({ taskId: "b2-part2-trying-and-failing", highlight: 2 });
     expect(msgTexts("part-2-lesson-3b")).not.toContain("Endi ikkala qismni birga, bir nafasda ayting.");
-    // Every chunk lesson: round 2 first letters, round 3 fully hidden, with the same messages.
+    // Every chunk lesson: same messages in each (round 3's copy is stale since it shows first letters: TODO(Umid) in shared.ts).
     for (const step of ["part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4"]) {
       const texts = msgTexts(step);
       expect(texts, step).toContain("Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring.");

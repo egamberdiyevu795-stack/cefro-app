@@ -366,7 +366,7 @@ function ChipsField({ label, chips, value, onChange, id }: { label: string; chip
 
 /**
  * A word of a memorising round. A hidden word keeps its real width: its hidden letters are drawn in the same font and
- * size but invisible, over an underline (round 2: only the key-phrase gap words; round 3: every word), so the words and
+ * size but invisible, over an underline (round 2: only the key-phrase gap words; round 3: every letter after the first), so the words and
  * the line breaks never move, and "Ko’rish" (or a passed sentence) only makes the letters visible, in place. The flip
  * drill's "( ? )" marks are the one exception: they stand for a word that changes.
  */
@@ -459,7 +459,7 @@ function RoundWordText({ token, open, missed = false }: { token: Token; open: bo
   if (token.shown === "( ? )" || token.shown === "") return <span className="text-fg-muted">{token.shown}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
   const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
-  // The letters the round shows: round 2 the first one or two ("th▁▁"); round 3's underscores mean none.
+  // The letters the round shows: the first one or two ("th▁▁") in round 3; round 2 gaps show none (underscores).
   const keep = token.shown.replace(/^[^\p{L}\p{N}_]*/u, "").match(/^[\p{L}\p{N}]*/u)?.[0].length ?? 0;
   const shownPart = body.slice(0, keep);
   const hiddenPart = body.slice(keep);
@@ -703,18 +703,23 @@ export function StartRound({
   return (
     <div className="lesson-pop space-y-3" data-testid={`round-${round}`} data-peeks={peeks} data-retries={retries}>
       <Card className="max-w-[90%] border border-line !p-4 sm:!p-4">
-        {keyCount > 0 && <KeyCount>{keyCheck ? `Kalit iboralar: ${keyCheck.said}/${keyCheck.total}` : `${keyCount} ta kalit ibora`}</KeyCount>}
+        {(round === 2 || round === 3) && (tried || passed.some(Boolean)) ? (
+          // Rounds 2 and 3: how many sentences were said (the hidden words of those come back in place, with a ✓).
+          <KeyCount>{passed.filter(Boolean).length}/{texts.length} gap aytildi</KeyCount>
+        ) : (
+          keyCount > 0 && <KeyCount>{keyCheck ? `Kalit iboralar: ${keyCheck.said}/${keyCheck.total}` : `${keyCount} ta kalit ibora`}</KeyCount>
+        )}
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="round-text">
           {tokens.map((sentence, i) => (
-            <span key={i} className={cx("rounded", passed[i] && "bg-good px-0.5", reading === i && "bg-well")} data-passed={passed[i] || undefined} data-reading={reading === i || undefined}>
-              {(tried || done) && (
-                // After a try: each sentence ticked (heard) or marked (not yet).
-                <span className="mr-1 inline-flex translate-y-0.5" aria-hidden="true">
-                  {passed[i] ? <Icon name="check" size={14} /> : <Icon name="alert" size={14} className="text-mark" />}
+            <span key={i} className={cx("rounded", reading === i && "bg-well")} data-passed={passed[i] || undefined} data-reading={reading === i || undefined}>
+              {(tried || done) && <span className="sr-only">{passed[i] ? "Aytildi: " : "Hali aytilmadi: "}</span>}
+              {/* A said sentence is never filled (green is only for key phrases): its hidden words come back in place. */}
+              <RoundSentence tokens={sentence} open={peeking || passed[i]} missed={missed} onPhrase={round === 1 && !flip && !content ? phraseTap : undefined} />
+              {passed[i] && (
+                <span className="ml-0.5 mr-1.5 inline-flex translate-y-0.5" data-testid="sentence-said">
+                  <Icon name="check" size={14} />
                 </span>
               )}
-              {(tried || done) && <span className="sr-only">{passed[i] ? "Aytildi: " : "Hali aytilmadi: "}</span>}
-              <RoundSentence tokens={sentence} open={peeking || passed[i]} missed={missed} onPhrase={round === 1 && !flip && !content ? phraseTap : undefined} />
             </span>
           ))}
         </p>
@@ -765,7 +770,7 @@ export function StartRound({
                   data-testid={`round-tick-${i}`}
                   className={cx(
                     "flex h-11 w-full items-center gap-3 rounded-tile border px-3 text-left text-body font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                    passed[i] ? "border-line bg-good" : "border-line bg-card hover:bg-well",
+                    passed[i] ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
                   )}
                 >
                   <span className={cx("flex size-5 shrink-0 items-center justify-center rounded-md border", passed[i] ? "border-fg bg-card" : "border-fg-subtle")} aria-hidden="true">

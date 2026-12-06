@@ -76,7 +76,7 @@ export const startKeyPhraseCount = (topic: string, details: StartDetails): numbe
 
 /**
  * The words shown in each round (rounds.ts): 1 all words; 2 only 1–2 words of each key phrase hidden (the score line and
- * the details), different ones on every try (`attempt`); 3 every word hidden, the details too.
+ * the details), different ones on every try (`attempt`); 3 the first letters of every word, the details too.
  */
 export const startRoundTokens = (topic: string, details: StartDetails, round: 1 | 2 | 3, attempt = 0): Token[][] => keyRoundTokens(startKeyWords(topic, details), round, attempt);
 

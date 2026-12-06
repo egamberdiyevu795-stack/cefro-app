@@ -21,6 +21,13 @@ export const ROUND_1_MSG =
  */
 export const ROUND_2_MSG = "Zo’r, 1-bosqich tayyor! Endi so’zlarning faqat bosh harflari qoldi. Xotiradan aytib ko’ring.";
 
+/*
+ * TODO(Umid): round 3 now shows the FIRST LETTERS of every word (changed 6 Dec), not nothing. These lines still say the
+ * words are "butunlay yashirin"/"yashiriladi" and are kept word for word until you give the new Uzbek copy:
+ *   - "Ajoyib! Oxirgi bosqich qoldi: so’zlar butunlay yashiriladi." (afterPass of round 2, lessons 2, 3a, 3b, 4)
+ *   - "Oxirgi bosqich: so’zlar butunlay yashirin. Shundan keyin struktura sizniki." (round 3's opening, same lessons)
+ */
+
 /** The notebook message at the end of lessons 2–4 ("keep earlier parts from being forgotten"): write the part by hand, at home. */
 export const NOTEBOOK = (part: string): Item => ({
   kind: "msg",

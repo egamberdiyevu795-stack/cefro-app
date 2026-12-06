@@ -160,7 +160,7 @@ test("lesson 4: the minute waits for the tap, the answer is timed with the map, 
   // 4.3: speaking starts by itself after the tap; the answer map, the chosen points, a counted peek.
   await screenIs(page, "p3-4-speak");
   await expect(page.getByTestId("p3-answer")).toHaveAttribute("data-phase", "recording");
-  await expect(page.getByTestId("answer-map")).toContainText("/ 2:00");
+  await expect(page.getByTestId("answer-map-covered")).toContainText("tayyor");
   await expect(page.getByTestId("p3-chosen")).toContainText("less traffic");
   await expect(page.getByTestId("p3-chosen")).toContainText("higher taxes for everyone");
   await page.getByTestId("p3-peek").click();
@@ -206,7 +206,7 @@ test("lesson 4: the minute waits for the tap, the answer is timed with the map, 
 
   // 4.6: all four checks ✓, so the milestone is earned; the last button opens lesson 5, with the small way home.
   await screenIs(page, "p3-4-done");
-  await expect(page.getByTestId("answer-map")).toContainText("2:00 / 2:00");
+  await expect(page.getByTestId("answer-map-covered")).toHaveText("2 daqiqa tayyor");
   await expect(page.getByTestId("answer-map").locator("li[data-state=done]")).toHaveCount(4);
   await expect(page.getByText("✓ Tabriklayman! Birinchi to’liq Part 3 javobingiz tayyor: 2 daqiqa.")).toBeVisible();
   await expect(page.getByTestId("p3-my-answer")).toContainText("To’liq javobimni ko’rish");

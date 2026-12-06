@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { LESSON_FLOWS, examFromDays, getLessonFlow, previousLesson, type IntroContext, type IntroExam } from "@/content/lesson-flow";
+import { LESSON_FLOWS, examFromDays, getLessonFlow, type IntroContext, type IntroExam } from "@/content/lesson-flow";
 import { skipsPart11Intro } from "@/content/lesson-flow/part1-1-pieces";
 import { skipsPart12Intro } from "@/content/lesson-flow/part1-2-pieces";
 import { introExamFor } from "@/server/lesson-flow/intro-exam";
@@ -104,9 +104,6 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   // Part 1.1 lesson 0 is the same: shown once, skipped for 1-day plans and returning students.
   const skipIntro11 = flow.step.startsWith("part-1-1-") && skipsPart11Intro(intro.exam, serverProgress);
   if (flow.step === "part-1-1-lesson-0" && skipIntro11) redirect(mockLink(withDays("/learn/part-1-1-lesson-1", query, mock), mock));
-  let prev = flow.step === "part-3-lesson-1" && oneDay ? null : previousLesson(flow.step);
-  if (prev === "part-1-2-lesson-0" && skipIntro) prev = null;
-  if (prev === "part-1-1-lesson-0" && skipIntro11) prev = null;
 
   // Part 1.1 / 1.2 lesson 7: with the owner's switch on for this student, its last button opens the real scored practice.
   const isLesson7 = flow.step === "part-1-1-lesson-7" || flow.step === "part-1-2-lesson-7";
@@ -136,7 +133,6 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       nextHref={mockLink(nextHref, mock)}
       lesson7Ai={lesson7Ai}
       exitHref={mockLink(part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
-      prevHref={prev ? mockLink(`/learn/${prev}?at=end`, mock) : undefined}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}
       recordDetails={!mock && PART2_SAVING.has(flow.step)}

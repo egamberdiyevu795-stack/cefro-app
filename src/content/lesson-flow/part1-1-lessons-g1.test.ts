@@ -133,6 +133,10 @@ describe("Part 1.1 lessons 0–3: result codecs", () => {
     expect(encodeTake11(t)).toBe("t24-f1-s2-p0-h1");
     expect(decodeTake11(encodeTake11(t))).toEqual(t);
     expect(decodeTake11("junk")).toBeNull();
+    // P1.1-U12: the peeks of the take ride along (and an older id without them still decodes).
+    expect(encodeTake11({ ...t, peeks: 2 })).toMatch(/-k2$/);
+    expect(decodeTake11(encodeTake11({ ...t, peeks: 2 }))).toEqual({ ...t, peeks: 2 });
+    expect(decodeTake11(encodeTake11({ ...t, peeks: 0 }))).toEqual(t);
     expect(take11Passed(t)).toBe(false);
     expect(take11Passed({ ...t, three: true })).toBe(true);
     expect(take11Passed(null)).toBe(false);

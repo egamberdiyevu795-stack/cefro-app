@@ -54,6 +54,8 @@
   /* Soft green behind a strong point in the transcript ("what you did well"). A fill, not a line, so it differs from the
      amber underline by shape too, not only by colour; the text on it stays --color-fg. */
   --color-good: #d7f5df;
+  /* The underline of a key phrase (plan item 26: green fill + 2px underline, so it reads without colour too). */
+  --color-key: #16a34a;
 
   /* Positive change label */
   --color-lime: #c8f26c;

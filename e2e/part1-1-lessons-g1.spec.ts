@@ -126,14 +126,28 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await page.getByTestId("p11-chip-2").click();
   await page.getByTestId("p11-chip-3").click();
   await expect(page.getByTestId("p11-build")).toHaveAttribute("data-placed", "3");
+  // P1.1-U11: a confirmation line, each sentence next to its part's name, a light fill (never green).
+  await expect(page.getByTestId("p11-build-done")).toBeVisible();
+  for (const [i, part] of ["Javob", "Tafsilot", "Sabab yoki fikr"].entries()) await expect(page.getByTestId(`p11-slot-label-${i + 1}`)).toHaveText(part);
+  expect(await page.getByTestId("p11-slot-1").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(await page.getByTestId("p11-build-done").evaluate((el) => getComputedStyle(el).backgroundColor));
   await next(page);
 
   // 2.4 say it: no speech check here, so the student ticks; nothing ticked → no congratulation
-  await expect(page.getByText("Endi o’qib bering, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish.")).toBeVisible();
+  await expect(page.getByText("Endi eslab ayting, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish.")).toBeVisible();
+  // P1.1-U12: from memory with the formula as the only cue: three labelled empty slots, the answer only on a 3 s peek.
+  await expect(page.getByTestId("p11-cue")).toBeVisible();
+  await expect(page.getByTestId("p11-cue").getByText("In my free time, I usually read books.")).toHaveCount(0);
+  for (const i of [1, 2, 3]) await expect(page.getByTestId(`p11-cue-${i}`)).toBeVisible();
+  await page.getByTestId("p11-peek").click();
+  await expect(page.getByTestId("p11-cue-text-1")).toHaveText("In my free time, I usually read books.");
+  await expect(page.getByTestId("p11-cue-text-3")).toBeVisible();
+  await expect(page.getByTestId("p11-cue-text-1")).toHaveCount(0, { timeout: 5000 });
   await takeAnswer(page);
   await expect(page.getByTestId("p11-selfcheck")).toBeVisible();
   await page.getByTestId("p11-selfcheck-confirm").click();
   await expect(page.getByTestId("p11-row-first")).toHaveAttribute("data-ok", "false");
+  // P1.1-U12: the 3-second peek made before the take is kept in the result, like every other peek.
+  expect(await page.evaluate(() => window.localStorage.getItem("cefro-lessons:demo"))).toMatch(/-k1/);
   await expect(page.getByTestId("p11-row-time")).toContainText("/ 0:30");
   await noHorizontalOverflow(page);
   await next(page);

@@ -59,10 +59,10 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
   test.setTimeout(300_000);
   await page.clock.install();
 
-  // ‹ on lesson 4's first screen opens lesson 3's last screen, whose button now leads to lesson 4.
+  // Step 1 has no ‹ (✕ exits); lesson 3's last screen leads on to lesson 4.
   await page.goto("/learn/part-1-2-lesson-4?mock=1");
-  await expect(page.getByTestId("lesson-back")).toHaveAttribute("aria-label", "Oldingi dars");
-  await page.getByTestId("lesson-back").click();
+  await expect(page.getByTestId("lesson-back")).toHaveCount(0);
+  await page.goto("/learn/part-1-2-lesson-3?mock=1&at=end");
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-3");
   await onScreen(page, "p12-3-done");
   await page.getByRole("link", { name: "4-darsga o’tish" }).click();
@@ -235,7 +235,7 @@ test("1-day plan: lesson 0 is skipped (no ‹ back to it), and lesson 6 is only 
   await page.goto("/learn/part-1-2-lesson-0?mock=1&days=1");
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-1");
   await expect(page).toHaveURL(/part-1-2-lesson-1\?days=1&mock=1$/);
-  await expect(page.getByTestId("lesson-back")).toHaveAttribute("aria-label", "Darslar");
+  await expect(page.getByTestId("lesson-back")).toHaveCount(0); // step 1: no ‹
 
   await page.goto("/learn/part-1-2-lesson-6?mock=1&days=1");
   await onScreen(page, "p12-6-yakuniy");

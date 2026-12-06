@@ -138,10 +138,10 @@ describe("lessons 6, 7 and 8", () => {
 
   it("fresh state (P2-B1): lessons 6 and 8 start empty, every card and the test start grey at 0:00; the finished map is only on summary/result and lesson 7", () => {
     const c = ctx();
-    const empty = (sc: Screen) => [sc.boshi, sc.ortasi, sc.oxiri, sc.savol3, sc.timer];
     for (const step of ["part-2-lesson-6", "part-2-lesson-7", "part-2-lesson-8"]) {
       const flow = getLessonFlow(step)!;
       for (const sc of flow.screens) {
+        const empty = (x: typeof sc) => [x.boshi, x.ortasi, x.oxiri, x.savol3, x.timer];
         const speaking = sc.items(c).some((it) => it.kind === "practice");
         if (speaking) expect(sc.timer, `${sc.id}: one map while speaking (the recorder's)`).toBeUndefined();
         else if (sc.card || sc.id === "l6-1" || sc.id === "l8-1" || sc.id === "l8-prep") expect(empty(sc), sc.id).toEqual([undefined, undefined, undefined, undefined, 0]);

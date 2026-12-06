@@ -1,33 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { errorExampleGoal } from "./error-goal";
+import { errorExampleGoal, repeatedPatterns } from "./error-goal";
 
 const articleError = { quote: "is very hot topic", correction: "is a very hot topic", type: "grammar", pattern: "Missing article" };
+const articleError2 = { quote: "I have car", correction: "I have a car", type: "grammar", pattern: "Missing article" };
+const oneOff = { quote: "he go home", correction: "he goes home", type: "grammar", pattern: "" };
 const rule = "Use 'a' before a singular noun: 'a hot topic'.";
+const patterns = [{ name: "Missing article", rule }];
 
-describe("errorExampleGoal: the goal tells the same story as the mistake shown above it", () => {
-  it("uses the named pattern and its rule when the shown mistake belongs to one", () => {
-    const goal = errorExampleGoal({ errors: [articleError], error_patterns: [{ name: "Missing article", rule }] }, "grammar");
+describe("errorExampleGoal: a goal comes from a repeated error pattern only", () => {
+  it("uses the named pattern and its rule when two errors belong to it", () => {
+    const goal = errorExampleGoal({ errors: [articleError, articleError2], error_patterns: patterns }, "grammar");
     expect(goal?.objective).toBe(`Shu turdagi xatoni takrorlamang: Missing article. ${rule}`);
     expect(goal?.success_check).toBe("Javobingizda bu turdagi xato boshqa yo’q: Missing article.");
   });
 
-  it("without a pattern, points at the mistake shown and asks for the same check on other sentences", () => {
-    const goal = errorExampleGoal({ errors: [{ ...articleError, pattern: "" }], error_patterns: [] }, "grammar");
-    expect(goal?.objective).toBe("Boshqa gaplaringizda ham xuddi shunday grammatik xatoni toping va yuqoridagidek tuzating.");
-    expect(goal?.success_check).toContain("is very hot topic");
-    expect(errorExampleGoal({ errors: [{ quote: "make a photo", correction: "take a photo", type: "vocabulary", pattern: "" }] }, "vocabulary")?.objective).toContain("so’z tanlash xatosini");
+  it("never picks a single one-off error: not one without a pattern, and not a pattern with only one error", () => {
+    expect(errorExampleGoal({ errors: [oneOff], error_patterns: [] }, "grammar")).toBeNull();
+    expect(errorExampleGoal({ errors: [{ quote: "make a photo", correction: "take a photo", type: "vocabulary", pattern: "" }] }, "vocabulary")).toBeNull();
+    expect(errorExampleGoal({ errors: [articleError], error_patterns: patterns }, "grammar")).toBeNull();
+    // A one-off error listed before a repeated pattern does not get picked either.
+    const goal = errorExampleGoal({ errors: [oneOff, articleError, articleError2], error_patterns: patterns }, "grammar");
+    expect(goal?.objective).toContain("Missing article");
+    expect(goal?.objective).not.toContain("goes");
   });
 
-  it("takes the first error of that skill, exactly as the result page does", () => {
-    const vocab = { quote: "make a photo", correction: "take a photo", type: "vocabulary", pattern: "" };
-    const goal = errorExampleGoal({ errors: [vocab, articleError, { ...articleError, quote: "second" }], error_patterns: [{ name: "Missing article", rule }] }, "grammar");
-    expect(goal?.objective).toContain("Missing article");
-    expect(errorExampleGoal({ errors: [articleError] }, "vocabulary")).toBeNull(); // no vocabulary error: no example, so the model's own advice stays
+  it("counts a pattern's errors of that skill only", () => {
+    const vocab = { ...articleError, type: "vocabulary" };
+    expect(errorExampleGoal({ errors: [articleError, vocab], error_patterns: patterns }, "grammar")).toBeNull();
+    expect(repeatedPatterns({ errors: [articleError, articleError2, vocab], error_patterns: patterns }).map((r) => r.errors.length)).toEqual([3]);
   });
 
   it("is null for fluency, cohesion and pronunciation, and when there are no errors", () => {
-    expect(errorExampleGoal({ errors: [articleError] }, "fluency")).toBeNull();
-    expect(errorExampleGoal({ errors: [articleError] }, "pronunciation")).toBeNull();
+    expect(errorExampleGoal({ errors: [articleError, articleError2], error_patterns: patterns }, "fluency")).toBeNull();
+    expect(errorExampleGoal({ errors: [articleError, articleError2], error_patterns: patterns }, "pronunciation")).toBeNull();
     expect(errorExampleGoal({ errors: [] }, "grammar")).toBeNull();
     expect(errorExampleGoal({}, "grammar")).toBeNull();
   });

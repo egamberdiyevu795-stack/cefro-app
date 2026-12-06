@@ -138,11 +138,14 @@ describe("retry goals", () => {
     expect(goal({ kind: "feature", feature: "grammar" }).objective).toBe("Use one structure.");
   });
 
-  it("a grammar fix shown with a mistake gets a goal about that mistake, not the model's general advice", () => {
+  it("a grammar fix with a repeated error pattern gets a goal about that pattern, not the model's general advice", () => {
     const base = assessment("Work on word order in complex clauses.") as unknown as Record<string, unknown>;
     const withError = {
       ...base,
-      errors: [{ quote: "is very hot topic", correction: "is a very hot topic", type: "grammar", pattern: "Missing article" }],
+      errors: [
+        { quote: "is very hot topic", correction: "is a very hot topic", type: "grammar", pattern: "Missing article" },
+        { quote: "I have car", correction: "I have a car", type: "grammar", pattern: "Missing article" },
+      ],
       error_patterns: [{ name: "Missing article", rule: "Use 'a' before a singular noun." }],
     } as never;
     const [first] = deriveQ8RetryFocus(withError, { biggest_fix: { kind: "feature", feature: "grammar" } }, task);

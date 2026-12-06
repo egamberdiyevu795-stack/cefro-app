@@ -13,7 +13,7 @@ export interface LessonOption {
 }
 
 /** The list of the Tekshiruv page: progress, the export button, then every part as a card (oldest student first). */
-export function ReviewList({ parts, lessons }: { parts: readonly ReviewPart[]; lessons: readonly LessonOption[] }) {
+export function ReviewList({ parts, lessons, demo = false }: { parts: readonly ReviewPart[]; lessons: readonly LessonOption[]; demo?: boolean }) {
   const [labels, setLabels] = useState<Record<string, ReviewLabel | null>>(() => Object.fromEntries(parts.map((p) => [p.attemptId, p.label])));
   const progress = progressOf(parts.map((p) => ({ reviewable: p.reviewable, label: labels[p.attemptId] ?? null })));
   return (
@@ -23,8 +23,9 @@ export function ReviewList({ parts, lessons }: { parts: readonly ReviewPart[]; l
           {REVIEW_COPY.progress(progress.done, progress.total)}
         </p>
         <a
-          href="/api/admin/review/export"
-          download
+          href={demo ? "#" : "/api/admin/review/export"}
+          download={!demo}
+          aria-disabled={demo}
           data-testid="review-export"
           className={cx("inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-body font-medium text-on-primary hover:bg-primary/85", styles.FOCUS_RING)}
         >
@@ -34,19 +35,25 @@ export function ReviewList({ parts, lessons }: { parts: readonly ReviewPart[]; l
       <p className="text-label text-fg-muted">{REVIEW_COPY.intro}</p>
       {parts.length === 0 && <p className="text-body text-fg-muted">{REVIEW_COPY.empty}</p>}
       {parts.map((part) => (
-        <ReviewCard key={part.attemptId} part={part} lessons={lessons} label={labels[part.attemptId] ?? null} onSaved={(label) => setLabels((all) => ({ ...all, [part.attemptId]: label }))} />
+        <ReviewCard key={part.attemptId} part={part} lessons={lessons} demo={demo} label={labels[part.attemptId] ?? null} onSaved={(label) => setLabels((all) => ({ ...all, [part.attemptId]: label }))} />
       ))}
     </div>
   );
 }
 
-function ReviewCard({ part, lessons, label, onSaved }: { part: ReviewPart; lessons: readonly LessonOption[]; label: ReviewLabel | null; onSaved: (label: ReviewLabel) => void }) {
+function ReviewCard({ part, lessons, label, onSaved, demo }: { demo: boolean; part: ReviewPart; lessons: readonly LessonOption[]; label: ReviewLabel | null; onSaved: (label: ReviewLabel) => void }) {
   const [draft, setDraft] = useState<ReviewLabelInput>(() => ({ bandOk: label?.bandOk ?? null, wrongCap: label?.wrongCap ?? null, note: label?.note ?? null, lessonOk: label?.lessonOk ?? null, lessonStep: label?.lessonStep ?? null }));
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const confirmed = isConfirmed(draft);
 
   async function save() {
     setStatus("saving");
+    if (demo) {
+      // Mock mode sends nothing: the label stays on this page only.
+      onSaved({ ...draft, at: new Date().toISOString() });
+      setStatus("saved");
+      return;
+    }
     try {
       const response = await fetch("/api/admin/review/label", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ attemptId: part.attemptId, label: draft }) });
       if (!response.ok) throw new Error(String(response.status));
@@ -184,7 +191,7 @@ function ReviewCard({ part, lessons, label, onSaved }: { part: ReviewPart; lesso
             )}
           </Question>
           <div className="flex flex-wrap items-center gap-3">
-            <PillAction onClick={() => void save()} disabled={status === "saving"} className="w-full sm:w-auto">
+            <PillAction onClick={() => void save()} variant="quiet" disabled={status === "saving"} className="w-full sm:w-auto">
               {REVIEW_COPY.save}
             </PillAction>
             <span className="text-label text-fg-muted" role="status" data-testid="review-status">

@@ -181,13 +181,15 @@ export interface Take11 {
   three: boolean;
   /** The browser listened (the free check), not the student's own ticks. */
   heard: boolean;
+  /** Times the student looked at the built sentences during the take (the 3-second "Ko’rish"; P1.1-U12). Counted like every peek. */
+  peeks?: number;
 }
 
 /** "t24-f1-s2-p1-h1": a take as a short id (the answers kept next to lesson progress hold nothing but this). */
-export const encodeTake11 = (t: Take11): string => `t${Math.round(t.seconds)}-f${+t.first}-s${Math.min(5, t.strong)}-p${+t.three}-h${+t.heard}`;
+export const encodeTake11 = (t: Take11): string => `t${Math.round(t.seconds)}-f${+t.first}-s${Math.min(5, t.strong)}-p${+t.three}-h${+t.heard}${t.peeks ? `-k${Math.min(99, t.peeks)}` : ""}`;
 export function decodeTake11(id: string | undefined): Take11 | null {
-  const m = /^t(\d+)-f([01])-s([0-5])-p([01])-h([01])$/.exec(id ?? "");
-  return m ? { seconds: Number(m[1]), first: m[2] === "1", strong: Number(m[3]), three: m[4] === "1", heard: m[5] === "1" } : null;
+  const m = /^t(\d+)-f([01])-s([0-5])-p([01])-h([01])(?:-k(\d+))?$/.exec(id ?? "");
+  return m ? { seconds: Number(m[1]), first: m[2] === "1", strong: Number(m[3]), three: m[4] === "1", heard: m[5] === "1", ...(m[6] && { peeks: Number(m[6]) }) } : null;
 }
 /** Lesson 2's milestone: the first sentence answers and all three sentences were said. */
 export const take11Passed = (t: Take11 | null): boolean => !!t && t.first && t.three;

@@ -169,8 +169,10 @@ function Say({ watch, sentences, saved, onDone, onReset }: { watch: string[]; se
   const [self, setSelf] = useState<{ first: boolean; three: boolean; seconds: number } | null>(null);
   const [playback, setPlayback] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  // The peeks of this take (P1.1-U12), kept in the result like every other peek.
+  const peekCount = useRef(0);
   const finish = (r: { seconds: number; first: boolean; three: boolean; strong: number; heard: boolean }) => {
-    const encoded = encodeTake11(r);
+    const encoded = encodeTake11({ ...r, peeks: peekCount.current });
     setResult(decodeTake11(encoded));
     onDone(encoded);
   };
@@ -189,6 +191,7 @@ function Say({ watch, sentences, saved, onDone, onReset }: { watch: string[]; se
     setSelf(null);
     setPlayback(null);
     setListening(false);
+    peekCount.current = 0;
     take.reset();
     onReset();
   };
@@ -196,6 +199,7 @@ function Say({ watch, sentences, saved, onDone, onReset }: { watch: string[]; se
   // P1.1-U12: the answer is said from memory, the formula the only cue: three labelled empty slots and a 3-second peek.
   const [peeking, setPeeking] = useState(false);
   const peek = () => {
+    peekCount.current += 1;
     setPeeking(true);
     window.setTimeout(() => setPeeking(false), 3000);
   };

@@ -146,6 +146,8 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await expect(page.getByTestId("p11-selfcheck")).toBeVisible();
   await page.getByTestId("p11-selfcheck-confirm").click();
   await expect(page.getByTestId("p11-row-first")).toHaveAttribute("data-ok", "false");
+  // P1.1-U12: the 3-second peek made before the take is kept in the result, like every other peek.
+  expect(await page.evaluate(() => window.localStorage.getItem("cefro-lessons:demo"))).toMatch(/-k1/);
   await expect(page.getByTestId("p11-row-time")).toContainText("/ 0:30");
   await noHorizontalOverflow(page);
   await next(page);

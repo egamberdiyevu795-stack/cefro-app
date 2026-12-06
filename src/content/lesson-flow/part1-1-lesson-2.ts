@@ -64,7 +64,8 @@ export const PART11_LESSON_2: LessonFlow = {
       part11Map: MAP,
       button: () => "Davom etish",
       items: () => [
-        ...msgs("Endi o’qib bering, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish."),
+        // TODO(Umid): U-10 (P1.1-U12): the verb is now "say" (from memory, the formula as the only cue). Placeholder wording.
+        ...msgs("Endi eslab ayting, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish."),
         question(Q_FREE_TIME),
         piece({ type: "say", question: Q_FREE_TIME, watch: ["free time"], sentences: BUILD_SENTENCES }, SAY_ID),
       ],

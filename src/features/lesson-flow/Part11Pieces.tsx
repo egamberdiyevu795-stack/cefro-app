@@ -193,8 +193,32 @@ function Say({ watch, sentences, saved, onDone, onReset }: { watch: string[]; se
     onReset();
   };
   const busy = !result && !self;
+  // P1.1-U12: the answer is said from memory, the formula the only cue: three labelled empty slots and a 3-second peek.
+  const [peeking, setPeeking] = useState(false);
+  const peek = () => {
+    setPeeking(true);
+    window.setTimeout(() => setPeeking(false), 3000);
+  };
   return (
     <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-say" data-phase={result ? "result" : self ? "selfcheck" : take.phase}>
+      {busy && (
+        <div className="space-y-1.5" data-testid="p11-cue">
+          <ol className="space-y-1.5" aria-label="Formula">
+            {FORMULA.map((part, i) => (
+              <li key={part} className="flex items-start gap-2 rounded-tile bg-well px-3 py-2 text-body" data-testid={`p11-cue-${i + 1}`}>
+                <span className="font-semibold">{i + 1}</span>
+                <span className="min-w-0">
+                  <span lang="uz" className="block text-caption font-medium text-fg-muted">{part}</span>
+                  {peeking ? <span lang="en" data-testid={`p11-cue-text-${i + 1}`}>{sentences[i]}</span> : <span aria-hidden="true" className="mt-1 block h-5 border-b border-dashed border-fg-subtle" />}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <PillAction size="sm" variant="light" icon="eyeOff" onClick={peek} disabled={peeking} testId="p11-peek">
+            Ko’rish
+          </PillAction>
+        </div>
+      )}
       {busy && take.phase === "idle" && (
         <PillAction size="lg" icon="mic" className="w-full" onClick={take.start} testId="p11-start">
           Tayyorlanishni boshlash
@@ -394,9 +418,13 @@ function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => 
     <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-build" data-placed={placed}>
       <ol className="space-y-1.5" lang="en" aria-label="Javob">
         {FORMULA.map((part, i) => (
-          <li key={part} className={cx("flex items-start gap-2 rounded-tile px-3 py-2 text-body", i < placed ? "bg-good" : "bg-well text-fg-muted")} data-testid={`p11-slot-${i + 1}`}>
+          // A placed sentence has a light fill (green is only for key phrases) and its part's name beside it, so the order is visible.
+          <li key={part} className={cx("flex items-start gap-2 rounded-tile px-3 py-2 text-body", i < placed ? "border border-line bg-card" : "bg-well text-fg-muted")} data-testid={`p11-slot-${i + 1}`}>
             <span className="font-semibold">{i + 1}</span>
-            <span>{i < placed ? all[i] : <span lang="uz">{part}</span>}</span>
+            <span className="min-w-0">
+              {i < placed && <span lang="uz" className="block text-caption font-medium text-fg-muted" data-testid={`p11-slot-label-${i + 1}`}>{part}</span>}
+              {i < placed ? all[i] : <span lang="uz">{part}</span>}
+            </span>
           </li>
         ))}
       </ol>
@@ -415,6 +443,14 @@ function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => 
             </button>
           ))}
         </div>
+      )}
+      {placed === 3 && (
+        // P1.1-U11: the finished state says what happened (the chips were shuffled).
+        <p role="status" className="flex items-center gap-2 rounded-tile bg-well px-3 py-2 text-body" data-testid="p11-build-done">
+          <Icon name="check" size={16} className="shrink-0" />
+          {/* TODO(Umid): U-11, the confirmation line after the sentences are in order; placeholder wording. */}
+          Gaplar formula tartibida joylashdi.
+        </p>
       )}
       {note && (
         <Row ok={false} testId="p11-build-note">

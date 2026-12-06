@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { chunkText } from "./answer";
 import { Q3_AIM_SECONDS, checkQ3, chunkRoundTokens, chunkSentences, flipPairs, keyWordsOf, middleSentences, reviewChunkOf, answerDetails } from "./chunk-rounds";
-import { FILLER_WORDS, GAP_SHARE, ROUND_TRIES } from "./rounds";
+import { FILLER_WORDS, GAP_SHARE, ROUND_PASS_SHARE, ROUND_TRIES } from "./rounds";
 import { buildAnswer } from "./answer";
 import { FLIP_CARD, MODEL_CARD } from "./chunk-rounds";
 import { heardPhrase } from "./speech-match";
@@ -105,6 +105,14 @@ describe("rounds of a chunk (items 27 and 34)", () => {
       const words = keyWordsOf(sentencesOf(chunk)).flat();
       for (const h of sets) expect(words.filter((w, i) => h[i] && FILLER_WORDS.has(core(w.word))).map((w) => w.word), chunk).toEqual([]);
     }
+  });
+
+  it("after the last try, 3 of 4 sentences said open the next round; fewer do not", () => {
+    expect(ROUND_PASS_SHARE).toBe(0.75);
+    expect(3 / 4 >= ROUND_PASS_SHARE).toBe(true);
+    expect(2 / 4 >= ROUND_PASS_SHARE).toBe(false);
+    expect(2 / 3 >= ROUND_PASS_SHARE).toBe(false); // 2 of 3 is not enough
+    expect(3 / 3 >= ROUND_PASS_SHARE).toBe(true);
   });
 
   it("a try is deterministic, and the sets come round again after the third try", () => {

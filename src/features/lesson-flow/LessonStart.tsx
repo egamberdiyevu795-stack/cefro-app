@@ -23,7 +23,7 @@ import {
   type StartDetailKey,
   type StartPiece,
 } from "@/domain/part2/start-details";
-import { ROUND_TRIES, type Token } from "@/domain/part2/rounds";
+import { ROUND_PASS_SHARE, ROUND_TRIES, type Token } from "@/domain/part2/rounds";
 import { checkKeyPhrases, matchShare } from "@/domain/part2/speech-match";
 import { nowMs } from "@/features/part2/log";
 import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
@@ -548,6 +548,8 @@ export function StartRound({
   const triesRound = !flip && !content && (round === 2 || round === 3);
   const peekRepeat = !triesRound && (middle || peekRule);
   const [tryDone, setTryDone] = useState(false);
+  // After the last try (or an extra one) with fewer than 3/4 of the sentences said: "one more try" or "Davom etish".
+  const [weakEnd, setWeakEnd] = useState<{ method: "speech" | "tap"; matchPct: number | null; allPeeks: number } | null>(null);
   const [reads, setReads] = useState(0);
   const [tries, setTries] = useState(0);
   const [repeatOffer, setRepeatOffer] = useState<{ method: "speech" | "tap"; matchPct: number | null; allPeeks: number } | null>(null);
@@ -573,10 +575,16 @@ export function StartRound({
   }
 
   /** A try of round 2 or 3 is over (what was said is marked): the next try, or after the last one the round is done. */
-  function completeTry(method: "speech" | "tap", matchPct: number | null, allPeeks: number) {
+  function completeTry(method: "speech" | "tap", matchPct: number | null, allPeeks: number, said = texts.length) {
     if (method === "tap") setPassed(texts.map(() => true));
-    if (attempt + 1 >= ROUND_TRIES) pass(method, matchPct, allPeeks, method === "speech");
-    else setTryDone(true);
+    // Tries 1 and 2 always count and move on. After the last try the next round opens when at least 3/4 of the
+    // sentences were said; otherwise one more try (primary) or "Davom etish" (secondary), as plan item 16.
+    if (attempt + 1 < ROUND_TRIES) setTryDone(true);
+    else if (said / texts.length >= ROUND_PASS_SHARE) pass(method, matchPct, allPeeks, method === "speech");
+    else {
+      setTryDone(true);
+      setWeakEnd({ method, matchPct, allPeeks });
+    }
   }
 
   /** "Keyingi urinish": the next try of the round: all words closed again and another set of words hidden. */
@@ -588,6 +596,7 @@ export function StartRound({
     setTapList(false);
     setEmptyTries(0);
     setTryDone(false);
+    setWeakEnd(null);
   }
 
   function finish(method: "speech" | "tap", matchPct: number | null, extraPeeks = 0) {
@@ -648,7 +657,7 @@ export function StartRound({
     if (triesRound) {
       // Every try counts, said in full or not: the sentences said are marked, the next try hides other words.
       if (!next.every(Boolean)) setRetries((r) => r + 1);
-      completeTry("speech", Math.max(best ?? 0, pct), earlierPeeks.current + peeks);
+      completeTry("speech", Math.max(best ?? 0, pct), earlierPeeks.current + peeks, next.filter(Boolean).length);
     } else if (next.every(Boolean)) finish("speech", Math.max(best ?? 0, pct));
     else setRetries((r) => r + 1);
   }
@@ -663,6 +672,7 @@ export function StartRound({
   function again() {
     setAttempt((n) => (triesRound ? 0 : n + 1));
     setTryDone(false);
+    setWeakEnd(null);
     setHeardText(null);
     setPassed(texts.map(() => false));
     setPeeks(0);
@@ -845,7 +855,7 @@ export function StartRound({
       {triesRound && !done && (
         <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-tries">
           {/* TODO(Umid): Uzbek copy for the tries ("Urinish", "Keyingi urinish"); placeholder wording. */}
-          <span className="font-medium text-fg">Urinish {attempt + 1}/{ROUND_TRIES}</span>
+          <span className="font-medium text-fg">{attempt < ROUND_TRIES ? `Urinish ${attempt + 1}/${ROUND_TRIES}` : `Urinish ${attempt + 1}`}</span>
           {Array.from({ length: ROUND_TRIES }, (_, i) => (
             <span key={i} aria-hidden="true" className={cx("h-1.5 w-6 rounded-full", i < attempt ? "bg-accent" : i === attempt ? "bg-fg-subtle" : "bg-well")} />
           ))}
@@ -853,9 +863,15 @@ export function StartRound({
       )}
       {tryDone && (
         <div className="flex flex-wrap items-center gap-2" data-testid="round-try-done">
-          <PillAction icon="retry" onClick={nextTry} testId="round-next-try">
-            Keyingi urinish
+          {/* TODO(Umid): Uzbek copy for "one more try" (weak last try) and its note; placeholder wording. */}
+          <PillAction icon="retry" onClick={nextTry} testId={weakEnd ? "round-one-more" : "round-next-try"}>
+            {weakEnd ? "Yana bir urinish" : "Keyingi urinish"}
           </PillAction>
+          {weakEnd && (
+            <PillAction variant="light" icon="chevronRight" onClick={() => pass(weakEnd.method, weakEnd.matchPct, weakEnd.allPeeks, weakEnd.method === "speech")} testId="round-continue">
+              Davom etish
+            </PillAction>
+          )}
         </div>
       )}
       {!done && !repeatOffer && !tryDone && !silentOffer && speech.ready && (

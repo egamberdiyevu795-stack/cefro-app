@@ -89,6 +89,8 @@ export const FILLER_WORDS: ReadonlySet<string> = new Set(
 
 /** Round 2 and round 3 each have exactly this many tries. */
 export const ROUND_TRIES = 3;
+/** After the last try of round 2 or 3, the next round opens when at least this share of the sentences was said. */
+export const ROUND_PASS_SHARE = 3 / 4;
 /** The share of the text's words hidden in every try of round 2 (a constant: each try is about equally hard). */
 export const GAP_SHARE = 1 / 3;
 

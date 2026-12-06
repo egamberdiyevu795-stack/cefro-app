@@ -136,7 +136,7 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await expect(page.getByText("Cohesion")).toHaveCount(0);
   // The approved p11_unanswered shortcut (6 Dec) replaces the generic "biggest fix" card: Q3 was not answered.
   await expect(page.getByText("Savolga javob berilmadi yoki bitta so’z bilan javob berildi")).toBeVisible();
-  await auditPhone(page, ["Qayta urinish"]);
+  await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
 
   await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
   await expect(page.getByText("Speaking · Part 1.1 · Qayta urinish")).toBeVisible();

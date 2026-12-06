@@ -1282,7 +1282,7 @@ function ItemView({
           <p lang="en" className="mt-2 text-body italic">
             {withBold(item.text)}
           </p>
-          {item.listenPhrases && <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Phrase playback">{item.listenPhrases.map((phrase) => <ListenButton key={phrase} text={phrase} />)}</div>}
+          {item.listenPhrases && <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Phrase playback">{item.listenPhrases.map((phrase) => <ListenButton key={phrase} text={phrase} label={phrase} />)}</div>}
         </Card>
       );
     case "start":

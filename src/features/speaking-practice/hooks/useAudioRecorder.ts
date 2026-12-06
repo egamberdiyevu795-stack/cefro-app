@@ -56,7 +56,8 @@ export function useAudioRecorder() {
   const urlRef = useRef<string | null>(null);
 
   const fail = useCallback((kind: RecorderErrorKind, cause?: unknown) => {
-    if (cause) console.error("[cefro] recorder error", kind, cause);
+    // A handled failure (the screen shows it and the lesson goes on): a warning, so the dev overlay does not show an "Issue" (P2-B3).
+    if (cause) console.warn("[cefro] recorder error", kind, cause);
     setError(kind);
     setStatus("error");
   }, []);

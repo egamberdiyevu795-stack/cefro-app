@@ -449,6 +449,7 @@ export function FullAnswerSheet({ includeQ3, details, extras, onClose }: { inclu
 /* ───────────────────────── listening ───────────────────────── */
 
 /** The "Tinglash" button of an audio card: the browser's voice (no sound file). */
-export function ListenButton({ text }: { text: string }) {
-  return <SpeakButton size="sm" text={text.replace(/\*\*/g, "")} rate={0.9} testId="audio-listen" />;
+export function ListenButton({ text, label }: { text: string; label?: string }) {
+  // `label`: what the button plays, when the card has several (a phrase), so no two buttons are both just "Tinglash" (P2-U1).
+  return <SpeakButton size="sm" text={text.replace(/\*\*/g, "")} rate={0.9} testId="audio-listen">{label ?? "Tinglash"}</SpeakButton>;
 }

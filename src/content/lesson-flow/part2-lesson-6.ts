@@ -64,7 +64,7 @@ function adaptationScreens(key: "team" | "tradition"): Screen[] {
       ...C(key),
       pinned: { taskId, marks: ["cross", "cross", "check"] },
       skip,
-      button: () => "Gapirishni boshlash",
+      button: () => PLACEHOLDER_COPY.startPrep,
       items: (): Item[] => [
         { kind: "msg", text: "Endi qiyinroq savol. Keling, strukturamizni shu savolga qo’yib ko’rib chiqamiz:" },
         { kind: "ladder-text", card: key, part: "own" },

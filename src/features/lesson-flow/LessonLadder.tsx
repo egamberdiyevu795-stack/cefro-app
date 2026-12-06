@@ -86,6 +86,8 @@ export function BridgeAttempt({ ctx, enabled = true, phrases, onResult, onRetry 
   }, [ctx.extras.friend1, onResult, phrases, speech.supported]);
   const stop = useCallback(() => {
     if (phase !== "recording") return;
+    // The real time of the try, from the clock (the 200 ms tick may not have run yet when the stop comes quickly).
+    setSeconds(Math.min(30, (performance.now() - began.current) / 1000));
     speech.stop();
     void recorder.stop().then((recording) => {
       if (recording?.blob) setPlaybackUrl(URL.createObjectURL(recording.blob));
@@ -134,7 +136,7 @@ export function BridgeAttempt({ ctx, enabled = true, phrases, onResult, onRetry 
       {phase === "result" && <Card className="!p-4" data-testid="bridge-result">
         <p className={cx("flex items-center gap-2 py-1", !checks.start && "text-fg-muted")}><ResultMark ok={checks.start} /> {rowLabels[0]}</p>
         <p className={cx("flex items-center gap-2 py-1", !checks.end && "text-fg-muted")}><ResultMark ok={checks.end} /> {rowLabels[1]}</p>
-        <p className="mt-2 flex items-center gap-2 text-label text-fg-muted"><Icon name="clock" size={16} /> Vaqt · {Math.round(seconds)}s</p>
+        {Math.round(seconds) >= 1 && <p className="mt-2 flex items-center gap-2 text-label text-fg-muted" data-testid="bridge-time"><Icon name="clock" size={16} /> Vaqt · {Math.round(seconds)}s</p>}
         {playbackUrl && <div className="mt-3"><p className="mb-1 text-label font-semibold text-fg-muted">Yozuvimni tinglash</p><audio controls src={playbackUrl} className="w-full" data-testid="bridge-playback" /></div>}
         <PillAction size="md" variant="light" className="mt-3" onClick={() => { onRetry(); setPhase("idle"); }} testId="bridge-attempt-retry">Qayta urinish</PillAction>
       </Card>}

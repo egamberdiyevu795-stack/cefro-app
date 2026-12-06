@@ -90,6 +90,21 @@ describe("lessons 6, 7 and 8", () => {
     expect(ladderCard("team").tier).toBe("hard");
   });
 
+  it("P2-B4: the adaptation screens' button names the preparation it opens", () => {
+    for (const key of ["team", "tradition"]) {
+      const label = l6().screens.find((sc) => sc.id === `l6-${key}-show`)!.button?.(ctx());
+      expect(label).not.toBe("Gapirishni boshlash");
+      expect(label).toContain("Tayyorlanishni boshlash");
+    }
+  });
+
+  it("P2-B5: the lesson 0 roadmap shows no minutes until they are measured", async () => {
+    const { PART2_LESSON_0 } = await import("./part2-lesson-0");
+    const text = PART2_LESSON_0.screens.flatMap((sc) => sc.items(ctx())).map((i) => (i.kind === "msg" ? i.text : "")).join("\n");
+    expect(text).not.toMatch(/daqiqa\)|~1 soat/);
+    expect(text).toContain("9-dars — **Yakuniy sinov**");
+  });
+
   it("item 40: the MIDDLE cue fades with the ladder (key phrases, one cue word per sentence, then a peek)", () => {
     const d = ctx();
     expect(middleCue("happy", d.details, d.extras).tier).toBe("easy");

@@ -28,6 +28,8 @@ export const PLACEHOLDER_COPY = {
   copyByHand: "[TODO(Umid) U-17] Could not copy. The text is selected: copy it by hand.",
   /** Item 36: the accessible name of the copy icon. PLACEHOLDER (TODO(Umid) U-17). */
   copyLabel: "Nusxa olish",
+  /** P2-B4: the button of the lesson 6 adaptation screens (team, tradition); it opens the preparation, so it says so. PLACEHOLDER (TODO(Umid) U-19). */
+  startPrep: "[TODO(Umid) U-19] Tayyorlanishni boshlash",
   /** STT-1: shown before recording when the phone is offline. PLACEHOLDER (TODO(Umid) U-16). */
   offlineWarn: "[TODO(Umid) U-16] The phone is offline. Connect to the internet, then try again.",
   /** STT-1: the main action after a network stop (Umid's label). */

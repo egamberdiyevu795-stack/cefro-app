@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
 import { LIVE_36_FLASH_FIXTURES } from "../../../test/fixtures/live-3.6-flash";
-import { RAN_OUT_MS, SHORT_MS, detectFixCard } from "./fix-cards";
+import { RAN_OUT_MS, SHORT_MS, detectFixCard, detectFixCards } from "./fix-cards";
 import { usedLessonPhrases } from "./lesson-phrases";
 
 /** A real saved Part 2 result with the three questions answered, changed per test. */
@@ -66,10 +66,15 @@ describe("fix cards (Part 2)", () => {
     expect(detectFixCard(result(["missing", "on_topic", "on_topic"]), TRANSCRIPT, 60_000)!.id).toBe("q1_details");
   });
 
-  it("is for Part 2 results with a real rating only", () => {
-    const part1 = result(OK);
-    (part1 as { part: number }).part = 1;
-    expect(detectFixCard(part1, TRANSCRIPT, 30_000)).toBeNull();
+  it("a result that belongs to no exam part, and a Part 3 result, get no card here", () => {
+    const odd = result(OK);
+    (odd as { rubric_id: string }).rubric_id = "something-else";
+    (odd as { part: number }).part = 9;
+    expect(detectFixCard(odd, TRANSCRIPT, 30_000)).toBeNull();
+    const part3 = result(OK);
+    (part3 as { part: number }).part = 3;
+    (part3 as { rubric_id: string }).rubric_id = "multilevel-q8";
+    expect(detectFixCards(part3, TRANSCRIPT, 30_000)).toEqual([]);
   });
 });
 

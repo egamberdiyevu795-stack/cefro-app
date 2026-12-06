@@ -4,6 +4,8 @@ import { Action, type ActionTarget } from "./sections";
 import { FinishPart2Link } from "./FinishPart2Link";
 import type { FixCardView } from "./fix-cards";
 import type { UsedPhrase } from "./lesson-phrases";
+import { PracticeButton } from "@/features/shortcuts/ShortcutActions";
+import { ListenButton } from "@/features/lesson-flow/LessonChunks";
 
 /*
  * Cards that come from the Part 2 lessons (Uzbek, like the lessons): the fix card that replaces “Biggest fix”, the
@@ -15,7 +17,6 @@ import type { UsedPhrase } from "./lesson-phrases";
 export function FixCardCard({
   card,
   retry,
-  lessonHref,
   moreLesson = null,
   retryNote = null,
   className,
@@ -23,15 +24,15 @@ export function FixCardCard({
   /** Next to the retry button on a mock answer: the retries left. */
   retryNote?: string | null;
   card: FixCardView;
-  retry: ActionTarget;
-  lessonHref: string;
+  /** The retry of the same task; the second shortcut of a result has none (one retry covers both). */
+  retry: ActionTarget | null;
   /** The older “Learn how” lesson for this result, when it has one: kept as a third, quiet link. */
   moreLesson?: { href: string; title: string } | null;
   className?: string;
 }) {
   return (
-    <Card aria-labelledby="fixcard-title" className={className} data-testid="fix-card" data-fix={card.id}>
-      <CardHeader id="fixcard-title" title="Sizga tavsiya" />
+    <Card aria-labelledby={`fixcard-title-${card.id}`} className={className} data-testid="fix-card" data-fix={card.id}>
+      <CardHeader id={`fixcard-title-${card.id}`} title="Sizga tavsiya" />
       <p className="text-body font-semibold text-fg">{card.title}</p>
       <p className="mt-3 text-caption text-fg-muted">{card.saw.label}</p>
       <blockquote className="mt-1 border-l-2 border-accent pl-3 text-body text-fg" lang="en">
@@ -43,18 +44,21 @@ export function FixCardCard({
       <p className="mt-4 text-caption text-fg-muted">1 daqiqalik tuzatish</p>
       <p className="mt-1 text-lead font-medium text-fg">{card.fix}</p>
       {card.words && (
-        <p lang="en" className="mt-2 rounded-tile bg-good px-3 py-2 text-body italic" data-testid="fix-words">
-          {card.words}
-        </p>
+        <div className="mt-2 flex items-start justify-between gap-2 rounded-tile bg-good px-3 py-2">
+          <p lang="en" className="text-body italic" data-testid="fix-words">
+            {card.words}
+          </p>
+          <ListenButton text={card.words} />
+        </div>
       )}
       <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-        <Action target={retry} icon="retry" className="w-full sm:w-auto">
-          Qayta urinish
-        </Action>
+        {retry && (
+          <Action target={retry} icon="retry" className="w-full sm:w-auto">
+            Qayta urinish
+          </Action>
+        )}
         {retryNote && <span className="self-center text-label text-fg-muted" data-testid="retry-note">{retryNote}</span>}
-        <PillButton href={lessonHref} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Darsni ko’rish: ${card.lesson.title}`}>
-          Darsni ko’rish
-        </PillButton>
+        <PracticeButton shortcut={card.id} className="w-full sm:w-auto" />
         {moreLesson && (
           <PillButton href={moreLesson.href} variant="quiet" icon="book" className="w-full sm:w-auto" label={`Qanday qilishni o’rganing: ${moreLesson.title}`}>
             Qanday qilishni o’rganing

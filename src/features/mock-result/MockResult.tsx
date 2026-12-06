@@ -7,6 +7,7 @@ import { PRICING_COPY } from "@/content/copy/uz";
 import { fetchMockResult } from "@/features/speaking-practice/lib/api-client";
 import type { MockResultSource } from "./part-source";
 import { buildMockResultView, type FixView, type LevelTile, type MockResultView, type MockRowView } from "./view-model";
+import { PracticeButton } from "@/features/shortcuts/ShortcutActions";
 
 /** How often a mock with parts still being scored asks for news. Each poll is one small read of the student's own mock. */
 const POLL_MS = 3000;
@@ -343,6 +344,17 @@ function Fix({ fix, retryNote }: { fix: FixView; retryNote: string | null }) {
           </PillButton>
         )}
       </div>
+      {fix.shortcuts.length > 0 && (
+        <ul className="mt-5 space-y-3 border-t border-line pt-4" data-testid="mock-shortcuts">
+          {fix.shortcuts.map((card) => (
+            <li key={card.id} data-shortcut={card.id}>
+              <p className="text-body font-semibold text-fg">{card.title}</p>
+              <p className="mt-1 text-label text-fg-muted">{card.fix}</p>
+              <PracticeButton shortcut={card.id} className="mt-2 w-full sm:w-auto" />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

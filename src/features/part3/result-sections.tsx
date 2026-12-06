@@ -5,6 +5,7 @@ import { audioRetentionNote } from "@/domain/audio-retention";
 import { BandMeter, type AnswerAudio } from "@/features/result/sections";
 import { formatDuration } from "@/features/result/view-model";
 import { TeacherPlayer } from "@/features/result/TeacherPlayer";
+import { FixCardCard } from "@/features/result/lesson-cards";
 import type { TeacherListen } from "@/features/teacher/mock-view";
 import { RecordingPlayer } from "@/features/speaking-practice/components/RecordingPlayer";
 import { GOAL_TEXT, type Part3ResultView, type PointVerdict, type SideView } from "./view-model";
@@ -48,7 +49,11 @@ export function Part3ScoredResult({
       <div className="contents lg:flex lg:flex-col lg:gap-4">
         <ResultCard view={view} demo={demo} teacher={teacher} yourTeacher={yourTeacher} className="order-1 lg:order-none" />
         {children && <div className="order-1 lg:order-none">{children}</div>}
-        <FixCard view={view} retryHref={teacher ? null : retryHref} className="order-3 lg:order-none" />
+        {view.shortcuts.length > 0 && !teacher ? (
+          view.shortcuts.map((card, i) => <FixCardCard key={card.id} card={card} retry={i > 0 ? null : retryHref} className="order-3 lg:order-none" />)
+        ) : (
+          <FixCard view={view} retryHref={teacher ? null : retryHref} className="order-3 lg:order-none" />
+        )}
         {helpful && !teacher && <FeedbackHelpful target={helpful} className="order-3 lg:order-none" />}
         <AnswerCard view={view} audio={teacher ? null : audio} listen={teacher?.listen ?? null} who={teacher?.studentName} title={teacher ? "Javob" : undefined} className="order-6 lg:order-none" />
       </div>

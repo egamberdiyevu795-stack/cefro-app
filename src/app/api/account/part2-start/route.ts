@@ -1,7 +1,17 @@
 import { HttpError } from "@/server/errors";
 import { withErrorHandling } from "@/server/http";
-import { getCurrentUserId } from "@/server/identity/current-user";
-import { savePart2Details, savePart2Extras, savePart2Review } from "@/server/lesson-flow/part2-start";
+import { findCurrentUserId, getCurrentUserId } from "@/server/identity/current-user";
+import { readPart2Start, savePart2Details, savePart2Extras, savePart2Review } from "@/server/lesson-flow/part2-start";
+
+/**
+ * `GET`: the caller's own saved START details and extras (grade, hours, university), nothing else, for the practice sheet
+ * of a shortcut on the result page (the lesson page reads them on the server). A visitor with no identity gets none.
+ */
+export const GET = withErrorHandling(async () => {
+  const userId = await findCurrentUserId();
+  const saved = userId ? await readPart2Start(userId) : null;
+  return Response.json({ details: saved?.details ?? null, extras: saved?.extras ?? {} }, { headers: { "Cache-Control": "no-store" } });
+});
 
 /**
  * The caller's lesson 2 data. `PUT { "details": { exam, year, age, place, people } }` saves their five details for every

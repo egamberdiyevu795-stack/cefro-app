@@ -36,6 +36,10 @@ export const PLACEHOLDER_COPY = {
   exampleHint: (example: string) => `[TODO(Umid) U-24] Example: ${example}`,
   /** P1.2-U2: the title of the word-chip block in Part 1.2 lesson 6 (crowded, spacious …). PLACEHOLDER (TODO(Umid) U-8). */
   wordChipsTitle: "[TODO(Umid) U-8] Words you can use",
+  /** Item 9: the practice sheet's last button, back to the same result (“Natijaga qaytish”). PLACEHOLDER (TODO(Umid) U-43). */
+  shortcutBack: "[TODO(Umid) U-43] Back to the result",
+  /** Item 9: the accessible name of the area outside the practice sheet (tapping it closes the sheet). PLACEHOLDER (TODO(Umid) U-43). */
+  shortcutClose: "[TODO(Umid) U-43] Close",
   /** STT-1: shown before recording when the phone is offline. PLACEHOLDER (TODO(Umid) U-16). */
   offlineWarn: "[TODO(Umid) U-16] The phone is offline. Connect to the internet, then try again.",
   /** STT-1: the main action after a network stop (Umid's label). */

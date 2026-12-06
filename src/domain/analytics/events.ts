@@ -31,6 +31,10 @@ export const CLIENT_EVENT_NAMES = [
   "middle_cue_peek",
   /** The copy button of a notebook or answer card was tapped (which card, and whether the clipboard allowed it). */
   "copy_tapped",
+  /** Shortcut by weakness: a shortcut was shown on a result (id), opened as the practice sheet, and the student's retry afterwards (see features/shortcuts). */
+  "shortcut_shown",
+  "shortcut_opened",
+  "shortcut_retried",
 ] as const;
 
 export const SERVER_EVENT_NAMES = [

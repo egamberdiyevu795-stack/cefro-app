@@ -20,7 +20,7 @@ function scored(part: ExamPartId, band: number, over: Partial<MockPartSource> = 
     reason: null,
     band: { band, label: ["Below B1", "Lower B1", "Higher B1", "Lower B2", "Higher B2", "Above B2"][band], bandMax: 5, targetBand: band + gap },
     detailHref: `/result/a-${part}`,
-    fix: { gap, view: { label: `Fix ${part}`, quoteLabel: "Siz aytdingiz", quote: `q${part}`, adviceLabel: "Buning o’rniga sinang", tryInstead: `t${part}`, goal: null }, retryHref: `/retry/${part}`, lesson: null },
+    fix: { gap, view: { label: `Fix ${part}`, quoteLabel: "Siz aytdingiz", quote: `q${part}`, adviceLabel: "Buning o’rniga sinang", tryInstead: `t${part}`, goal: null }, retryHref: `/retry/${part}`, lesson: null, shortcuts: [] },
     teacher: null,
     ...over,
   };
@@ -145,7 +145,7 @@ describe("the biggest fix across the mock", () => {
   });
 
   it("carries the lesson link when the part has one", () => {
-    const withLesson = scored("2", 2, { fix: { gap: 3, view: { label: "Q3", quoteLabel: "Siz aytdingiz", quote: "x", adviceLabel: "Buning o’rniga sinang", tryInstead: "y", goal: "z" }, retryHref: "/retry/2", lesson: { href: "/lessons/l-t1?attempt=a-2", title: "Answer every question" } } });
+    const withLesson = scored("2", 2, { fix: { gap: 3, view: { label: "Q3", quoteLabel: "Siz aytdingiz", quote: "x", adviceLabel: "Buning o’rniga sinang", tryInstead: "y", goal: "z" }, retryHref: "/retry/2", lesson: { href: "/lessons/l-t1?attempt=a-2", title: "Answer every question" }, shortcuts: [] } });
     const view = buildMockResultView(source([scored("1.2", 3), withLesson, scored("3", 3)]));
     expect(view.fix?.lesson).toEqual({ href: "/lessons/l-t1?attempt=a-2", title: "Answer every question" });
   });

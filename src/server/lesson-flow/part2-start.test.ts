@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", async () => (await import("../../../test/next-headers-mock")).nextHeadersMock);
 
-import { PUT } from "@/app/api/account/part2-start/route";
+import { GET, PUT } from "@/app/api/account/part2-start/route";
 import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
 import { users } from "@/server/db/schema";
 import { mergeUsers } from "@/server/identity/merge-users";
@@ -61,6 +61,17 @@ describe("lesson 2: the student's details are saved for later lessons", () => {
     expect((await readPart2Start(A)).review).toBe(true);
     expect((await put({ details: { ...D, year: "x" } })).status).toBe(400);
     expect((await put({})).status).toBe(400);
+  });
+
+  it("GET returns the caller's own details and extras only; a visitor with no identity gets none", async () => {
+    await savePart2Details(A, D);
+    await savePart2Extras(A, { grade: "9th" });
+    await savePart2Details(B, { ...D, place: "school" });
+    expect(await (await GET()).json()).toEqual({ details: null, extras: {} });
+    jar.set(USER_COOKIE_NAME, A);
+    const res = await GET();
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(await res.json()).toEqual({ details: D, extras: { grade: "9th" } });
   });
 
   it("carries over when an anonymous visitor signs up", async () => {

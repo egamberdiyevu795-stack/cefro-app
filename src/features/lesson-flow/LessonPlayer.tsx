@@ -122,7 +122,14 @@ export function LessonPlayer({
   serverProgress,
   demo = false,
   lesson7Ai = false,
+  embedded,
 }: {
+  /**
+   * A shortcut's practice sheet (features/shortcuts): the player runs inside the sheet, not as the page. It keeps no
+   * progress and no history (fresh every time, Rule 1), ✕ and the last button close the sheet, and `onPractising` tells
+   * the sheet when the student starts to record or say something, so it can grow to full height.
+   */
+  embedded?: { onClose: () => void; onPractising?: (practising: boolean) => void; closeLabel: string; exitLabel: string };
   /** Part 1.1 / 1.2 lesson 7: the owner switched "AI baholi 7-dars" on for this student. */
   lesson7Ai?: boolean;
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
@@ -238,6 +245,11 @@ export function LessonPlayer({
     if (typedDetails) setDetails((d) => ({ ...d, ...typedDetails }));
     if (typedExtras) setExtras((e) => ({ ...e, ...typedExtras }));
     if (store.lesson6) setLesson6(store.lesson6);
+    if (embedded) {
+      setIndex(visible[0] ?? 0);
+      setRestored(true);
+      return;
+    }
     if (step === "part-3-lesson-6") {
       // P3-B1: lesson 4's take is its own ticks (p3-4-result) when it has them, else what the browser heard (p3-4-answer).
       const l4 = store.finishedResults?.["part-3-lesson-4"]?.answers;
@@ -305,35 +317,36 @@ export function LessonPlayer({
   // finishes the lesson (the map shows it done); a finished lesson keeps no place: it opens from the beginning next time.
   const atLast = index === visible[visible.length - 1];
   useEffect(() => {
-    if (!restored || finished.current) return;
+    if (!restored || finished.current || embedded) return;
     if (atLast) {
       finished.current = true;
       markDone(owner, step, { answers, mistakes, roundPeeks, practice });
       return;
     }
     saveResume(owner, step, { index, completed: Object.keys(completed), answers, mistakes, roundPeeks, practice, role, at: Date.now() });
-  }, [restored, atLast, owner, step, index, completed, answers, mistakes, roundPeeks, practice, role]);
+  }, [restored, embedded, atLast, owner, step, index, completed, answers, mistakes, roundPeeks, practice, role]);
 
   // The details and extras typed so far, kept in this browser too: the next lesson has them even before the server does.
   useEffect(() => {
-    if (restored) saveTyped(owner, { details, extras });
-  }, [restored, owner, details, extras]);
+    if (restored && !embedded) saveTyped(owner, { details, extras });
+  }, [restored, embedded, owner, details, extras]);
 
   // The phone's back button: back to the previous screen (the lesson's own history entries).
   useEffect(() => {
+    if (embedded) return;
     const onPop = (e: PopStateEvent) => {
       const mark = (e.state as Record<string, unknown> | null)?.[HISTORY_KEY] as HistoryMark | undefined;
       if (mark && mark.step === step && typeof mark.index === "number") setIndex(mark.index);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [step]);
+  }, [step, embedded]);
 
   const goTo = (to: number) => {
     const from = screens[index];
     if (from) setCompleted((c) => (c[from.id] ? c : { ...c, [from.id]: true }));
     setIndex(to);
-    markHistory({ step, index: to }, "push");
+    if (!embedded) markHistory({ step, index: to }, "push");
   };
   const onNext = () => {
     const to = visible.find((v) => v > index);
@@ -363,6 +376,10 @@ export function LessonPlayer({
   // browser's and the phone's back button, and the two always stay in step.
   const onBack = () => {
     if (position === 0) return;
+    if (embedded) {
+      setIndex(visible[position - 1]);
+      return;
+    }
     const mark = historyMark();
     // The history entry is this screen's own: step back through it, so the phone's back button stays in step.
     if (mark && mark.step === step && mark.index === index) window.history.back();
@@ -374,7 +391,8 @@ export function LessonPlayer({
   };
   // ✕: straight out on the first screen and on a finished lesson; otherwise asked first (where they are is kept anyway).
   const onExit = () => {
-    if (position === 0 || atLast) router.push(exitHref);
+    if (embedded) embedded.onClose();
+    else if (position === 0 || atLast) router.push(exitHref);
     else setConfirmExit(true);
   };
 
@@ -390,7 +408,7 @@ export function LessonPlayer({
     logRound(stats);
   };
   const onLessonDone = () => {
-    if (demo || totals.current.rounds === 0) return;
+    if (demo || embedded || totals.current.rounds === 0) return;
     const t = totals.current;
     logLesson({ lesson: String(flow.number), ms: performance.now() - t.openedAt, peeks: t.peeks, retries: t.retries, rounds: t.rounds, phraseTaps: t.phraseTaps }, "b2-part2-happy-day");
   };
@@ -398,9 +416,15 @@ export function LessonPlayer({
   const last = atLast;
   // Part 1.1 and 1.2: the answer map shows only where the student speaks (item 30).
   const speaking = useMemo(() => speaksOn(screen.items(ctx)), [screen, ctx]);
+  // The practice sheet grows to full height when the student starts to record or say something (rounds, speaking, preparation).
+  const practising = useMemo(() => speaking || screen.items(ctx).some((item) => PRACTISING_KINDS.has(item.kind)), [speaking, screen, ctx]);
+  const onPractising = embedded?.onPractising;
+  useEffect(() => {
+    onPractising?.(practising);
+  }, [onPractising, practising]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-page font-ui text-fg" data-testid="lesson-player" data-step={flow.step} data-screen={screen.id}>
+    <div className={cx(embedded ? "absolute inset-0" : "fixed inset-0 z-50", "flex flex-col bg-page font-ui text-fg")} data-testid="lesson-player" data-step={flow.step} data-screen={screen.id}>
       <div className="relative mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-4">
         <TopBar
           flow={flow}
@@ -413,6 +437,7 @@ export function LessonPlayer({
           total={visible.length}
           cardProgress={cardProgress}
           speaking={speaking}
+          exitLabel={embedded?.exitLabel}
         />
         {step.startsWith("part-1-2-") && <PreloadPairs />}
         {demo && <DemoLabel variant="lesson" className="mt-2 self-start bg-card" />}
@@ -428,8 +453,9 @@ export function LessonPlayer({
             hydrated={hydrated}
             last={last}
             nextHref={nextHref}
-            smallHref={smallHref}
+            smallHref={embedded ? undefined : smallHref}
             smallLabel={flow.next.small?.label}
+            embedded={embedded}
             recordIntro={recordIntro}
             recordDetails={recordDetails}
             demo={demo}
@@ -462,6 +488,9 @@ export function LessonPlayer({
   );
 }
 
+/** Items where the student speaks, records or repeats from memory: in a practice sheet they take the full height. */
+const PRACTISING_KINDS: ReadonlySet<string> = new Set(["round", "speak", "prep", "practice", "bridge-attempt", "flip", "p3-round", "p3-say", "p3-prep", "p3-answer", "p3-flip"]);
+
 /** What the top bar says as its title. */
 const topBarTitleOf = (flow: LessonFlow): string => flow.title ?? "CEFRO qanday o’rgatadi";
 
@@ -482,7 +511,10 @@ function TopBar({
   total,
   cardProgress,
   speaking,
+  exitLabel = "Darsdan chiqish",
 }: {
+  /** In a practice sheet the ✕ is the sheet's close button and says so. */
+  exitLabel?: string;
   flow: LessonFlow;
   screen: Screen;
   muted: boolean;
@@ -530,7 +562,7 @@ function TopBar({
         >
           <Icon name={muted ? "soundOff" : "sound"} size={20} />
         </button>
-        <button type="button" onClick={onExit} aria-label="Darsdan chiqish" className={ROUND_BUTTON} data-testid="lesson-exit">
+        <button type="button" onClick={onExit} aria-label={exitLabel} className={ROUND_BUTTON} data-testid="lesson-exit">
           <Icon name="cross" size={20} />
         </button>
       </div>
@@ -679,6 +711,7 @@ function ScreenView({
   nextHref,
   smallHref,
   smallLabel,
+  embedded,
   recordIntro,
   recordDetails,
   demo,
@@ -708,6 +741,8 @@ function ScreenView({
   smallHref?: string;
   /** The last screen's small grey link text (the lesson's `next.small.label`). */
   smallLabel?: string;
+  /** In a practice sheet the last button closes the sheet instead of opening the next lesson. */
+  embedded?: { onClose: () => void; closeLabel: string };
   recordIntro: boolean;
   recordDetails: boolean;
   demo: boolean;
@@ -989,6 +1024,10 @@ function ScreenView({
               last && recordIntro ? (
                 <PillAction size="lg" className="w-full" onClick={finishIntro} disabled={!hydrated || leaving} testId="lesson-next">
                   {leaving ? "Yuklanmoqda…" : buttonLabel}
+                </PillAction>
+              ) : last && embedded ? (
+                <PillAction size="lg" className="w-full" onClick={embedded.onClose} testId="lesson-next">
+                  {embedded.closeLabel}
                 </PillAction>
               ) : last ? (
                 <PillButton href={nextHref} size="lg" className={cx("w-full", leaving && "pointer-events-none opacity-60")} onClick={() => setLeaving(true)}>

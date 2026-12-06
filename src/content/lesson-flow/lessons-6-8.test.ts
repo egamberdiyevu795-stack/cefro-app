@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADDED_IDS, LADDER, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard, textOf } from "@/domain/part2/ladder";
+import { ADDED_IDS, LADDER, middleCue, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard, textOf } from "@/domain/part2/ladder";
 import { LESSON_FLOWS, RULES, getLessonFlow, type IntroContext, type LessonContext } from "./index";
 import { finalCard } from "./part2-lesson-8";
 
@@ -88,6 +88,15 @@ describe("lessons 6, 7 and 8", () => {
     expect(helpLines("advice", d.details, d.extras).some((l) => l.startsWith("1-savol:"))).toBe(true);
     expect(helpLines("happy", d.details, d.extras).some((l) => l.startsWith("1-savol:"))).toBe(false);
     expect(ladderCard("team").tier).toBe("hard");
+  });
+
+  it("item 40: the MIDDLE cue fades with the ladder (key phrases, one cue word per sentence, then a peek)", () => {
+    const d = ctx();
+    expect(middleCue("happy", d.details, d.extras).tier).toBe("easy");
+    expect(middleCue("happy", d.details, d.extras).phrases).toContain("put a lot of effort into");
+    expect(middleCue("advice", d.details, d.extras).tier).toBe("normal");
+    expect(middleCue("advice", d.details, d.extras).cues.split(" · ")).toHaveLength(7);
+    expect(middleCue("team", d.details, d.extras).tier).toBe("hard");
   });
 
   it("the summary lists each finished card with its level and time", () => {

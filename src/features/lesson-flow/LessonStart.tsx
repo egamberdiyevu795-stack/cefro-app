@@ -543,6 +543,8 @@ export function StartRound({
   const [done, setDone] = useState(initiallyPassed);
   // The MIDDLE drill (lessons 3a and 3b): reads of round 1 so far, and tries of rounds 2–3 that used "Ko’rish".
   const middle = !flip && (chunk === "middle1" || chunk === "middle2");
+  // Round 1 is read three times in every Part 2 drill (START, 3a, 3b, END); the peek rule above stays MIDDLE-only.
+  const threeReads = !flip && !content;
   // Rounds 2 and 3 of the Part 2 drills (START, 3a, 3b, 4) are exactly ROUND_TRIES tries, each with its own hidden words,
   // all closed at the start of a try (plan item 27, 6 Dec). This replaces "a retry only after a peek".
   const triesRound = !flip && !content && (round === 2 || round === 3);
@@ -610,7 +612,7 @@ export function StartRound({
       return;
     }
     // MIDDLE round 1: the full text is read three times (1/3 · 2/3 · 3/3) before round 2 opens.
-    if (middle && round === 1 && reads + 1 < MIDDLE_READS) {
+    if (threeReads && round === 1 && reads + 1 < MIDDLE_READS) {
       setReads((r) => r + 1);
       setPassed(texts.map(() => false));
       setTried(false);
@@ -843,7 +845,7 @@ export function StartRound({
         </div>
       )}
 
-      {middle && round === 1 && !done && (
+      {threeReads && round === 1 && !done && (
         <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-reads">
           <span className="font-medium text-fg">O’qish {reads + 1}/{MIDDLE_READS}</span>
           {Array.from({ length: MIDDLE_READS }, (_, i) => (

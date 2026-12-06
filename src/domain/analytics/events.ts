@@ -27,6 +27,10 @@ export const CLIENT_EVENT_NAMES = [
   "part2_lesson_done",
   /** The free speech check stopped because the connection dropped (twice) or the phone was offline: how often it happens. */
   "speech_network_stop",
+  /** Part 2 lesson 6: the student tapped "Ko’rish" to see the MIDDLE cue of a hard card. */
+  "middle_cue_peek",
+  /** The copy button of a notebook or answer card was tapped (which card, and whether the clipboard allowed it). */
+  "copy_tapped",
 ] as const;
 
 export const SERVER_EVENT_NAMES = [

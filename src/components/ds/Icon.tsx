@@ -113,6 +113,12 @@ const PATHS = {
       <path d="M12 4.5a7.5 7.5 0 0 1 0 15Z" fill="currentColor" />
     </>
   ),
+  copy: (
+    <g fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="8.5" y="8.5" width="10" height="11" rx="2" />
+      <path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </g>
+  ),
   cross: <path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />,
   /** Task list: "Tasodifiy mavzu", a topic picked for the student, as in the exam. */
   shuffle: (

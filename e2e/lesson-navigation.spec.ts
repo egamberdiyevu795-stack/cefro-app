@@ -78,7 +78,7 @@ test("no speech recognition: the round is a tap-to-confirm list, never a dead en
   await next(page);
   await expect(page.getByTestId("pinned-card")).toHaveAttribute("data-collapsed", "true");
   await expect(page.getByTestId("round-tap-list")).toBeVisible();
-  for (let i = 0; i < 4; i++) await page.getByTestId(`round-tick-${i}`).click();
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) await page.getByTestId(`round-tick-${i}`).click(); // three reads (item 37)
   // Round 1 passed by ticks moves on by itself.
   await expect(screen(page)).toHaveAttribute("data-screen", "l2-6");
 });

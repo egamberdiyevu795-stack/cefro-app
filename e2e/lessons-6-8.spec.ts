@@ -51,6 +51,8 @@ test("lesson 6 (1-day plan): no warm-up, 3 levels, prep with and without help, b
   // Easy card: help with the changing words, the pinned card, the emergency exit text on the speaking screen.
   await expect(page.getByTestId("pinned-card")).toContainText("A happy day");
   await expect(page.getByTestId("help-card")).toContainText("many happy days");
+  await expect(page.getByTestId("help-card")).toContainText("TODO(Umid) U-18"); // item 40: the MIDDLE cue, here its key phrases
+  await expect(page.getByTestId("help-card")).not.toContainText("teacher · realise");
   await practise(page, "happy");
   // The first whole answer's free checks are kept in this browser for lesson 8.
   const kept = async () => (JSON.parse((await page.evaluate(() => window.localStorage.getItem("cefro-lessons:demo"))) ?? "{}") as { lesson6?: { practised: string[]; first?: { card: string; q1: boolean } } }).lesson6;
@@ -59,6 +61,7 @@ test("lesson 6 (1-day plan): no warm-up, 3 levels, prep with and without help, b
   // Normal card (Advice): help adds the Q1 sentence.
   await expect(page.getByTestId("pinned-card")).toContainText("Advice from someone");
   await expect(page.getByTestId("help-card")).toContainText("1-savol:");
+  await expect(page.getByTestId("help-card")).toContainText("teacher · realise · if"); // normal: one cue word per sentence
   await practise(page, "advice");
 
   // Hard card (Team): the student prepares and speaks before the ready-made bridge is shown.
@@ -67,6 +70,9 @@ test("lesson 6 (1-day plan): no warm-up, 3 levels, prep with and without help, b
   await next(page);
   await expect(page.getByTestId("ladder-example")).toHaveCount(0);
   await expect(page.getByTestId("help-card")).toHaveCount(0);
+  await expect(page.getByTestId("middle-peek")).toBeVisible(); // hard: nothing by default, a counted "Ko’rish"
+  await page.getByTestId("middle-peek").click();
+  await expect(page.getByTestId("help-card")).toContainText("teacher · realise · if");
   await page.getByTestId("prep-start").click();
   await expect(page.getByTestId("bridge-map-peek")).toBeVisible();
   await page.getByTestId("prep-ready").click();

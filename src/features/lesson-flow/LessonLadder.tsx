@@ -5,7 +5,9 @@ import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import { RULES, type AnswerCheck, type LessonContext, type Rule } from "@/content/lesson-flow";
 import { formatClock, type Sentence } from "@/domain/part2/answer";
 import { checkQ3 } from "@/domain/part2/chunk-rounds";
-import { ADDED_IDS, Q3_SAMPLE, ROLES, bridgeLines, emergencyExit, helpLines, ladderAnswer, ladderCard, ladderDetails } from "@/domain/part2/ladder";
+import { ADDED_IDS, Q3_SAMPLE, ROLES, bridgeLines, emergencyExit, helpLines, middleCue, ladderAnswer, ladderCard, ladderDetails } from "@/domain/part2/ladder";
+import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
+import { track } from "@/features/speaking-practice/lib/analytics";
 import { matchShare, PASS_SHARE } from "@/domain/part2/speech-match";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { HelpNotice, SpeakButton, micMessage } from "./LessonHelp";
@@ -140,6 +142,34 @@ export function BridgeAttempt({ ctx, enabled = true, phrases, onResult, onRetry 
   );
 }
 
+/**
+ * "Yordam" with the MIDDLE cue (item 40): easy cards show the key phrases, normal cards one cue word per sentence, hard cards
+ * no card at all, only a counted "Ko’rish" that shows the cue words.
+ */
+function HelpBlock({ cardKey, ctx }: { cardKey: string; ctx: LessonContext }) {
+  const [peeks, setPeeks] = useState(0);
+  const lines = helpLines(cardKey, ctx.details, ctx.extras);
+  const mid = middleCue(cardKey, ctx.details, ctx.extras);
+  if (mid.tier === "easy") return <HelpCard title="Yordam" lines={[...lines, `${PLACEHOLDER_COPY.middleLabel}: ${mid.phrases}`]} />;
+  if (mid.tier === "normal") return <HelpCard title="Yordam" lines={[...lines, `${PLACEHOLDER_COPY.middleLabel}: ${mid.cues}`]} />;
+  return (
+    <div className="max-w-[95%] space-y-2" data-testid="middle-peek-block">
+      <PillAction
+        size="md"
+        variant="light"
+        onClick={() => {
+          setPeeks((n) => n + 1);
+          track("middle_cue_peek", { properties: { card: cardKey, peeks: peeks + 1 } });
+        }}
+        testId="middle-peek"
+      >
+        Ko’rish
+      </PillAction>
+      {peeks > 0 && <HelpCard title="Yordam" lines={[`${PLACEHOLDER_COPY.middleLabel}: ${mid.cues}`]} />}
+    </div>
+  );
+}
+
 function HelpCard({ title, lines }: { title: string; lines: string[] }) {
   return (
     <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="help-card">
@@ -180,7 +210,6 @@ export function PrepView({ cardKey, ctx, exam = false, startOnTap = true, mapPee
   useEffect(() => {
     if (finished) ready();
   }, [finished, ready]);
-  const hard = ladderCard(cardKey).tier === "hard";
   return (
     <>
       <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="prep" data-exam={exam || undefined}>
@@ -210,7 +239,7 @@ export function PrepView({ cardKey, ctx, exam = false, startOnTap = true, mapPee
           {showHint && <Card className="!p-4" data-testid="bridge-hint-copy">Do’stingiz sizni qanday xafa qilishi mumkin edi? Masalan, sir haqida.</Card>}
         </div>
       )}
-      {!hard && !exam && !hideHelp && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
+      {!exam && !hideHelp && <HelpBlock cardKey={cardKey} ctx={ctx} />}
     </>
   );
 }
@@ -410,7 +439,7 @@ export function PracticeView({
         <Say>Mana bitta misol</Say>
         <LadderText cardKey={cardKey} part="example" ctx={ctx} />
       </>}
-      {phase !== "result" && !hard && !exam && <HelpCard title="Yordam" lines={helpLines(cardKey, ctx.details, ctx.extras)} />}
+      {phase !== "result" && !exam && <HelpBlock cardKey={cardKey} ctx={ctx} />}
       {phase !== "result" && (
         <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">
           <div className="flex items-center justify-between text-label text-fg-muted">

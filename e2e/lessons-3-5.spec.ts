@@ -115,7 +115,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await page.getByTestId("detail-university").fill("Westminster");
   await next(page);
   await expect(page.getByTestId("round-text")).toContainText("accepted to Westminster");
-  await say(page); // round 1
+  for (let i = 0; i < 3; i++) await say(page); // round 1, three reads (item 37)
   await sayRound(page); // round 2
   await next(page);
   await sayRound(page); // round 3
@@ -178,4 +178,28 @@ test("key phrases: no colour legend, a count header, a green fill and a 2px unde
   expect(style.width).toBe("2px");
   expect(style.color).toBe("rgb(22, 163, 74)"); // #16A34A
   expect(style.bg).not.toBe("rgba(0, 0, 0, 0)");
+});
+
+test("item 36: the notebook card and the full answer have a copy button; the text starts with the part and card; a blocked clipboard selects the text", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/learn/part-2-lesson-2?mock=1&at=end");
+  const card = page.getByTestId("notebook-start");
+  await expect(card).toBeVisible();
+  const btn = card.getByTestId("copy-button");
+  await expect(btn).toHaveText("Nusxa olish");
+  const box = await btn.boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+  await btn.click();
+  await expect(page.getByTestId("copy-toast")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.split("\n")[0]).toBe("BOSHI · A happy day");
+  expect(copied.split("\n")[1]).toContain("I have had many happy days");
+  await expect(page.getByTestId("copy-toast")).toHaveCount(0, { timeout: 4000 });
+  // Blocked clipboard: the text gets selected and the toast says to copy by hand.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("blocked")) }, configurable: true }));
+  await btn.click();
+  await expect(page.getByTestId("copy-toast")).toContainText("copy it by hand");
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? "")).toContain("I have had many happy days");
+  await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/copy-notebook.png` });
 });

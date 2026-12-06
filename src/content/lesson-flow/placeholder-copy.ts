@@ -21,6 +21,13 @@ export const PLACEHOLDER_COPY = {
    * plainly that the internet is weak (not that the browser cannot check speech) and that this try did not count.
    */
   networkLost: "[TODO(Umid) U-16] The internet is weak, so the speech check stopped. This try did not count.",
+  /** Item 40: the label of the MIDDLE line in "Yordam" (like "Boshida", "Oxirida"). PLACEHOLDER (TODO(Umid) U-18). */
+  middleLabel: "[TODO(Umid) U-18] O’rtasida",
+  /** Item 36: the toast after the copy button, and when the clipboard is blocked. PLACEHOLDER (TODO(Umid) U-17). */
+  copied: "[TODO(Umid) U-17] Copied",
+  copyByHand: "[TODO(Umid) U-17] Could not copy. The text is selected: copy it by hand.",
+  /** Item 36: the accessible name of the copy icon. PLACEHOLDER (TODO(Umid) U-17). */
+  copyLabel: "Nusxa olish",
   /** STT-1: shown before recording when the phone is offline. PLACEHOLDER (TODO(Umid) U-16). */
   offlineWarn: "[TODO(Umid) U-16] The phone is offline. Connect to the internet, then try again.",
   /** STT-1: the main action after a network stop (Umid's label). */

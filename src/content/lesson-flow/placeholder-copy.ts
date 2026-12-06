@@ -29,14 +29,16 @@ export const PLACEHOLDER_COPY = {
   startPrep: "Tayyorlanishga o’tish",
   /** P1.1-U1: the task line of the "what is missing" quiz (Part 1.1, lesson 2). */
   missingTask: "Bu javobda qaysi qism yo’q?",
-  /** P1.1-U7: the hint under an empty field of lesson 3's own sentence (the grey placeholder read as a filled answer). PLACEHOLDER (TODO(Umid) U-24). */
-  exampleHint: (example: string) => `[TODO(Umid) U-24] Example: ${example}`,
+  /** U-5 (approved): under a round after a try with missed sentences, in every round of every part. */
+  missedSentences: "Ba’zi gaplar eshitilmadi. Matnni boshidan yana bir marta ayting.",
+  /** P1.1-U7: the hint under an empty field of lesson 3's own sentence (the grey placeholder read as a filled answer). Approved U-24. */
+  exampleHint: (example: string) => `Masalan: ${example}`,
   /** P1.2-U2: the title of the word-chip block in Part 1.2 lesson 6 (crowded, spacious …). */
   wordChipsTitle: "Rasmni tasvirlash uchun so’zlar",
-  /** Item 9: the practice sheet's last button, back to the same result (“Natijaga qaytish”). PLACEHOLDER (TODO(Umid) U-43). */
-  shortcutBack: "[TODO(Umid) U-43] Back to the result",
-  /** Item 9: the accessible name of the area outside the practice sheet (tapping it closes the sheet). PLACEHOLDER (TODO(Umid) U-43). */
-  shortcutClose: "[TODO(Umid) U-43] Close",
+  /** Item 9 (U-43, approved): the practice sheet's last button, back to the same result. */
+  shortcutBack: "Natijaga qaytish",
+  /** Item 9 (U-43, approved): the accessible name of the area outside the practice sheet (tapping it closes the sheet). */
+  shortcutClose: "Yopish",
   /** STT-1 (U-16, approved): shown before recording when the phone is offline. */
   offlineWarn: "Internet yo’q. Ovoz tekshiruvi ishlashi uchun internetga ulaning.",
   /** STT-1: the main action after a network stop (Umid's label). */

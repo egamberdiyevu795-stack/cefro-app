@@ -19,7 +19,7 @@ export const PART3_LESSON_2A: LessonFlow = {
         msg("Endi javobingizning skeleti. Bu Part 3 ning eng muhim qismi: ballingizga eng ko’p ta’sir qiladigan struktura aynan shu. U har bir mavzuda bir xil bo’ladi, faqat ichidagi fikrlar almashadi."),
         task(P),
         { kind: "p3-skeleton", parts: ["KIRISH", "TARAFDOR", "QARSHI", "XULOSA"], fill: "gaps" },
-        msg("Yashil gaplar ballni ko’taradi: ularda murakkab grammatika va bog’lovchi so’zlar bor. Shuning uchun ularni yaxshilab yodlab oling, ular har bir mavzuda kerak bo’ladi."),
+        msg("Kalit iboralar ballni ko’taradi: ularda murakkab grammatika va bog’lovchi so’zlar bor. Shuning uchun ularni yaxshilab yodlab oling, ular har bir mavzuda kerak bo’ladi."),
         msg("Skelet uzunroq, shuning uchun uni 2 qismga bo’lib yodlaymiz: avval KIRISH va TARAFDOR, keyin QARSHI va XULOSA."),
       ],
     },

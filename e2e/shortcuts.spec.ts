@@ -53,7 +53,7 @@ test("a fix card on the result opens the practice sheet at half height, grows wh
   await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/shortcut-sheet-full-${fix}.png` });
 
   // The close button (the top bar's ✕) returns to the same result.
-  await expect(page.getByTestId("lesson-exit")).toHaveAccessibleName(/TODO\(Umid\) U-43/);
+  await expect(page.getByTestId("lesson-exit")).toHaveAccessibleName("Yopish");
   await page.getByTestId("lesson-exit").click();
   await expect(sheet).toBeHidden();
   expect(page.url()).toBe(url);

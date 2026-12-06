@@ -643,7 +643,7 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
             {noCheck && <HelpNotice>Har bir gapni ovoz chiqarib ayting, keyin “Hammasini aytdim” ni bosing.</HelpNotice>}
             {failed && (
               <p role="status" className="px-1 text-label text-fg-muted">
-                {passed.filter(Boolean).length} / {sentences.length} gap eshitildi. Belgilanmaganlarini qayta o’qing.
+                {PLACEHOLDER_COPY.missedSentences}
               </p>
             )}
             {speech.listening && (

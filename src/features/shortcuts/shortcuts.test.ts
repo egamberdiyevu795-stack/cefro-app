@@ -59,11 +59,13 @@ describe("the detectors, one per row of the plan's table", () => {
     }
   });
 
-  it("new copy is a placeholder behind a TODO(Umid) tag, never Uzbek written here", () => {
+  it("every shortcut has its Uzbek copy (approved), with no placeholder tag left", () => {
     for (const s of SHORTCUTS) {
-      const approvedBefore = ["q3_time", "q3_story", "q1_details", "too_short"].includes(s.id);
       const c = SHORTCUT_COPY[s.id];
-      for (const text of [c.title, c.sawLabel, c.cost, c.fix]) expect(approvedBefore || text.startsWith("[TODO(Umid) U-"), `${s.id}: ${text}`).toBe(true);
+      for (const text of [c.title, c.sawLabel, c.cost, c.fix]) {
+        expect(text.length, s.id).toBeGreaterThan(0);
+        expect(text, s.id).not.toMatch(/TODO\(Umid\)|^\[/);
+      }
     }
   });
 

@@ -815,8 +815,7 @@ export function StartRound({
       )}
       {failedTry && (
         <p role="status" className="px-1 text-label text-fg-muted" data-testid="round-note">
-          Ba’zi gaplar eshitilmadi. Matnni boshidan yana bir marta ayting.
-          {passed.filter(Boolean).length} / {texts.length} gap eshitildi. Belgilanmaganlarini qayta o’qing.
+          {PLACEHOLDER_COPY.missedSentences}
         </p>
       )}
 

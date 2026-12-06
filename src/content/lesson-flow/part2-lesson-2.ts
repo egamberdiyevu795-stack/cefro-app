@@ -95,6 +95,8 @@ export const PART2_LESSON_2: LessonFlow = {
           kind: "msg",
           text: "Endi uni ovoz chiqarib o’qing. Diqqat: keyingi bosqichda ba’zi so’zlar yashiriladi, shuning uchun eslab qolishga harakat qiling.",
         },
+        // U-6 (approved): said once, here, the first time the student works with key phrases.
+        { kind: "msg", text: "Maslahat: kalit iborani bossangiz, uni sekin o’qib beraman." },
         { kind: "round", id: "l2-r1", round: 1, advance: true },
       ],
     },

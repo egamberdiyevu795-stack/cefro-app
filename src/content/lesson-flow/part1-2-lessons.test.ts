@@ -125,7 +125,7 @@ const SPEC: Record<string, Record<string, string[]>> = {
       "kim + nima + qayerda",
       "qanday ko’rinadi",
       "farq",
-      "Yashil gaplar ballni ko’taradi: “appear to be”, “In contrast” va “while” B1 dan yuqori tuzilmalar. Shuning uchun ularni yaxshilab yodlab oling.",
+      "Kalit iboralar ballni ko’taradi: “appear to be”, “In contrast” va “while” B1 dan yuqori tuzilmalar. Shuning uchun ularni yaxshilab yodlab oling.",
     ],
     "p12-2-3": ["Mana skelet ishda:", "What can you see in these pictures?", "Ko’rdingizmi? Faqat qavs ichidagilar rasmga qarab tanlandi. Qolgani o’sha skelet."],
     "p12-2-4-r1": ["Endi uni ovoz chiqarib o’qing. Diqqat: keyingi bosqichlarda skelet so’zlari asta-sekin yashiriladi."],

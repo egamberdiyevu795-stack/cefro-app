@@ -17,7 +17,7 @@ test("the header zone with the answer map is compact; the coverage is the second
   const covered = page.getByTestId("timer-covered");
   await expect(covered).toHaveText("70 soniya tayyor".replace("70 soniya", "1 daqiqa 10 soniya"));
   // The second line replaces the step counter; there is no separate "Javobingiz · …" row.
-  await expect(page.getByTestId("lesson-step")).toHaveText("1 daqiqa 10 soniya tayyor");
+  await expect(page.getByTestId("lesson-step")).toHaveClass(/sr-only/); // the step counter is for screen readers here
   await expect(page.getByTestId("timer-bar").getByText("Javobingiz")).toHaveCount(0);
   const h = await headerHeight(page);
   console.log("HEADER_HEIGHT", h);
@@ -27,8 +27,7 @@ test("the header zone with the answer map is compact; the coverage is the second
 test("Part 3: the answer map in the header is compact too, with the coverage on the second line", async ({ page }) => {
   await page.goto("/learn/part-3-lesson-2a?mock=1");
   await expect(page.getByTestId("lesson-player")).toBeVisible();
-  await expect(page.getByTestId("lesson-step")).toHaveText("0 soniya tayyor");
-  await expect(page.getByTestId("answer-map-covered")).toHaveText("0 soniya tayyor");
+    await expect(page.getByTestId("answer-map-covered")).toHaveText("0 soniya tayyor");
   const h = await headerHeight(page);
   console.log("HEADER_HEIGHT_P3", h);
   expect(h).toBeLessThanOrEqual(92);

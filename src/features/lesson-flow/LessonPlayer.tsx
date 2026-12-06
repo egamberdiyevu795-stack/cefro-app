@@ -495,9 +495,15 @@ function TopBar({
         )}
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-body font-semibold">{topBarTitleOf(flow)}</p>
-          {/* On a screen with the answer map the second line says what the answer covers (R3: no separate row for it). */}
-          <p className="text-caption tabular-nums text-fg-muted" data-testid="lesson-step">
-            {coverageSeconds !== null ? <span data-testid={answerBar ? "timer-covered" : "answer-map-covered"}>{coverageText(coverageSeconds)}</span> : cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
+          {/* On a screen with the answer map the second line says what the answer covers (R3: no separate row for it); the
+              step counter stays for screen readers and tests. */}
+          {coverageSeconds !== null && (
+            <p className="text-caption tabular-nums text-fg-muted" data-testid={answerBar ? "timer-covered" : "answer-map-covered"}>
+              {coverageText(coverageSeconds)}
+            </p>
+          )}
+          <p className={cx("text-caption text-fg-muted", coverageSeconds !== null && "sr-only")} data-testid="lesson-step">
+            {cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
           </p>
         </div>
         <button

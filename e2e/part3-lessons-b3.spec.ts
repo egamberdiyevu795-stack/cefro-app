@@ -142,6 +142,9 @@ test("lesson 6: three topics with less help each time, then the final test next 
   // Result: no lesson 4 stored in this browser, so the table has only the final column; ticks are the student's own.
   await screenIs(page, "p3-6-3-result");
   await expect(page.getByText("Mana javobingiz:")).toBeVisible();
+  // Nothing heard: the shared self-check card comes first, then the table shows the student's marks.
+  await expect(page.getByTestId("p3-compare-selfcheck")).toBeVisible();
+  await page.getByTestId("p3-compare-confirm").click();
   const table = page.getByTestId("p3-compare");
   await expect(table).toHaveAttribute("data-has-lesson4", "no");
   await expect(table).toContainText("Sabablar (soni)");
@@ -163,6 +166,7 @@ test("lesson 6: three topics with less help each time, then the final test next 
   await page.getByTestId("lesson-retry").click();
   await topic(page, 3);
   for (const id of ["both", "reasons", "conclusion", "own"]) await page.getByTestId(`tick-${id}`).check();
+  await page.getByTestId("p3-compare-confirm").click();
   await next(page);
   await screenIs(page, "p3-6-done");
   await expect(page.getByText("✓ Tabriklayman! Part 3 darslari tugadi va yakuniy sinovda hamma tekshiruvlar ✓.")).toBeVisible();
@@ -176,6 +180,7 @@ test("lesson 6 on a 1-day plan: only the final test", async ({ page }) => {
   await expect(page.getByText("Mavzu 1/3")).toHaveCount(0);
   await topic(page, 3);
   for (const id of ["both", "reasons", "conclusion", "own"]) await page.getByTestId(`tick-${id}`).check();
+  await page.getByTestId("p3-compare-confirm").click();
   await next(page);
   await screenIs(page, "p3-6-done");
   await expect(page.getByText("✓ Tabriklayman!")).toBeVisible();

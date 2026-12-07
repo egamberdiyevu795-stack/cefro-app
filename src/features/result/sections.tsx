@@ -134,7 +134,7 @@ export function ScoredResult({
         {retest && !teacher && <RetestCard onCompareEntry={retest.onCompareEntry} homeHref={retest.homeHref} className="order-2 lg:order-none" />}
         {explain && view.explanation?.title && !teacher ? (
           <div className="order-2 lg:order-none" data-testid="explanation-slot">
-            <ExplanationCard explanation={view.explanation} demo={demo} />
+            <ExplanationCard explanation={view.explanation} demo={demo} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Action target={retryHref ?? practiceHref(task)} icon="retry" className="w-full sm:w-auto">
                 Shu maqsad bilan qayta urinish

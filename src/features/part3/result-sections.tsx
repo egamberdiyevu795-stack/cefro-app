@@ -55,7 +55,7 @@ export function Part3ScoredResult({
         {children && <div className="order-1 lg:order-none">{children}</div>}
         {explain && view.explanation.title && !teacher ? (
           <div className="order-2 lg:order-none" data-testid="explanation-slot">
-            <ExplanationCard explanation={view.explanation} demo={demo} />
+            <ExplanationCard explanation={view.explanation} demo={demo} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
             <div className="mt-3">
               <PillButton href={retryHref} icon="retry" className="w-full sm:w-auto">
                 Shu maqsad bilan qayta urinish

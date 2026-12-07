@@ -19,7 +19,7 @@ test("every part with its caps, the app's explanation and lesson, and the two qu
   await expect(page.getByTestId("review-export")).toHaveText("Claude uchun eksport");
   const parts = page.getByTestId("review-part");
   await expect(parts).toHaveCount(4);
-  await expect(parts.first().getByTestId("review-id")).toHaveText(/^S-[0-9a-f]{6} · .*mock 1.* · Part 1\.1/);
+  await expect(parts.first().getByTestId("review-id")).toHaveText(/^S-[0-9a-f]{6} · .*1-mock.* · Part 1\.1/);
   const total = await page.getByTestId("review-questions").count();
   await expect(page.getByTestId("review-progress")).toHaveText(`0/${total} tasdiqlandi`);
   // Caps, the app's reasons and the recommended lesson are there for a scored part; the transcript is collapsed.
@@ -27,7 +27,7 @@ test("every part with its caps, the app's explanation and lesson, and the two qu
   await expect(first.getByTestId("review-caps").getByRole("listitem").first()).toBeVisible();
   await expect(first.getByTestId("review-lesson")).toBeVisible();
   await expect(first.getByTestId("review-transcript")).toBeHidden();
-  await first.getByText(/Transcript/).click();
+  await first.getByText(/Transkript/).click();
   await expect(first.getByTestId("review-transcript")).toBeVisible();
   await expect(first.getByText("Baho to‘g‘rimi?")).toBeVisible();
   await expect(first.getByText("Dars to‘g‘rimi?")).toBeVisible();
@@ -42,8 +42,8 @@ test("two taps per part: Ha / Yo‘q, which cap is wrong, another lesson; progre
   const card = page.locator('[data-testid="review-part"]:has([data-testid="review-questions"])').first();
   await card.getByTestId("band-yes").click();
   await card.getByTestId("lesson-yes").click();
-  await card.getByRole("button", { name: /Save/ }).click();
-  await expect(card.getByTestId("review-status")).toContainText("Saved");
+  await card.getByRole("button", { name: /Saqlash/ }).click();
+  await expect(card.getByTestId("review-status")).toContainText("Saqlandi");
   await expect(page.getByTestId("review-progress")).toHaveText(`1/${total} tasdiqlandi`);
 
   const second = page.locator('[data-testid="review-part"]:has([data-testid="review-questions"])').nth(1);
@@ -54,12 +54,12 @@ test("two taps per part: Ha / Yo‘q, which cap is wrong, another lesson; progre
   await second.getByTestId("review-lesson-select").selectOption({ index: 2 });
   await second.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/tekshiruv/questions-360.png", fullPage: true });
-  await second.getByRole("button", { name: /Save/ }).click();
+  await second.getByRole("button", { name: /Saqlash/ }).click();
   await expect(page.getByTestId("review-progress")).toHaveText(`2/${total} tasdiqlandi`);
   // A "no" without its cap or lesson does not count.
   const third = page.locator('[data-testid="review-part"]:has([data-testid="review-questions"])').nth(2);
   await third.getByTestId("band-no").click();
   await third.getByTestId("lesson-yes").click();
-  await third.getByRole("button", { name: /Save/ }).click();
+  await third.getByRole("button", { name: /Saqlash/ }).click();
   await expect(page.getByTestId("review-progress")).toHaveText(`2/${total} tasdiqlandi`);
 });

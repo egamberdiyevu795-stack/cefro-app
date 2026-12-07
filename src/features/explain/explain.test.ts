@@ -90,7 +90,7 @@ describe("reasons: at most two, with the student's own words, one fix and a less
     const e = explainMultilevel(r, "2");
     expect(e.reasons).toHaveLength(1);
     expect(e.reasons[0]).toMatchObject({ kind: "questions", ifLifted: 4, quote: { text: "I like football a lot" }, modelAnswer: "I think teachers should help students." });
-    expect(e.reasons[0].rule).toContain("1 of 3");
+    expect(e.reasons[0].rule).toContain("3 ta savoldan 1 tasiga");
     expect(e.reasons[0].lesson.step).toBe("part-2-lesson-4"); // question 2 → the lesson that teaches it
     expect(e.strengths).toEqual([{ feature: "fluency", quote: "I could not believe my eyes", note: "Natural phrase." }]);
   });

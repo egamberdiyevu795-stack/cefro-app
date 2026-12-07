@@ -15,33 +15,26 @@ describe("EXPLAIN_V2", () => {
     findAdmin.mockReset();
   });
 
-  it("is on by default (7 Dec): a student and a visitor get the new screens", async () => {
+  it("is off by default: a student and a visitor get today's screens", async () => {
     findAdmin.mockResolvedValue(null);
     const { explainV2For } = await load();
-    expect(await explainV2For()).toBe(true);
-  });
-
-  it("EXPLAIN_V2=false brings back today's screens for students; the owner still previews", async () => {
-    findAdmin.mockResolvedValue({ role: "manager" });
-    const { explainV2For } = await load("false");
     expect(await explainV2For()).toBe(false);
-    findAdmin.mockResolvedValue({ role: "owner" });
-    expect(await explainV2For()).toBe(true);
-    delete process.env.EXPLAIN_V2;
+    findAdmin.mockResolvedValue({ role: "manager" });
+    expect(await explainV2For()).toBe(false);
   });
 
   it("is always on in mock mode, and for the owner (to preview on production)", async () => {
     findAdmin.mockResolvedValue(null);
-    const { explainV2For } = await load("false");
+    const { explainV2For } = await load();
     expect(await explainV2For({ mock: true })).toBe(true);
     findAdmin.mockResolvedValue({ role: "owner" });
     expect(await explainV2For()).toBe(true);
   });
 
-  it("is on for everyone when the switch is on; a typo keeps the default (on)", async () => {
+  it("is on for everyone when the switch is on; a typo keeps it off", async () => {
     findAdmin.mockResolvedValue(null);
     expect(await (await load("true")).explainV2For()).toBe(true);
-    expect(await (await load("yes")).explainV2For()).toBe(true);
+    expect(await (await load("yes")).explainV2For()).toBe(false);
     delete process.env.EXPLAIN_V2;
   });
 
@@ -49,6 +42,6 @@ describe("EXPLAIN_V2", () => {
     findAdmin.mockImplementation(() => {
       throw new Error("db");
     });
-    expect(await (await load("false")).explainV2For()).toBe(false);
+    expect(await (await load()).explainV2For()).toBe(false);
   });
 });

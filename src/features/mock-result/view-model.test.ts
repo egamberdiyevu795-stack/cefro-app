@@ -246,7 +246,7 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
     expect(html.indexOf('data-testid="mock-plan"')).toBeGreaterThan(html.indexOf('data-testid="mock-level"'));
     expect(html.indexOf('data-testid="mock-plan"')).toBeLessThan(html.indexOf('data-testid="mock-parts"'));
     expect(html).not.toContain('data-testid="mock-fix"');
-    expect(html).not.toContain('data-testid="reason-flag"'); // "Bu noto‘g‘ri" stays on each part page
+    expect(html).not.toContain('data-testid="reason-flag"'); // "Bu noto’g’ri" stays on each part page
     expect(html).toMatch(/Part [\d.]+( · [\d.]+)*: maqsadda/); // the good parts, one line
     expect(html).toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });

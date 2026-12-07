@@ -35,7 +35,7 @@ export const CLIENT_EVENT_NAMES = [
   "shortcut_shown",
   "shortcut_opened",
   "shortcut_retried",
-  /** The student tapped "Bu noto‘g‘ri" on a reason of the "why this score" explanation (properties: part, kind, band). Listed next to its part on the Tekshiruv page (admin). */
+  /** The student tapped "Bu noto’g’ri" on a reason of the "why this score" explanation (properties: part, kind, band). Listed next to its part on the Tekshiruv page (admin). */
   "explanation_flagged",
 ] as const;
 

@@ -4,7 +4,7 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 
 /*
  * The Tekshiruv page's labels (Umid, 6 Dec, "Real-data check"): per scored part of a stored full mock two questions,
- * "Baho to‘g‘rimi?" (ha / yo‘q + which cap is wrong + an optional note) and "Dars to‘g‘rimi?" (ha / another lesson).
+ * "Baho to’g’rimi?" (ha / yo’q + which cap is wrong + an optional note) and "Dars to’g’rimi?" (ha / another lesson).
  * A label is saved as a `review_label` analytics event (no migration); the latest event of an attempt wins. Pure and
  * browser-safe.
  */
@@ -83,7 +83,7 @@ export function progressOf(parts: readonly { reviewable: boolean; label: ReviewL
   return { done: reviewable.filter((p) => isConfirmed(p.label)).length, total: reviewable.length };
 }
 
-/** A student's "Bu noto‘g‘ri" flag, shown next to the part it flags. */
+/** A student's "Bu noto’g’ri" flag, shown next to the part it flags. */
 export interface ReviewFlag {
   part: string;
   kind: string;

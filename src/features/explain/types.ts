@@ -45,7 +45,7 @@ export interface Strength {
 }
 
 export interface Reason {
-  /** "questions" | "coverage" | "prompt_reading" | "language", also the key of the "Bu noto‘g‘ri" flag. */
+  /** "questions" | "coverage" | "prompt_reading" | "language", also the key of the "Bu noto’g’ri" flag. */
   kind: CapKind;
   /** The rule from the caps ("2 of 3 questions → at most 3"). */
   rule: string;

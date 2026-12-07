@@ -25,7 +25,7 @@ test("the plan card sits at the top: good parts ticked, weak parts in order, raw
   await expect(good).toHaveText(/^Part [\d.]+( · [\d.]+)*: maqsadda$/);
   const steps = page.getByTestId("plan-steps").getByRole("listitem");
   await expect(good.getByTestId("plan-lessons")).toHaveCount(0); // parts on target have no lesson
-  await expect(plan.getByTestId("reason-flag")).toHaveCount(0); // "Bu noto‘g‘ri" stays on each part page
+  await expect(plan.getByTestId("reason-flag")).toHaveCount(0); // "Bu noto’g’ri" stays on each part page
   expect(await steps.count()).toBeGreaterThan(0);
   for (const step of await steps.all()) {
     await expect(step.getByTestId("plan-reason")).toBeVisible();
@@ -39,7 +39,7 @@ test("the plan card sits at the top: good parts ticked, weak parts in order, raw
   await page.screenshot({ path: "test-results/mock-plan/plan-360.png", fullPage: true });
 });
 
-test("a weak part's own page: 'Nega X, Y emas?' with the lesson button, 'Bu noto‘g‘ri' and the ladder line", async ({ page }) => {
+test("a weak part's own page: 'Nega X, Y emas?' with the lesson button, 'Bu noto’g’ri' and the ladder line", async ({ page }) => {
   await page.goto(RESULT);
   const weakLink = page.getByTestId("plan-steps").getByRole("listitem").first();
   const part = await weakLink.getAttribute("data-part");
@@ -58,7 +58,7 @@ test("a weak part's own page: 'Nega X, Y emas?' with the lesson button, 'Bu noto
   expect(await card.getByTestId("explanation-reasons").locator("[data-reason]").count()).toBeLessThanOrEqual(2);
   await expect(card.locator('[data-testid="reason-shortcut"], [data-testid="reason-lesson"]').first()).toBeVisible();
   await expect(card.getByTestId("explanation-ladder")).toBeVisible();
-  // "Bu noto‘g‘ri" is stored (demo: only the thank-you shows, nothing is sent).
+  // "Bu noto’g’ri" is stored (demo: only the thank-you shows, nothing is sent).
   await card.getByTestId("reason-flag").first().click();
   await expect(card.getByTestId("reason-flag-thanks")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

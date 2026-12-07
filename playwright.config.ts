@@ -11,6 +11,8 @@ import { defineConfig, devices } from "@playwright/test";
 process.env.PART_1_1_LIVE = "false";
 process.env.PART_1_2_LIVE = "false";
 process.env.PART_3_LIVE = "false";
+// The real-mode specs were written for the screens before EXPLAIN_V2 (mock mode shows the new ones regardless).
+process.env.EXPLAIN_V2 ??= "false";
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 // One id per run, shared with the test workers (they re-read this file), so a test can reach the run's database.
 const runId = (process.env.E2E_RUN_ID ??= String(Date.now()));

@@ -10,7 +10,7 @@ import { WrongFlag } from "./WrongFlag";
 /**
  * "Nega X, Y emas?" (Umid, 6 Dec): replaces the generic biggest fix on a part's own result page. Strengths first (the
  * student's own quote), then at most two reasons that cost points (rule, own quote, one fix line, a lesson button, the
- * model answer behind a tap, "Bu noto‘g‘ri"), then the ladder line. Reads only the stored result.
+ * model answer behind a tap, "Bu noto’g’ri"), then the ladder line. Reads only the stored result.
  */
 export function ExplanationCard({ explanation, attemptId = null, demo = false, taskId = null }: { explanation: Explanation; attemptId?: string | null; demo?: boolean; taskId?: string | null }) {
   const { title, strengths, reasons, ladder, analysis } = explanation;

@@ -16,6 +16,8 @@ const NO_KEY = process.env.E2E_P3_VARIANT === "nokey";
 process.env.PART_1_1_LIVE = "false";
 process.env.PART_1_2_LIVE = "false";
 process.env.PART_3_LIVE = "false";
+// The real-mode specs were written for the screens before EXPLAIN_V2 (mock mode shows the new ones regardless).
+process.env.EXPLAIN_V2 ??= "false";
 const PORT = Number(process.env.E2E_P3_PORT ?? (NO_KEY ? 3161 : 3160));
 const runId = (process.env.E2E_RUN_ID ??= String(Date.now()));
 const executablePath =

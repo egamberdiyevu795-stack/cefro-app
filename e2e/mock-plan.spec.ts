@@ -16,14 +16,16 @@ test("the plan card sits at the top: good parts ticked, weak parts in order, raw
   await page.goto(RESULT);
   const plan = page.getByTestId("mock-plan");
   await expect(plan.getByRole("heading", { name: "Sizning rejangiz" })).toBeVisible();
-  // The plan is the first card, above the level card.
-  const [p, l] = [await plan.boundingBox(), await page.getByTestId("mock-level").boundingBox()];
-  expect(p!.y).toBeLessThan(l!.y);
+  // The score card comes first, the plan right under it (not above the score), then the four parts.
+  const [p, l, rows] = [await plan.boundingBox(), await page.getByTestId("mock-level").boundingBox(), await page.getByTestId("mock-parts").boundingBox()];
+  expect(l!.y).toBeLessThan(p!.y);
+  expect(p!.y).toBeLessThan(rows!.y);
   await expect(page.getByTestId("plan-next")).toHaveText(/^(B1|B2|C1) gacha \d+ ball$/);
-  const good = page.getByTestId("plan-good").getByRole("listitem");
+  const good = page.getByTestId("plan-good"); // one line: "Part 1.1 · 1.2 · 2: maqsadda"
+  await expect(good).toHaveText(/^Part [\d.]+( · [\d.]+)*: maqsadda$/);
   const steps = page.getByTestId("plan-steps").getByRole("listitem");
-  expect(await good.count()).toBeGreaterThan(0); // parts on target are ticked, with no lesson
-  for (const g of await good.all()) await expect(g.getByTestId("plan-lessons")).toHaveCount(0);
+  await expect(good.getByTestId("plan-lessons")).toHaveCount(0); // parts on target have no lesson
+  await expect(plan.getByTestId("reason-flag")).toHaveCount(0); // "Bu noto‘g‘ri" stays on each part page
   expect(await steps.count()).toBeGreaterThan(0);
   for (const step of await steps.all()) {
     await expect(step.getByTestId("plan-reason")).toBeVisible();
@@ -45,6 +47,14 @@ test("a weak part's own page: 'Nega X, Y emas?' with the lesson button, 'Bu noto
   const card = page.getByTestId("explanation");
   await expect(card.getByRole("heading", { name: /^Nega \d, \d emas\?$/ })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Asosiy tuzatish" })).toHaveCount(0);
+  // Right under the score, above the questions / points and the answer details.
+  const cardBox = await card.boundingBox();
+  const below = page.getByRole("heading", { name: /^(Savollar|Fikrlaringiz)$/ }).first();
+  expect(cardBox!.y).toBeLessThan((await below.boundingBox())!.y);
+  // The lesson button names the lesson ("1-dars: Ikki sir"); point codes never show.
+  const lessonButtons = await card.getByTestId("reason-lesson").allInnerTexts();
+  for (const text of lessonButtons) expect(text).toMatch(/^\d+-dars: /);
+  expect(await card.innerText()).not.toMatch(/\b[FA][1-3]\b/);
   expect(await card.getByTestId("explanation-reasons").locator("[data-reason]").count()).toBeLessThanOrEqual(2);
   await expect(card.locator('[data-testid="reason-shortcut"], [data-testid="reason-lesson"]').first()).toBeVisible();
   await expect(card.getByTestId("explanation-ladder")).toBeVisible();

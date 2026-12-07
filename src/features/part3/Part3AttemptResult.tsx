@@ -29,7 +29,10 @@ export function Part3AttemptResult({
   task,
   bandLabels,
   yourTeacher = null,
+  explain = false,
 }: {
+  /** EXPLAIN_V2 (server/explain/flag.ts). */
+  explain?: boolean;
   /** The level the student's teacher gave this answer ("C1"), shown beside CEFRO's band; null when not rated. */
   yourTeacher?: string | null;
   initial: AttemptView;
@@ -137,7 +140,7 @@ export function Part3AttemptResult({
       previous: previousResult,
       isDevelopmentProvider: attempt.evaluation?.meta.isDevelopmentProvider ?? false,
     });
-    return <Part3ScoredResult view={view} retryHref={part3RealPracticeHref(task.id, { retry: attempt.id })} demo={false} audio={audio} yourTeacher={yourTeacher} helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }} />;
+    return <Part3ScoredResult explain={explain} view={view} retryHref={part3RealPracticeHref(task.id, { retry: attempt.id })} demo={false} audio={audio} yourTeacher={yourTeacher} helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }} />;
   }
 
   // Failed (or completed without a Part 3 result we can read): "AI bahosi hali tayyor emas" when the transcript was

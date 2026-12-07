@@ -1,0 +1,47 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const findAdmin = vi.fn();
+vi.mock("@/server/access/admin", () => ({ findAdmin: () => findAdmin() }));
+
+async function load(env?: string) {
+  vi.resetModules();
+  if (env === undefined) delete process.env.EXPLAIN_V2;
+  else process.env.EXPLAIN_V2 = env;
+  return import("./flag");
+}
+
+describe("EXPLAIN_V2", () => {
+  beforeEach(() => {
+    findAdmin.mockReset();
+  });
+
+  it("is off by default: a student and a visitor get today's screens", async () => {
+    findAdmin.mockResolvedValue(null);
+    const { explainV2For } = await load();
+    expect(await explainV2For()).toBe(false);
+    findAdmin.mockResolvedValue({ role: "manager" });
+    expect(await explainV2For()).toBe(false);
+  });
+
+  it("is always on in mock mode, and for the owner (to preview on production)", async () => {
+    findAdmin.mockResolvedValue(null);
+    const { explainV2For } = await load();
+    expect(await explainV2For({ mock: true })).toBe(true);
+    findAdmin.mockResolvedValue({ role: "owner" });
+    expect(await explainV2For()).toBe(true);
+  });
+
+  it("is on for everyone when the switch is on; a typo keeps it off", async () => {
+    findAdmin.mockResolvedValue(null);
+    expect(await (await load("true")).explainV2For()).toBe(true);
+    expect(await (await load("yes")).explainV2For()).toBe(false);
+    delete process.env.EXPLAIN_V2;
+  });
+
+  it("never breaks a result page: an admin lookup that throws means off", async () => {
+    findAdmin.mockImplementation(() => {
+      throw new Error("db");
+    });
+    expect(await (await load()).explainV2For()).toBe(false);
+  });
+});

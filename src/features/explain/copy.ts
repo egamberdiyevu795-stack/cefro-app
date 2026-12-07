@@ -18,6 +18,8 @@ export const EXPLAIN_COPY = {
   wrongLink: "Bu noto‘g‘ri",
   wrongThanks: todo(53, "Thank you. We will check this call."),
   oneOffNote: todo(54, "One-off mistakes are in the list of errors below; they do not lower the language level by themselves."),
+  /** "Tarafdor: 2 ✓ · Qarshi: 0 ✗": covered points per side, a tick from two points (Umid, 6 Dec, 360px review). */
+  coverageCounts: (counts: { for: number; against: number }) => `Tarafdor: ${counts.for} ${counts.for >= 2 ? "✓" : "✗"} · Qarshi: ${counts.against} ${counts.against >= 2 ? "✓" : "✗"}`,
   /** The rule of each binding cap ("2 of 3 questions → at most 3"). */
   rule: {
     questions: (onTopic: number, count: number, cap: number) => todo(55, `${onTopic} of ${count} questions answered → at most ${cap}.`),
@@ -48,7 +50,8 @@ export const EXPLAIN_COPY = {
   /** Mock plan card. */
   plan: {
     title: "Sizning rejangiz",
-    goodPart: (part: string, band: number) => todo(71, `${part}: band ${band}, on target. No lesson needed.`),
+    /** One line for all the parts on target: "Part 1.1 · 1.2 · 2: maqsadda" (Umid, 6 Dec, 360px review). */
+    goodParts: (parts: readonly string[]) => `Part ${parts.join(" · ")}: maqsadda`,
     nextLevel: (level: string, points: number) => `${level} gacha ${points} ball`,
     lessonsLink: (part: string) => todo(72, `All ${part} lessons`),
     stepLabel: (n: number) => todo(73, `Step ${n}`),

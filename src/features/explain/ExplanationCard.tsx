@@ -53,6 +53,11 @@ function ReasonItem({ reason, part, band, attemptId, demo, taskId }: { reason: R
       <p className="text-body font-semibold text-fg" data-testid="reason-rule">
         {reason.rule}
       </p>
+      {reason.counts && (
+        <p className="text-body text-fg" data-testid="reason-counts">
+          {EXPLAIN_COPY.coverageCounts(reason.counts)}
+        </p>
+      )}
       {reason.quote && (
         <div data-testid="reason-quote">
           <p className="text-caption font-semibold text-fg-muted">{reason.quote.label}</p>

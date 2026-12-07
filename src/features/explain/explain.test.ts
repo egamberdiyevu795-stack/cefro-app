@@ -5,7 +5,8 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { pointsToNextLevel } from "@/domain/speaking/speaking-score";
 import { LIVE_36_FLASH_FIXTURES } from "../../../test/fixtures/live-3.6-flash";
 import { analyseMultilevel, analyseQ8 } from "./analysis";
-import { explainMultilevel, explainQ8 } from "./explain";
+import { capLesson } from "./cap-lessons";
+import { explainMultilevel, explainQ8, withoutPointCodes } from "./explain";
 import { buildPlan, orderWeakParts, type PlanPartInput } from "./plan";
 
 /** A real saved result (Part 2 shape), with the caps set directly: the band is their minimum, as the scorer makes it. */
@@ -184,5 +185,28 @@ describe("raw points to the next level, from the official table", () => {
     expect(pointsToNextLevel(5)).toEqual({ level: "B1", points: 4 }); // 26 (below B1); B1 needs 38 = raw 9
     expect(pointsToNextLevel(21)).toBeNull();
     expect(pointsToNextLevel(18)).toEqual({ level: "C1", points: 1 }); // 64 is B2, one point short of 65 (at least 1)
+  });
+});
+
+describe("student copy (Umid, 6 Dec, 360px review)", () => {
+  it("a coverage reason shows the counts per side, not a quote of a good sentence", async () => {
+    const r = await q8({ coverageCap: 3 });
+    r.scoring.sides = { for: { ...r.scoring.sides.for, covered: 2 }, against: { ...r.scoring.sides.against, covered: 0 } };
+    const reason = explainQ8(r).reasons[0];
+    expect(reason.kind).toBe("coverage");
+    expect(reason.counts).toEqual({ for: 2, against: 0 });
+    expect(reason.quote).toBeNull();
+  });
+
+  it("point codes never reach the student: 'A1 (\"text\")' becomes the text, a bare code falls back to the generic line", () => {
+    expect(withoutPointCodes('Avval A1 ("Cars are cheap") ni qo’llab-quvvatlang.')).toBe('Avval "Cars are cheap" ni qo’llab-quvvatlang.');
+    expect(withoutPointCodes("F2 uchun sabab ayting.")).toBeNull();
+    expect(withoutPointCodes("Hech qanday kod yo’q.")).toBe("Hech qanday kod yo’q.");
+  });
+
+  it("the lesson button shows the map's title: '1-dars: Ikki sir'", () => {
+    expect(capLesson("3", "prompt_reading").title).toBe("1-dars: Ikki sir");
+    expect(capLesson("1.1", "questions").title).toBe("2-dars: Javob formulasi");
+    expect(capLesson("2", "language").title).toMatch(/^3-dars: /);
   });
 });

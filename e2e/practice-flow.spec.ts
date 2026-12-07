@@ -59,7 +59,7 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByTestId("development-evaluator")).toContainText("Development evaluator");
   await expect(page.getByTestId("demo-label")).toHaveCount(0); // a real result is never labelled as a demo
   // The new page's cards, and nothing from the old report.
-  for (const title of ["Savollar", /^(Asosiy tuzatish|Sizga tavsiya|Nega \d+, \d+ emas\?)$/, "Ko’nikmalar", "Javobingiz"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
+  for (const title of ["Savollar", /^(Asosiy tuzatish|Sizga tavsiya)$/, "Ko’nikmalar", "Javobingiz"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
   await expect(page.getByText("The biggest thing to fix")).toHaveCount(0);
   await expect(page.getByText(/estimated level|\/10\b|Scores by criterion/)).toHaveCount(0);
   await expect(page.getByText(/^[123]-savol$/)).toHaveCount(3);
@@ -550,8 +550,6 @@ test("a missed question: the new result page shows it as not answered, with the 
         model_answer: "As for young people, I think they should listen to older people, but decide for themselves.",
       };
       result.scoring.biggest_fix = { kind: "question_coverage", question_id: 3 };
-      // The caps as the scorer stores them for a skipped question: the topic cap holds the band.
-      Object.assign(result.scoring, { topic_cap: 2, language_cap: 5, band: 2, on_topic_count: 2 });
     }
     return route.fulfill({ response, json: body });
   });
@@ -559,9 +557,8 @@ test("a missed question: the new result page shows it as not answered, with the 
   await recordAndSubmit(page, 1500);
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
 
-  await expect(page.getByText("Javob berilmadi", { exact: true }).first()).toBeVisible(); // the questions list
-  await expect(page.getByRole("heading", { name: /^Nega 2, \d emas\?$/ })).toBeVisible(); // replaces the generic biggest fix
-  await page.getByTestId("reason-model-toggle").click(); // the model answer sits behind a tap in "Nega 2, 4 emas?"
+  await expect(page.getByText("3-savol · Javob berilmadi")).toBeVisible();
+  await expect(page.getByText("Javob bermadingiz")).toBeVisible();
   await expect(page.getByText("As for young people, I think they should listen to older people")).toBeVisible();
   await expect(page.getByText("You did not say whether young people should always follow advice.")).toBeVisible();
   await page.screenshot({ path: "test-results/missed-question-result.png", fullPage: true });

@@ -11,6 +11,7 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { demoMockOptions, demoMockResult, DEMO_MOCK_ID } from "@/server/demo/demo-mock";
 import { HttpError } from "@/server/errors";
 import { findCurrentUserId } from "@/server/identity/current-user";
+import { explainV2For } from "@/server/explain/flag";
 import { getMockResult } from "@/server/sessions/mock-result";
 
 export const metadata: Metadata = { title: "Mock natijasi" };
@@ -43,7 +44,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
     const flags: FeatureFlags = query.flags === "off" ? allFlags(false) : FEATURE_FLAGS;
     return (
       <AppShell flags={flags} account="mock">
-        <MockResult initial={await demoMockResult(demoMockOptions(query))} demo practiceHref="/practice?mock=1" pricingHref="/pricing?mock=1" />
+        <MockResult initial={await demoMockResult(demoMockOptions(query))} demo explain practiceHref="/practice?mock=1" pricingHref="/pricing?mock=1" />
       </AppShell>
     );
   }
@@ -56,7 +57,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
   if (result.status === "in_progress") redirect("/practice/mock");
   return (
     <AppShell flags={FEATURE_FLAGS} account="real">
-      <MockResult initial={result} practiceHref="/practice" pricingHref="/pricing" retryNote={await retryNoteFor(userId!)} />
+      <MockResult initial={result} explain={await explainV2For()} practiceHref="/practice" pricingHref="/pricing" retryNote={await retryNoteFor(userId!)} />
     </AppShell>
   );
 }

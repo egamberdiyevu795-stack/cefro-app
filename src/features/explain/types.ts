@@ -55,6 +55,8 @@ export interface Reason {
   fix: string;
   /** The band this reason alone holds back, if lifted. */
   ifLifted: number | null;
+  /** Coverage reasons: how many points were covered on each side ("Tarafdor: 2 ✓ · Qarshi: 0 ✗") instead of a quote of a good sentence. */
+  counts: { for: number; against: number } | null;
   /** What opens: the shortcut's practice sheet when an approved one fits, else the binding-cap lesson. */
   shortcut: ShortcutView | null;
   lesson: { step: string; title: string };

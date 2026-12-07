@@ -141,7 +141,7 @@ test.describe("at laptop width", () => {
     await page.goto(`${RESULT}&teacher=1`);
     await expect(page.getByTestId("level-cefro")).toBeVisible();
     const [level, plan] = [await page.getByTestId("mock-level").boundingBox(), await page.getByTestId("mock-plan").boundingBox()];
-    expect(plan!.y + plan!.height).toBeLessThanOrEqual(level!.y + 1); // the plan is the top card, full width, above the level
+    expect(plan!.y).toBeGreaterThanOrEqual(level!.y + level!.height - 1); // the plan sits right under the score card
     await expect(page.getByTestId("part-details").first().getByText("Batafsil ko’rish")).toBeVisible();
     await audit(page, 1);
     await noForbiddenWords(page);

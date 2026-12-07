@@ -25,7 +25,10 @@ export function MockResult({
   practiceHref,
   pricingHref,
   retryNote = null,
+  explain = false,
 }: {
+  /** EXPLAIN_V2 (server/explain/flag.ts): the "Sizning rejangiz" plan card instead of the generic mock fix. Default off. */
+  explain?: boolean;
   initial: MockResultSource;
   demo?: boolean;
   practiceHref: string;
@@ -35,7 +38,8 @@ export function MockResult({
   retryNote?: string | null;
 }) {
   const [source, setSource] = useState(initial);
-  const view = buildMockResultView(source);
+  const built = buildMockResultView(source);
+  const view = explain ? built : { ...built, plan: null };
   const waiting = view.scoring && !demo;
 
   useEffect(() => {
@@ -75,9 +79,9 @@ export function MockResult({
       <p role="status" className="sr-only">
         {announce}
       </p>
-      {view.plan && <PlanCard plan={view.plan} mockId={source.id} demo={demo} />}
       <div className="grid gap-4">
         {view.scoring ? <WaitingCard view={view} /> : <LevelCard view={view} />}
+        {view.plan && <PlanCard plan={view.plan} demo={demo} />}
         <PartsCard rows={view.rows} />
       </div>
       <div className="grid gap-4">

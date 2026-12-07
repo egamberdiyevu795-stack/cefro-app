@@ -218,3 +218,18 @@ describe("patterns in this answer", () => {
     expect(render(stateFor({ anchor: "A4-b2-all-three" }))).not.toContain("Bu javobdagi takrorlanuvchi xatolar");
   });
 });
+
+describe("EXPLAIN_V2 on a part's result page", () => {
+  const view = () => scored({ anchor: "A1-b1-only-q3" });
+  it("off (the default): today's generic fix, no 'Nega X, Y emas?'", () => {
+    const html = renderToStaticMarkup(createElement(ScoredResult, { view: view(), task }));
+    expect(html).not.toContain('data-testid="explanation"');
+    expect(html).toMatch(/Asosiy tuzatish|Sizga tavsiya|data-shortcut/);
+  });
+  it("on: 'Nega X, Y emas?' right under the score, before the questions, replacing the generic fix", () => {
+    const html = renderToStaticMarkup(createElement(ScoredResult, { view: view(), task, explain: true }));
+    expect(html).toContain('data-testid="explanation"');
+    expect(html).not.toContain("Asosiy tuzatish");
+    expect(html.indexOf('data-testid="explanation-slot"')).toBeLessThan(html.indexOf("Savollar"));
+  });
+});

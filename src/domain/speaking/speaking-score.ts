@@ -26,3 +26,25 @@ export function levelOfSpeaking75(score: number): ScoreLevel {
   if (score >= 38) return "B1";
   return "Below B1";
 }
+
+/** The score a level starts at on UZBMB's bands, for the levels that have a level above. */
+const NEXT_LEVEL: Record<Exclude<ScoreLevel, "C1">, { level: Exclude<ScoreLevel, "Below B1">; from: number }> = {
+  "Below B1": { level: "B1", from: 38 },
+  B1: { level: "B2", from: 51 },
+  B2: { level: "C1", from: 65 },
+};
+
+/**
+ * How many raw points (sum of the four part bands) the next level needs, by the official table: the smallest raw total
+ * whose score reaches the next level's first score, minus the raw total now. Whole points (our bands are whole numbers).
+ * Null at C1 (no level above) or when the raw total is not on the table.
+ */
+export function pointsToNextLevel(raw: number): { level: ScoreLevel; points: number } | null {
+  const score = rawToSpeaking75(raw);
+  if (score === null) return null;
+  const current = levelOfSpeaking75(score);
+  if (current === "C1") return null;
+  const next = NEXT_LEVEL[current];
+  const row = SPEAKING_SCORE_TABLE.find(([, s]) => s >= next.from);
+  return row ? { level: next.level, points: Math.max(1, Math.ceil(row[0] - raw)) } : null;
+}

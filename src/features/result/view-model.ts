@@ -8,6 +8,8 @@
  * The quality-gate report (`evaluation.quality`) is optional and never read: the page needs nothing from it.
  */
 import { q3KindOfPrompt } from "@/content/speaking/part2-q3-kind";
+import { explainMultilevel } from "@/features/explain/explain";
+import type { Explanation } from "@/features/explain/types";
 import { detectFixCards, type FixCardView } from "./fix-cards";
 import { buildTranscriptFixes, type TranscriptFixesView } from "./transcript-fixes";
 import { mistakeTitle } from "@/domain/evaluation/mistake-titles";
@@ -206,6 +208,8 @@ export interface ResultView {
   fixCard: FixCardView | null;
   /** All the shortcuts of this attempt (Parts 1.1, 1.2, 2), at most two, the first being `fixCard`. */
   shortcuts: FixCardView[];
+  /** "Nega X, Y emas?": why this band and not higher, from the stored caps; replaces the generic biggest fix. Null for a result with no known exam part. */
+  explanation: Explanation | null;
   /** "Bu javobdagi takrorlanuvchi xatolar": empty when the evaluator listed none (the section is then hidden). */
   patterns: PatternRow[];
   skills: SkillRow[];
@@ -287,6 +291,7 @@ export function buildResultView(
     fix: biggestFix(result, ctx.task.prompts, ctx.transcript),
     fixCard: shortcuts[0] ?? null,
     shortcuts,
+    explanation: examPart ? explainMultilevel(result, examPart, shortcuts) : null,
     patterns: patternRows(result),
     // Only the part's own skills (Part 1.1 has no cohesion).
     skills: FEATURES.filter((feature) => result.assessment.features[feature]).map((feature) => skillRow(result, feature, prev)),

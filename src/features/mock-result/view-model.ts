@@ -19,6 +19,7 @@ import {
 import { estimateMockSpeaking } from "@/domain/speaking/mock-score";
 import { PART_NAMES } from "@/features/dashboard/progress";
 import { formatDate, levelOfBand } from "@/features/history/view-model";
+import { buildPlan, type Plan } from "@/features/explain/plan";
 import type { ShortcutView } from "@/features/shortcuts";
 import type { MockPartSource, MockResultSource, NotScoredReason, PartFix } from "./part-source";
 
@@ -76,6 +77,8 @@ export interface MockResultView {
   /** The line under the level: exactly docs/official-scale.md section 5. */
   line: typeof SPEAKING_ONLY_LINE;
   rows: MockRowView[];
+  /** "Sizning rejangiz": null until every part is done being scored, and when no part has an explanation (then the generic fix shows). */
+  plan: Plan | null;
   /** The weakest part's fix; null while any part is still scoring, or when no part was scored. */
   fix: FixView | null;
   /** The fix cannot be shown yet because a part is still being scored. */
@@ -165,6 +168,8 @@ export function buildMockResultView(source: MockResultSource): MockResultView {
       : { kind: "not_ready", title: ESTIMATE_NOT_READY, reason: missingReason(parts, estimate.missing) };
 
   const weakest = scoring ? null : weakestPart(parts);
+  const explained = parts.some((p) => p.explanation);
+  const plan = scoring || !explained ? null : buildPlan(parts.map((p) => ({ part: p.part, explanation: p.explanation ?? null, detailHref: p.detailHref })), bandsOf(parts));
 
   return {
     id: source.id,
@@ -190,6 +195,7 @@ export function buildMockResultView(source: MockResultSource): MockResultView {
       status: statusOf(p),
       detailHref: p.detailHref,
     })),
+    plan,
     fix: weakest?.fix ? { partLabel: examPartLabel(weakest.part), fix: weakest.fix.view, retryHref: weakest.fix.retryHref, lesson: weakest.fix.lesson, shortcuts: weakest.fix.shortcuts } : null,
     fixWaiting: scoring,
     scoring,

@@ -13,9 +13,9 @@ test.beforeEach(async ({ page }) => {
 // the test looks for the card by its testid, so it follows the fixtures.
 test("a fix card on the result opens the practice sheet at half height, grows when practice starts, and closing returns to the same result", async ({ page }) => {
   await page.goto("/result?anchor=A1-b1-only-q3&mock=1");
-  const card = page.getByTestId("fix-card").first();
+  const card = page.getByTestId("reason-shortcut").first();
   await expect(card).toBeVisible();
-  const fix = await card.getAttribute("data-fix");
+  const fix = await card.getAttribute("data-shortcut");
   const url = page.url();
 
   await card.getByTestId("shortcut-practice").click();
@@ -30,7 +30,7 @@ test("a fix card on the result opens the practice sheet at half height, grows wh
   expect(Math.round(half!.height)).toBeGreaterThan(300);
   expect(Math.round(half!.height)).toBeLessThanOrEqual(400);
   // The result is still there behind it.
-  await expect(page.getByTestId("fix-card").first()).toBeAttached();
+  await expect(page.getByTestId("reason-shortcut").first()).toBeAttached();
   await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/shortcut-sheet-half-${fix}.png` });
 
   // Walk the screens until the sheet grows: practising (a round, a recording) takes the full height and stays.
@@ -57,5 +57,5 @@ test("a fix card on the result opens the practice sheet at half height, grows wh
   await page.getByTestId("lesson-exit").click();
   await expect(sheet).toBeHidden();
   expect(page.url()).toBe(url);
-  await expect(page.getByTestId("fix-card").first()).toBeVisible();
+  await expect(page.getByTestId("reason-shortcut").first()).toBeVisible();
 });

@@ -2,6 +2,8 @@
  * The Part 3 result page's view model: turns a stored Part 3 result (`Q8Result`) into what the page shows. Pure and
  * browser-safe. The page renders only this, so a real Part 3 attempt plugs in later with no UI change.
  */
+import { explainQ8 } from "@/features/explain/explain";
+import type { Explanation } from "@/features/explain/types";
 import { buildTranscriptFixes, type TranscriptFixesView } from "@/features/result/transcript-fixes";
 import { FEATURES, FEATURE_LABELS, type Feature } from "@/domain/evaluation/multilevel/levels";
 import { tokenize } from "@/domain/evaluation/multilevel/prompt-overlap";
@@ -74,6 +76,8 @@ export interface Part3ResultView {
   fix: FixView;
   /** The shortcuts of this attempt (features/shortcuts): at most two; empty when no approved detector fires (then `fix` stays). */
   shortcuts: ShortcutView[];
+  /** "Nega X, Y emas?" from the stored caps; replaces the generic biggest fix on the page. */
+  explanation: Explanation;
   skills: SkillView[];
   transcript: { text: string; copied: boolean }[];
   /** The transcript with the student's mistakes marked (also marks the copied runs); null for a result scored before argument-evaluator 0.2.0. */
@@ -229,6 +233,7 @@ export function buildPart3View(
     };
   });
 
+  const shortcuts = detectShortcuts({ part: "3", ml: null, q8: result, transcript: context.transcript, durationMs: context.durationMs, prompts: [], q3Kind: null });
   return {
     taskTitle: task.title,
     statement: task.statement,
@@ -245,7 +250,8 @@ export function buildPart3View(
     ownPoints: a.own_points.map((p) => ({ side: p.side, quote: p.evidence })),
     dependence: { label: DEPENDENCE_LABEL[s.dependence], note: a.prompt_dependence.note, copied: copiedSentences },
     fix: fixView(result, task, copiedSentences),
-    shortcuts: detectShortcuts({ part: "3", ml: null, q8: result, transcript: context.transcript, durationMs: context.durationMs, prompts: [], q3Kind: null }),
+    shortcuts,
+    explanation: explainQ8(result, shortcuts),
     skills,
     transcript: pieces,
     transcriptFixes: buildTranscriptFixes(context.transcript, a.sentence_fixes, copiedRanges(pieces), a.strengths.map((s) => s.quote)),

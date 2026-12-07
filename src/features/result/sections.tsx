@@ -7,6 +7,7 @@ import { RecordingPlayer } from "@/features/speaking-practice/components/Recordi
 import { audioRetentionNote } from "@/domain/audio-retention";
 import { mockLink } from "@/features/demo/demo-mode";
 import { practiceHref as practiceLink } from "@/features/speaking-practice/lib/practice-flow";
+import { ExplanationCard } from "@/features/explain/ExplanationCard";
 import { FixCardCard, LessonPhrasesCard, RetestCard } from "./lesson-cards";
 import { usedLessonPhrases } from "./lesson-phrases";
 import { FeedbackHelpful, type FeedbackHelpfulTarget } from "./FeedbackHelpful";
@@ -82,6 +83,7 @@ export function ScoredResult({
   audio,
   lesson = null,
   demo = false,
+  explain = false,
   teacher = null,
   yourTeacher = null,
   helpful = null,
@@ -115,6 +117,8 @@ export function ScoredResult({
   lesson?: FixLesson | null;
   /** Mock data (the /result prototype): the "Demo result" label at the top of the result card. Never for a real attempt. */
   demo?: boolean;
+  /** EXPLAIN_V2: "Nega X, Y emas?" instead of the generic biggest fix (server/explain/flag.ts). Default off: today's screen. */
+  explain?: boolean;
   /** "Shu maqsad bilan qayta urinish": a link (default: the practice page) or a callback. */
   retryHref?: ActionTarget;
   /** A retry: open the side-by-side comparison with the previous attempt. */
@@ -128,17 +132,16 @@ export function ScoredResult({
         {children && <div className="order-1 lg:order-none">{children}</div>}
         {lesson7Card && !teacher && <div className="order-2 lg:order-none">{lesson7Card}</div>}
         {retest && !teacher && <RetestCard onCompareEntry={retest.onCompareEntry} homeHref={retest.homeHref} className="order-2 lg:order-none" />}
-        {view.fixCard && !teacher ? (
-          view.shortcuts.map((card, i) => (
-            <FixCardCard
-              key={card.id}
-              card={card}
-              retry={i > 0 ? null : (retryHref ?? practiceHref(task))}
-              moreLesson={teacher || i > 0 ? null : lesson}
-              retryNote={teacher || i > 0 ? null : retryNote}
-              className="order-3 lg:order-none"
-            />
-          ))
+        {explain && view.explanation?.title && !teacher ? (
+          <div className="order-2 lg:order-none" data-testid="explanation-slot">
+            <ExplanationCard explanation={view.explanation} demo={demo} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Action target={retryHref ?? practiceHref(task)} icon="retry" className="w-full sm:w-auto">
+                Shu maqsad bilan qayta urinish
+              </Action>
+              {retryNote && <span className="text-label text-fg-muted" data-testid="retry-note">{retryNote}</span>}
+            </div>
+          </div>
         ) : (
           <BiggestFixCard view={view} retryHref={teacher ? null : (retryHref ?? practiceHref(task))} lesson={teacher ? null : lesson} retryNote={teacher ? null : retryNote} className="order-3 lg:order-none" />
         )}

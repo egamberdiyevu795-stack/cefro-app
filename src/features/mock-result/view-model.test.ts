@@ -233,10 +233,22 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
     expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });
 
-  it("with a retry the black button is 'Shu maqsad bilan qayta urinish' and 'Mashq sahifasiga qaytish' is quiet", async () => {
+  it("EXPLAIN_V2 off (the default): today's screen, the generic mock fix and its retry, no plan card", async () => {
     const html = render(await demoMockResult());
+    expect(html).not.toContain('data-testid="mock-plan"');
+    expect(html).toContain('data-testid="mock-fix"');
     expect(html).toMatch(/bg-primary text-on-primary[^>]*>(<svg.*?<\/svg>)?Shu maqsad bilan qayta urinish/s);
-    expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
+  });
+
+  it("EXPLAIN_V2 on: the plan card sits right under the score card (not above it), the retry lives on each part's page", async () => {
+    const html = renderToStaticMarkup(createElement(MockResult, { initial: await demoMockResult(), demo: true, explain: true, practiceHref: "/practice?mock=1", pricingHref: "/pricing?mock=1" }));
+    expect(html.indexOf('data-testid="mock-level"')).toBeGreaterThan(-1);
+    expect(html.indexOf('data-testid="mock-plan"')).toBeGreaterThan(html.indexOf('data-testid="mock-level"'));
+    expect(html.indexOf('data-testid="mock-plan"')).toBeLessThan(html.indexOf('data-testid="mock-parts"'));
+    expect(html).not.toContain('data-testid="mock-fix"');
+    expect(html).not.toContain('data-testid="reason-flag"'); // "Bu noto‘g‘ri" stays on each part page
+    expect(html).toMatch(/Part [\d.]+( · [\d.]+)*: maqsadda/); // the good parts, one line
+    expect(html).toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });
 });
 
@@ -299,6 +311,7 @@ describe("a full mock whose Part 3 reads the prompts (Umid approved p3_reads_pro
     result.scoring.zero_reason = null;
     result.overlap.copied_ratio = 0.4;
     result.scoring.band = 1;
+    result.scoring.dependence_cap = 1; // the cap that held the band, as the scorer stores it
     result.scoring.target_band = 4;
     const view = part3AttemptView(key, { ...evaluation, result });
     const task = getArgumentTask(view.taskId)!;

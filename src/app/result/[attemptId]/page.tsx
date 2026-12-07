@@ -18,6 +18,8 @@ import { findAttempt } from "@/server/attempts/attempt-repository";
 import { resultBack } from "@/features/result/back-link";
 import { AppShell } from "@/features/shell/AppShell";
 import { fullMockSessionIdOfAttempt, listAttemptsForUser } from "@/server/attempts/attempt-repository";
+import { isMockQuery } from "@/features/demo/demo-mode";
+import { explainV2For } from "@/server/explain/flag";
 import { getAttemptViewForUser } from "@/server/attempts/attempt-service";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { HttpError } from "@/server/errors";
@@ -69,6 +71,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
           task={toPublicArgumentTask(argumentTask)}
           bandLabels={labels}
           yourTeacher={teacher?.level ?? null}
+          explain={await explainV2For({ mock: isMockQuery(query ?? {}) })}
         />
       </AppShell>
     );
@@ -101,6 +104,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
         retest={retest}
         lesson7={lesson7}
         retryNote={retryNote}
+        explain={await explainV2For({ mock: isMockQuery(query ?? {}) })}
       />
     </AppShell>
   );

@@ -40,8 +40,9 @@ test("the mock result at 390 px: level, the exact line, a row per part, the bigg
   await expect(page.getByTestId("part-level")).toHaveCount(4);
   await expect(page.getByTestId("part-details").first()).toHaveAttribute("href", /mock=1/);
 
-  const fix = page.getByTestId("mock-fix");
-  await expect(fix.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveAttribute("href", /mock=1&retry=/);
+  const plan = page.getByTestId("mock-plan"); // "Sizning rejangiz" replaces the generic biggest fix
+  await expect(plan).toBeVisible();
+  await expect(page.getByTestId("mock-fix")).toHaveCount(0);
   await audit(page, 1);
   await noForbiddenWords(page);
 
@@ -139,8 +140,8 @@ test.describe("at laptop width", () => {
   test("the result is two columns that fit, with one black button", async ({ page }) => {
     await page.goto(`${RESULT}&teacher=1`);
     await expect(page.getByTestId("level-cefro")).toBeVisible();
-    const [level, fix] = [await page.getByTestId("mock-level").boundingBox(), await page.getByTestId("mock-fix").boundingBox()];
-    expect(fix!.x).toBeGreaterThan(level!.x + level!.width - 1); // the fix sits beside the level and the rows
+    const [level, plan] = [await page.getByTestId("mock-level").boundingBox(), await page.getByTestId("mock-plan").boundingBox()];
+    expect(plan!.y).toBeGreaterThanOrEqual(level!.y + level!.height - 1); // the plan sits right under the score card
     await expect(page.getByTestId("part-details").first().getByText("Batafsil ko’rish")).toBeVisible();
     await audit(page, 1);
     await noForbiddenWords(page);

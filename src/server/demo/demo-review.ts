@@ -30,6 +30,7 @@ export async function demoReviewRecords(): Promise<ReviewRecord[]> {
       band: source.band,
       analysis: result && isMultilevelQ8(result) ? analyseQ8(result) : result && isMultilevel(result) ? analyseMultilevel(result, source.part) : null,
       explanation,
+      shortcuts: source.fix?.shortcuts.map((s) => s.id) ?? [],
       lesson: explanation?.reasons[0]?.lesson ?? null,
       reviewable: source.state === "scored" && explanation !== null && explanation.reasons.length > 0,
       label: null,

@@ -44,6 +44,8 @@ export interface ExportPart {
     binding: { kind: string; cap: number; ifLifted: number | null }[];
     reasons: { kind: string; rule: string; quote: string | null; fix: string; shortcut: string | null; lessonStep: string; lessonTitle: string }[];
     ladder: string | null;
+    /** Every approved shortcut that fired for this part. */
+    shortcuts: string[];
     lesson: string | null;
   } | null;
   label: { bandOk: boolean | null; wrongCap: string | null; note: string | null; lessonOk: boolean | null; lessonStep: string | null; savedAt: string } | null;
@@ -68,6 +70,7 @@ export function buildExport(records: readonly ReviewRecord[], now = new Date()):
           binding: r.explanation.analysis.binding,
           reasons: r.explanation.reasons.map((x) => ({ kind: x.kind, rule: x.rule, quote: x.quote ? scrubText(x.quote.text) : null, fix: x.fix, shortcut: x.shortcut?.id ?? null, lessonStep: x.lesson.step, lessonTitle: x.lesson.title })),
           ladder: r.explanation.ladder?.text ?? null,
+          shortcuts: r.shortcuts,
           lesson: r.lesson?.step ?? null,
         }
       : null,

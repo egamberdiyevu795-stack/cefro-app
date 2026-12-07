@@ -62,6 +62,7 @@ describe("the export keeps students anonymous", () => {
     band: { band: 3, label: "Lower B1", bandMax: 5, targetBand: 4 },
     analysis: null,
     explanation: null,
+    shortcuts: [],
     lesson: null,
     reviewable: false,
     label: { bandOk: true, wrongCap: null, note: "call 998901234567", lessonOk: true, lessonStep: null, at: "2026-12-06T10:00:00Z" },

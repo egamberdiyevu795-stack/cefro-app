@@ -21,6 +21,8 @@ export interface ReviewPart {
   analysis: PartAnalysis | null;
   /** What the student would see: the reasons, the ladder, the lesson. The same code path as the student's page. */
   explanation: Explanation | null;
+  /** Every approved shortcut the detectors found for this part (ids), what the golden fixture keeps instead of the transcript. */
+  shortcuts: string[];
   /** The lesson the app recommends (the first reason's); null for a part without an explanation. */
   lesson: { step: string; title: string } | null;
   /** Only a scored part with an explanation is reviewed. */

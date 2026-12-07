@@ -71,7 +71,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
           task={toPublicArgumentTask(argumentTask)}
           bandLabels={labels}
           yourTeacher={teacher?.level ?? null}
-          explain={await explainV2For({ mock: isMockQuery(query) })}
+          explain={await explainV2For({ mock: isMockQuery(query ?? {}) })}
         />
       </AppShell>
     );
@@ -104,7 +104,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
         retest={retest}
         lesson7={lesson7}
         retryNote={retryNote}
-        explain={await explainV2For({ mock: isMockQuery(query) })}
+        explain={await explainV2For({ mock: isMockQuery(query ?? {}) })}
       />
     </AppShell>
   );

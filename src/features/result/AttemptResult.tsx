@@ -36,7 +36,10 @@ export function AttemptResult({
   retest = null,
   lesson7 = null,
   retryNote = null,
+  explain = false,
 }: {
+  /** EXPLAIN_V2 (server/explain/flag.ts): show "Nega X, Y emas?" instead of the generic fix. */
+  explain?: boolean;
   /**
    * Coming from Part 1.1 / 1.2 lesson 7 (?lesson=7, only where the owner switched it on): the earliest scored attempt of this
    * part to compare with (null: there is none). Absent when the page was not opened from lesson 7.
@@ -213,6 +216,7 @@ export function AttemptResult({
       }
       return (
         <ScoredResult
+          explain={explain}
           view={view.view}
           task={task}
           yourTeacher={yourTeacher}

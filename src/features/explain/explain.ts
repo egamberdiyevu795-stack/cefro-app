@@ -86,7 +86,16 @@ function strengthsOf(assessment: { strengths: readonly { feature: string; quote:
   return assessment.strengths.map((s) => ({ feature: s.feature, quote: s.quote, note: s.note }));
 }
 
-function assemble(a: PartAnalysis, strengths: Strength[], build: (cap: BindingCap) => Pick<Reason, "quote" | "fix" | "modelAnswer"> & { question?: number }, shortcuts: readonly ShortcutView[]): Explanation {
+/**
+ * Point codes (F1, A2 …) are for the evaluator, never for the student: a point goes by its text. "A1 ("text")" becomes "text";
+ * a line that still holds a code is dropped for the part's own fallback line.
+ */
+export function withoutPointCodes(line: string): string | null {
+  const plain = line.replace(/\b[FA][1-3]\s*\(("[^"]*")\)/g, "$1");
+  return /\b[FA][1-3]\b/.test(plain) ? null : plain;
+}
+
+function assemble(a: PartAnalysis, strengths: Strength[], build: (cap: BindingCap) => Pick<Reason, "quote" | "fix" | "modelAnswer"> & { question?: number; counts?: Reason["counts"] }, shortcuts: readonly ShortcutView[]): Explanation {
   // A weak part always gets a reason, so a lesson: when no cap equals the band, the lowest cap (structure before language) stands for it.
   const fallback = [...a.caps].sort((x, y) => x.cap - y.cap)[0];
   const binding: BindingCap[] = a.binding.length > 0 || a.meetsTarget || !fallback ? a.binding : [{ kind: fallback.kind, cap: fallback.cap, ifLifted: null }];
@@ -97,7 +106,8 @@ function assemble(a: PartAnalysis, strengths: Strength[], build: (cap: BindingCa
       kind: cap.kind,
       rule: ruleOf(a, cap),
       quote: built.quote,
-      fix: built.fix,
+      counts: built.counts ?? null,
+      fix: withoutPointCodes(built.fix) ?? EXPLAIN_COPY.fixFallback[cap.kind],
       ifLifted: cap.ifLifted,
       shortcut,
       lesson: shortcut ? shortcut.lesson : capLesson(a.part, cap.kind, built.question),
@@ -145,10 +155,11 @@ export function explainQ8(result: Q8Result, shortcuts: readonly ShortcutView[] =
     (cap) => {
       if (cap.kind === "coverage") {
         const focus = result.retry_focus.find((f) => f.target.kind === "coverage" || f.target.kind === "point");
-        const spoken = points.find((p) => p.evidence.trim());
         const teach = points.find((p) => (p.status === "restated" || p.status === "not_addressed") && p.model_answer.trim());
         return {
-          quote: spoken ? { label: EXPLAIN_COPY.quoteLabels.coverage, text: clip(spoken.evidence) } : null,
+          // The counts say why, not a quote of a sentence that was fine.
+          quote: null,
+          counts: { for: a.facts.sides?.for ?? 0, against: a.facts.sides?.against ?? 0 },
           fix: focus?.objective ?? EXPLAIN_COPY.fixFallback.coverage,
           modelAnswer: teach?.model_answer.trim() || null,
         };

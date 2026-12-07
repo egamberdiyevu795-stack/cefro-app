@@ -83,6 +83,7 @@ export function ScoredResult({
   audio,
   lesson = null,
   demo = false,
+  explain = false,
   teacher = null,
   yourTeacher = null,
   helpful = null,
@@ -116,6 +117,8 @@ export function ScoredResult({
   lesson?: FixLesson | null;
   /** Mock data (the /result prototype): the "Demo result" label at the top of the result card. Never for a real attempt. */
   demo?: boolean;
+  /** EXPLAIN_V2: "Nega X, Y emas?" instead of the generic biggest fix (server/explain/flag.ts). Default off: today's screen. */
+  explain?: boolean;
   /** "Shu maqsad bilan qayta urinish": a link (default: the practice page) or a callback. */
   retryHref?: ActionTarget;
   /** A retry: open the side-by-side comparison with the previous attempt. */
@@ -129,8 +132,8 @@ export function ScoredResult({
         {children && <div className="order-1 lg:order-none">{children}</div>}
         {lesson7Card && !teacher && <div className="order-2 lg:order-none">{lesson7Card}</div>}
         {retest && !teacher && <RetestCard onCompareEntry={retest.onCompareEntry} homeHref={retest.homeHref} className="order-2 lg:order-none" />}
-        {view.explanation?.title && !teacher ? (
-          <div className="order-3 lg:order-none" data-testid="explanation-slot">
+        {explain && view.explanation?.title && !teacher ? (
+          <div className="order-2 lg:order-none" data-testid="explanation-slot">
             <ExplanationCard explanation={view.explanation} demo={demo} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Action target={retryHref ?? practiceHref(task)} icon="retry" className="w-full sm:w-auto">

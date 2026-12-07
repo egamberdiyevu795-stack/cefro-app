@@ -233,10 +233,21 @@ describe("the demo mock (mock mode) goes through the real evaluator types", () =
     expect(html).not.toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });
 
-  it("with the plan card the retry lives on each part's own page, so 'Mashq sahifasiga qaytish' is the black button", async () => {
+  it("EXPLAIN_V2 off (the default): today's screen, the generic mock fix and its retry, no plan card", async () => {
     const html = render(await demoMockResult());
-    expect(html).toContain('data-testid="mock-plan"');
+    expect(html).not.toContain('data-testid="mock-plan"');
+    expect(html).toContain('data-testid="mock-fix"');
+    expect(html).toMatch(/bg-primary text-on-primary[^>]*>(<svg.*?<\/svg>)?Shu maqsad bilan qayta urinish/s);
+  });
+
+  it("EXPLAIN_V2 on: the plan card sits right under the score card (not above it), the retry lives on each part's page", async () => {
+    const html = renderToStaticMarkup(createElement(MockResult, { initial: await demoMockResult(), demo: true, explain: true, practiceHref: "/practice?mock=1", pricingHref: "/pricing?mock=1" }));
+    expect(html.indexOf('data-testid="mock-level"')).toBeGreaterThan(-1);
+    expect(html.indexOf('data-testid="mock-plan"')).toBeGreaterThan(html.indexOf('data-testid="mock-level"'));
+    expect(html.indexOf('data-testid="mock-plan"')).toBeLessThan(html.indexOf('data-testid="mock-parts"'));
     expect(html).not.toContain('data-testid="mock-fix"');
+    expect(html).not.toContain('data-testid="reason-flag"'); // "Bu noto‘g‘ri" stays on each part page
+    expect(html).toMatch(/Part [\d.]+( · [\d.]+)*: maqsadda/); // the good parts, one line
     expect(html).toMatch(/bg-primary text-on-primary[^>]*>Mashq sahifasiga qaytish/);
   });
 });

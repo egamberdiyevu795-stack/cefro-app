@@ -1,4 +1,5 @@
 import { getLessonFlow } from "@/content/lesson-flow";
+import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP } from "@/content/lesson-flow/map";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import type { CapKind } from "./types";
 
@@ -19,5 +20,11 @@ const LESSON: Record<ExamPartId, Partial<Record<CapKind, string>>> = {
 /** The lesson for a binding cap of a part; `question` (1-based, Part 2) picks the lesson of the missed question. */
 export function capLesson(part: ExamPartId, kind: CapKind, question?: number): { step: string; title: string } {
   const step = (part === "2" && kind === "questions" && question ? PART2_QUESTION_LESSON[question] : undefined) ?? LESSON[part][kind] ?? LESSON[part].questions ?? "part-2-lesson-2";
-  return { step, title: getLessonFlow(step)?.title ?? step };
+  return { step, title: lessonTitle(step) };
+}
+
+/** The lesson as the "Darslar" map names it: "1-dars: Ikki sir" (the button shows this, not "Part 3 · 1-dars"). */
+export function lessonTitle(step: string): string {
+  const entry = [...PART2_MAP, ...PART3_MAP, ...PART11_MAP, ...PART12_MAP].find((l) => l.step === step);
+  return entry ? `${entry.label}: ${entry.title}` : (getLessonFlow(step)?.title ?? step);
 }

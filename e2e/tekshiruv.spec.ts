@@ -29,14 +29,14 @@ test("every part with its caps, the app's explanation and lesson, and the two qu
   await expect(first.getByTestId("review-transcript")).toBeHidden();
   await first.getByText(/Transkript/).click();
   await expect(first.getByTestId("review-transcript")).toBeVisible();
-  await expect(first.getByText("Baho to‘g‘rimi?")).toBeVisible();
-  await expect(first.getByText("Dars to‘g‘rimi?")).toBeVisible();
+  await expect(first.getByText("Baho to’g’rimi?")).toBeVisible();
+  await expect(first.getByText("Dars to’g’rimi?")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await audit(page, 1);
   await page.screenshot({ path: "test-results/tekshiruv/list-360.png", fullPage: true });
 });
 
-test("two taps per part: Ha / Yo‘q, which cap is wrong, another lesson; progress counts confirmed parts", async ({ page }) => {
+test("two taps per part: Ha / Yo’q, which cap is wrong, another lesson; progress counts confirmed parts", async ({ page }) => {
   await page.goto(PAGE);
   const total = await page.getByTestId("review-questions").count();
   const card = page.locator('[data-testid="review-part"]:has([data-testid="review-questions"])').first();

@@ -7,7 +7,7 @@ import { EXPLAIN_COPY } from "./copy";
 import type { CapKind } from "./types";
 
 /**
- * "Bu noto‘g‘ri" on a reason: stored as an `explanation_flagged` analytics event (part, cap kind, band, attempt) that the
+ * "Bu noto’g’ri" on a reason: stored as an `explanation_flagged` analytics event (part, cap kind, band, attempt) that the
  * Tahlil page reads. In demo mode `track` sends nothing, so the student only sees the thank-you.
  */
 export function WrongFlag({ part, kind, band, attemptId = null }: { part: string; kind: CapKind; band: number; attemptId?: string | null }) {

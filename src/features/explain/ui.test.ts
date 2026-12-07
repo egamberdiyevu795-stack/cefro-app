@@ -14,11 +14,11 @@ const weak = () => {
 };
 
 describe("the explanation card", () => {
-  it("is titled 'Nega 2, 4 emas?', shows at most two reasons, each with a 'Bu noto‘g‘ri' link, and ends with the ladder line", () => {
+  it("is titled 'Nega 2, 4 emas?', shows at most two reasons, each with a 'Bu noto’g’ri' link, and ends with the ladder line", () => {
     const html = renderToStaticMarkup(createElement(ExplanationCard, { explanation: explainMultilevel(weak(), "2"), demo: true }));
     expect(html).toContain("Nega 2, 4 emas?");
     expect((html.match(/data-reason=/g) ?? []).length).toBeLessThanOrEqual(2);
-    expect(html).toContain("Bu noto‘g‘ri");
+    expect(html).toContain("Bu noto’g’ri");
     expect(html).toContain('data-testid="explanation-ladder"');
     expect(html).not.toContain("Asosiy tuzatish");
   });

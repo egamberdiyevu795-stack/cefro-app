@@ -35,7 +35,7 @@ export const CLIENT_EVENT_NAMES = [
   "shortcut_shown",
   "shortcut_opened",
   "shortcut_retried",
-  /** The student tapped "Bu noto‘g‘ri" on a reason of the "why this score" explanation (properties: part, kind, band). Read by the Tahlil page. */
+  /** The student tapped "Bu noto‘g‘ri" on a reason of the "why this score" explanation (properties: part, kind, band). Listed next to its part on the Tekshiruv page (admin). */
   "explanation_flagged",
 ] as const;
 
@@ -49,6 +49,8 @@ export const SERVER_EVENT_NAMES = [
   "evaluation_completed",
   "evaluation_failed",
   "retry_completed",
+  /** The owner's verdict on one scored part of a stored mock on the Tekshiruv page (properties: see features/review/model.ts). Latest per attempt wins. */
+  "review_label",
 ] as const;
 
 export type ClientEventName = (typeof CLIENT_EVENT_NAMES)[number];

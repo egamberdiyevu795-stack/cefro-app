@@ -50,3 +50,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /eval-audio/
+
+# The Tekshiruv export holds student transcripts: never commit it.
+cefro-review-*.json

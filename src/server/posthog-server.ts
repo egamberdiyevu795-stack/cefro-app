@@ -23,8 +23,9 @@ export function getPostHogServer(): PostHog | null {
     flushInterval: 0,
     requestTimeout: 2000,
     fetchRetryCount: 0,
-    // AI Observability: capture prompt and completion content. Set true to leave $ai_input / $ai_output_choices out of SDK-captured LLM events.
-    privacyMode: false,
+    // AI Observability without the content: students' transcripts and the model's answers stay out of PostHog (privacy);
+    // tokens, cost, latency and errors are still captured.
+    privacyMode: true,
     // Uncaught exceptions and unhandled promise rejections, on the Node.js runtime only
     enableExceptionAutocapture: process.env.NEXT_RUNTIME === "nodejs",
   });

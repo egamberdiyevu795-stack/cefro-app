@@ -68,9 +68,10 @@ describe("QUICK_WINS (nested inside EXPLAIN_V2)", () => {
     return import("./flag");
   }
 
-  it("is off by default for students, on in mock mode and for the owner", async () => {
+  it("is on by default (8 Dec) wherever EXPLAIN_V2 is; QUICK_WINS=false keeps it to mock mode and the owner", async () => {
     findAdmin.mockResolvedValue(null);
-    const { quickWinsFor } = await loadQw();
+    expect(await (await loadQw()).quickWinsFor()).toBe(true);
+    const { quickWinsFor } = await loadQw({ qw: "false" });
     expect(await quickWinsFor()).toBe(false);
     expect(await quickWinsFor({ mock: true })).toBe(true);
     findAdmin.mockResolvedValue({ role: "owner" });

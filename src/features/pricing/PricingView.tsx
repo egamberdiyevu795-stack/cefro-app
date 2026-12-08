@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import posthog from "posthog-js";
 import { Card, Icon, PillAction, PillButton, cx } from "@/components/ds";
 import { PRICING } from "@/config/pricing";
 import { PRICING_COPY as copy } from "@/content/copy/uz";
@@ -28,6 +29,7 @@ export function PricingView({
 }) {
   const [selected, setSelected] = useState(initialId);
   const href = hrefs?.[selected];
+  const selectedPackage = packages.find((p) => p.id === selected);
   const trial = packages.filter((p) => p.group === "trial");
   const group = packages.filter((p) => p.group === "package");
   const cheapest = group.length ? Math.min(...group.map((p) => p.perMock)) : null;
@@ -129,7 +131,19 @@ export function PricingView({
 
       <div className={cx("flex flex-col gap-2 lg:items-center")}>
         {href ? (
-          <PillButton href={href} size="lg" className="w-full lg:w-auto lg:min-w-80">
+          <PillButton
+            href={href}
+            size="lg"
+            className="w-full lg:w-auto lg:min-w-80"
+            onClick={() =>
+              posthog.capture("package_purchase_clicked", {
+                package_id: selected,
+                mocks: selectedPackage?.mocks ?? null,
+                price: selectedPackage?.price ?? null,
+                group: selectedPackage?.group ?? null,
+              })
+            }
+          >
             {copy.buy}
           </PillButton>
         ) : (

@@ -1,5 +1,6 @@
 import "server-only";
 import { assertCanStartMock } from "@/server/access/access-store";
+import { capturePostHogEvent } from "@/server/analytics/track";
 import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { getAnySpeakingTask, listAllSpeakingTasks } from "@/content/speaking";
 import { listArgumentTasks, part3TopicWeight } from "@/content/speaking/part3";
@@ -182,7 +183,14 @@ export async function finishMock(userId: string, mockId: string, now = Date.now(
     .set({ status: "finished", finishedAt: new Date(now).toISOString() })
     .where(and(eq(practiceSessions.id, view.id), eq(practiceSessions.userId, userId), eq(practiceSessions.status, "in_progress")))
     .run();
-  return getMock(userId, mockId, now);
+  const finished = await getMock(userId, mockId, now);
+  await capturePostHogEvent(userId, "mock_exam_finished", {
+    mockId: finished.id,
+    partsCompleted: finished.parts.filter((p) => p.attemptId).length,
+    duration_seconds: Math.round((now - Date.parse(finished.createdAt)) / 1000),
+    atExamLaptop: finished.classMockId !== null,
+  });
+  return finished;
 }
 
 const REFUSALS: Record<MockRefusal, HttpError> = {

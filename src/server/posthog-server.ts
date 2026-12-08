@@ -1,3 +1,4 @@
+import "server-only";
 import { PostHog } from "posthog-node";
 
 let posthogServer: PostHog | null = null;

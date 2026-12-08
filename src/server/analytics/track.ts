@@ -75,7 +75,7 @@ export async function capturePostHogEvent(userId: string, event: string, propert
     const posthog = getPostHogServer();
     if (!posthog) return;
     posthog.capture({ distinctId: userId, event, properties });
-    await posthog.flush().catch(() => {});
+    await Promise.race([posthog.flush().catch(() => {}), new Promise<void>((resolve) => setTimeout(resolve, 300))]); // never stall for analytics
   } catch {
     // Analytics is best effort.
   }

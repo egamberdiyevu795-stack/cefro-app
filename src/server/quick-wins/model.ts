@@ -1,5 +1,6 @@
 import "server-only";
-import { FinishReason, GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { FinishReason, ThinkingLevel } from "@google/genai";
+import { aiCallParams, createGeminiClient, type GeminiClient } from "@/server/ai-observability";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { getEnv } from "@/server/config/env";
 import { ProviderError } from "@/server/errors";
@@ -27,9 +28,9 @@ const REFUSALS = new Set<string>([FinishReason.SAFETY, FinishReason.PROHIBITED_C
 /** Gemini, text only, low thinking, JSON out (docs/quick-wins.md, "Detection"). One call, no regeneration. */
 export class GeminiQuickWinModel implements QuickWinModel {
   readonly provider = "gemini";
-  private readonly client: GoogleGenAI;
+  private readonly client: GeminiClient;
   constructor(private readonly options: { apiKey: string; model: string; timeoutMs: number; maxTokens?: number; fetch?: typeof fetch }) {
-    this.client = new GoogleGenAI({ apiKey: options.apiKey, httpOptions: { timeout: options.timeoutMs, retryOptions: { attempts: 1 }, ...(options.fetch ? { fetch: options.fetch } : {}) } });
+    this.client = createGeminiClient({ apiKey: options.apiKey, httpOptions: { timeout: options.timeoutMs, retryOptions: { attempts: 1 }, ...(options.fetch ? { fetch: options.fetch } : {}) } });
   }
   get model(): string {
     return this.options.model;
@@ -49,6 +50,7 @@ export class GeminiQuickWinModel implements QuickWinModel {
           responseJsonSchema: toGeminiJsonSchema(quickWinOutputSchema(part)),
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         },
+        ...aiCallParams("quick_wins"),
       });
     } catch (error) {
       throw mapGeminiError(error, this.options.apiKey);

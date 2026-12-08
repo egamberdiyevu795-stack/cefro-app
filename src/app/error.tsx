@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import posthog from "posthog-js";
 import { ErrorScreen } from "@/features/shell/ErrorScreen";
 
 /**
@@ -9,6 +10,7 @@ import { ErrorScreen } from "@/features/shell/ErrorScreen";
  */
 export default function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
+    posthog.captureException(error);
     console.error("[cefro] page error", error.digest ?? error.message);
   }, [error]);
   return <ErrorScreen digest={error.digest} onRetry={retry} />;

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import posthog from "posthog-js";
 import { useState, type FormEvent } from "react";
 import { Notice, PillAction, Segmented, TextField, cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/domain/account";
 import { TEACHER_TERMS_TEXT } from "@/domain/teacher/rules";
 import { SIGN_IN } from "@/features/entry/content";
-import { growthEvent, identifyAccount } from "@/features/growth/events";
 
 /**
  * Sign-in / registration form. It only talks to the auth endpoints; the server decides everything (the browser never
@@ -80,10 +80,14 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
         else setError(friendlyMessage(response.status, body?.error?.message ?? body?.message, isRegister));
         return;
       }
-      // Growth analytics: the sign-up (never the email or the password), and from now on the person is the account id.
-      const created = (await response.clone().json().catch(() => null)) as { user?: { id?: string } } | null;
-      if (created?.user?.id) identifyAccount(created.user.id);
-      if (isRegister) growthEvent("sign_up", { role });
+      // Tell analytics who signed in, once: the account's own id is the distinct id; email is a person property.
+      // This merges what the browser did anonymously into the account and sticks until sign-out (`posthog.reset`).
+      const signedIn = (await response.json().catch(() => null)) as { userId?: unknown } | null;
+      if (typeof signedIn?.userId === "string" && signedIn.userId) {
+        posthog.identify(signedIn.userId, { email, role: isRegister ? role : undefined });
+        if (isRegister) posthog.capture("user_signed_up", { role });
+        else posthog.capture("user_signed_in");
+      }
       // The account exists and is signed in; now its role. A failure here leaves a working student account, and the
       // Account page can still switch it, so it never costs the person their sign-up.
       if (isRegister && role === "teacher") {

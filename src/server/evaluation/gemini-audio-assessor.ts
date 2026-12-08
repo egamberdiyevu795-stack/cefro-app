@@ -1,5 +1,6 @@
 import "server-only";
-import { FinishReason, GoogleGenAI } from "@google/genai";
+import { FinishReason } from "@google/genai";
+import { aiCallParams, createGeminiClient, type GeminiClient } from "@/server/ai-observability";
 import { audioAssessmentSchemaFor } from "@/domain/evaluation/multilevel/model-output";
 import type { LevelLadder } from "@/domain/evaluation/multilevel/levels";
 import { ProviderError } from "@/server/errors";
@@ -23,7 +24,7 @@ export interface GeminiAudioAssessorOptions {
  */
 export class GeminiAudioAssessor implements AudioAssessor {
   readonly provider = "gemini";
-  private readonly client: GoogleGenAI;
+  private readonly client: GeminiClient;
   private readonly schemas = new Map<string, ReturnType<typeof toGeminiJsonSchema>>();
   private responseSchemaFor(levels?: LevelLadder) {
     const key = levels?.join() ?? "default";
@@ -36,7 +37,7 @@ export class GeminiAudioAssessor implements AudioAssessor {
   }
 
   constructor(private readonly options: GeminiAudioAssessorOptions) {
-    this.client = new GoogleGenAI({
+    this.client = createGeminiClient({
       apiKey: options.apiKey,
       httpOptions: {
         timeout: options.timeoutMs,
@@ -68,6 +69,7 @@ export class GeminiAudioAssessor implements AudioAssessor {
           },
         ],
         config: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseJsonSchema: this.responseSchemaFor(request.levels) },
+        ...aiCallParams("audio_assessment"),
       });
     } catch (error) {
       throw mapGeminiError(error, this.options.apiKey);

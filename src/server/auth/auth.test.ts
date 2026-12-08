@@ -53,9 +53,8 @@ describe("registration", () => {
 
   it("does not put the session token, the user record or the password in the response body", async () => {
     const body = await json(await signUp("a@example.com", PASSWORD, { ip: freshIp() }));
-    expect(body).toEqual({ ok: true });
     const [user] = await userRows();
-    expect(JSON.stringify(body)).not.toContain(user.id);
+    expect(body).toEqual({ ok: true, userId: user.id }); // only the account's own id, so the browser can identify it to analytics
     expect(JSON.stringify(body)).not.toContain(PASSWORD);
     const session = (await db.select().from(authSessions).get())!;
     expect(JSON.stringify(body)).not.toContain(session.token);

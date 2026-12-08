@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { useState } from "react";
 import { cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
@@ -94,6 +95,7 @@ export function JoinClass({
     else {
       const result = await post("/api/classes", { code: normaliseJoinCode(code), shownName: name, pin });
       if (result.ok) {
+        posthog.capture("class_joined");
         router.push(accountHref);
         router.refresh();
       } else setMessage(result.message);

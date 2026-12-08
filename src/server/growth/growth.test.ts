@@ -253,8 +253,8 @@ describe("defaults for new accounts", () => {
     expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 3, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
   });
 
-  it("the daily AI spending limit is 5 USD", async () => {
-    expect((await overview(NOW)).spend.limitUsd).toBe(5);
+  it("the daily AI spending limit is 20 USD (whole app)", async () => {
+    expect((await overview(NOW)).spend.limitUsd).toBe(20);
   });
 
   it("the settings route refuses a bad N and answers 404 to anyone who is not the owner", async () => {
@@ -351,7 +351,7 @@ describe("the Overview numbers", () => {
     expect(stats.activeToday).toBe(1);
     expect(stats.mocksToday).toBe(1);
     expect(stats.invites).toEqual({ signedUp: 2, firstAnswers: 1, mocksGiven: 0 });
-    expect(stats.spend).toMatchObject({ todayUsd: 0, limitUsd: 5, percent: 0 });
+    expect(stats.spend).toMatchObject({ todayUsd: 0, limitUsd: 20, percent: 0 });
   });
 });
 

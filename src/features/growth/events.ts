@@ -2,32 +2,29 @@
 
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { track } from "@/features/speaking-practice/lib/analytics";
-import { posthogHost, posthogKey, posthogOptions, type GrowthEvent } from "./posthog-config";
+import type { GrowthEvent } from "./posthog-config";
 
 /*
- * Client side of the growth analytics. PostHog is loaded only when NEXT_PUBLIC_POSTHOG_KEY was set when the app was built; without
- * it nothing is imported, nothing is sent, and every function here does nothing. The demo (?mock=1) sends nothing either.
+ * Client side of the growth analytics, on the app's one PostHog instance (src/instrumentation-client.ts). Without it every
+ * function here does nothing. The demo (?mock=1) sends nothing either.
  * Never throws: analytics must not touch what a student is doing.
  */
 
 type PostHog = (typeof import("posthog-js"))["default"];
-let loading: Promise<PostHog | null> | null = null;
 
 function demo(): boolean {
   return typeof window !== "undefined" && isMockQuery(Object.fromEntries(new URLSearchParams(window.location.search)));
 }
 
-/** PostHog, started once; null when it is off. */
+/**
+ * The app's one PostHog instance, started by src/instrumentation-client.ts when NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is set (with
+ * session replay, masked inputs and the /ingest proxy). Null when it is not started, or in the demo.
+ */
 export function loadPostHog(): Promise<PostHog | null> {
-  const key = posthogKey(process.env.NEXT_PUBLIC_POSTHOG_KEY);
-  if (!key || typeof window === "undefined" || demo()) return Promise.resolve(null);
-  loading ??= import("posthog-js")
-    .then(({ default: posthog }) => {
-      posthog.init(key, posthogOptions(posthogHost(process.env.NEXT_PUBLIC_POSTHOG_HOST)));
-      return posthog;
-    })
+  if (typeof window === "undefined" || demo()) return Promise.resolve(null);
+  return import("posthog-js")
+    .then(({ default: posthog }) => ((posthog as unknown as { __loaded?: boolean }).__loaded ? posthog : null))
     .catch(() => null);
-  return loading;
 }
 
 /** One of the named events, with small flat properties (never a transcript, an email or a name). */

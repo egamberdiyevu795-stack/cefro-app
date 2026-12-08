@@ -5,6 +5,7 @@ import { validChosenPoints } from "@/domain/speaking/argument-task";
 import type { FailureCode, ProcessingStage } from "@/domain/speaking/attempt";
 import { computeSpeechMetrics, withQuestionTimes, type SpeechMetrics } from "@/domain/speaking/metrics";
 import { getAnySpeakingTask } from "@/content/speaking";
+import { identifyAiTrace, runInAiTrace } from "@/server/ai-observability";
 import { getEnv } from "@/server/config/env";
 import { trackServerEvent } from "@/server/analytics/track";
 import { ProviderError } from "@/server/errors";
@@ -14,6 +15,7 @@ import type { SpeakingEvaluation } from "@/server/evaluation/speaking-evaluator"
 import { getSpeakingRubric } from "@/server/evaluation/rubrics";
 import { getArgumentRubric } from "@/server/evaluation/rubrics/q8";
 import { logger } from "@/server/logging/logger";
+import { postHogLog } from "@/server/posthog-logs";
 import { AudioNotFoundError, getAudioStorage } from "@/server/storage";
 import { getSpeechGuard } from "@/server/audio/speech-guard";
 import { getTranscriptionProvider } from "@/server/transcription";
@@ -87,9 +89,15 @@ export async function processAttempt(attemptId: string): Promise<void> {
  * transcribing again, so retrying after an evaluation failure is cheap.
  * Never throws — failures are stored on the attempt.
  */
-export async function runClaimedAttempt(attemptId: string, options: { budgetMs?: number } = {}): Promise<void> {
+export function runClaimedAttempt(attemptId: string, options: { budgetMs?: number } = {}): Promise<void> {
+  // One run = one AI Observability trace: transcription, audio assessment, evaluation and quick wins share it.
+  return runInAiTrace({ attemptId }, () => runClaimedAttemptTraced(attemptId, options));
+}
+
+async function runClaimedAttemptTraced(attemptId: string, options: { budgetMs?: number }): Promise<void> {
   const attempt = await repo.findAttempt(attemptId);
   if (!attempt) return;
+  identifyAiTrace({ userId: attempt.userId, sessionId: attempt.sessionId });
   const context = { userId: attempt.userId, sessionId: attempt.sessionId, taskId: attempt.taskId, attemptId };
   let stage: ProcessingStage = "transcription";
   const runStartedAt = Date.now();
@@ -306,6 +314,15 @@ export async function runClaimedAttempt(attemptId: string, options: { budgetMs?:
       evaluationModel: evaluation.model,
       qualityWarnings,
     });
+    postHogLog("info", "Attempt processed", {
+      posthogDistinctId: attempt.userId,
+      attemptId,
+      taskId: attempt.taskId,
+      practiceSessionId: attempt.sessionId,
+      processingDurationMs,
+      queuedMs,
+      modelCalls: evaluation.modelCalls,
+    });
 
     await trackServerEvent({
       name: "evaluation_completed",
@@ -340,6 +357,16 @@ export async function runClaimedAttempt(attemptId: string, options: { budgetMs?:
     const code = toFailureCode(error, stage);
     const processingDurationMs = Date.now() - runStartedAt;
     logger.error("Attempt processing failed", { ...context, stage, code, processingDurationMs, error });
+    // Only the stage and failure code leave the app; the error text can carry provider details.
+    postHogLog("error", "Attempt processing failed", {
+      posthogDistinctId: attempt.userId,
+      attemptId,
+      taskId: attempt.taskId,
+      practiceSessionId: attempt.sessionId,
+      stage,
+      code,
+      processingDurationMs,
+    });
     try {
       await repo.markAttemptFailed(attemptId, stage, code, processingDurationMs);
       await trackServerEvent({

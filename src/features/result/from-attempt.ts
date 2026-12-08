@@ -15,7 +15,7 @@ type Task = ResultSource["task"];
  */
 export function resultSourceFromAttempt(
   attempt: AttemptView,
-  ctx: { task: Task; bandLabels: readonly BandLabel[]; previous?: AttemptView | null },
+  ctx: { task: Task; bandLabels: readonly BandLabel[]; previous?: AttemptView | null; /** The student's finished lesson steps (the lesson rule). */ lessonsDone?: Readonly<Record<string, unknown>> },
 ): ResultSource | null {
   const evaluation = attempt.evaluation;
   if (evaluation && !isMultilevel(evaluation.result)) return null;
@@ -31,6 +31,7 @@ export function resultSourceFromAttempt(
     previous: previousResult && isMultilevel(previousResult) ? { evaluation: { result: previousResult } } : null,
     bandLabels: ctx.bandLabels,
     isDevelopmentProvider: evaluation?.meta.isDevelopmentProvider ?? false,
+    explain: { done: ctx.lessonsDone, quickWins: attempt.quickWins ?? null },
   };
 }
 

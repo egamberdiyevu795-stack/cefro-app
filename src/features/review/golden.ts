@@ -19,6 +19,9 @@ export interface GoldenFixture {
 
 export interface GoldenFacts {
   kind: "multilevel" | "q8";
+  /** The quick-win ids and language weaknesses the extra call stored (closed lists, no text); absent in older fixtures. */
+  quickWins?: string[];
+  weaknesses?: string[];
   /** The stored `scoring`: caps, band, target, statuses of the rules, the biggest fix (all short enums and numbers). */
   scoring: Record<string, unknown>;
   questions?: { id: number; status: string }[];

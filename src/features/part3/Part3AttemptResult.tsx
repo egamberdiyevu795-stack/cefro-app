@@ -30,9 +30,15 @@ export function Part3AttemptResult({
   bandLabels,
   yourTeacher = null,
   explain = false,
+  quickWins = false,
+  lessonsDone,
 }: {
   /** EXPLAIN_V2 (server/explain/flag.ts). */
   explain?: boolean;
+  /** QUICK_WINS (server/explain/flag.ts): the quick wins and lesson cards (docs/quick-wins.md). */
+  quickWins?: boolean;
+  /** The student's finished lesson steps, for the lesson rule. */
+  lessonsDone?: Readonly<Record<string, unknown>>;
   /** The level the student's teacher gave this answer ("C1"), shown beside CEFRO's band; null when not rated. */
   yourTeacher?: string | null;
   initial: AttemptView;
@@ -139,8 +145,9 @@ export function Part3AttemptResult({
       bandLabels,
       previous: previousResult,
       isDevelopmentProvider: attempt.evaluation?.meta.isDevelopmentProvider ?? false,
+      explain: { done: lessonsDone, quickWins: attempt.quickWins ?? null },
     });
-    return <Part3ScoredResult explain={explain} view={view} retryHref={part3RealPracticeHref(task.id, { retry: attempt.id })} demo={false} audio={audio} yourTeacher={yourTeacher} helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }} />;
+    return <Part3ScoredResult explain={explain} quickWins={quickWins} view={view} retryHref={part3RealPracticeHref(task.id, { retry: attempt.id })} demo={false} audio={audio} yourTeacher={yourTeacher} helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }} />;
   }
 
   // Failed (or completed without a Part 3 result we can read): "AI bahosi hali tayyor emas" when the transcript was

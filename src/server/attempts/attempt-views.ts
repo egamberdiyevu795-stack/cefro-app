@@ -6,7 +6,7 @@ import { FAILURE_CODES, IN_PROGRESS_STATUSES } from "@/domain/speaking/attempt";
 import { examPartOf } from "@/domain/speaking/exam-part";
 import type { HistoryAttempt } from "@/domain/speaking/history";
 import type { SpeechMetrics } from "@/domain/speaking/metrics";
-import type { AttemptRow, EvaluationRow, RecordingRow, TranscriptRow } from "./attempt-repository";
+import type { AttemptRow, EvaluationRow, QuickWinsRow, RecordingRow, TranscriptRow } from "./attempt-repository";
 
 /** Providers whose results are not real assessments (shown with a warning in the UI). */
 const DEVELOPMENT_PROVIDERS = new Set(["mock"]);
@@ -31,6 +31,7 @@ export function toAttemptView(
     recording: RecordingRow | undefined;
     transcript: TranscriptRow | undefined;
     evaluation: EvaluationRow | undefined;
+    quickWins?: QuickWinsRow | undefined;
   },
 ): AttemptView {
   const { recording, transcript, evaluation } = related;
@@ -75,6 +76,8 @@ export function toAttemptView(
     createdAt: attempt.createdAt,
     completedAt: attempt.completedAt,
     feedbackHelpful: attempt.feedbackHelpful ?? null,
+    // Only a finished attempt carries them (they belong to its evaluation); read back and validated by the explain layer.
+    quickWins: attempt.status === "completed" ? ((related.quickWins?.result as AttemptView["quickWins"]) ?? null) : null,
   };
 }
 

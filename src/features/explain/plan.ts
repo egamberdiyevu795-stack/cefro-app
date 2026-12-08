@@ -29,7 +29,7 @@ export interface PlanStep {
   partLabel: string;
   band: number;
   target: number;
-  /** The band the rule allows without the binding cap(s): "X -> Y mumkin"; null when no honest number exists. */
+  /** The band the rule allows when the quick-fixable cap is lifted: "X -> Y mumkin"; null when language alone holds the band, or no honest number exists. */
   possible: number | null;
   /** The reason that costs the most (the first of the part's reasons); null when the stored result names none. */
   reason: Reason | null;
@@ -58,6 +58,15 @@ export function orderWeakParts<T extends { explanation: Explanation; part: ExamP
   );
 }
 
+/**
+ * "X -> Y mumkin" only when a quick-fixable cap (questions, coverage, prompt reading) holds the band: the band the part reaches when
+ * that cap alone is lifted. Never for language alone (slow to move, so no promise), and never for a gain that also needs language.
+ */
+export function quickFixBand(e: Pick<Explanation, "analysis">): number | null {
+  const gains = e.analysis.binding.filter((b) => b.kind !== "language" && b.ifLifted !== null).map((b) => b.ifLifted as number);
+  return gains.length > 0 ? Math.max(...gains) : null;
+}
+
 export function buildPlan(parts: readonly PlanPartInput[], bands: Partial<Record<ExamPartId, number | null>>): Plan {
   const scored = parts.filter((p): p is PlanPartInput & { explanation: Explanation } => p.explanation !== null);
   const good = scored.filter((p) => p.explanation.analysis.meetsTarget).map((p) => ({ part: p.part, partLabel: examPartLabel(p.part), band: p.explanation.analysis.band }));
@@ -70,7 +79,7 @@ export function buildPlan(parts: readonly PlanPartInput[], bands: Partial<Record
       partLabel: examPartLabel(p.part),
       band: e.analysis.band,
       target: e.analysis.target,
-      possible: e.ladder?.without ?? null,
+      possible: quickFixBand(e),
       reason,
       lesson: reason ? reason.lesson : { step: "", title: "" },
       lessonsHref: partLessonsHref(p.part),

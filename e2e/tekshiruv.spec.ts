@@ -36,12 +36,18 @@ test("every part with its caps, the app's explanation and lesson, and the two qu
   await page.screenshot({ path: "test-results/tekshiruv/list-360.png", fullPage: true });
 });
 
+/** The third question shows only for a part with quick wins; answer it "Ha" so the part counts as confirmed. */
+async function quickWinYes(card: import("@playwright/test").Locator) {
+  if ((await card.getByTestId("quickwin-yes").count()) > 0) await card.getByTestId("quickwin-yes").click();
+}
+
 test("two taps per part: Ha / Yo’q, which cap is wrong, another lesson; progress counts confirmed parts", async ({ page }) => {
   await page.goto(PAGE);
   const total = await page.getByTestId("review-questions").count();
   const card = page.locator('[data-testid="review-part"]:has([data-testid="review-questions"])').first();
   await card.getByTestId("band-yes").click();
   await card.getByTestId("lesson-yes").click();
+  await quickWinYes(card);
   await card.getByRole("button", { name: /Saqlash/ }).click();
   await expect(card.getByTestId("review-status")).toContainText("Saqlandi");
   await expect(page.getByTestId("review-progress")).toHaveText(`1/${total} tasdiqlandi`);
@@ -50,6 +56,7 @@ test("two taps per part: Ha / Yo’q, which cap is wrong, another lesson; progre
   await second.getByTestId("band-no").click();
   await second.getByTestId("cap-language").click();
   await second.getByTestId("review-note").fill("Language is B2 here");
+  await quickWinYes(second);
   await second.getByTestId("lesson-no").click();
   await second.getByTestId("review-lesson-select").selectOption({ index: 2 });
   await second.scrollIntoViewIfNeeded();

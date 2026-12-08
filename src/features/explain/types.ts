@@ -1,5 +1,7 @@
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import type { ShortcutView } from "@/features/shortcuts";
+import type { LessonPick } from "./lesson-rule";
+import type { QuickWin, StoredQuickWins } from "./quick-wins";
 
 /*
  * "Why this score, not higher" (Umid, 6 Dec). Everything here is read from the stored result: the caps that held the band,
@@ -47,8 +49,12 @@ export interface Strength {
 export interface Reason {
   /** "questions" | "coverage" | "prompt_reading" | "language", also the key of the "Bu noto’g’ri" flag. */
   kind: CapKind;
-  /** The rule from the caps ("2 of 3 questions → at most 3"). */
-  rule: string;
+  /**
+   * The rule from the caps ("2 of 3 questions → at most 3"). Null when the rule would contradict itself: every question was
+   * answered but the questions cap still holds (an answer cut off, the time ran out), so there is no honest count to show; the part's
+   * quick win says what happened instead.
+   */
+  rule: string | null;
   /** The student's own words that show it; null when there are none (a question not answered at all). */
   quote: { label: string; text: string } | null;
   /** One fix line. */
@@ -57,7 +63,7 @@ export interface Reason {
   ifLifted: number | null;
   /** Coverage reasons: how many points were covered on each side ("Tarafdor: 2 ✓ · Qarshi: 0 ✗") instead of a quote of a good sentence. */
   counts: { for: number; against: number } | null;
-  /** What opens: the shortcut's practice sheet when an approved one fits, else the binding-cap lesson. */
+  /** What opens: the shortcut's practice sheet when an approved one fits, else the part's first lesson by the lesson rule. */
   shortcut: ShortcutView | null;
   lesson: { step: string; title: string };
   /** A model answer, shown behind a tap. */
@@ -71,6 +77,14 @@ export interface Ladder {
   without: number | null;
 }
 
+/** What the explanation needs besides the stored result: the student's progress and what the extra call stored. */
+export interface ExplainContext {
+  /** The student's finished lesson steps (any record keyed by step); unset = nothing finished (the lesson rule's first case). */
+  done?: Readonly<Record<string, unknown>>;
+  /** What the extra quick-wins call stored for this attempt (AttemptView.quickWins, validated here). */
+  quickWins?: unknown;
+}
+
 export interface Explanation {
   analysis: PartAnalysis;
   /** "Nega 3, 4 emas?": the band asked about, and the one above it (the target, or the next band). */
@@ -78,4 +92,10 @@ export interface Explanation {
   strengths: Strength[];
   reasons: Reason[];
   ladder: Ladder | null;
+  /** Quick wins, biggest point gain first (docs/quick-wins.md). All of them: the page shows up to 3, the mock page 1. */
+  quickWins: QuickWin[];
+  /** The part's lessons by the lesson rule (never empty for a scored part): the page shows up to 2, the mock page 1. */
+  lessons: LessonPick[];
+  /** What the extra call stored, as checked; null when it did not run. For the review export and the golden test. */
+  storedQuickWins: StoredQuickWins | null;
 }

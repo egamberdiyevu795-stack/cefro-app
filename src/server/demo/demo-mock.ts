@@ -27,6 +27,7 @@ import { part3PracticeHref, part3ResultHref, nextPart3Key } from "@/features/par
 import { practiceHref, demoPracticeKey } from "@/features/speaking-practice/lib/practice-flow";
 import { lessonHref } from "@/features/lessons/choose";
 import { DEMO_MOCK_HREF, DEMO_MOCK_ID } from "@/features/mock-result/links";
+import { demoLessonsDone, demoQuickWins } from "./demo-quick-wins";
 import { getSpeakingRubric } from "@/server/evaluation/rubrics";
 import { getArgumentRubric } from "@/server/evaluation/rubrics/q8";
 import { part3TranscriptFixes } from "@/features/teacher/part3-fixes";
@@ -149,6 +150,8 @@ export async function demoMockResult(options: DemoMockOptions = {}): Promise<Moc
     let view = entry.view;
     if (state === "scoring" && (part === "2" || part === "3")) view = unscored(view, "scoring");
     if (state === "pending" && part === "3") view = unscored(view, "ai_pending");
+    // What the extra quick-wins call would have stored for this demo answer, and the demo student's finished lessons.
+    view = { ...view, quickWins: demoQuickWins(part, view.transcript?.text ?? "") };
 
     if (part === "3") {
       const task = getArgumentTask(view.taskId)!;
@@ -159,6 +162,7 @@ export async function demoMockResult(options: DemoMockOptions = {}): Promise<Moc
           task: toPublicArgumentTask(task),
           links: linksFor(part, entry.key, task.id),
           teacher: options.teacher && band !== null ? demoTeacher(part, band, labels) : null,
+          lessonsDone: demoLessonsDone(),
         }),
       );
     } else {
@@ -171,6 +175,7 @@ export async function demoMockResult(options: DemoMockOptions = {}): Promise<Moc
           bandLabels: labels,
           links: linksFor(part, entry.key, task.id),
           teacher: options.teacher && band !== null ? demoTeacher(part, band, labels) : null,
+          lessonsDone: demoLessonsDone(),
         }),
       );
     }

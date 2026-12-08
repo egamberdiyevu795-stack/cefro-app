@@ -148,6 +148,13 @@
       "when": 1796407240059,
       "tag": "0020_lesson7_ai",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796700465157,
+      "tag": "0021_quick_wins",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,8 @@
 import type { MultilevelResult } from "../../src/domain/evaluation/multilevel/result";
 import type { Q8Result } from "../../src/domain/evaluation/q8/result";
 import { explainMultilevel, explainQ8 } from "../../src/features/explain/explain";
+import { courseSteps } from "../../src/features/explain/lesson-rule";
+import type { ExamPartId } from "../../src/domain/speaking/exam-part";
 import type { GoldenFixture } from "../../src/features/review/golden";
 import { SHORTCUTS } from "../../src/features/shortcuts/registry";
 import type { ShortcutView } from "../../src/features/shortcuts";
@@ -23,6 +25,15 @@ const errorsOf = (patterns: GoldenFixture["facts"]["errorPatterns"]) => ({
   error_patterns: patterns.map((p) => ({ name: p.name, type: p.type, rule: "r", how_to_fix: "f" })),
 });
 
+/** What the explanation needs besides the result: the course finished (a fixture keeps no progress) and the stored codes (no text). */
+function contextOf(fixture: GoldenFixture) {
+  const part: ExamPartId = fixture.part;
+  return {
+    done: Object.fromEntries(courseSteps(part).map((step) => [step, true])),
+    quickWins: { quickWins: (fixture.facts.quickWins ?? []).map((id) => ({ id, quote: "x" })), weaknesses: fixture.facts.weaknesses ?? [] },
+  };
+}
+
 export async function recommendedLesson(fixture: GoldenFixture): Promise<{ step: string; kind: string } | null> {
   const { facts } = fixture;
   if (facts.kind === "q8") {
@@ -39,8 +50,9 @@ export async function recommendedLesson(fixture: GoldenFixture): Promise<{ step:
     }
     Object.assign(a.prompt_dependence, { level: facts.dependence ?? "own_development", evidence: [], note: "" });
     Object.assign(a, errorsOf(facts.errorPatterns), { strengths: [] });
-    const reason = explainQ8(result, stubViews(fixture.shortcuts)).reasons[0];
-    return reason ? { step: reason.lesson.step, kind: reason.kind } : null;
+    const explanation = explainQ8(result, stubViews(fixture.shortcuts), contextOf(fixture));
+    const lesson = explanation.lessons[0];
+    return explanation.reasons[0] && lesson ? { step: lesson.step, kind: lesson.kind } : null;
   }
   const result = structuredClone(LIVE_36_FLASH_FIXTURES["A2-b1-all-three"].runs[0].evaluation.result) as MultilevelResult;
   result.scoring = facts.scoring as unknown as MultilevelResult["scoring"];
@@ -48,6 +60,7 @@ export async function recommendedLesson(fixture: GoldenFixture): Promise<{ step:
   const a = result.assessment;
   a.questions = (facts.questions ?? []).map((q) => ({ id: q.id, status: q.status, evidence: "", note: "", model_answer: "" })) as unknown as typeof a.questions;
   Object.assign(a, errorsOf(facts.errorPatterns), { strengths: [] });
-  const reason = explainMultilevel(result, fixture.part, stubViews(fixture.shortcuts)).reasons[0];
-  return reason ? { step: reason.lesson.step, kind: reason.kind } : null;
+  const explanation = explainMultilevel(result, fixture.part, stubViews(fixture.shortcuts), contextOf(fixture));
+  const lesson = explanation.lessons[0];
+  return explanation.reasons[0] && lesson ? { step: lesson.step, kind: lesson.kind } : null;
 }

@@ -18,3 +18,20 @@ export async function explainV2For(options: { mock?: boolean } = {}): Promise<bo
     return false; // never break a result page over the preview rule
   }
 }
+
+/**
+ * QUICK_WINS (env, default ON since 8 Dec, Umid's word: for all students, no Tekshiruv gate): the quick wins and the lesson rule's cards (docs/quick-wins.md). They sit inside EXPLAIN_V2
+ * (nothing shows with EXPLAIN_V2 off) and, unlike it, stay hidden from students until Umid has approved about 20 real cases in
+ * Tekshiruv. They show when the switch is on, always in mock mode (`?mock=1`), and always for the owner. Read at server start.
+ */
+export const QUICK_WINS_SWITCH = envSwitch(process.env.QUICK_WINS, true);
+
+export async function quickWinsFor(options: { mock?: boolean } = {}): Promise<boolean> {
+  if (!(await explainV2For(options))) return false;
+  if (options.mock || QUICK_WINS_SWITCH) return true;
+  try {
+    return (await findAdmin())?.role === "owner";
+  } catch {
+    return false;
+  }
+}

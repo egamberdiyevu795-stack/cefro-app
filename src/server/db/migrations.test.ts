@@ -107,6 +107,7 @@ describe("fresh database", () => {
       "evaluations",
       "exam_passes",
       "practice_sessions",
+      "quick_wins",
       "rating_pairs",
       "recording_blobs",
       "recordings",
@@ -590,5 +591,15 @@ describe("Stage 4 (authentication) migration", () => {
     const tables = names(await query(client, "SELECT name FROM sqlite_master WHERE type='table'"));
     expect(tables).not.toContain("half_done");
     expect(tables).not.toContain("users"); // nothing from the earlier migrations in the same batch survived
+  });
+});
+
+describe("quick wins migration (0021)", () => {
+  it("is additive: one new table and its unique index; nothing dropped, deleted or rewritten", () => {
+    const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, "0021_quick_wins.sql"), "utf8");
+    expect(sql).toContain("CREATE TABLE `quick_wins`");
+    expect(sql).toContain("CREATE UNIQUE INDEX `quick_wins_attempt_uq`");
+    expect(sql).not.toMatch(/DROP|ALTER TABLE|DELETE FROM|UPDATE `|INSERT/i); // "ON DELETE no action" on the foreign key is fine
+    expect(journal().entries.some((e) => e.tag === "0021_quick_wins")).toBe(true);
   });
 });

@@ -18,6 +18,7 @@ import { AudioNotFoundError, getAudioStorage } from "@/server/storage";
 import { getSpeechGuard } from "@/server/audio/speech-guard";
 import { getTranscriptionProvider } from "@/server/transcription";
 import { recordAiCall } from "@/server/cost/ai-cost";
+import { detectQuickWins } from "@/server/quick-wins/detect";
 import * as repo from "./attempt-repository";
 import { withDeadline } from "./deadline";
 import { PROCESSING_STALE_AFTER_MS } from "./attempt-views";
@@ -259,6 +260,12 @@ export async function runClaimedAttempt(attemptId: string, options: { budgetMs?:
       endToEndMs: Math.max(0, Date.now() - Date.parse(attempt.createdAt)),
     };
     for (const call of evaluation.calls) await recordAiCall({ userId: attempt.userId, attemptId, ...call });
+    // The extra quick-wins call (docs/quick-wins.md): after the evaluation, before the attempt is marked completed, so the first
+    // time the result page opens it already has them. Never throws; a failure means no quick wins, not a failed attempt.
+    await detectQuickWins(
+      { userId: attempt.userId, attemptId, task, result: evaluation.result, transcript: transcript.text, durationMs: recording.durationMs, questionSeconds: metrics.questionSeconds ?? null },
+      { deadlineAt },
+    );
     const qualityWarnings = evaluation.quality.violations.map((v) => v.code);
     await repo.saveEvaluationAndComplete({
       attemptId,

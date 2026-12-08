@@ -19,7 +19,8 @@ import { resultBack } from "@/features/result/back-link";
 import { AppShell } from "@/features/shell/AppShell";
 import { fullMockSessionIdOfAttempt, listAttemptsForUser } from "@/server/attempts/attempt-repository";
 import { isMockQuery } from "@/features/demo/demo-mode";
-import { explainV2For } from "@/server/explain/flag";
+import { explainV2For, quickWinsFor } from "@/server/explain/flag";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { getAttemptViewForUser } from "@/server/attempts/attempt-service";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { HttpError } from "@/server/errors";
@@ -54,6 +55,9 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
   const attempt = userId ? await ownAttempt(userId, attemptId) : null;
   if (!userId || !attempt) notFound();
   const previous = attempt.previousAttemptId ? await ownAttempt(userId, attempt.previousAttemptId) : null;
+  // The lesson rule needs the student's finished lessons; the quick-wins switch shows what it finds (docs/quick-wins.md).
+  const lessonsDone = (await readLessonProgress(userId)).done;
+  const quickWins = await quickWinsFor({ mock: isMockQuery(query ?? {}) });
   // The header's back link: History if that is where the student came from, else the mock this part belongs to.
   const back = resultBack({ referer: (await headers()).get("referer"), mockId: await fullMockSessionIdOfAttempt(userId, attempt.id) });
 
@@ -72,6 +76,8 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
           bandLabels={labels}
           yourTeacher={teacher?.level ?? null}
           explain={await explainV2For({ mock: isMockQuery(query ?? {}) })}
+          quickWins={quickWins}
+          lessonsDone={lessonsDone}
         />
       </AppShell>
     );
@@ -105,6 +111,8 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
         lesson7={lesson7}
         retryNote={retryNote}
         explain={await explainV2For({ mock: isMockQuery(query ?? {}) })}
+        quickWins={quickWins}
+        lessonsDone={lessonsDone}
       />
     </AppShell>
   );

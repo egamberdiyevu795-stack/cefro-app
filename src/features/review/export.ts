@@ -1,3 +1,5 @@
+import { courseSteps, lessonsFor, questionsOf } from "@/features/explain/lesson-rule";
+import { weaknessesOf } from "@/features/explain/quick-wins";
 import type { ReviewRecord } from "./types";
 
 /*
@@ -42,14 +44,39 @@ export interface ExportPart {
   app: {
     caps: { kind: string; cap: number }[];
     binding: { kind: string; cap: number; ifLifted: number | null }[];
-    reasons: { kind: string; rule: string; quote: string | null; fix: string; shortcut: string | null; lessonStep: string; lessonTitle: string }[];
+    reasons: { kind: string; rule: string | null; quote: string | null; fix: string; shortcut: string | null; lessonStep: string; lessonTitle: string }[];
     ladder: string | null;
     /** Every approved shortcut that fired for this part. */
     shortcuts: string[];
     lesson: string | null;
+    /** Quick wins as shown (docs/quick-wins.md): ids, where they came from, the student's own quote, the points the part gains. */
+    quickWins: { id: string; source: string; quote: string | null; question: number | null; gain: number }[];
+    /** The lesson the rule gives a student who finished the part's course (what a golden case approves: no progress is kept in a fixture). */
+    lessonIfFinished: string | null;
+    /** The lessons by the lesson rule, with which case picked each. */
+    lessons: { step: string; title: string; kind: string }[];
+    /** What the extra call stored: ids, quotes and the language weaknesses; null when it did not run. */
+    storedQuickWins: { quickWins: { id: string; quote: string; question?: number }[]; weaknesses: string[] } | null;
   } | null;
-  label: { bandOk: boolean | null; wrongCap: string | null; note: string | null; lessonOk: boolean | null; lessonStep: string | null; savedAt: string } | null;
+  label: {
+    bandOk: boolean | null;
+    wrongCap: string | null;
+    note: string | null;
+    lessonOk: boolean | null;
+    lessonStep: string | null;
+    quickWinOk: boolean | null;
+    wrongQuickWins: string[];
+    savedAt: string;
+  } | null;
   studentFlags: { kind: string; band: number | null }[];
+}
+
+/** The lesson the rule picks when the student has finished the part's whole course (the same for everyone with the same mistakes). */
+function lessonIfFinished(r: ReviewRecord): string | null {
+  if (!r.explanation) return null;
+  const done = Object.fromEntries(courseSteps(r.part).map((step) => [step, true]));
+  const picked = lessonsFor(r.part, done, { quickWins: r.explanation.quickWins.map((q) => q.id), weaknesses: weaknessesOf(r.explanation.storedQuickWins), questions: questionsOf(r.explanation.quickWins) });
+  return picked[0]?.step ?? null;
 }
 
 export function buildExport(records: readonly ReviewRecord[], now = new Date()): { format: string; exportedAt: string; parts: ExportPart[] } {
@@ -72,9 +99,13 @@ export function buildExport(records: readonly ReviewRecord[], now = new Date()):
           ladder: r.explanation.ladder?.text ?? null,
           shortcuts: r.shortcuts,
           lesson: r.lesson?.step ?? null,
+          lessonIfFinished: lessonIfFinished(r),
+          quickWins: r.explanation.quickWins.map((q) => ({ id: q.id, source: q.source, quote: q.quote ? scrubText(q.quote) : null, question: q.question, gain: q.gain })),
+          lessons: r.explanation.lessons.map((l) => ({ step: l.step, title: l.title, kind: l.kind })),
+          storedQuickWins: r.explanation.storedQuickWins ? { quickWins: r.explanation.storedQuickWins.quickWins.map((q) => ({ ...q, quote: scrubText(q.quote) })), weaknesses: r.explanation.storedQuickWins.weaknesses } : null,
         }
       : null,
-    label: r.label ? { bandOk: r.label.bandOk, wrongCap: r.label.wrongCap, note: r.label.note ? scrubText(r.label.note) : null, lessonOk: r.label.lessonOk, lessonStep: r.label.lessonStep, savedAt: r.label.at } : null,
+    label: r.label ? { bandOk: r.label.bandOk, wrongCap: r.label.wrongCap, note: r.label.note ? scrubText(r.label.note) : null, lessonOk: r.label.lessonOk, lessonStep: r.label.lessonStep, quickWinOk: r.label.quickWinOk, wrongQuickWins: r.label.wrongQuickWins, savedAt: r.label.at } : null,
     studentFlags: r.flags.map((f) => ({ kind: f.kind, band: f.band })),
   }));
   return { format: EXPORT_FORMAT, exportedAt: now.toISOString(), parts };

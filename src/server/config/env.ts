@@ -85,6 +85,16 @@ const envSchema = z.object({
    */
   AUDIO_ASSESSMENT: z.enum(["auto", "gemini", "off"]).default("auto"),
   GEMINI_AUDIO_ASSESSMENT_MODEL: z.string().min(1).default("gemini-3.8-flash"),
+  /**
+   * The extra "quick wins" call after a part is scored (docs/quick-wins.md): text only, low thinking, closed lists. "auto" = on
+   * when GEMINI_API_KEY is set and the evaluator is not the development mock; "off" turns the call off (the deterministic quick
+   * wins still show). Its cost lands in ai_calls and counts against the daily budget.
+   */
+  QUICK_WINS_DETECTION: z.enum(["auto", "off"]).default("auto"),
+  /** Model for that call; unset = GEMINI_EVALUATION_MODEL. */
+  GEMINI_QUICK_WINS_MODEL: z.string().min(1).optional(),
+  /** The call is cut off after this long (and never runs past the processing budget): no quick wins, the result still shows. */
+  QUICK_WINS_TIMEOUT_MS: z.coerce.number().int().min(2_000).max(120_000).default(30_000),
   /** Thinking models spend output tokens on reasoning, so keep this generous. */
   GEMINI_EVALUATION_MAX_TOKENS: z.coerce.number().int().min(4000).max(65_000).default(24_000),
   /**

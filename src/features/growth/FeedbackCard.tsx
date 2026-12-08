@@ -1,20 +1,33 @@
 "use client";
 
-import { useId, useState } from "react";
-import { Card, CardHeader, cx, styles } from "@/components/ds";
+import { useCallback, useEffect, useId, useState } from "react";
+import { cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { GROWTH_COPY } from "@/content/copy/growth";
-import { COMMENT_MAX, type FeedbackKind } from "@/domain/growth/feedback";
+import { COMMENT_MAX, type QuestionKind } from "@/domain/growth/feedback";
 import { FIELD_LABEL } from "@/features/account/fields";
 import { growthEvent } from "./events";
+import { Popup, markClosed, markShown, mayOpen } from "./Popup";
 
 const SCORES = Array.from({ length: 11 }, (_, i) => i);
 
 /**
- * One question, 0 to 10, and an optional comment. Shown once after the Part 2 lessons and once after a full mock result (the page
- * hides it when this account already answered). The answer goes to /api/feedback; the account comes from the session.
+ * The feedback pop-up (Umid's approved question, 8 Dec): 0 to 10 and an optional comment. After the Part 2 lessons (dashboard) and
+ * after a full mock result (the page hides it once this account answered). A pop-up: one per visit, closable, and after a close
+ * it may return ONCE more. The answer goes to /api/feedback; the account comes from the session.
  */
-export function FeedbackCard({ kind, className }: { kind: FeedbackKind; className?: string }) {
+export function FeedbackCard({ kind }: { kind: QuestionKind; className?: string }) {
+  const popupId = `feedback-${kind}`;
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!mayOpen(popupId, 2)) return;
+    markShown(popupId);
+    setOpen(true);
+  }, [popupId]);
+  const close = useCallback(() => {
+    markClosed(popupId);
+    setOpen(false);
+  }, [popupId]);
   const ready = useHydrated();
   const id = useId();
   const [rating, setRating] = useState<number | null>(null);
@@ -47,19 +60,24 @@ export function FeedbackCard({ kind, className }: { kind: FeedbackKind; classNam
     }
   }
 
+  if (!open) return null;
+
   if (done) {
     return (
-      <Card className={className} data-testid="feedback-card" data-kind={kind} data-done="true">
-        <p role="status" className="text-body text-fg" data-testid="feedback-thanks">
-          {t.feedbackThanks}
-        </p>
-      </Card>
+      <Popup id={popupId} label={question} onClose={() => setOpen(false)}>
+        <div data-testid="feedback-card" data-kind={kind} data-done="true">
+          <p role="status" className="text-body text-fg" data-testid="feedback-thanks">
+            {t.feedbackThanks}
+          </p>
+        </div>
+      </Popup>
     );
   }
 
   return (
-    <Card aria-labelledby={`${id}-q`} className={className} data-testid="feedback-card" data-kind={kind}>
-      <CardHeader id={`${id}-q`} title={question} />
+    <Popup id={popupId} label={question} onClose={close}>
+    <div aria-labelledby={`${id}-q`} data-testid="feedback-card" data-kind={kind}>
+      <h2 id={`${id}-q`} className="mb-4 text-title font-medium text-fg">{question}</h2>
       <form
         noValidate
         onSubmit={(event) => {
@@ -105,7 +123,7 @@ export function FeedbackCard({ kind, className }: { kind: FeedbackKind; classNam
             onChange={(e) => setComment(e.target.value)}
             maxLength={COMMENT_MAX}
             rows={3}
-            placeholder={t.feedbackCommentHint}
+            placeholder={t.feedbackCommentHint || undefined}
             disabled={!ready || busy}
             className={cx("w-full rounded-2xl border border-fg-subtle bg-card px-4 py-2 text-body text-fg", styles.FOCUS_RING)}
             data-testid="feedback-comment"
@@ -123,6 +141,7 @@ export function FeedbackCard({ kind, className }: { kind: FeedbackKind; classNam
           )}
         </div>
       </form>
-    </Card>
+    </div>
+    </Popup>
   );
 }

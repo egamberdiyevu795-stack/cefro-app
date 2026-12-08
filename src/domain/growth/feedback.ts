@@ -3,23 +3,45 @@
  * One per account and kind. Pure.
  */
 export const FEEDBACK_KINDS = ["part2_lessons", "full_mock"] as const;
-export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
+export type QuestionKind = (typeof FEEDBACK_KINDS)[number];
+/** The 5-star rating at the end of a lesson (Umid, 8 Dec): kind "lesson:<step>", one per account and lesson, 1 to 5. */
+export type LessonRatingKind = `lesson:${string}`;
+export type FeedbackKind = QuestionKind | LessonRatingKind;
 export const COMMENT_MAX = 1000;
+const LESSON_STEP = /^part-[0-9-]+-lesson-[0-9a-z-]{1,24}$/;
+
+export function lessonRatingKind(step: string): LessonRatingKind {
+  return `lesson:${step}`;
+}
+
+export function isLessonRatingKind(value: unknown): value is LessonRatingKind {
+  return typeof value === "string" && value.startsWith("lesson:") && LESSON_STEP.test(value.slice("lesson:".length));
+}
 
 export function isFeedbackKind(value: unknown): value is FeedbackKind {
-  return typeof value === "string" && (FEEDBACK_KINDS as readonly string[]).includes(value);
+  return (typeof value === "string" && (FEEDBACK_KINDS as readonly string[]).includes(value)) || isLessonRatingKind(value);
 }
 
 export function parseFeedback(body: unknown): { kind: FeedbackKind; rating: number; comment: string | null } | { problem: string } {
   const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   if (!isFeedbackKind(b.kind)) return { problem: "Unknown feedback." };
-  if (typeof b.rating !== "number" || !Number.isInteger(b.rating) || b.rating < 0 || b.rating > 10) return { problem: "Rating must be 0 to 10." };
+  const [min, max] = isLessonRatingKind(b.kind) ? [1, 5] : [0, 10];
+  if (typeof b.rating !== "number" || !Number.isInteger(b.rating) || b.rating < min || b.rating > max) return { problem: `Rating must be ${min} to ${max}.` };
   let comment: string | null = null;
   if (b.comment !== undefined && b.comment !== null) {
     if (typeof b.comment !== "string") return { problem: "Comment must be text." };
     comment = b.comment.trim().slice(0, COMMENT_MAX) || null;
   }
   return { kind: b.kind, rating: b.rating, comment };
+}
+
+/** Lesson ratings by lesson step: count and average stars, lowest average first (the lessons to fix first). */
+export function summariseLessonRatings(lines: readonly { kind: string; rating: number }[]): { step: string; count: number; average: number }[] {
+  const by = new Map<string, number[]>();
+  for (const l of lines) if (isLessonRatingKind(l.kind)) by.set(l.kind.slice("lesson:".length), [...(by.get(l.kind.slice("lesson:".length)) ?? []), l.rating]);
+  return [...by.entries()]
+    .map(([step, r]) => ({ step, count: r.length, average: Math.round((r.reduce((a, b) => a + b, 0) / r.length) * 10) / 10 }))
+    .sort((a, b) => a.average - b.average || b.count - a.count);
 }
 
 /** Average and the high (9–10) / low (0–6) split, as usual for a 0–10 question. */

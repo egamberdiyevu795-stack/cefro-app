@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/headers", async () => (await import("../../../test/next-headers-mock")).nextHeadersMock);
 
 import { eq } from "drizzle-orm";
+import { DEFAULT_ACCESS_SETTINGS } from "@/domain/access";
 import { GET as getInvites } from "@/app/api/invites/route";
 import { POST as postFeedback } from "@/app/api/feedback/route";
 import { GET as getLinks, POST as postLink } from "@/app/api/admin/share-links/route";
@@ -58,6 +59,8 @@ beforeEach(async () => {
   };
   setEvaluationModelForTesting(llm);
   await db.insert(users).values({ id: OWNER, kind: "registered", email: "egamberdiyevu796@gmail.com", name: "Umid" }).run();
+  // These tests score several answers per account; the default free allowance (1 a day, 8 Dec) would stop them.
+  await saveAccessSettings(OWNER, { ...DEFAULT_ACCESS_SETTINGS, freePracticePerDay: 20 });
 });
 afterEach(() => {
   setDbForTesting(undefined);
@@ -249,8 +252,9 @@ describe("defaults for new accounts", () => {
     expect((await accessSummary(me, NOW)).retriesLeft).toBe(2);
   });
 
-  it("the settings keep the new keys and their defaults", async () => {
-    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 3, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+  it("the settings keep the new keys and their defaults (8 Dec: 0 full mocks, 1 practice answer a day, 0 retries)", async () => {
+    expect(DEFAULT_ACCESS_SETTINGS).toEqual({ freeMocks: 0, freePracticePerDay: 1, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+    expect((await readAccessSettings()).inviteEvery).toBe(5);
   });
 
   it("the daily AI spending limit is 20 USD (whole app)", async () => {

@@ -25,7 +25,7 @@ export interface AccessSettings {
   supportTelegram: string;
 }
 
-export const DEFAULT_ACCESS_SETTINGS: AccessSettings = { freeMocks: 0, freePracticePerDay: 3, freeRetries: 0, inviteEvery: DEFAULT_INVITE_EVERY, supportTelegram: "eu_o5" };
+export const DEFAULT_ACCESS_SETTINGS: AccessSettings = { freeMocks: 0, freePracticePerDay: 1, freeRetries: 0, inviteEvery: DEFAULT_INVITE_EVERY, supportTelegram: "eu_o5" };
 
 /** The keys of `app_settings` rows. */
 export const SETTING_KEYS = {

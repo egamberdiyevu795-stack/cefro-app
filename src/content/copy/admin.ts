@@ -148,7 +148,10 @@ export const ADMIN_COPY = {
 
   // Feedback
   feedback: {
-    intro: "What students said after the Part 2 lessons and after a full mock, 0 to 10 with an optional comment.",
+    intro: "What students said: 0 to 10 after the Part 2 lessons and after a full mock, and 1 to 5 stars at the end of each lesson.",
+    lessonsTitle: "Lesson ratings (lowest first: fix these first)",
+    lessonsNone: "No lesson ratings yet.",
+    lessonStars: (average: number, count: number) => `${average} ★ · ${count} ${count === 1 ? "rating" : "ratings"}`,
     kinds: { part2_lessons: "After Part 2 lessons", full_mock: "After a full mock" },
     average: "Average",
     answers: "Answers",

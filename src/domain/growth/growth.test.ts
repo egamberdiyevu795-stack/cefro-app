@@ -97,8 +97,11 @@ describe("feedback", () => {
 });
 
 describe("copy", () => {
-  it("lists every student-facing key as a placeholder, in one file", () => {
-    expect(PLACEHOLDER_KEYS.sort()).toEqual(Object.keys(GROWTH_COPY).sort());
+  it("Umid's approved texts are not placeholders; everything else still is", () => {
+    for (const key of ["honestyBody", "whyParagraphs", "feedbackPart2Question", "lessonRatingQuestion"] as const) expect(PLACEHOLDER_KEYS).not.toContain(key);
+    expect(PLACEHOLDER_KEYS).toContain("inviteTitle");
+    expect(GROWTH_COPY.honestyBody).toBe("CEFRO hozir bepul. Bitta iltimos: foydali bo‘lsa, do‘stingizga yuboring.");
+    expect(GROWTH_COPY.whyRequests(5)[1]).toBe("Foydali bo‘lsa, do‘stlaringizga yuboring. Agar 5 ta do‘stingiz qo‘shilsa, sizga 1 ta bepul mock beramiz.");
   });
 
   it("writes the invite counter as 'N/5 do’st'", () => {

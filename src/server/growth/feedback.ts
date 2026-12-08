@@ -21,7 +21,7 @@ export async function hasGivenFeedback(userId: string, kind: FeedbackKind): Prom
 
 export interface FeedbackLine {
   id: string;
-  kind: FeedbackKind;
+  kind: string;
   rating: number;
   comment: string | null;
   createdAt: string;

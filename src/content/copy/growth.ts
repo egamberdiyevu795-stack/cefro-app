@@ -27,40 +27,58 @@ export const GROWTH_COPY = {
   inviteCopyByHand: "Havolani qo’lda nusxalang",
   inviteLinkLabel: "Sizning havolangiz",
 
-  // The honesty card after the first scored result.
-  honestyTitle: "Nega CEFRO hozir bepul?",
-  honestyBody: "Biz hozir yangi o’quvchilar bilan tanishyapmiz va mahsulotni sizning fikrlaringiz bilan yaxshilayapmiz. Foydali bo’lsa, do’stlaringizga ham ayting.",
-  honestyCopy: "Taklif havolasini nusxalash",
+  // The honesty pop-up after the first scored result (Umid's approved text, 8 Dec, word for word).
+  honestyTitle: "Nega CEFRO bepul?",
+  honestyBody: "CEFRO hozir bepul. Bitta iltimos: foydali bo‘lsa, do‘stingizga yuboring.",
+  honestyCopy: "Havolani nusxalash",
   honestyLink: "Nega bepul?",
 
-  // The "Nega bepul?" page (/nega-bepul).
-  whyTitle: "Nega bepul?",
-  whyIntro: "Qisqa va ochiq javob.",
+  // "Nega bepul?" (inside the pop-up, and the /nega-bepul page). Umid's approved text, 8 Dec, word for word. {n} = invites per mock.
+  whyTitle: "Nega CEFRO bepul?",
+  whyIntro: "",
   whyParagraphs: [
-    "Har bir baholangan javob bizga haqiqiy pul turadi: ovozni matnga aylantirish va AI baholash pullik xizmatlar.",
-    "Hozir CEFRO yangi: biz uni birinchi o’quvchilar bilan sinab, nima ishlashini va nima ishlamasligini o’rganyapmiz.",
-    "Shuning uchun boshlash uchun to’lov yo’q. Kelajakda to’liq mocklar pullik bo’lishi mumkin; bunda avval kelgan o’quvchilarga adolatli munosabatda bo’lamiz.",
-    "Sizdan bitta narsa kerak: haqiqiy fikr. Nima yoqdi, nima tushunarsiz bo’ldi, nima xato baholandi: bizga yozing.",
+    "CEFRO hozir sinov bosqichida. Darslarni CEFRO asoschisi — Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tayyorlagan.",
+    "Hozircha darslar bepul, chunki men sizning fikringiz yordamida yaxshilanmoqchiman.",
+    "Mock imtihonlar soni cheklangan: har bir javobni sun’iy intellekt baholaydi va bu pul turadi.",
   ],
+  whyAsk: "Evaziga ikkita iltimosim bor:",
+  whyRequests: (n: number) => [
+    "Halol fikr bildiring: nima yoqdi, nima tushunarsiz bo‘ldi.",
+    `Foydali bo‘lsa, do‘stlaringizga yuboring. Agar ${n} ta do‘stingiz qo‘shilsa, sizga 1 ta bepul mock beramiz.`,
+  ],
+  whyPrivacy: "Javoblaringiz faqat CEFRO’ni yaxshilash uchun ishlatiladi.",
   whyBack: "Bosh sahifaga qaytish",
   whyLinkDashboard: "Nega bepul?",
 
-  // Feedback: 0–10 and an optional comment.
-  feedbackPart2Question: "Part 2 darslari sizga qanchalik foydali bo’ldi?",
-  feedbackMockQuestion: "Mock imtihon natijasi sizga qanchalik foydali bo’ldi?",
-  feedbackScale: { low: "0 — umuman foydasiz", high: "10 — juda foydali" },
+  // Feedback pop-up: 0–10 and an optional comment (Umid's approved text, 8 Dec). The same question after the Part 2 lessons and
+  // after a full mock result.
+  feedbackPart2Question: "CEFRO’ni do‘stingizga tavsiya qilasizmi?",
+  feedbackMockQuestion: "CEFRO’ni do‘stingizga tavsiya qilasizmi?",
+  feedbackScale: { low: "0", high: "10" },
   feedbackScoreLabel: (n: number) => `${n} dan 10`,
-  feedbackComment: "Xohlasangiz, izoh qoldiring",
-  feedbackCommentHint: "Nima yoqdi yoki nimani yaxshilash kerak?",
+  feedbackComment: "Nimani yaxshilasak bo‘ladi? (ixtiyoriy)",
+  feedbackCommentHint: "",
   feedbackSend: "Yuborish",
   feedbackSending: "Yuborilmoqda…",
   feedbackThanks: "Rahmat! Fikringiz yuborildi.",
   feedbackError: "Yuborib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.",
   feedbackPickScore: "Avval 0 dan 10 gacha baho tanlang.",
 
+  // The 5-star rating at the end of every lesson (approved 8 Dec). One tap, optional.
+  lessonRatingQuestion: "Bu dars qanchalik foydali bo‘ldi?",
+  lessonRatingStar: (n: number) => `${n} yulduz`,
+  lessonRatingThanks: "Rahmat!",
+
   // "Fikr bildirish": the quiet link to the Telegram bot, after results and on the dashboard.
   feedbackLink: "Fikr bildirish",
 } as const;
 
-/** Keys of GROWTH_COPY that are still the first draft (to be replaced by the owner's Uzbek texts). */
-export const PLACEHOLDER_KEYS = Object.keys(GROWTH_COPY) as (keyof typeof GROWTH_COPY)[];
+/**
+ * Keys of GROWTH_COPY that are still the first draft. The honesty pop-up, "Nega bepul?", the feedback question and the lesson
+ * rating are Umid's approved text (8 Dec); the invite card, the button states and the messages are still drafts.
+ */
+const APPROVED = new Set<keyof typeof GROWTH_COPY>([
+  "honestyTitle", "honestyBody", "honestyCopy", "honestyLink", "whyTitle", "whyIntro", "whyParagraphs", "whyAsk", "whyRequests", "whyPrivacy",
+  "feedbackPart2Question", "feedbackMockQuestion", "feedbackScale", "feedbackComment", "feedbackCommentHint", "lessonRatingQuestion",
+]);
+export const PLACEHOLDER_KEYS = (Object.keys(GROWTH_COPY) as (keyof typeof GROWTH_COPY)[]).filter((k) => !APPROVED.has(k));

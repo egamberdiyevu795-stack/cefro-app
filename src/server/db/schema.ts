@@ -691,14 +691,16 @@ export const shareLinks = sqliteTable(
 
 /**
  * What students said (migration 0022): 0-10 and an optional comment, after the Part 2 lessons ("part2_lessons") and once after
- * a full mock result ("full_mock"). One per account and kind (the first one is kept). Deleted with the account.
+ * a full mock result ("full_mock"); 1-5 stars at the end of each lesson ("lesson:<step>"). One per account and kind (the first one
+ * is kept). Deleted with the account.
  */
 export const feedback = sqliteTable(
   "feedback",
   {
     id: text("id").primaryKey(),
     userId: text("user_id").notNull(),
-    kind: text("kind", { enum: ["part2_lessons", "full_mock"] }).notNull(),
+    // "part2_lessons" | "full_mock" (0–10) or "lesson:<step>" (1–5 stars, 8 Dec). A TypeScript type only: no database change.
+    kind: text("kind").$type<"part2_lessons" | "full_mock" | `lesson:${string}`>().notNull(),
     rating: integer("rating").notNull(),
     comment: text("comment"),
     createdAt: text("created_at").notNull(),

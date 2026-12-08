@@ -89,7 +89,7 @@ describe("access limits", () => {
   });
 
   it("the settings are saved and read back; the defaults until then", async () => {
-    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 3, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 1, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
     await saveAccessSettings(OWNER, { freeMocks: 1, freePracticePerDay: 10, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" }, NOW);
     expect(await readAccessSettings()).toEqual({ freeMocks: 1, freePracticePerDay: 10, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" });
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBeNull();

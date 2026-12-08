@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { useId, useState } from "react";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { DELETED_ITEMS, DELETE_CONFIRMATION, isDeleteConfirmed } from "@/domain/account";
@@ -79,6 +80,8 @@ export function DeleteAccount({
       // Signed out already (the server cleared the session): the home page, with "Your account and all your data
       // were deleted." Refreshed, so nothing on screen still shows the deleted account.
       leaving = true; // keep the button disabled while the home page loads
+      posthog.capture("account_deleted");
+      posthog.reset(); // the account is gone: the next visitor on this browser starts anonymous
       router.replace(ACCOUNT_DELETED_HREF);
       router.refresh();
     } catch {

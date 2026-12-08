@@ -67,7 +67,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|ingest/).*)",
     // The APIs a device session may NOT use (everything but the exam laptop's own routes, the mock's start and finish and the
     // recording upload), only for a browser that carries the device cookie. The excluded routes never pass through here, so
     // audio uploads are not buffered. The cookie name is a literal on purpose: Next reads `config` statically

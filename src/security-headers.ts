@@ -12,6 +12,8 @@ export function buildContentSecurityPolicy(isDevelopment: boolean): string {
     "default-src": ["'self'"],
     // React's dev tooling needs eval; production does not.
     "script-src": ["'self'", "'unsafe-inline'", ...(isDevelopment ? ["'unsafe-eval'"] : [])],
+    // Session replay's recorder runs in a blob: worker. Events and the PostHog scripts load through the same-origin /ingest proxy.
+    "worker-src": ["'self'", "blob:"],
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:"],
     "media-src": ["'self'", "blob:"],

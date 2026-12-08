@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import posthog from "posthog-js";
 import { ErrorScreen } from "@/features/shell/ErrorScreen";
 import "./globals.css";
 
@@ -10,6 +11,7 @@ import "./globals.css";
  */
 export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {
+    posthog.captureException(error);
     console.error("[cefro] root error", error.digest ?? error.message);
   }, [error]);
   return (

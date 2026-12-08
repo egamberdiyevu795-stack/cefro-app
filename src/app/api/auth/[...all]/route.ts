@@ -112,13 +112,26 @@ async function emailOf(request: Request): Promise<string> {
 }
 
 /**
- * A successful sign-in or sign-up answers `{ "ok": true }` and nothing else: the library's body carries the raw session
- * token and the user record, and the browser needs neither (the session lives in the HttpOnly cookie; /api/account/me
- * says who is signed in). Errors are passed through. Headers, including every Set-Cookie, are carried over.
+ * A successful sign-in or sign-up answers `{ "ok": true, "userId": … }` and nothing else: the library's body carries the
+ * raw session token and the user record, and the browser needs neither (the session lives in the HttpOnly cookie;
+ * /api/account/me says who is signed in). The one thing kept is the new account's own id, so the browser can tell
+ * PostHog analytics who just signed in (`posthog.identify`). Errors are passed through. Headers, including every
+ * Set-Cookie, are carried over.
  */
 async function withoutSessionToken(response: Response): Promise<Response> {
   if (response.status !== 200 || !response.headers.get("content-type")?.includes("application/json")) return response;
+  const userId = await userIdOf(response);
   const headers = new Headers(response.headers);
   headers.delete("content-length");
-  return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
+  return new Response(JSON.stringify(userId ? { ok: true, userId } : { ok: true }), { status: 200, headers });
+}
+
+/** The signed-in account's id from the library's success body (`user.id`), or null when the body has none. */
+async function userIdOf(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.clone().json()) as { user?: { id?: unknown } } | null;
+    return typeof body?.user?.id === "string" && body.user.id ? body.user.id : null;
+  } catch {
+    return null;
+  }
 }

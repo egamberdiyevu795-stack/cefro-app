@@ -1,3 +1,4 @@
+import posthog from "posthog-js";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import type { ClientEventName, EventProperties } from "@/domain/analytics/events";
 
@@ -36,6 +37,8 @@ export function track(
   if (typeof window === "undefined") return;
   // Demo mode (?mock=1) sends nothing to the server.
   if (isMockQuery(Object.fromEntries(new URLSearchParams(window.location.search)))) return;
+  // The same event also goes to PostHog (attributed to the identified person, or the anonymous visitor).
+  if (posthog.__loaded) posthog.capture(name, { ...data.properties, taskId: data.taskId ?? null, attemptId: data.attemptId ?? null });
   queue.push({ name, ...data, sessionId: currentSessionId ?? undefined, occurredAt: new Date().toISOString() });
   if (queue.length >= 20) flush();
   else if (!flushTimer) flushTimer = setTimeout(flush, 1500);

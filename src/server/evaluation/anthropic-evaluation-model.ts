@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { providerOutputSchema } from "@/domain/evaluation/multilevel/model-output";
 import { q8ProviderOutputSchema } from "@/domain/evaluation/q8/model-output";
+import { captureAiGeneration } from "@/server/ai-observability";
 import { ProviderError } from "@/server/errors";
 import type { ArgumentEvaluationInput, ArgumentEvaluationModel } from "./argument-types";
 import type { EvaluationInput, EvaluationModel, EvaluationPrompt, ModelEvaluationOutput } from "./types";
@@ -60,6 +61,16 @@ export class AnthropicEvaluationModel implements EvaluationModel, ArgumentEvalua
     const schema =
       input?.rubric?.id === "multilevel-q8" ? q8ProviderOutputSchema : providerOutputSchema((input as EvaluationInput | undefined)?.rubric?.config);
     let response;
+    const startedAt = Date.now();
+    const generation = {
+      spanName: "speaking_evaluation",
+      provider: this.provider,
+      model: this.options.model,
+      input: [
+        { role: "system" as const, content: prompt.system },
+        { role: "user" as const, content: prompt.user },
+      ],
+    };
     try {
       response = await this.client.beta.messages.parse({
         model: this.options.model,
@@ -77,8 +88,19 @@ export class AnthropicEvaluationModel implements EvaluationModel, ArgumentEvalua
         messages: [{ role: "user", content: prompt.user }],
       });
     } catch (error) {
-      throw mapAnthropicError(error);
+      const mapped = mapAnthropicError(error);
+      captureAiGeneration({ ...generation, latencyMs: Date.now() - startedAt, error: mapped.message });
+      throw mapped;
     }
+
+    captureAiGeneration({
+      ...generation,
+      model: response.model,
+      output: response.parsed_output != null ? JSON.stringify(response.parsed_output) : response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join(""),
+      inputTokens: response.usage?.input_tokens ?? null,
+      outputTokens: response.usage?.output_tokens ?? null,
+      latencyMs: Date.now() - startedAt,
+    });
 
     if (response.stop_reason === "refusal") {
       throw new ProviderError("evaluation_refused", "Evaluation model declined the request", {

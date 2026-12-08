@@ -1,5 +1,6 @@
 import "server-only";
-import { ApiError, FinishReason, GoogleGenAI } from "@google/genai";
+import { ApiError, FinishReason } from "@google/genai";
+import { aiCallParams, createGeminiClient, type GeminiClient } from "@/server/ai-observability";
 import { evidenceTokens } from "@/domain/evaluation/evidence";
 import { ProviderError } from "@/server/errors";
 import { redactSecrets } from "@/server/evaluation/gemini-evaluation-model";
@@ -56,10 +57,10 @@ export interface GeminiTranscriptionOptions {
 /** Speech-to-text with a Gemini audio-understanding model, through the same TranscriptionProvider interface as every other provider. */
 export class GeminiTranscriptionProvider implements TranscriptionProvider {
   readonly name = "gemini";
-  private readonly client: GoogleGenAI;
+  private readonly client: GeminiClient;
 
   constructor(private readonly options: GeminiTranscriptionOptions) {
-    this.client = new GoogleGenAI({
+    this.client = createGeminiClient({
       apiKey: options.apiKey,
       httpOptions: {
         timeout: options.timeoutMs,
@@ -90,6 +91,7 @@ export class GeminiTranscriptionProvider implements TranscriptionProvider {
           },
         ],
         config: { temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json", responseJsonSchema: RESPONSE_SCHEMA },
+        ...aiCallParams("transcription"),
       });
     } catch (error) {
       throw mapGeminiTranscriptionError(error, this.options.apiKey);

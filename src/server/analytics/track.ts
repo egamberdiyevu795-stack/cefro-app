@@ -67,6 +67,21 @@ export async function trackServerEvent(event: Omit<TrackEventInput, "source">): 
 }
 
 /**
+ * Send a product event straight to PostHog (no analytics_events row), attributed to the signed-in user's own id.
+ * Never throws or stalls the work.
+ */
+export async function capturePostHogEvent(userId: string, event: string, properties: EventProperties = {}): Promise<void> {
+  try {
+    const posthog = getPostHogServer();
+    if (!posthog) return;
+    posthog.capture({ distinctId: userId, event, properties });
+    await posthog.flush().catch(() => {});
+  } catch {
+    // Analytics is best effort.
+  }
+}
+
+/**
  * Forward an outcome event to PostHog. The distinct id is the user's own id, which is also what the browser identifies an
  * account as. Without a user there is nobody to attribute it to, so nothing is sent. Never throws or stalls the work.
  */

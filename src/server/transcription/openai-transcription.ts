@@ -1,5 +1,6 @@
 import "server-only";
 import { evidenceTokens } from "@/domain/evaluation/evidence";
+import { captureAiGeneration } from "@/server/ai-observability";
 import { ProviderError } from "@/server/errors";
 import type { TranscriptionInput, TranscriptionOutput, TranscriptionProvider } from "./types";
 
@@ -63,6 +64,13 @@ export class OpenAITranscriptionProvider implements TranscriptionProvider {
     form.append("prompt", VERBATIM_TRANSCRIPTION_PROMPT);
 
     const doFetch = this.options.fetch ?? fetch;
+    const startedAt = Date.now();
+    const generation = {
+      spanName: "transcription",
+      provider: this.name,
+      model: this.options.model,
+      input: [{ role: "user" as const, content: `${VERBATIM_TRANSCRIPTION_PROMPT} [audio recording: ${baseMime}, ${input.audio.byteLength} bytes]` }],
+    };
     let response: Response;
     try {
       response = await doFetch(`${this.options.baseUrl}/audio/transcriptions`, {
@@ -72,6 +80,7 @@ export class OpenAITranscriptionProvider implements TranscriptionProvider {
         signal: AbortSignal.timeout(this.options.timeoutMs),
       });
     } catch (error) {
+      captureAiGeneration({ ...generation, latencyMs: Date.now() - startedAt, error: error instanceof DOMException && error.name === "TimeoutError" ? "timeout" : "network error" });
       if (error instanceof DOMException && error.name === "TimeoutError") {
         throw new ProviderError("provider_timeout", "OpenAI transcription timed out", { cause: error });
       }
@@ -82,6 +91,7 @@ export class OpenAITranscriptionProvider implements TranscriptionProvider {
       // The error body never contains our key, but keep only a short excerpt in logs.
       const body = await response.text().catch(() => "");
       const detail = `OpenAI transcription HTTP ${response.status}: ${body.slice(0, 300)}`;
+      captureAiGeneration({ ...generation, latencyMs: Date.now() - startedAt, httpStatus: response.status, error: detail });
       if (response.status === 401 || response.status === 403) {
         throw new ProviderError("provider_not_configured", detail, { retryable: false });
       }
@@ -98,6 +108,16 @@ export class OpenAITranscriptionProvider implements TranscriptionProvider {
       payload && typeof payload === "object" && "text" in payload && typeof payload.text === "string"
         ? payload.text.trim()
         : null;
+    const usage = usageOf(payload).usage;
+    captureAiGeneration({
+      ...generation,
+      output: text,
+      inputTokens: typeof usage?.input_tokens === "number" ? usage.input_tokens : null,
+      outputTokens: typeof usage?.output_tokens === "number" ? usage.output_tokens : null,
+      latencyMs: Date.now() - startedAt,
+      httpStatus: response.status,
+      ...(text === null ? { error: "unexpected payload" } : {}),
+    });
     if (text === null) {
       throw new ProviderError("transcription_failed", "OpenAI transcription returned an unexpected payload");
     }

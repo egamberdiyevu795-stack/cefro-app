@@ -1,5 +1,6 @@
 import "server-only";
-import { ApiError, FinishReason, GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { ApiError, FinishReason, ThinkingLevel } from "@google/genai";
+import { aiCallParams, createGeminiClient, type GeminiClient } from "@/server/ai-observability";
 import { providerOutputSchema } from "@/domain/evaluation/multilevel/model-output";
 import { q8ProviderOutputSchema } from "@/domain/evaluation/q8/model-output";
 import { ProviderError } from "@/server/errors";
@@ -56,7 +57,7 @@ export class GeminiEvaluationModel implements EvaluationModel, ArgumentEvaluatio
   readonly provider = "gemini";
   readonly isDevelopmentProvider = false;
   readonly config: Record<string, string | number | boolean>;
-  private readonly client: GoogleGenAI;
+  private readonly client: GeminiClient;
   /** The response schema per rubric (its own levels, statuses and features; Part 3 its own shape), built once. */
   private readonly schemas = new Map<string, ReturnType<typeof toGeminiJsonSchema>>();
   private responseSchemaFor(input: EvaluationInput | ArgumentEvaluationInput) {
@@ -71,7 +72,7 @@ export class GeminiEvaluationModel implements EvaluationModel, ArgumentEvaluatio
   }
 
   constructor(private readonly options: GeminiEvaluationOptions) {
-    this.client = new GoogleGenAI({
+    this.client = createGeminiClient({
       apiKey: options.apiKey,
       httpOptions: {
         timeout: options.timeoutMs,
@@ -110,6 +111,7 @@ export class GeminiEvaluationModel implements EvaluationModel, ArgumentEvaluatio
             ? { thinkingConfig: { thinkingLevel: THINKING_LEVELS[this.options.thinkingLevel] } }
             : {}),
         },
+        ...aiCallParams("speaking_evaluation"),
       });
     } catch (error) {
       throw mapGeminiError(error, this.options.apiKey);

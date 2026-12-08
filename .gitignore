@@ -53,3 +53,4 @@ next-env.d.ts
 
 # The Tekshiruv export holds student transcripts: never commit it.
 cefro-review-*.json
+.env.local

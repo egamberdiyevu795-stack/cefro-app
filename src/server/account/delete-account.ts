@@ -13,6 +13,7 @@ import {
   classes,
   classMocks,
   evaluations,
+  quickWins,
   examPasses,
   practiceSessions,
   recordingBlobs,
@@ -128,6 +129,7 @@ export async function deleteAccount(userId: string): Promise<DeletionSummary> {
     const classCount = ownClassIds.length ? (await tx.delete(classes).where(inArray(classes.id, ownClassIds)).run()).rowsAffected : 0;
 
     if (attemptIds.length) {
+      await tx.delete(quickWins).where(inArray(quickWins.attemptId, attemptIds)).run(); // quotes of the student's answer
       evaluationCount = (await tx.delete(evaluations).where(inArray(evaluations.attemptId, attemptIds)).run()).rowsAffected;
       transcriptCount = (await tx.delete(transcripts).where(inArray(transcripts.attemptId, attemptIds)).run()).rowsAffected;
       recordingCount = (await tx.delete(recordings).where(inArray(recordings.attemptId, attemptIds)).run()).rowsAffected;

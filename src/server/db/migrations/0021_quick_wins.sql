@@ -1,3 +1,4 @@
+-- cefro:reviewed: new empty table, unknown to the previous release; its only unique index is on that table (nothing can collide). Additive only: no existing table or column changes.
 CREATE TABLE `quick_wins` (
 	`id` text PRIMARY KEY NOT NULL,
 	`attempt_id` text NOT NULL,

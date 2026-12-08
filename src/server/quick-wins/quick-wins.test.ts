@@ -12,6 +12,7 @@ import { setAudioStorageForTesting } from "@/server/storage";
 import { LocalAudioStorage } from "@/server/storage/local-audio-storage";
 import { setTranscriptionProviderForTesting } from "@/server/transcription";
 import { fakeWebm } from "../../../test/fixtures";
+import { deleteAccount } from "@/server/account/delete-account";
 import { processAttempt } from "@/server/attempts/attempt-processing";
 import { createAttempt, getAttemptViewForUser } from "@/server/attempts/attempt-service";
 import { setQuickWinModelForTesting, type QuickWinModel } from "./model";
@@ -86,6 +87,14 @@ describe("the extra call in the scoring pipeline", () => {
     const view = await getAttemptViewForUser(USER, id);
     expect(view.status).toBe("completed");
     expect(view.quickWins?.quickWins.map((q) => q.id)).toEqual(["QW-2-Q3STORY"]);
+  });
+
+  it("deleting the account deletes the stored quotes too", async () => {
+    setQuickWinModelForTesting(model(ok));
+    await run();
+    expect(await db.select().from(quickWins).all()).toHaveLength(1);
+    await deleteAccount(USER);
+    expect(await db.select().from(quickWins).all()).toHaveLength(0);
   });
 
   it("a failed call means no quick wins and an unbroken result", async () => {

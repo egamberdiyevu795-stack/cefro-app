@@ -97,6 +97,7 @@ try {
   if (ownClassIds.length) add(`DELETE FROM classes WHERE id IN (${marks(ownClassIds)})`, ownClassIds);
   if (attemptIds.length) {
     const a = marks(attemptIds);
+    add(`DELETE FROM quick_wins WHERE attempt_id IN (${a})`, attemptIds); // holds quotes of the student's answer
     add(`DELETE FROM evaluations WHERE attempt_id IN (${a})`, attemptIds);
     add(`DELETE FROM transcripts WHERE attempt_id IN (${a})`, attemptIds);
     add(`DELETE FROM recordings WHERE attempt_id IN (${a})`, attemptIds);

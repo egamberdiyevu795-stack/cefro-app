@@ -56,24 +56,29 @@ Each lesson declares what it fixes (`fixes: (QuickWinId | Weakness)[]`). For a p
 
 Remove the old fallbacks (`LESSON[part].questions ?? "part-2-lesson-2"`).
 
-### Lesson labels: draft, verify against the lesson content, list mismatches for Umid
+### Lesson labels (checked against the lessons' content, 8 Dec)
 
 | Part | Lesson | Fixes (draft) |
 |---|---|---|
-| 1.1 | 2-dars Javob formulasi | QW-11-NOREASON, QW-11-SHORT |
+| 1.1 | 2-dars Javob formulasi | QW-11-NOREASON, QW-11-SHORT, QW-11-OFFQ |
 | 1.1 | 3-dars 5 ta kuchli tuzilma | grammar_range |
 | 1.2 | 2-dars Rasm skeleti | QW-12-NOCOMPARE |
 | 1.2 | 3-dars Uchta savol turi | QW-12-FOLLOWSHORT |
-| 1.2 | 5-dars Imtihon kuni qoidalari | QW-12-CUT (?) |
-| 2 | 1-dars Uchta savol | QW-2-MISSQ |
+| 1.2 | 5-dars Imtihon kuni qoidalari | QW-12-CUT |
+| 2 | 1-dars Uchta savol | QW-2-MISSQ when the question is unknown |
+| 2 | 2 / 4 / 5-dars | QW-2-MISSQ for Q1 / Q2 / Q3 (the lesson that teaches that question) |
 | 2 | 3-dars Javob o’rtasi | grammar_range, vocabulary |
 | 2 | 5-dars 3-savol formulasi | QW-2-Q3STORY |
-| 2 | 8-dars Imtihon kuni qoidalari | QW-2-NOQ3TIME (?) |
-| 3 | 1-dars Ikki sir | QW-3-READ, QW-3-SIDES (?) |
-| 3 | 2-dars Skelet | QW-3-NOLINKERS, QW-3-NOOPINION, cohesion |
+| 2 | 8-dars Imtihon kuni qoidalari | QW-2-NOQ3TIME |
+| 3 | 1-dars Ikki sir | QW-3-READ, QW-3-SIDES |
+| 3 | 2-dars Skelet (2a / 2b) | QW-3-NOLINKERS, cohesion (both); QW-3-NOOPINION (2b only) |
 | 3 | 3-dars Fikrni kengaytirish | QW-3-READ |
 
 The practice lessons are: 1.1 6-dars, 1.2 6-dars, Part 2 7-dars (Mashq), Part 3 6-dars.
+
+Weaknesses no lesson declares fall to the part's practice lesson. Open (Umid): the quick-win copy names "For example" (1.1),
+Firstly/Secondly/However/Moreover and "In my opinion" (Part 3), as in Umid's class; the app's lessons teach answer + detail +
+reason, On the one hand / What's more, and "Taking everything into account, I believe". One of the two is aligned to the other.
 
 ## Release
 

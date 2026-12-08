@@ -231,6 +231,17 @@ describe("student copy (Umid, 6 Dec, 360px review)", () => {
       for (const l of lessonsFor(part, {}, none)) expect(l.step.startsWith(prefix[part])).toBe(true);
     }
   });
+
+  it("lesson rule: a missed Part 2 question goes to the lesson that teaches THAT question; 1.1 off-question to the formula", () => {
+    const done2 = Object.fromEntries(courseSteps("2").map((step) => [step, 1]));
+    const missed = (n?: number) => lessonsFor("2", done2, { quickWins: ["QW-2-MISSQ"], weaknesses: [], ...(n ? { questions: { "QW-2-MISSQ": n } } : {}) })[0]?.step;
+    expect(missed(1)).toBe("part-2-lesson-2");
+    expect(missed(2)).toBe("part-2-lesson-4");
+    expect(missed(3)).toBe("part-2-lesson-5");
+    expect(missed()).toBe("part-2-lesson-1");
+    const done11 = Object.fromEntries(courseSteps("1.1").map((step) => [step, 1]));
+    expect(lessonsFor("1.1", done11, { quickWins: ["QW-11-OFFQ"], weaknesses: [] })).toEqual([expect.objectContaining({ step: "part-1-1-lesson-2", kind: "exact" })]);
+  });
 });
 
 describe("quick wins (docs/quick-wins.md)", () => {

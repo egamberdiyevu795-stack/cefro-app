@@ -1,4 +1,4 @@
-import { courseSteps, lessonsFor } from "@/features/explain/lesson-rule";
+import { courseSteps, lessonsFor, questionsOf } from "@/features/explain/lesson-rule";
 import { weaknessesOf } from "@/features/explain/quick-wins";
 import type { ReviewRecord } from "./types";
 
@@ -75,7 +75,7 @@ export interface ExportPart {
 function lessonIfFinished(r: ReviewRecord): string | null {
   if (!r.explanation) return null;
   const done = Object.fromEntries(courseSteps(r.part).map((step) => [step, true]));
-  const picked = lessonsFor(r.part, done, { quickWins: r.explanation.quickWins.map((q) => q.id), weaknesses: weaknessesOf(r.explanation.storedQuickWins) });
+  const picked = lessonsFor(r.part, done, { quickWins: r.explanation.quickWins.map((q) => q.id), weaknesses: weaknessesOf(r.explanation.storedQuickWins), questions: questionsOf(r.explanation.quickWins) });
   return picked[0]?.step ?? null;
 }
 

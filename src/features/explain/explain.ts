@@ -5,7 +5,7 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import type { ShortcutId, ShortcutView } from "@/features/shortcuts";
 import { analyseMultilevel, analyseQ8 } from "./analysis";
 import { EXPLAIN_COPY } from "./copy";
-import { lessonsFor } from "./lesson-rule";
+import { lessonsFor, questionsOf } from "./lesson-rule";
 import { detectQuickWins, parseStoredQuickWins, weaknessesOf } from "./quick-wins";
 import type { BindingCap, CapKind, ExplainContext, Explanation, Ladder, PartAnalysis, Reason, Strength } from "./types";
 
@@ -109,7 +109,7 @@ function assemble(
   const storedQuickWins = parseStoredQuickWins(ctx.quickWins);
   const quickWins = detectQuickWins({ part: a.part, analysis: a, ml: source.ml ?? null, q8: source.q8 ?? null, stored: storedQuickWins });
   // The lesson comes from the lesson rule, never from the cap: a part's lessons are the same wherever they are shown.
-  const lessons = lessonsFor(a.part, ctx.done ?? {}, { quickWins: quickWins.map((q) => q.id), weaknesses: weaknessesOf(storedQuickWins) });
+  const lessons = lessonsFor(a.part, ctx.done ?? {}, { quickWins: quickWins.map((q) => q.id), weaknesses: weaknessesOf(storedQuickWins), questions: questionsOf(quickWins) });
   // A weak part always gets a reason, so a lesson: when no cap equals the band, the lowest cap (structure before language) stands for it.
   const fallback = [...a.caps].sort((x, y) => x.cap - y.cap)[0];
   const binding: BindingCap[] = a.binding.length > 0 || a.meetsTarget || !fallback ? a.binding : [{ kind: fallback.kind, cap: fallback.cap, ifLifted: null }];

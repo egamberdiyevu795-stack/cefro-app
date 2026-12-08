@@ -43,7 +43,8 @@ export interface LessonFixes {
 
 export const LESSON_FIXES: Record<ExamPartId, readonly LessonFixes[]> = {
   "1.1": [
-    { step: "part-1-1-lesson-2", fixes: ["QW-11-NOREASON", "QW-11-SHORT"] },
+    // Formula step 1 is a direct answer to the question, so an off-question answer is fixed here too (Umid, 8 Dec).
+    { step: "part-1-1-lesson-2", fixes: ["QW-11-NOREASON", "QW-11-SHORT", "QW-11-OFFQ"] },
     { step: "part-1-1-lesson-3", fixes: ["grammar_range"] },
   ],
   "1.2": [
@@ -52,6 +53,8 @@ export const LESSON_FIXES: Record<ExamPartId, readonly LessonFixes[]> = {
     { step: "part-1-2-lesson-5", fixes: ["QW-12-CUT"] },
   ],
   "2": [
+    // QW-2-MISSQ with its question number goes to the lesson that teaches that question (PART2_MISSED_QUESTION_LESSON);
+    // lesson 1 (what a missed question costs) only when the number is unknown.
     { step: "part-2-lesson-1", fixes: ["QW-2-MISSQ"] },
     { step: "part-2-lesson-3a", fixes: ["grammar_range", "vocabulary"] },
     { step: "part-2-lesson-3b", fixes: ["grammar_range", "vocabulary"] },
@@ -66,6 +69,9 @@ export const LESSON_FIXES: Record<ExamPartId, readonly LessonFixes[]> = {
     { step: "part-3-lesson-3", fixes: ["QW-3-READ"] },
   ],
 };
+
+/** Part 2: the lesson that teaches how to answer each question (Q1 javob boshi, Q2 javob oxiri, Q3 3-savol formulasi). */
+export const PART2_MISSED_QUESTION_LESSON: Record<number, string> = { 1: "part-2-lesson-2", 2: "part-2-lesson-4", 3: "part-2-lesson-5" };
 
 /** The lessons of a part's course, in the map's order: its map without the intro (0-dars), the practice and the final test. */
 export function courseSteps(part: ExamPartId): string[] {
@@ -99,6 +105,8 @@ export interface LessonSignals {
   /** The part's quick wins, biggest gain first. */
   quickWins: readonly QuickWinId[];
   weaknesses: readonly Weakness[];
+  /** The question a quick win is about, when known (QW-2-MISSQ: which question was missed). */
+  questions?: Partial<Record<QuickWinId, number>>;
 }
 
 /** At most this many lessons on a part's page. */
@@ -108,13 +116,21 @@ export const MAX_PART_LESSONS = 2;
  * The part's lessons by the rule, best first: one ("full" or "practice") or up to two ("exact", one per signal in the order
  * quick wins then weaknesses). `done` is the student's finished lesson steps (any record keyed by step). Never empty.
  */
+/** The question numbers of a part's quick wins, for `LessonSignals.questions`. */
+export function questionsOf(quickWins: readonly { id: QuickWinId; question?: number | null }[]): Partial<Record<QuickWinId, number>> {
+  const out: Partial<Record<QuickWinId, number>> = {};
+  for (const q of quickWins) if (typeof q.question === "number" && out[q.id] === undefined) out[q.id] = q.question;
+  return out;
+}
+
 export function lessonsFor(part: ExamPartId, done: Readonly<Record<string, unknown>>, signals: LessonSignals): LessonPick[] {
   const firstUnfinished = courseSteps(part).find((step) => !done[step]);
   if (firstUnfinished) return [pick(firstUnfinished, "full")];
   const declared = LESSON_FIXES[part];
   const exact: LessonPick[] = [];
   for (const signal of [...signals.quickWins, ...signals.weaknesses]) {
-    const lesson = declared.find((l) => l.fixes.includes(signal));
+    const missed = part === "2" && signal === "QW-2-MISSQ" ? PART2_MISSED_QUESTION_LESSON[signals.questions?.["QW-2-MISSQ"] ?? 0] : undefined;
+    const lesson = missed ? { step: missed } : declared.find((l) => l.fixes.includes(signal));
     if (lesson && !exact.some((e) => e.step === lesson.step)) exact.push(pick(lesson.step, "exact"));
     if (exact.length === MAX_PART_LESSONS) break;
   }

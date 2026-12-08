@@ -30,6 +30,7 @@ import { skeletonRound } from "@/content/lesson-flow/part3-skeleton";
 import { PART3_RULES } from "@/content/lesson-flow/part3-rules";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
+import { growthEvent } from "@/features/growth/events";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
 import { coverageText } from "./coverage";
 import { MUTE_KEY, playSound } from "./sounds";
@@ -187,6 +188,10 @@ export function LessonPlayer({
   }, []);
   // Saves that waited for the network (slow 3G) are sent again here and whenever the phone is back online.
   useEffect(() => watchPending(), []);
+  // Growth analytics: the lesson was opened (once per opening; not inside a preview and not for the demo).
+  useEffect(() => {
+    if (!embedded && owner !== "demo") growthEvent("lesson_started", { step });
+  }, [embedded, owner, step]);
 
   const muted = useSyncExternalStore(subscribeMute, readMuted, () => false);
   const toggleMute = () => {

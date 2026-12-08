@@ -133,7 +133,7 @@ const envSchema = z.object({
    * scoring). "off" only for the test suites that record as visitors (vitest.config.mts, playwright configs).
    */
   SCORING_ACCOUNT_REQUIRED: z.enum(["on", "off"]).default("on"),
-  DAILY_SPEND_LIMIT_USD: z.coerce.number().min(0).default(10),
+  DAILY_SPEND_LIMIT_USD: z.coerce.number().min(0).default(5),
   /**
    * Emergency stop for every AI call: "on" refuses all new scoring (and new mocks) before anything is stored. The owner
    * can also switch it on from /admin without a redeploy; either one stops scoring.

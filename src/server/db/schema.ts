@@ -128,8 +128,24 @@ export const users = sqliteTable("users", {
    * logged in `access_grants`). Off (the default) = lesson 7 ends with the free self-check and no AI score.
    */
   lesson7Ai: integer("lesson7_ai", { mode: "boolean" }).notNull().default(false),
+  /*
+   * Growth (migration 0022, domain/growth/*). Where the account came from, and the invite programme.
+   * Set once, at sign-up, from the visitor's own cookie after the server checked it (server/growth/attribution.ts).
+   */
+  /** The account whose personal ?ref= link this one signed up with (null: none). Never the account itself. */
+  referredByUserId: text("referred_by_user_id"),
+  /** The named share link (admin, "Share links") this account signed up with (null: none). */
+  signupLinkId: text("signup_link_id"),
+  /** The UTM tags the visitor arrived with (JSON of utm_source / utm_medium / utm_campaign), null when there were none. */
+  signupUtm: text("signup_utm"),
+  /** When the first answer of this account was scored (ISO time); null until then. Set once, never moved. */
+  firstScoredAt: text("first_scored_at"),
+  /** The code in this account's personal invite link (?ref=<code>); made the first time the invite card is shown. */
+  refCode: text("ref_code"),
+  /** Full mocks already given to this account for invited friends (one per N friends who signed up AND scored once). */
+  inviteRewardsGranted: integer("invite_rewards_granted").notNull().default(0),
   createdAt: dateTimestamps.createdAt,
-}, (table) => [uniqueIndex("users_email_uq").on(table.email)]);
+}, (table) => [uniqueIndex("users_email_uq").on(table.email), uniqueIndex("users_ref_code_uq").on(table.refCode)]);
 
 /**
  * Server-side login sessions (managed by the auth library; see server/auth). The cookie holds only a signed
@@ -650,4 +666,42 @@ export const quickWins = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (table) => [uniqueIndex("quick_wins_attempt_uq").on(table.attemptId)],
+);
+
+/**
+ * A named share link (migration 0022): the owner makes one per place the link is posted ("Instagram bio", "Teacher Dilnoza").
+ * The link is `/?l=<slug>` plus its UTM tags. Sign-ups and first answers per link are counted from `users.signup_link_id`.
+ * Ids only, no foreign keys: a link outlives the account that made it.
+ */
+export const shareLinks = sqliteTable(
+  "share_links",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    /** The short code in the address (lower-case letters and digits). */
+    slug: text("slug").notNull(),
+    utmSource: text("utm_source").notNull(),
+    utmMedium: text("utm_medium").notNull(),
+    utmCampaign: text("utm_campaign").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("share_links_slug_uq").on(table.slug)],
+);
+
+/**
+ * What students said (migration 0022): 0-10 and an optional comment, after the Part 2 lessons ("part2_lessons") and once after
+ * a full mock result ("full_mock"). One per account and kind (the first one is kept). Deleted with the account.
+ */
+export const feedback = sqliteTable(
+  "feedback",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    kind: text("kind", { enum: ["part2_lessons", "full_mock"] }).notNull(),
+    rating: integer("rating").notNull(),
+    comment: text("comment"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("feedback_user_kind_uq").on(table.userId, table.kind), index("feedback_created_idx").on(table.createdAt)],
 );

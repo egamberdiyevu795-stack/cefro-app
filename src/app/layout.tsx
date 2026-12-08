@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { NavProgress } from "@/components/NavProgress";
 import { SiteFooter } from "@/components/SiteFooter";
+import { AttributionCapture } from "@/features/growth/AttributionCapture";
 
 /*
  * Fonts are served from this app, never fetched at build time: Inter from public/fonts (@font-face in globals.css,
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <NavProgress />
+        <AttributionCapture />
         {children}
         <SiteFooter />
       </body>

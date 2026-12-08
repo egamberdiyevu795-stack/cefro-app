@@ -7,6 +7,9 @@ import { MockResult } from "@/features/mock-result/MockResult";
 import type { MockResultSource } from "@/features/mock-result/part-source";
 import { retryNoteFor } from "@/server/access/access-store";
 import { AppShell } from "@/features/shell/AppShell";
+import { FeedbackCard } from "@/features/growth/FeedbackCard";
+import { FeedbackLink } from "@/features/growth/FeedbackLink";
+import { hasGivenFeedback } from "@/server/growth/feedback";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { demoMockOptions, demoMockResult, DEMO_MOCK_ID } from "@/server/demo/demo-mock";
 import { HttpError } from "@/server/errors";
@@ -55,9 +58,17 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
   const result = userId ? await ownMockResult(userId, sessionId) : null;
   if (!result) notFound();
   if (result.status === "in_progress") redirect("/practice/mock");
+  // Growth: one feedback question after a full mock result, once per account; "Fikr bildirish" always.
+  const askFeedback = !(await hasGivenFeedback(userId!, "full_mock"));
+  const after = (
+    <>
+      {askFeedback && <FeedbackCard kind="full_mock" />}
+      <FeedbackLink />
+    </>
+  );
   return (
     <AppShell flags={FEATURE_FLAGS} account="real">
-      <MockResult initial={result} explain={await explainV2For()} quickWins={await quickWinsFor()} practiceHref="/practice" pricingHref="/pricing" retryNote={await retryNoteFor(userId!)} />
+      <MockResult initial={result} explain={await explainV2For()} quickWins={await quickWinsFor()} practiceHref="/practice" pricingHref="/pricing" retryNote={await retryNoteFor(userId!)} after={after} />
     </AppShell>
   );
 }

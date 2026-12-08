@@ -13,7 +13,7 @@ import {
   uzDayStart,
 } from "./access";
 
-const S = { freeMocks: 1, freePracticePerDay: 3, supportTelegram: "eu_o5" };
+const S = { freeMocks: 1, freePracticePerDay: 3, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" };
 
 describe("mocks and practice left", () => {
   it("mocks: free + given − started, never below zero; unlimited wins", () => {
@@ -43,6 +43,8 @@ describe("settings", () => {
     expect(settingsFromRows([{ key: "free_mocks", value: "2" }, { key: "free_practice_per_day", value: "-1" }, { key: "support_telegram", value: "@cefro_help" }])).toEqual({
       freeMocks: 2,
       freePracticePerDay: DEFAULT_ACCESS_SETTINGS.freePracticePerDay,
+      freeRetries: DEFAULT_ACCESS_SETTINGS.freeRetries,
+      inviteEvery: DEFAULT_ACCESS_SETTINGS.inviteEvery,
       supportTelegram: "cefro_help",
     });
   });

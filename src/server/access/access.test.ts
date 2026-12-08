@@ -70,7 +70,7 @@ describe("access limits", () => {
   });
 
   it("practice: the free amount a day (Tashkent days), mock parts not counted; the account's own number and unlimited", async () => {
-    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticePerDay: 2, supportTelegram: "eu_o5" }, NOW);
+    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticePerDay: 2, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
     await answer(STUDENT, new Date("2026-11-29T18:30:00Z")); // yesterday in Tashkent (23:30)
     await answer(STUDENT, new Date("2026-11-30T05:00:00Z"));
     await db.insert(practiceSessions).values({ id: "m1", userId: STUDENT, kind: "full_mock", status: "in_progress" }).run();
@@ -89,9 +89,9 @@ describe("access limits", () => {
   });
 
   it("the settings are saved and read back; the defaults until then", async () => {
-    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 3, supportTelegram: "eu_o5" });
-    await saveAccessSettings(OWNER, { freeMocks: 1, freePracticePerDay: 10, supportTelegram: "cefro_help" }, NOW);
-    expect(await readAccessSettings()).toEqual({ freeMocks: 1, freePracticePerDay: 10, supportTelegram: "cefro_help" });
+    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 3, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+    await saveAccessSettings(OWNER, { freeMocks: 1, freePracticePerDay: 10, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" }, NOW);
+    expect(await readAccessSettings()).toEqual({ freeMocks: 1, freePracticePerDay: 10, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" });
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBeNull();
   });
 });

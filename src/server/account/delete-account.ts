@@ -13,6 +13,8 @@ import {
   classes,
   classMocks,
   evaluations,
+  feedback,
+  shareLinks,
   quickWins,
   examPasses,
   practiceSessions,
@@ -140,6 +142,10 @@ export async function deleteAccount(userId: string): Promise<DeletionSummary> {
     await tx.delete(analyticsEvents).where(inArray(analyticsEvents.userId, userIds)).run();
     // The admin panel's log lines about this account (lines it wrote about others keep only its id).
     await tx.delete(accessGrants).where(inArray(accessGrants.userId, userIds)).run();
+    // What they said about the lessons and the mock, and the link that brought friends to them (the friends keep their own accounts).
+    await tx.delete(feedback).where(inArray(feedback.userId, userIds)).run();
+    await tx.update(shareLinks).set({ createdBy: DELETED_USER }).where(inArray(shareLinks.createdBy, userIds)).run();
+    await tx.update(users).set({ referredByUserId: null }).where(inArray(users.referredByUserId, userIds)).run();
     // AI costs stay counted (today's budget, the month's spend) but no longer point at the person.
     await tx.update(aiCalls).set({ userId: DELETED_USER, attemptId: null }).where(inArray(aiCalls.userId, userIds)).run();
     await tx.delete(authSessions).where(inArray(authSessions.userId, userIds)).run();

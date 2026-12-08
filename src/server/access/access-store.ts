@@ -52,6 +52,8 @@ export async function saveAccessSettings(byUserId: string, settings: AccessSetti
   const rows: [string, string][] = [
     [SETTING_KEYS.freeMocks, String(settings.freeMocks)],
     [SETTING_KEYS.freePracticePerDay, String(settings.freePracticePerDay)],
+    [SETTING_KEYS.freeRetries, String(settings.freeRetries)],
+    [SETTING_KEYS.inviteEvery, String(settings.inviteEvery)],
     [SETTING_KEYS.supportTelegram, settings.supportTelegram],
   ];
   for (const [key, value] of rows) {
@@ -167,7 +169,7 @@ export async function accessSummary(userId: string, now = new Date(), settings?:
     practiceToday,
     practiceLeft: practiceLeftToday(s, access, practiceToday),
     retriesLeft: retriesLeft(
-      { mocksStarted: allMocks, mocksConverted, retriesUsed, retriesGranted: access.retriesGranted },
+      { mocksStarted: allMocks, mocksConverted, retriesUsed, retriesGranted: access.retriesGranted + s.freeRetries },
       access.mocksUnlimited || access.retriesUnlimited,
     ),
     retriesUsed,

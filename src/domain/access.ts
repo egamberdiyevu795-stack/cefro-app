@@ -10,20 +10,31 @@
  *
  * Pure: the numbers come from the database in server/access/access-store.ts.
  */
+import { DEFAULT_INVITE_EVERY, parseInviteEvery } from "@/domain/growth/invites";
 
 export interface AccessSettings {
   /** Mocks every account may start without being given any. */
   freeMocks: number;
   /** Scored practice answers a day every account (and every visitor) gets. */
   freePracticePerDay: number;
+  /** Retries ("Shu maqsad bilan qayta urinish" on a mock answer) every account gets on top of the one free retry per mock. */
+  freeRetries: number;
+  /** Friends who must sign up AND have a first answer scored for 1 full mock (domain/growth/invites.ts). */
+  inviteEvery: number;
   /** The support Telegram username, without "@". */
   supportTelegram: string;
 }
 
-export const DEFAULT_ACCESS_SETTINGS: AccessSettings = { freeMocks: 0, freePracticePerDay: 3, supportTelegram: "eu_o5" };
+export const DEFAULT_ACCESS_SETTINGS: AccessSettings = { freeMocks: 0, freePracticePerDay: 3, freeRetries: 0, inviteEvery: DEFAULT_INVITE_EVERY, supportTelegram: "eu_o5" };
 
 /** The keys of `app_settings` rows. */
-export const SETTING_KEYS = { freeMocks: "free_mocks", freePracticePerDay: "free_practice_per_day", supportTelegram: "support_telegram" } as const;
+export const SETTING_KEYS = {
+  freeMocks: "free_mocks",
+  freePracticePerDay: "free_practice_per_day",
+  freeRetries: "free_retries",
+  inviteEvery: "invite_every",
+  supportTelegram: "support_telegram",
+} as const;
 
 /** The highest number the admin panel accepts for an amount. */
 export const MAX_AMOUNT = 1000;
@@ -99,6 +110,8 @@ export function settingsFromRows(rows: readonly { key: string; value: string }[]
   return {
     freeMocks: parseAmount(get(SETTING_KEYS.freeMocks)) ?? DEFAULT_ACCESS_SETTINGS.freeMocks,
     freePracticePerDay: parseAmount(get(SETTING_KEYS.freePracticePerDay)) ?? DEFAULT_ACCESS_SETTINGS.freePracticePerDay,
+    freeRetries: parseAmount(get(SETTING_KEYS.freeRetries)) ?? DEFAULT_ACCESS_SETTINGS.freeRetries,
+    inviteEvery: parseInviteEvery(get(SETTING_KEYS.inviteEvery)) ?? DEFAULT_ACCESS_SETTINGS.inviteEvery,
     supportTelegram: normaliseTelegram(get(SETTING_KEYS.supportTelegram)) ?? DEFAULT_ACCESS_SETTINGS.supportTelegram,
   };
 }

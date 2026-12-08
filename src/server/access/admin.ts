@@ -6,7 +6,6 @@ import { accessSummary, readAccessSettings, readUserAccess, type AccessSummary }
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { accessGrants, aiCalls, authAccounts, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
-import { ADMIN_COPY } from "@/content/copy/uz";
 import { normaliseUserCode, userCodeOf } from "@/domain/credits";
 import { readStoredKillSwitch, spendSince, topUsersByCost, uzMonthStart, type SpendUser } from "@/server/cost/ai-cost";
 import { HttpError } from "@/server/errors";
@@ -55,7 +54,7 @@ export async function findAdmin(): Promise<Admin | null> {
 /** For the admin routes: the admin, or 404. */
 export async function requireAdmin(role?: AdminRole): Promise<Admin> {
   const admin = await findAdmin();
-  if (!admin || (role === "owner" && admin.role !== "owner")) throw new HttpError(404, "not_found", "Topilmadi.");
+  if (!admin || (role === "owner" && admin.role !== "owner")) throw new HttpError(404, "not_found", "Not found.");
   return admin;
 }
 
@@ -149,14 +148,14 @@ async function studentRows(ids: readonly string[], now: Date): Promise<StudentRo
  */
 export async function changeAccess(admin: Admin, targetUserId: string, change: AccessChange, now = new Date()): Promise<StudentRow> {
   if (change.accessManager !== undefined && admin.role !== "owner") {
-    throw new HttpError(403, "owner_only", "Ruxsat beruvchini faqat egasi tayinlaydi.");
+    throw new HttpError(403, "owner_only", "Only the owner can appoint access managers.");
   }
   if (change.lesson7Ai !== undefined && admin.role !== "owner") {
-    throw new HttpError(403, "owner_only", ADMIN_COPY.ownerOnly);
+    throw new HttpError(403, "owner_only", "Only the owner can do this.");
   }
   const db = await getDb();
   const target = await db.select({ kind: users.kind }).from(users).where(eq(users.id, targetUserId)).get();
-  if (!target || target.kind !== "registered") throw new HttpError(404, "user_not_found", "Bu hisob topilmadi.");
+  if (!target || target.kind !== "registered") throw new HttpError(404, "user_not_found", "This account was not found.");
   const { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited } = await readUserAccess(targetUserId);
   const current = { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited };
   const next = applyAccessChange(current, change);
@@ -199,7 +198,7 @@ export async function recentGrants(limit = 30): Promise<GrantLine[]> {
     .orderBy(desc(accessGrants.createdAt))
     .limit(limit)
     .all();
-  return rows.map((r) => ({ id: r.id, at: r.at, to: r.to ?? "o’chirilgan hisob", by: r.by ?? "o’chirilgan hisob", change: safeChange(r.change) }));
+  return rows.map((r) => ({ id: r.id, at: r.at, to: r.to ?? "deleted account", by: r.by ?? "deleted account", change: safeChange(r.change) }));
 }
 
 function safeChange(raw: string): AccessChange {
@@ -288,17 +287,17 @@ export async function spendStats(now = new Date()): Promise<SpendStats> {
  * student sends on Telegram with the payment). ADMIN_EMAILS only. 404 when no account or more than one has the code.
  */
 export async function addMocksByUserCode(admin: Admin, rawCode: unknown, rawMocks: unknown, now = new Date()): Promise<StudentRow> {
-  if (admin.role !== "owner") throw new HttpError(403, "owner_only", ADMIN_COPY.ownerOnly);
+  if (admin.role !== "owner") throw new HttpError(403, "owner_only", "Only the owner can do this.");
   const code = normaliseUserCode(rawCode);
-  if (!code) throw new HttpError(400, "invalid_user_code", ADMIN_COPY.badCode);
+  if (!code) throw new HttpError(400, "invalid_user_code", "The user code is 8 letters or digits.");
   const mocks = typeof rawMocks === "number" ? rawMocks : Number(rawMocks);
-  if (!Number.isInteger(mocks) || mocks === 0 || Math.abs(mocks) > MAX_AMOUNT) throw new HttpError(400, "invalid_amount", ADMIN_COPY.badAmount);
+  if (!Number.isInteger(mocks) || mocks === 0 || Math.abs(mocks) > MAX_AMOUNT) throw new HttpError(400, "invalid_amount", "Use a whole number from 1 to 1000 (negative to take back).");
   const matches = await (await getDb())
     .select({ id: users.id })
     .from(users)
     .where(and(eq(users.kind, "registered"), sql`lower(replace(${users.id}, '-', '')) like ${`${code}%`}`))
     .limit(2)
     .all();
-  if (matches.length !== 1) throw new HttpError(404, "user_not_found", matches.length ? ADMIN_COPY.codeAmbiguous : ADMIN_COPY.codeNotFound);
+  if (matches.length !== 1) throw new HttpError(404, "user_not_found", matches.length ? "More than one account has this code. Ask the student for their full email." : "No account has this code.");
   return changeAccess(admin, matches[0].id, { addMocks: mocks }, now);
 }

@@ -19,6 +19,7 @@ import { getSpeechGuard } from "@/server/audio/speech-guard";
 import { getTranscriptionProvider } from "@/server/transcription";
 import { recordAiCall } from "@/server/cost/ai-cost";
 import { detectQuickWins } from "@/server/quick-wins/detect";
+import { recordFirstScoredAnswer } from "@/server/growth/first-answer";
 import * as repo from "./attempt-repository";
 import { withDeadline } from "./deadline";
 import { PROCESSING_STALE_AFTER_MS } from "./attempt-views";
@@ -288,6 +289,8 @@ export async function runClaimedAttempt(attemptId: string, options: { budgetMs?:
       inputTokens: evaluation.inputTokens,
       outputTokens: evaluation.outputTokens,
     }, processingDurationMs);
+    // Growth: the account's first scored answer (stamps it once and pays the inviter when the rule is met). Never throws.
+    await recordFirstScoredAnswer(attempt.userId, attemptId);
 
     // One structured line per processed attempt: the basis for cost/latency analysis.
     logger.info("Attempt processed", {

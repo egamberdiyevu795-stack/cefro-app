@@ -11,6 +11,8 @@ import { INSECURE_DEV_AUTH_SECRET } from "./secret";
 import { mergeAnonymousCookieIdentity } from "@/server/identity/convert-anonymous";
 import { AUTH_COOKIE_PREFIX, USER_COOKIE_NAME } from "@/server/identity/user-cookie";
 import { logger } from "@/server/logging/logger";
+import { ATTRIBUTION_COOKIE } from "@/domain/growth/attribution";
+import { recordSignupAttribution } from "@/server/growth/attribution";
 import { clearPasswordFailures } from "./auth-limits";
 import { RESET_LINK_MINUTES, sendPasswordResetEmail } from "./password-reset";
 
@@ -99,6 +101,8 @@ function createAuth(db: Db) {
         if (ctx.path !== "/sign-up/email" && ctx.path !== "/sign-in/email") return;
         const session = ctx.context.newSession;
         if (!session) return; // failed attempt: nothing to convert
+        // Growth: where this new account came from (share link, personal invite, UTM tags), from the visitor's own cookie.
+        if (ctx.path === "/sign-up/email") await recordSignupAttribution(session.user.id, ctx.getCookie(ATTRIBUTION_COOKIE));
         const anonymousId = ctx.getCookie(USER_COOKIE_NAME);
         if (!anonymousId) return;
         try {

@@ -37,6 +37,10 @@ export const CLIENT_EVENT_NAMES = [
   "shortcut_retried",
   /** The student tapped "Bu noto’g’ri" on a reason of the "why this score" explanation (properties: part, kind, band). Listed next to its part on the Tekshiruv page (admin). */
   "explanation_flagged",
+  /** Growth: the student copied their invite link (properties: where). */
+  "invite_copied",
+  /** Growth: the student sent feedback (properties: kind, rating). */
+  "feedback_sent",
 ] as const;
 
 export const SERVER_EVENT_NAMES = [
@@ -51,6 +55,10 @@ export const SERVER_EVENT_NAMES = [
   "retry_completed",
   /** The owner's verdict on one scored part of a stored mock on the Tekshiruv page (properties: see features/review/model.ts). Latest per attempt wins. */
   "review_label",
+  /** Growth: an account's first answer was scored (properties: invited, shareLink). */
+  "first_scored_answer",
+  /** Growth: a full mock reached "finished". */
+  "mock_finished",
 ] as const;
 
 export type ClientEventName = (typeof CLIENT_EVENT_NAMES)[number];

@@ -77,6 +77,10 @@ export const COST_COPY = {
   pausedTitle: "Baholash vaqtincha to’xtatilgan",
   budgetTitle: "Bugungi baholash tugadi",
   accountTitle: "Baholash uchun hisob kerak",
+  /** DRAFT (Umid to approve): Telegram login on and the account has not signed in with Telegram (server/access/access-store.ts). */
+  telegramTitle: "Telegram orqali kiring",
+  telegramNeeded: "Bepul baholash Telegram orqali kirgan hisoblarga beriladi. Bir marta Telegram orqali kiring va davom eting.",
+  telegramButton: "Telegram orqali kirish",
   /** The grey line under them. */
   waitHint: "Darslar bepul va cheklovsiz: kutayotganingizda ularni o’qishingiz mumkin.",
 } as const;
@@ -105,41 +109,6 @@ export const CREDITS_COPY = {
   userCodeHelp: "To’lov yoki yordam uchun Telegramda shu kodni yuboring.",
   mocksLabel: "Mocklar",
   retriesLabel: "Qayta urinishlar",
-} as const;
-
-/** The admin panel's cost and credits sections (/admin, ADMIN_EMAILS only). */
-export const ADMIN_COPY = {
-  spendTitle: "AI xarajatlari",
-  today: "Bugun",
-  month: "Shu oy",
-  limit: (usd: string) => `Kunlik chegara: ${usd}`,
-  scoringsToday: "Bugungi baholashlar",
-  topUsersTitle: "Eng ko’p xarajat (shu oy)",
-  topUsersEmpty: "Bu oy hali xarajat yo’q.",
-  deletedAccount: "o’chirilgan hisob",
-  calls: (n: number) => `${n} ta so’rov`,
-  spendNote: "Narxlar taxminiy: tokenlar soni × src/server/evaluation/pricing.ts dagi narx. Aniq hisob AI provayderlari kabinetida.",
-
-  killTitle: "Favqulodda to’xtatish",
-  killOn: "Baholash to’xtatilgan: yangi javob va yangi mock qabul qilinmaydi.",
-  killOff: "Baholash ishlayapti.",
-  killEnv: "Vercel’dagi AI_KILL_SWITCH yoqilgan: u o’chirilmaguncha baholash to’xtab turadi.",
-  killTurnOn: "Baholashni to’xtatish",
-  killTurnOff: "Baholashni qayta yoqish",
-  killConfirm: "Hamma uchun baholash to’xtatilsinmi?",
-
-  creditsTitle: "Mock qo’shish",
-  creditsHelp: "O’quvchi Telegram’da yuborgan foydalanuvchi kodini yozing (8 ta belgi).",
-  codeLabel: "Foydalanuvchi kodi",
-  mocksLabel: "Mocklar soni",
-  add: "Qo’shish",
-  added: (n: number, email: string, left: string) => `${email}: +${n} mock qo’shildi. Endi ${left}.`,
-  badCode: "Foydalanuvchi kodi 8 ta harf yoki raqamdan iborat bo’ladi.",
-  badAmount: `Mocklar soni 1 dan 1000 gacha bo’lsin (ayirish uchun minus bilan).`,
-  codeNotFound: "Bu kod bilan hisob topilmadi.",
-  codeAmbiguous: "Bu kod bir nechta hisobga mos keldi. Telegram’da to’liq emailni so’rang.",
-  ownerOnly: "Bu amal faqat ADMIN_EMAILS’dagi hisoblar uchun.",
-  network: "Bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.",
 } as const;
 
 /**
@@ -205,12 +174,11 @@ export const MISTAKE_FALLBACK = { grammar: "Grammatik xato", vocabulary: "So’z
  *   6. COST_COPY: the paused, budget and account messages and the lock titles.
  *   7. CREDITS_COPY: no mocks / no retries messages, the retry notes ("N ta qayta urinish qoldi",
  *      "1 mock → 4 ta qayta urinish"), the lesson 8 note, the profile card wording.
- *   8. ADMIN_COPY: all admin panel wording (only admins see it).
  *   9. SKILL_NAMES and SKILL_SHORT_NAMES: Grammatika, So’z boyligi, Talaffuz, Ravonlik, Bog’lanish and the short forms.
  *  10. MISTAKE_TITLES and MISTAKE_FALLBACK: the fixed list of mistake titles (and the keywords that map old English names).
  *
  *  Numbers to confirm (environment, Vercel)
- *  11. DAILY_SPEND_LIMIT_USD (default 10), LIMIT_ATTEMPTS_GLOBAL_HOUR (now 60), ADMIN_EMAILS (who sees spend and the
+ *  11. DAILY_SPEND_LIMIT_USD (default 5), LIMIT_ATTEMPTS_GLOBAL_HOUR (now 60), ADMIN_EMAILS (who sees spend and the
  *      kill switch), AI_KILL_SWITCH (off).
  *  12. Model prices in src/server/evaluation/pricing.ts: gemini-3.8-flash and gpt-4o-transcribe are unverified;
  *      claude-opus-5-5 is the Anthropic list price.

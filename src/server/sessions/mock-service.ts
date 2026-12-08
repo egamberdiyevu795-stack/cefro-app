@@ -24,6 +24,7 @@ import { practiceSessions, speakingAttempts } from "@/server/db/schema";
 import { HttpError } from "@/server/errors";
 import { assertOwnedOrNotFound } from "@/server/identity/authorization";
 import { newId } from "@/server/ids";
+import { trackServerEvent } from "@/server/analytics/track";
 import * as repo from "@/server/attempts/attempt-repository";
 
 /*
@@ -183,6 +184,7 @@ export async function finishMock(userId: string, mockId: string, now = Date.now(
     .set({ status: "finished", finishedAt: new Date(now).toISOString() })
     .where(and(eq(practiceSessions.id, view.id), eq(practiceSessions.userId, userId), eq(practiceSessions.status, "in_progress")))
     .run();
+  await trackServerEvent({ name: "mock_finished", userId, sessionId: view.id });
   const finished = await getMock(userId, mockId, now);
   await capturePostHogEvent(userId, "mock_exam_finished", {
     mockId: finished.id,

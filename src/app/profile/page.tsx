@@ -24,6 +24,9 @@ import { listMemberships, userRole } from "@/server/teacher/teacher-store";
 import { currentLevel } from "@/features/profile/view-model";
 import { levelTarget } from "@/server/dashboard/target";
 import { AppShell } from "@/features/shell/AppShell";
+import { GrowthLinks } from "@/features/growth/GrowthLinks";
+import { InviteCard } from "@/features/growth/InviteCard";
+import { readInviteCard } from "@/server/growth/invites";
 import { readAccount, type AccountInfo } from "@/server/account/account-store";
 import { listAttemptHistory } from "@/server/attempts/attempt-service";
 import { cookies } from "next/headers";
@@ -72,6 +75,8 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   let adminRole: AdminRole | null = null;
   // Credits (domain/credits.ts): the user code and the balances, for a signed-in account (mock mode: the demo's).
   let credits: { userCode: string; mocksLeft: Left | null; retriesLeft: Left | null } | null = null;
+  // The signed-in account whose invite card is shown (never in mock mode).
+  let invite: Awaited<ReturnType<typeof readInviteCard>> = null;
   const demoTeacher = mock && isDemoTeacherQuery(query);
   if (mock) {
     account = demoTeacher ? { ...demoAccount(now), name: DEMO_TEACHER.name, email: "teacher@example.com" } : demoAccount(now);
@@ -98,6 +103,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
     stored = userId ? await readExamDate(userId) : { examDate: null, examDateSkippedAt: null };
     consent = account.kind === "registered" ? await readOwnConsent(userId) : null;
     adminRole = userId && account.kind === "registered" ? await adminRoleOf(userId) : null;
+    if (userId && account.kind === "registered") invite = await readInviteCard(userId);
     if (userId && account.kind === "registered") {
       const summary = await accessSummary(userId, now);
       credits = summary.limited
@@ -127,14 +133,16 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           showLevel={classes?.role !== "teacher"}
         />
         {credits && classes?.role !== "teacher" && <CreditsCard {...credits} pricingHref={mock ? "/pricing?mock=1" : "/pricing"} />}
+        {invite && classes?.role !== "teacher" && <InviteCard invite={invite} where="profile" />}
+        {!mock && <GrowthLinks />}
         {adminRole && (
           <Card className="flex items-center justify-between gap-4" data-testid="admin-link">
             <div className="min-w-0">
-              <p className="text-body font-semibold text-fg">Admin panel</p>
-              <p className="text-label text-fg-muted">O’quvchilarga mock va mashq berish{adminRole === "owner" ? ", bepul miqdorni o’zgartirish" : ""}.</p>
+              <p className="text-body font-semibold text-fg">Admin</p>
+              <p className="text-label text-fg-muted">Overview, students{adminRole === "owner" ? ", new users, share links and feedback" : ""}.</p>
             </div>
             <PillButton href="/admin" variant="quiet" className="shrink-0">
-              Ochish
+              Open admin
             </PillButton>
           </Card>
         )}

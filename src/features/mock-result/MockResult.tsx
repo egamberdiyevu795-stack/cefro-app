@@ -29,7 +29,10 @@ export function MockResult({
   retryNote = null,
   explain = false,
   quickWins = false,
+  after = null,
 }: {
+  /** Shown under the buttons once the mock is scored (not in the demo): the feedback question and the "Fikr bildirish" link. */
+  after?: React.ReactNode;
   /** QUICK_WINS (server/explain/flag.ts): one quick win and one lesson instead of the plan's steps (docs/quick-wins.md). Needs `explain`. */
   quickWins?: boolean;
   /** EXPLAIN_V2 (server/explain/flag.ts): the "Sizning rejangiz" plan card instead of the generic mock fix. Default off. */
@@ -101,6 +104,7 @@ export function MockResult({
             {PRICING_COPY.anotherMock}
           </PillButton>
         </div>
+        {!view.scoring && !demo && after}
       </div>
     </div>
   );

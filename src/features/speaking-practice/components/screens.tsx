@@ -203,6 +203,7 @@ const LOCK_TITLE: Record<RecordingLock, string> = {
   no_retries: CREDITS_COPY.noRetriesTitle,
   mock_needs_account: "Mock uchun hisob kerak",
   practice_limit: "Balans yetarli emas",
+  telegram_needed: COST_COPY.telegramTitle,
   scoring_needs_account: COST_COPY.accountTitle,
   ai_paused: COST_COPY.pausedTitle,
   budget_reached: COST_COPY.budgetTitle,
@@ -243,7 +244,7 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
       </p>
       <p className="mt-3 text-body text-fg">{RECORDING_LOCKED_MESSAGE[lock]}</p>
       <p className="mt-2 text-label text-fg-muted">
-        {ACCESS_LOCKS.includes(lock) || WAIT_LOCKS.includes(lock) || lock === "no_mocks" || lock === "no_retries" || lock === "mock_needs_account" || lock === "scoring_needs_account"
+        {ACCESS_LOCKS.includes(lock) || WAIT_LOCKS.includes(lock) || lock === "no_mocks" || lock === "no_retries" || lock === "mock_needs_account" || lock === "scoring_needs_account" || lock === "telegram_needed"
           ? COST_COPY.waitHint
           : lock === "guest"
           ? "Topshiriqni hozir o’qishingiz mumkin. Yozib olish ochilgach, javoblaringiz hisobingizda saqlanadi."
@@ -265,6 +266,15 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
           <PillButton href={keep(lessonsHref)} size="lg" icon="book" className="w-full sm:w-auto">
             Dars o’qish
           </PillButton>
+        ) : lock === "telegram_needed" ? (
+          <>
+            <PillButton href={keep(mock ? "/telegram" : `/telegram?next=${next}`)} size="lg" className="w-full sm:w-auto">
+              {COST_COPY.telegramButton}
+            </PillButton>
+            <PillButton href={keep(lessonsHref)} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+              Dars o’qish
+            </PillButton>
+          </>
         ) : ACCESS_LOCKS.includes(lock) ? (
           <>
             <PillButton href={mock ? SUPPORT_DEMO_HREF : SUPPORT_HREF} size="lg" className="w-full sm:w-auto">

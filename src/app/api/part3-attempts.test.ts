@@ -232,12 +232,12 @@ async function getAttemptViewStatus(id: string): Promise<string> {
 }
 
 describe("the result page: /result/[attemptId] for a Part 3 attempt", () => {
-  const open = async (id: string) => (await ResultPage({ params: Promise.resolve({ attemptId: id }) } as never)) as React.ReactElement<{ children: React.ReactElement<{ initial: { id: string }; task: { id: string } }> }>;
+  const open = async (id: string) => (await ResultPage({ params: Promise.resolve({ attemptId: id }) } as never)) as React.ReactElement<{ children: React.ReactElement<{ initial: { id: string }; task: { id: string } }>[] }>;
 
   it("opens the Part 3 result for its owner only; everyone else gets the not-found screen", async () => {
     as(browsers.alice);
     const { body } = await upload();
-    const element = (await open(body.attempt.id)).props.children;
+    const element = (await open(body.attempt.id)).props.children[0];
     expect(element.type).toBe(Part3AttemptResult);
     expect(element.props.initial.id).toBe(body.attempt.id);
     expect(element.props.task.id).toBe(CARS);
@@ -256,7 +256,7 @@ describe("the result page: /result/[attemptId] for a Part 3 attempt", () => {
     as(browsers.alice);
     const { response, body } = await upload();
     expect(response.status).toBe(201);
-    const element = (await open(body.attempt.id)).props.children;
+    const element = (await open(body.attempt.id)).props.children[0];
     expect(element.props.initial).toMatchObject({ status: "failed", failure: { stage: "evaluation", code: "provider_not_configured" }, transcript: { text: expect.any(String) } });
     expect((await getAudio(new Request("http://localhost/x"), ctx({ attemptId: body.attempt.id }))).status).toBe(200);
     expect((await db.select().from(recordings).all())[0].audioDeletedAt).toBeNull();

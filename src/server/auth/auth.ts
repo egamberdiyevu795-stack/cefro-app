@@ -11,8 +11,11 @@ import { INSECURE_DEV_AUTH_SECRET } from "./secret";
 import { mergeAnonymousCookieIdentity } from "@/server/identity/convert-anonymous";
 import { AUTH_COOKIE_PREFIX, USER_COOKIE_NAME } from "@/server/identity/user-cookie";
 import { logger } from "@/server/logging/logger";
+import { ATTRIBUTION_COOKIE } from "@/domain/growth/attribution";
+import { recordSignupAttribution } from "@/server/growth/attribution";
 import { clearPasswordFailures } from "./auth-limits";
 import { RESET_LINK_MINUTES, sendPasswordResetEmail } from "./password-reset";
+import { telegramLogin } from "./telegram-plugin";
 
 /**
  * The authentication boundary. Credentials, password hashing (scrypt), session tokens, cookie signing, origin
@@ -41,6 +44,8 @@ function createAuth(db: Db) {
       provider: "sqlite",
       schema: { user: users, session: authSessions, account: authAccounts, verification: authVerifications },
     }),
+    // "Telegram orqali kirish" (server/auth/telegram-plugin.ts): POST /sign-in/telegram, off unless TELEGRAM_LOGIN=on.
+    plugins: [telegramLogin(db)],
     // Registered users are marked as such at creation (anonymous rows keep the column default).
     user: { additionalFields: { kind: { type: "string", defaultValue: "registered", input: false } } },
     emailAndPassword: {
@@ -96,9 +101,13 @@ function createAuth(db: Db) {
     },
     hooks: {
       after: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/sign-up/email" && ctx.path !== "/sign-in/email") return;
+        if (ctx.path !== "/sign-up/email" && ctx.path !== "/sign-in/email" && ctx.path !== "/sign-in/telegram") return;
         const session = ctx.context.newSession;
         if (!session) return; // failed attempt: nothing to convert
+        // Growth: where this new account came from (share link, personal invite, UTM tags), from the visitor's own cookie.
+        // A Telegram sign-in that made a new account counts as a sign-up (its account is minutes old).
+        const telegramSignUp = ctx.path === "/sign-in/telegram" && Date.now() - new Date(session.user.createdAt).getTime() < 5 * 60_000;
+        if (ctx.path === "/sign-up/email" || telegramSignUp) await recordSignupAttribution(session.user.id, ctx.getCookie(ATTRIBUTION_COOKIE));
         const anonymousId = ctx.getCookie(USER_COOKIE_NAME);
         if (!anonymousId) return;
         try {

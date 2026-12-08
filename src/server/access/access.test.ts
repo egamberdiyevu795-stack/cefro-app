@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 
 vi.mock("next/headers", async () => (await import("../../../test/next-headers-mock")).nextHeadersMock);
 
@@ -17,7 +18,9 @@ import {
   readAccessSettings,
   saveAccessSettings,
   setAccessLimitsForTesting,
+  needsTelegram,
 } from "./access-store";
+import { getEnv } from "@/server/config/env";
 import { adminRoleOf, changeAccess, listLesson7Ai, listManagers, recentGrants, searchStudents, usageStats, type Admin } from "./admin";
 
 const OWNER = "o0o0o0o0-o0o0-4o0o-8o0o-o0o0o0o0o0o0".replace(/o/g, "0");
@@ -70,7 +73,7 @@ describe("access limits", () => {
   });
 
   it("practice: the free amount a day (Tashkent days), mock parts not counted; the account's own number and unlimited", async () => {
-    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticePerDay: 2, supportTelegram: "eu_o5" }, NOW);
+    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticePerDay: 2, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
     await answer(STUDENT, new Date("2026-11-29T18:30:00Z")); // yesterday in Tashkent (23:30)
     await answer(STUDENT, new Date("2026-11-30T05:00:00Z"));
     await db.insert(practiceSessions).values({ id: "m1", userId: STUDENT, kind: "full_mock", status: "in_progress" }).run();
@@ -89,9 +92,9 @@ describe("access limits", () => {
   });
 
   it("the settings are saved and read back; the defaults until then", async () => {
-    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 3, supportTelegram: "eu_o5" });
-    await saveAccessSettings(OWNER, { freeMocks: 1, freePracticePerDay: 10, supportTelegram: "cefro_help" }, NOW);
-    expect(await readAccessSettings()).toEqual({ freeMocks: 1, freePracticePerDay: 10, supportTelegram: "cefro_help" });
+    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 1, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+    await saveAccessSettings(OWNER, { freeMocks: 1, freePracticePerDay: 10, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" }, NOW);
+    expect(await readAccessSettings()).toEqual({ freeMocks: 1, freePracticePerDay: 10, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" });
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBeNull();
   });
 });
@@ -158,5 +161,39 @@ describe("AI-scored lesson 7 (the owner's switch)", () => {
     const manager: Admin = { userId: STUDENT, email: "aziza@example.com", role: "manager" };
     await expect(changeAccess(manager, STUDENT, { lesson7Ai: true }, NOW)).rejects.toMatchObject({ status: 403 });
     expect(await lesson7AiOn(STUDENT)).toBe(false);
+  });
+});
+
+describe("Telegram login (TELEGRAM_LOGIN on)", () => {
+  const env = getEnv() as { TELEGRAM_LOGIN: "on" | "off"; TELEGRAM_BOT_TOKEN?: string };
+  const saved = { login: env.TELEGRAM_LOGIN, token: env.TELEGRAM_BOT_TOKEN };
+  beforeEach(() => {
+    env.TELEGRAM_LOGIN = "on";
+    env.TELEGRAM_BOT_TOKEN = "123:test";
+  });
+  afterEach(() => {
+    env.TELEGRAM_LOGIN = saved.login;
+    env.TELEGRAM_BOT_TOKEN = saved.token;
+  });
+
+  it("free allowances need a Telegram sign-in for new accounts; older accounts and Telegram accounts keep them", () => {
+    const newDate = new Date("2026-12-11T00:00:00Z");
+    expect(needsTelegram({ telegramId: null, createdAt: newDate })).toBe(true);
+    expect(needsTelegram({ telegramId: "42", createdAt: newDate })).toBe(false);
+    expect(needsTelegram({ telegramId: null, createdAt: new Date("2026-12-01T00:00:00Z") })).toBe(false);
+    env.TELEGRAM_LOGIN = "off";
+    expect(needsTelegram({ telegramId: null, createdAt: newDate })).toBe(false);
+  });
+
+  it("a new email-only account gets no free practice and is asked to sign in with Telegram; after it does, the free answer is back", async () => {
+    await saveAccessSettings(OWNER, { ...(await readAccessSettings()), freePracticePerDay: 1 }, NOW);
+    await db.insert(users).values({ id: "n3n3n3n3-n3n3-4n3n-8n3n-n3n3n3n3n3n3".replace(/n/g, "3"), kind: "registered", email: "new@example.com", createdAt: new Date("2026-12-11T00:00:00Z") }).run();
+    const fresh = "33333333-3333-4333-8333-333333333333";
+    expect(await accessLockFor(fresh, "practice", NOW)).toBe("telegram_needed");
+    await expect(assertPracticeAllowance(fresh, NOW)).rejects.toMatchObject({ status: 403, code: "telegram_needed" });
+    await db.update(users).set({ telegramId: "777" }).where(eq(users.id, fresh)).run();
+    expect(await accessLockFor(fresh, "practice", NOW)).toBeNull();
+    // An account made before the switch-over is not touched.
+    expect(await accessLockFor(STUDENT, "practice", NOW)).toBeNull();
   });
 });

@@ -25,7 +25,7 @@ export type ConsentLock = "guest" | "waiting" | "withdrawn";
  * Locked by access (domain/access.ts): no mock left, a mock needs an account (mocks are given to accounts), or today's
  * practice answers are used up. Shown on the same locked screen as consent.
  */
-export type AccessLock = "no_mocks" | "no_retries" | "mock_needs_account" | "practice_limit" | CostLock;
+export type AccessLock = "no_mocks" | "no_retries" | "mock_needs_account" | "practice_limit" | "telegram_needed" | CostLock;
 /**
  * Locked by cost control (server/cost/ai-cost.ts): scoring needs an account, the owner's kill switch is on, or today's
  * AI budget is used up. Shown on the same locked screen before the student records.
@@ -55,6 +55,7 @@ export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
   no_retries: CREDITS_COPY.noRetries,
   mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
   practice_limit: "Javobingizni yozib olish uchun balansingiz yetarli emas. Davom etish uchun admin bilan Telegram orqali bog’laning.",
+  telegram_needed: COST_COPY.telegramNeeded,
   scoring_needs_account: COST_COPY.accountRequired,
   ai_paused: COST_COPY.paused,
   budget_reached: COST_COPY.budgetReached,
@@ -62,7 +63,7 @@ export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
 
 /** The `?consent=` preview switch of the practice page's mock mode (shows a locked screen; nothing is read). */
 export function parseLockPreview(value: string | undefined): RecordingLock | null {
-  const locks: readonly RecordingLock[] = ["guest", "waiting", "withdrawn", "no_mocks", "no_retries", "mock_needs_account", "practice_limit", "scoring_needs_account", "ai_paused", "budget_reached"];
+  const locks: readonly RecordingLock[] = ["guest", "waiting", "withdrawn", "no_mocks", "no_retries", "mock_needs_account", "practice_limit", "telegram_needed", "scoring_needs_account", "ai_paused", "budget_reached"];
   return locks.find((lock) => lock === value) ?? null;
 }
 

@@ -1,3 +1,4 @@
+import { growthEvent } from "@/features/growth/events";
 import { mergeProgress, parseProgress, type LessonProgress, type Resume } from "@/domain/lessons/progress";
 import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
 import type { AnswerCheck, Lesson6Record } from "@/content/lesson-flow/types";
@@ -121,6 +122,8 @@ export function readResume(owner: string, step: string): Resume | undefined {
 
 /** The lesson's last screen was reached: it is finished, and its next opening starts from the beginning. */
 export function markDone(owner: string, step: string, result?: FinishedResult): void {
+  // Growth analytics: reported the first time this lesson is finished on this device (not for the demo).
+  if (syncs(owner) && !readStore(owner).done[step]) growthEvent("lesson_finished", { step });
   writeStore(owner, (s) => {
     const resume = { ...s.resume };
     delete resume[step];

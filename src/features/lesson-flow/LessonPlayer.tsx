@@ -30,6 +30,8 @@ import { skeletonRound } from "@/content/lesson-flow/part3-skeleton";
 import { PART3_RULES } from "@/content/lesson-flow/part3-rules";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
+import { growthEvent } from "@/features/growth/events";
+import { LessonRating } from "@/features/growth/LessonRating";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
 import { coverageText } from "./coverage";
 import { MUTE_KEY, playSound } from "./sounds";
@@ -187,6 +189,10 @@ export function LessonPlayer({
   }, []);
   // Saves that waited for the network (slow 3G) are sent again here and whenever the phone is back online.
   useEffect(() => watchPending(), []);
+  // Growth analytics: the lesson was opened (once per opening; not inside a preview and not for the demo).
+  useEffect(() => {
+    if (!embedded && owner !== "demo") growthEvent("lesson_started", { step });
+  }, [embedded, owner, step]);
 
   const muted = useSyncExternalStore(subscribeMute, readMuted, () => false);
   const toggleMute = () => {
@@ -478,6 +484,7 @@ export function LessonPlayer({
             onNext={onNext}
             onBack={position > 0 ? onBack : undefined}
             topBarTitle={topBarTitleOf(flow)}
+            rateStep={!embedded && owner !== "demo" && step !== "intro" ? step : undefined}
           />
         ) : (
           <div className="min-h-0 flex-1" aria-busy="true" />
@@ -715,6 +722,7 @@ function ScreenView({
   recordIntro,
   recordDetails,
   demo,
+  rateStep,
   onDetails,
   onExtras,
   onRoundDone,
@@ -746,6 +754,8 @@ function ScreenView({
   recordIntro: boolean;
   recordDetails: boolean;
   demo: boolean;
+  /** The lesson to rate with stars on its last screen (Umid, 8 Dec); undefined in a sheet, the demo and the intro. */
+  rateStep?: string;
   onDetails: (patch: StartDetails) => void;
   onExtras: (patch: ExtraDetails) => void;
   onRoundDone: (stats: RoundStats) => void;
@@ -1016,6 +1026,7 @@ function ScreenView({
       {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
       {(buttonLabel || (screen.finish && smallHref) || screen.later) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
+          {last && rateStep && showButton && <LessonRating step={rateStep} />}
           {buttonLabel && !showButton && (
             <span aria-hidden="true" className="invisible block h-11" />
           )}

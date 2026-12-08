@@ -45,7 +45,7 @@ describe("what ships to the browser", () => {
     const offenders = browserFiles.flatMap((file) => {
       const text = fs.readFileSync(file, "utf8");
       const found: string[] = [];
-      for (const m of text.matchAll(/process\.env\.(\w+)/g)) if (m[1] !== "NODE_ENV") found.push(`${rel(file)}: process.env.${m[1]}`);
+      for (const m of text.matchAll(/process\.env\.(\w+)/g)) if (m[1] !== "NODE_ENV" && !m[1].startsWith("NEXT_PUBLIC_")) found.push(`${rel(file)}: process.env.${m[1]}`);
       if (/(OPENAI|ANTHROPIC|GEMINI|AUTH)_(API_KEY|SECRET)|\bsk-ant-|\bsk-[A-Za-z0-9]{20,}/.test(text)) found.push(`${rel(file)}: mentions a key or secret`);
       return found;
     });

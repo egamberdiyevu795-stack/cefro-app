@@ -11,7 +11,10 @@ export function buildContentSecurityPolicy(isDevelopment: boolean): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     // React's dev tooling needs eval; production does not.
-    "script-src": ["'self'", "'unsafe-inline'", ...(isDevelopment ? ["'unsafe-eval'"] : [])],
+    // telegram.org: the Telegram Login Widget's script (sign-in and sign-up pages, /telegram).
+    "script-src": ["'self'", "'unsafe-inline'", "https://telegram.org", ...(isDevelopment ? ["'unsafe-eval'"] : [])],
+    // The widget's button is an iframe from oauth.telegram.org.
+    "frame-src": ["https://oauth.telegram.org"],
     // Session replay's recorder runs in a blob: worker. Events and the PostHog scripts load through the same-origin /ingest proxy.
     "worker-src": ["'self'", "blob:"],
     "style-src": ["'self'", "'unsafe-inline'"],

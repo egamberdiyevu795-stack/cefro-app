@@ -17,6 +17,7 @@ import { pickEarliestScored } from "@/features/result/lesson7";
 import { findAttempt } from "@/server/attempts/attempt-repository";
 import { resultBack } from "@/features/result/back-link";
 import { AppShell } from "@/features/shell/AppShell";
+import { ResultExtras } from "./ResultExtras";
 import { fullMockSessionIdOfAttempt, listAttemptsForUser } from "@/server/attempts/attempt-repository";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { explainV2For, quickWinsFor } from "@/server/explain/flag";
@@ -79,6 +80,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
           quickWins={quickWins}
           lessonsDone={lessonsDone}
         />
+        <ResultExtras userId={userId} attempt={attempt} />
       </AppShell>
     );
   }
@@ -114,6 +116,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
         quickWins={quickWins}
         lessonsDone={lessonsDone}
       />
+      <ResultExtras userId={userId} attempt={attempt} />
     </AppShell>
   );
 }

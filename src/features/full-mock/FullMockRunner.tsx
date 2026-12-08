@@ -12,6 +12,7 @@ import { Part1Experience } from "@/features/speaking-practice/components/Part1Ex
 import { PracticeExperience } from "@/features/speaking-practice/components/PracticeExperience";
 import { InlineNotice, RecordingLockedState } from "@/features/speaking-practice/components/screens";
 import { setAnalyticsSession } from "@/features/speaking-practice/lib/analytics";
+import { growthEvent } from "@/features/growth/events";
 import { ApiError, finishMockExam, setExamPass, startMockExam } from "@/features/speaking-practice/lib/api-client";
 import { primeChime } from "@/features/speaking-practice/lib/chime";
 import type { EmbeddedPart, EmbeddedRecording } from "@/features/speaking-practice/lib/mock-embed";
@@ -141,6 +142,7 @@ export function FullMockRunner({
     finishMockExam(mockId)
       .then(() => {
         if (cancelled) return;
+        growthEvent("mock_finished", { laptop: Boolean(laptop) });
         setFinishError(null);
         dispatch({ type: "allSent" });
         if (laptop) laptop.onDone();

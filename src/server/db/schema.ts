@@ -115,6 +115,14 @@ export const users = sqliteTable("users", {
   retriesUnlimited: integer("retries_unlimited", { mode: "boolean" }).notNull().default(false),
   /** May give mocks and practice to students on the admin panel (set by the owner). */
   accessManager: integer("access_manager", { mode: "boolean" }).notNull().default(false),
+  /**
+   * Telegram (migration 0023, "Telegram orqali kirish", 8 Dec): the Telegram user id this account signed in with (verified by
+   * the Login Widget's hash), the @username at that time, and when. Null for email-only accounts. One Telegram account, one
+   * CEFRO account (unique index). While Telegram login is on, the free allowances need it (server/access/access-store.ts).
+   */
+  telegramId: text("telegram_id"),
+  telegramUsername: text("telegram_username"),
+  telegramLinkedAt: text("telegram_linked_at"),
   /*
    * Credits (migration 0017, domain/credits.ts). The mock balance is worked out (free + given − started own mocks −
    * converted); the retry balance too (1 per started mock + 4 per converted mock credit − retries used).
@@ -128,8 +136,24 @@ export const users = sqliteTable("users", {
    * logged in `access_grants`). Off (the default) = lesson 7 ends with the free self-check and no AI score.
    */
   lesson7Ai: integer("lesson7_ai", { mode: "boolean" }).notNull().default(false),
+  /*
+   * Growth (migration 0022, domain/growth/*). Where the account came from, and the invite programme.
+   * Set once, at sign-up, from the visitor's own cookie after the server checked it (server/growth/attribution.ts).
+   */
+  /** The account whose personal ?ref= link this one signed up with (null: none). Never the account itself. */
+  referredByUserId: text("referred_by_user_id"),
+  /** The named share link (admin, "Share links") this account signed up with (null: none). */
+  signupLinkId: text("signup_link_id"),
+  /** The UTM tags the visitor arrived with (JSON of utm_source / utm_medium / utm_campaign), null when there were none. */
+  signupUtm: text("signup_utm"),
+  /** When the first answer of this account was scored (ISO time); null until then. Set once, never moved. */
+  firstScoredAt: text("first_scored_at"),
+  /** The code in this account's personal invite link (?ref=<code>); made the first time the invite card is shown. */
+  refCode: text("ref_code"),
+  /** Full mocks already given to this account for invited friends (one per N friends who signed up AND scored once). */
+  inviteRewardsGranted: integer("invite_rewards_granted").notNull().default(0),
   createdAt: dateTimestamps.createdAt,
-}, (table) => [uniqueIndex("users_email_uq").on(table.email)]);
+}, (table) => [uniqueIndex("users_email_uq").on(table.email), uniqueIndex("users_ref_code_uq").on(table.refCode), uniqueIndex("users_telegram_id_uq").on(table.telegramId)]);
 
 /**
  * Server-side login sessions (managed by the auth library; see server/auth). The cookie holds only a signed
@@ -650,4 +674,44 @@ export const quickWins = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (table) => [uniqueIndex("quick_wins_attempt_uq").on(table.attemptId)],
+);
+
+/**
+ * A named share link (migration 0022): the owner makes one per place the link is posted ("Instagram bio", "Teacher Dilnoza").
+ * The link is `/?l=<slug>` plus its UTM tags. Sign-ups and first answers per link are counted from `users.signup_link_id`.
+ * Ids only, no foreign keys: a link outlives the account that made it.
+ */
+export const shareLinks = sqliteTable(
+  "share_links",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    /** The short code in the address (lower-case letters and digits). */
+    slug: text("slug").notNull(),
+    utmSource: text("utm_source").notNull(),
+    utmMedium: text("utm_medium").notNull(),
+    utmCampaign: text("utm_campaign").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("share_links_slug_uq").on(table.slug)],
+);
+
+/**
+ * What students said (migration 0022): 0-10 and an optional comment, after the Part 2 lessons ("part2_lessons") and once after
+ * a full mock result ("full_mock"); 1-5 stars at the end of each lesson ("lesson:<step>"). One per account and kind (the first one
+ * is kept). Deleted with the account.
+ */
+export const feedback = sqliteTable(
+  "feedback",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    // "part2_lessons" | "full_mock" (0–10) or "lesson:<step>" (1–5 stars, 8 Dec). A TypeScript type only: no database change.
+    kind: text("kind").$type<"part2_lessons" | "full_mock" | `lesson:${string}`>().notNull(),
+    rating: integer("rating").notNull(),
+    comment: text("comment"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("feedback_user_kind_uq").on(table.userId, table.kind), index("feedback_created_idx").on(table.createdAt)],
 );

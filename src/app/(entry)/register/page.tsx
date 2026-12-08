@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Card, DemoLabel } from "@/components/ds";
 import { AuthForm } from "@/features/account/AuthForm";
+import { TelegramLoginButton } from "@/features/account/TelegramLoginButton";
+import { telegramBotName } from "@/server/auth/telegram-plugin";
 import { safeNextPath } from "@/features/account/safe-next";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { REGISTER, entryHref } from "@/features/entry/content";
@@ -17,6 +19,7 @@ export default async function Page(props: PageProps<"/register">) {
   const query = await props.searchParams;
   const next = safeNextPath(query.next);
   const mock = isMockQuery(query);
+  const bot = mock ? null : telegramBotName();
   return (
     <EntryFrame mock={mock}>
       {mock && <DemoLabel variant="entry" className="w-fit bg-card" />}
@@ -25,6 +28,12 @@ export default async function Page(props: PageProps<"/register">) {
         <p className="text-lead text-fg-muted">{REGISTER.line}</p>
       </section>
       <Card>
+        {bot && (
+          <div className="mb-5 space-y-4">
+            <TelegramLoginButton bot={bot} next={next} />
+            <p className="text-center text-label text-fg-muted">yoki email bilan</p>
+          </div>
+        )}
         <AuthForm mode="register" next={next} mock={mock} />
       </Card>
       <EntrySwitch text={REGISTER.switchText} link={REGISTER.switchLink} href={entryHref("/login", { next, mock })} />

@@ -10,6 +10,12 @@ import { AccountTab } from "@/features/dashboard/AccountTab";
 import { ExamDate } from "@/features/dashboard/ExamDate";
 import { ContinueMockCard } from "@/features/full-mock/screens";
 import { LessonsCard } from "@/features/lesson-flow/LessonsCard";
+import { FeedbackCard } from "@/features/growth/FeedbackCard";
+import { GrowthLinks } from "@/features/growth/GrowthLinks";
+import { InviteCard } from "@/features/growth/InviteCard";
+import { readInviteCard } from "@/server/growth/invites";
+import { hasGivenFeedback } from "@/server/growth/feedback";
+import { PART2_MAP } from "@/content/lesson-flow/map";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { demoAttempts, demoExamDate, demoHref, demoTranscript } from "@/server/demo/demo-data";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
@@ -106,7 +112,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Signed out (an anonymous browser, or nobody yet): the guest card on top. Mock mode is the demo account.
   // The reads below do not depend on each other, only on who is asking: start them together, not one after another
   // (each is a round trip to the database, and they used to add up before the page could show anything).
-  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress] = await Promise.all([
+  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven] = await Promise.all([
     mock ? true : isSignedIn(),
     userId && teacherLive() ? userRole(userId) : null,
     userId && fullMockLive() ? findInProgressMock(userId) : null,
@@ -114,6 +120,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     userId ? readExamDate(userId) : null,
     userId ? listMockHistory(userId) : null,
     userId ? readLessonProgress(userId) : undefined,
+    userId ? hasGivenFeedback(userId, "part2_lessons") : true,
   ]);
   const guest = !signedIn;
   const isTeacher = demoTeacher || role === "teacher";
@@ -169,6 +176,10 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       <ExamDate state={exam} today={today} max={addDays(today, MAX_DAYS_AHEAD)} variant={variant} demo={mock} className={className} />
     ) : null;
   const countdown = flags.examCountdown;
+  // Growth: the Part 2 feedback question appears once, after the last Part 2 lesson is finished, until it is answered.
+  const part2Finished = Boolean(lessonProgress?.done[PART2_MAP[PART2_MAP.length - 1].step]);
+  const invite = !mock && signedIn && !isTeacher && userId ? await readInviteCard(userId) : null;
+  const askPart2Feedback = !mock && signedIn && !isTeacher && part2Finished && !part2FeedbackGiven;
 
   return (
     <div className="min-h-dvh bg-page font-ui text-fg md:p-6">
@@ -254,6 +265,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 <BiggestFixPreviewCard className="order-4 lg:order-none lg:col-start-2 lg:row-start-3" />
               </>
             ) : null /* A teacher's Home is their classes: no student "Imtihon qismlari" card ("Tavsiya etiladi", "shows your level fastest"). */}
+            {askPart2Feedback && <FeedbackCard kind="part2_lessons" className="order-last lg:col-span-2" />}
+            {invite && <InviteCard invite={invite} where="dashboard" className="order-last lg:col-span-2" />}
+            {!mock && <GrowthLinks className="order-last lg:col-span-2" />}
           </main>
         </div>
       </div>

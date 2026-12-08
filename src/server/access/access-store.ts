@@ -13,7 +13,7 @@ import {
   type UserAccess,
 } from "@/domain/access";
 import type { AccessLock } from "@/domain/consent";
-import { CREDITS_COPY } from "@/content/copy/uz";
+import { COST_COPY, CREDITS_COPY } from "@/content/copy/uz";
 import { isMockRetry, planRetry, retriesLeft, retryNote, type PaidWith, type RetryPlan } from "@/domain/credits";
 import { assertAiAvailable, assertSignedInForScoring, killSwitchOn, scoringNeedsAccount, spendToday } from "@/server/cost/ai-cost";
 import { getEnv } from "@/server/config/env";
@@ -52,6 +52,8 @@ export async function saveAccessSettings(byUserId: string, settings: AccessSetti
   const rows: [string, string][] = [
     [SETTING_KEYS.freeMocks, String(settings.freeMocks)],
     [SETTING_KEYS.freePracticePerDay, String(settings.freePracticePerDay)],
+    [SETTING_KEYS.freeRetries, String(settings.freeRetries)],
+    [SETTING_KEYS.inviteEvery, String(settings.inviteEvery)],
     [SETTING_KEYS.supportTelegram, settings.supportTelegram],
   ];
   for (const [key, value] of rows) {
@@ -65,7 +67,7 @@ export async function saveAccessSettings(byUserId: string, settings: AccessSetti
 
 export async function readUserAccess(
   userId: string,
-): Promise<UserAccess & { kind: "anonymous" | "registered"; mocksConverted: number; lesson8FreeUsedAt: string | null }> {
+): Promise<UserAccess & { kind: "anonymous" | "registered"; mocksConverted: number; lesson8FreeUsedAt: string | null; telegramId: string | null; createdAt: Date | null }> {
   const row = await (await getDb())
     .select({
       kind: users.kind,
@@ -77,11 +79,13 @@ export async function readUserAccess(
       retriesUnlimited: users.retriesUnlimited,
       mocksConverted: users.mocksConverted,
       lesson8FreeUsedAt: users.lesson8FreeUsedAt,
+      telegramId: users.telegramId,
+      createdAt: users.createdAt,
     })
     .from(users)
     .where(eq(users.id, userId))
     .get();
-  return row ?? { kind: "anonymous", ...NO_EXTRA_ACCESS, mocksConverted: 0, lesson8FreeUsedAt: null };
+  return row ?? { kind: "anonymous", ...NO_EXTRA_ACCESS, mocksConverted: 0, lesson8FreeUsedAt: null, telegramId: null, createdAt: null };
 }
 
 /**
@@ -146,12 +150,31 @@ export interface AccessSummary {
   mocksConverted: number;
   /** The free lesson 8 Part 2 scoring is still unused. */
   lesson8Free: boolean;
+  /** Telegram login is on and this account has not signed in with Telegram: no free allowances until it does. */
+  telegramNeeded: boolean;
   access: UserAccess;
 }
 
+/**
+ * "Telegram orqali kirish" (8 Dec): while TELEGRAM_LOGIN is on, the free allowances (free mocks, free practice a day, free
+ * retries) go only to accounts that signed in with Telegram, so one person cannot collect them with many emails. Accounts
+ * made before TELEGRAM_REQUIRED_FROM keep theirs. Anything the admin gave by hand (and invite rewards) is never affected.
+ */
+export const TELEGRAM_REQUIRED_FROM = "2026-12-10T00:00:00.000Z";
+
+export function needsTelegram(account: { telegramId: string | null; createdAt: Date | null }): boolean {
+  if (getEnv().TELEGRAM_LOGIN !== "on" || !getEnv().TELEGRAM_BOT_TOKEN) return false;
+  if (account.telegramId) return false;
+  return !account.createdAt || account.createdAt.toISOString() >= TELEGRAM_REQUIRED_FROM;
+}
+
+const NO_FREE = { freeMocks: 0, freePracticePerDay: 0, freeRetries: 0 } as const;
+
 export async function accessSummary(userId: string, now = new Date(), settings?: AccessSettings): Promise<AccessSummary> {
-  const s = settings ?? (await readAccessSettings());
-  const { kind, mocksConverted, lesson8FreeUsedAt, ...access } = await readUserAccess(userId);
+  const base = settings ?? (await readAccessSettings());
+  const { kind, mocksConverted, lesson8FreeUsedAt, telegramId, createdAt, ...access } = await readUserAccess(userId);
+  const telegramNeeded = kind === "registered" && needsTelegram({ telegramId, createdAt });
+  const s: AccessSettings = telegramNeeded ? { ...base, ...NO_FREE } : base;
   const [mocksStarted, allMocks, retriesUsed, practiceToday] = await Promise.all([
     countStartedMocks(userId, "own"),
     countStartedMocks(userId, "all"),
@@ -167,12 +190,13 @@ export async function accessSummary(userId: string, now = new Date(), settings?:
     practiceToday,
     practiceLeft: practiceLeftToday(s, access, practiceToday),
     retriesLeft: retriesLeft(
-      { mocksStarted: allMocks, mocksConverted, retriesUsed, retriesGranted: access.retriesGranted },
+      { mocksStarted: allMocks, mocksConverted, retriesUsed, retriesGranted: access.retriesGranted + s.freeRetries },
       access.mocksUnlimited || access.retriesUnlimited,
     ),
     retriesUsed,
     mocksConverted,
     lesson8Free: lesson8FreeUsedAt === null,
+    telegramNeeded,
     access,
   };
 }
@@ -198,9 +222,11 @@ export async function accessLockFor(userId: string | null, what: "mock" | "pract
   if (what === "mock") {
     if (summary.mocksLeft === "unlimited") return null;
     if (!summary.registered) return "mock_needs_account";
-    return summary.mocksLeft > 0 ? null : "no_mocks";
+    if (summary.mocksLeft > 0) return null;
+    return summary.telegramNeeded ? "telegram_needed" : "no_mocks";
   }
-  return summary.practiceLeft === 0 ? "practice_limit" : null;
+  if (summary.practiceLeft !== 0) return null;
+  return summary.telegramNeeded ? "telegram_needed" : "practice_limit";
 }
 
 const MOCK_MESSAGES: Record<"no_mocks" | "mock_needs_account", string> = {
@@ -220,11 +246,14 @@ export async function assertCanStartMock(userId: string, now = new Date(), optio
   const lock = await accessLockFor(userId, "mock", now);
   if (lock === "no_mocks") throw new HttpError(403, "mock_access_needed", MOCK_MESSAGES.no_mocks);
   if (lock === "mock_needs_account") throw new HttpError(403, "account_required", MOCK_MESSAGES.mock_needs_account);
+  if (lock === "telegram_needed") throw new HttpError(403, "telegram_needed", COST_COPY.telegramNeeded);
 }
 
 /** Before a practice answer (not part of a mock) is stored. 429 `practice_allowance_reached`. */
 export async function assertPracticeAllowance(userId: string, now = new Date()): Promise<void> {
-  if ((await accessLockFor(userId, "practice", now)) === "practice_limit") {
+  const lock = await accessLockFor(userId, "practice", now);
+  if (lock === "telegram_needed") throw new HttpError(403, "telegram_needed", COST_COPY.telegramNeeded);
+  if (lock === "practice_limit") {
     throw new HttpError(
       429,
       "practice_allowance_reached",

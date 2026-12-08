@@ -15,7 +15,7 @@ import { errorResponse, isCrossSite, readBodyWithLimit, withErrorHandling } from
  * exposed: unused surface is closed, not configured. This wrapper adds abuse limits and removes the raw session
  * token from response bodies (the session travels only in the HttpOnly cookie). It makes no authentication decision.
  */
-const ALLOWED = ["/sign-up/email", "/sign-in/email", "/sign-out"] as const;
+const ALLOWED = ["/sign-up/email", "/sign-in/email", "/sign-in/telegram", "/sign-out"] as const;
 type AllowedPath = (typeof ALLOWED)[number];
 
 const limited = (code: string, message: string, retryAfterSeconds: number) => errorResponse(429, code, message, retryAfterSeconds);
@@ -71,6 +71,15 @@ async function handlePost(original: Request) {
       countPasswordFailure(email, ip);
       limits.loginByIp.hit(ip);
     }
+    return withoutSessionToken(response);
+  }
+
+  if (path === "/sign-in/telegram") {
+    // Telegram sign-in (server/auth/telegram-plugin.ts): failed attempts count against the same per-address limit as passwords.
+    const state = limits.loginByIp.isBlocked(ip);
+    if (state.blocked) return limited("login_rate_limited", "Kirish urinishlari juda ko’p muvaffaqiyatsiz bo’ldi. Bir necha daqiqa kutib, qayta urinib ko’ring.", state.retryAfterSeconds);
+    const response = await (await getAuth()).handler(request);
+    if (response.status >= 400) limits.loginByIp.hit(ip);
     return withoutSessionToken(response);
   }
 

@@ -37,9 +37,15 @@ export function AttemptResult({
   lesson7 = null,
   retryNote = null,
   explain = false,
+  quickWins = false,
+  lessonsDone,
 }: {
   /** EXPLAIN_V2 (server/explain/flag.ts): show "Nega X, Y emas?" instead of the generic fix. */
   explain?: boolean;
+  /** QUICK_WINS (server/explain/flag.ts): quick wins and the lesson rule's lessons (docs/quick-wins.md). */
+  quickWins?: boolean;
+  /** The student's finished lesson steps, for the lesson rule. */
+  lessonsDone?: Readonly<Record<string, unknown>>;
   /**
    * Coming from Part 1.1 / 1.2 lesson 7 (?lesson=7, only where the owner switched it on): the earliest scored attempt of this
    * part to compare with (null: there is none). Absent when the page was not opened from lesson 7.
@@ -154,7 +160,7 @@ export function AttemptResult({
     }
   }
 
-  const source = resultSourceFromAttempt(attempt, { task, bandLabels, previous });
+  const source = resultSourceFromAttempt(attempt, { task, bandLabels, previous, lessonsDone });
   if (!source) {
     return (
       <NoticeCard title="Bu urinish eski usulda baholangan" action={{ label: "Bu topshiriqni mashq qilish", onClick: () => router.push(practiceHref(task.id)) }}>
@@ -217,6 +223,7 @@ export function AttemptResult({
       return (
         <ScoredResult
           explain={explain}
+          quickWins={quickWins}
           view={view.view}
           task={task}
           yourTeacher={yourTeacher}

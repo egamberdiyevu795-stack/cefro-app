@@ -4,9 +4,10 @@ import type { Q8Result } from "@/domain/evaluation/q8/result";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import type { ShortcutId, ShortcutView } from "@/features/shortcuts";
 import { analyseMultilevel, analyseQ8 } from "./analysis";
-import { capLesson } from "./cap-lessons";
 import { EXPLAIN_COPY } from "./copy";
-import type { BindingCap, CapKind, Explanation, Ladder, PartAnalysis, Reason, Strength } from "./types";
+import { lessonsFor } from "./lesson-rule";
+import { detectQuickWins, parseStoredQuickWins, weaknessesOf } from "./quick-wins";
+import type { BindingCap, CapKind, ExplainContext, Explanation, Ladder, PartAnalysis, Reason, Strength } from "./types";
 
 /*
  * The teacher's explanation of a stored result (Umid, 6 Dec): strengths first (the student's own quote), then at most two
@@ -57,10 +58,12 @@ function ladderOf(a: PartAnalysis): Ladder | null {
   return a.ifAllLifted !== null ? { text: EXPLAIN_COPY.ladder.allLifted(a.ifAllLifted), without: a.ifAllLifted } : { text: EXPLAIN_COPY.ladder.several, without: null };
 }
 
-function ruleOf(a: PartAnalysis, cap: BindingCap): string {
+function ruleOf(a: PartAnalysis, cap: BindingCap): string | null {
   if (cap.cap === 0 && a.band === 0) return EXPLAIN_COPY.rule.zero;
   switch (cap.kind) {
     case "questions":
+      // "3 ta savoldan 3 tasiga javob berdingiz → ko‘pi bilan 3 ball" contradicts itself: say nothing, the quick win says why.
+      if ((a.facts.onTopic ?? 0) >= (a.facts.questionCount ?? 0)) return null;
       return EXPLAIN_COPY.rule.questions(a.facts.onTopic ?? 0, a.facts.questionCount ?? 0, cap.cap);
     case "coverage":
       return EXPLAIN_COPY.rule.coverage(cap.cap);
@@ -95,7 +98,18 @@ export function withoutPointCodes(line: string): string | null {
   return /\b[FA][1-3]\b/.test(plain) ? null : plain;
 }
 
-function assemble(a: PartAnalysis, strengths: Strength[], build: (cap: BindingCap) => Pick<Reason, "quote" | "fix" | "modelAnswer"> & { question?: number; counts?: Reason["counts"] }, shortcuts: readonly ShortcutView[]): Explanation {
+function assemble(
+  a: PartAnalysis,
+  strengths: Strength[],
+  build: (cap: BindingCap) => Pick<Reason, "quote" | "fix" | "modelAnswer"> & { question?: number; counts?: Reason["counts"] },
+  shortcuts: readonly ShortcutView[],
+  source: { ml?: MultilevelResult; q8?: Q8Result },
+  ctx: ExplainContext,
+): Explanation {
+  const storedQuickWins = parseStoredQuickWins(ctx.quickWins);
+  const quickWins = detectQuickWins({ part: a.part, analysis: a, ml: source.ml ?? null, q8: source.q8 ?? null, stored: storedQuickWins });
+  // The lesson comes from the lesson rule, never from the cap: a part's lessons are the same wherever they are shown.
+  const lessons = lessonsFor(a.part, ctx.done ?? {}, { quickWins: quickWins.map((q) => q.id), weaknesses: weaknessesOf(storedQuickWins) });
   // A weak part always gets a reason, so a lesson: when no cap equals the band, the lowest cap (structure before language) stands for it.
   const fallback = [...a.caps].sort((x, y) => x.cap - y.cap)[0];
   const binding: BindingCap[] = a.binding.length > 0 || a.meetsTarget || !fallback ? a.binding : [{ kind: fallback.kind, cap: fallback.cap, ifLifted: null }];
@@ -110,15 +124,15 @@ function assemble(a: PartAnalysis, strengths: Strength[], build: (cap: BindingCa
       fix: withoutPointCodes(built.fix) ?? EXPLAIN_COPY.fixFallback[cap.kind],
       ifLifted: cap.ifLifted,
       shortcut,
-      lesson: shortcut ? shortcut.lesson : capLesson(a.part, cap.kind, built.question),
+      lesson: shortcut ? shortcut.lesson : { step: lessons[0].step, title: lessons[0].title },
       modelAnswer: built.modelAnswer,
     };
   });
-  return { analysis: a, title: titleOf(a), strengths, reasons, ladder: ladderOf(a) };
+  return { analysis: a, title: titleOf(a), strengths, reasons, ladder: ladderOf(a), quickWins, lessons, storedQuickWins };
 }
 
 /** Parts 1.1, 1.2 and 2. */
-export function explainMultilevel(result: MultilevelResult, part: ExamPartId, shortcuts: readonly ShortcutView[] = []): Explanation {
+export function explainMultilevel(result: MultilevelResult, part: ExamPartId, shortcuts: readonly ShortcutView[] = [], ctx: ExplainContext = {}): Explanation {
   const a = analyseMultilevel(result, part);
   const { questions } = result.assessment;
   const fix = result.scoring.biggest_fix;
@@ -142,11 +156,13 @@ export function explainMultilevel(result: MultilevelResult, part: ExamPartId, sh
       return { quote: lang.quote, fix: lang.fix ?? EXPLAIN_COPY.fixFallback.language, modelAnswer: null };
     },
     shortcuts,
+    { ml: result },
+    ctx,
   );
 }
 
 /** Part 3. */
-export function explainQ8(result: Q8Result, shortcuts: readonly ShortcutView[] = []): Explanation {
+export function explainQ8(result: Q8Result, shortcuts: readonly ShortcutView[] = [], ctx: ExplainContext = {}): Explanation {
   const a = analyseQ8(result);
   const { points, prompt_dependence: dependence } = result.assessment;
   return assemble(
@@ -173,5 +189,7 @@ export function explainQ8(result: Q8Result, shortcuts: readonly ShortcutView[] =
       return { quote: lang.quote, fix: lang.fix ?? EXPLAIN_COPY.fixFallback.language, modelAnswer: null };
     },
     shortcuts,
+    { q8: result },
+    ctx,
   );
 }

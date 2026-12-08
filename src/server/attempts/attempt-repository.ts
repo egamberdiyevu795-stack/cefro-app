@@ -7,7 +7,7 @@ import type { AnySpeakingTask } from "@/domain/speaking/any-task";
 import type { PointId } from "@/domain/speaking/argument-task";
 import type { SpeechMetrics } from "@/domain/speaking/metrics";
 import { getDb } from "@/server/db/client";
-import { analyticsEvents, evaluations, practiceSessions, recordings, speakingAttempts, speakingTasks, transcripts } from "@/server/db/schema";
+import { analyticsEvents, evaluations, practiceSessions, quickWins, recordings, speakingAttempts, speakingTasks, transcripts } from "@/server/db/schema";
 import { newId, nowIso } from "@/server/ids";
 
 /**
@@ -154,6 +154,38 @@ export async function findLatestTranscript(attemptId: string): Promise<Transcrip
     .where(eq(transcripts.attemptId, attemptId))
     .orderBy(desc(transcripts.createdAt))
     .get();
+}
+
+export type QuickWinsRow = typeof quickWins.$inferSelect;
+
+/** What the extra quick-wins call stored for an attempt; undefined when it did not run or failed. */
+export async function findQuickWins(attemptId: string): Promise<QuickWinsRow | undefined> {
+  return (await getDb()).select().from(quickWins).where(eq(quickWins.attemptId, attemptId)).get();
+}
+
+/** The stored quick wins of many attempts (the backfill and the Tekshiruv page). */
+export async function findQuickWinsFor(attemptIds: string[]): Promise<Map<string, QuickWinsRow>> {
+  const map = new Map<string, QuickWinsRow>();
+  if (attemptIds.length === 0) return map;
+  const rows = await (await getDb()).select().from(quickWins).where(inArray(quickWins.attemptId, attemptIds)).all();
+  for (const row of rows) map.set(row.attemptId, row);
+  return map;
+}
+
+/** One row per attempt: a newer run replaces the older. */
+export async function saveQuickWins(row: Omit<QuickWinsRow, "id" | "createdAt">): Promise<void> {
+  const db = await getDb();
+  const createdAt = nowIso();
+  await db
+    .insert(quickWins)
+    .values({ id: newId(), ...row, createdAt })
+    .onConflictDoUpdate({ target: quickWins.attemptId, set: { result: row.result, provider: row.provider, model: row.model, inputTokens: row.inputTokens, outputTokens: row.outputTokens, latencyMs: row.latencyMs, createdAt } })
+    .run();
+}
+
+/** A run that found nothing usable (failed, refused) leaves no older row behind: the result and its quick wins must agree. */
+export async function deleteQuickWins(attemptId: string): Promise<void> {
+  await (await getDb()).delete(quickWins).where(eq(quickWins.attemptId, attemptId)).run();
 }
 
 export async function findLatestEvaluation(attemptId: string): Promise<EvaluationRow | undefined> {

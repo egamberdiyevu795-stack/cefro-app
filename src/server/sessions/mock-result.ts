@@ -16,6 +16,7 @@ import { teacherRatings } from "@/server/db/schema";
 import { getSpeakingRubric } from "@/server/evaluation/rubrics";
 import { getArgumentRubric } from "@/server/evaluation/rubrics/q8";
 import { teacherLevelOfOwnMock } from "@/server/teacher/student-view";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { getMock } from "./mock-service";
 
 /*
@@ -55,13 +56,14 @@ export function bandLabelsForTask(taskId: string): { band: number; label: string
  * One finished attempt of a mock as the mock result reads it. The student's page and the admin's "Tekshiruv" page both
  * call this, so the admin sees exactly the explanation and lesson the student gets (no second code path).
  */
-export function partSourceOfAttempt(part: ExamPartId, attempt: AttemptView, teacher: PartTeacherRating | null = null): MockPartSource {
+export function partSourceOfAttempt(part: ExamPartId, attempt: AttemptView, teacher: PartTeacherRating | null = null, progress: { done?: Readonly<Record<string, unknown>> } = {}): MockPartSource {
   const argument = getArgumentTask(attempt.taskId);
   if (argument) {
     return part3Source(attempt, {
       task: toPublicArgumentTask(argument),
       links: realLinks(attempt.id, part3RealPracticeHref(argument.id, { retry: attempt.id })),
       teacher,
+      lessonsDone: progress.done,
     });
   }
   const task = getSpeakingTask(attempt.taskId);
@@ -71,12 +73,14 @@ export function partSourceOfAttempt(part: ExamPartId, attempt: AttemptView, teac
     bandLabels: bandLabelsForTask(task.id),
     links: realLinks(attempt.id, practiceHref(task.id, { retry: attempt.id })),
     teacher,
+    lessonsDone: progress.done,
   });
 }
 
 /** The caller's own mock as the result page reads it. 404 (`mock_not_found`) for anyone else's. */
 export async function getMockResult(userId: string, mockId: string, now = Date.now()): Promise<MockResultSource> {
   const mock = await getMock(userId, mockId, now);
+  const done = (await readLessonProgress(userId)).done;
   const attempts = new Map(
     await Promise.all(
       mock.parts.flatMap((p) => (p.attemptId ? [getAttemptViewForUser(userId, p.attemptId).then((view) => [p.part, view] as const)] : [])),
@@ -90,7 +94,7 @@ export async function getMockResult(userId: string, mockId: string, now = Date.n
   const parts: MockPartSource[] = mock.parts.map((p): MockPartSource => {
     const attempt = attempts.get(p.part);
     if (!attempt) return NOT_DONE_PART(p.part);
-    return partSourceOfAttempt(p.part, attempt, ratings.get(attempt.id) ?? null);
+    return partSourceOfAttempt(p.part, attempt, ratings.get(attempt.id) ?? null, { done });
   });
 
   return { id: mock.id, status: mock.status, createdAt: mock.createdAt, finishedAt: mock.finishedAt, parts, teacherLevel: await teacherLevelOfOwnMock(mock.id), place: placeOfMock(mock.classMockId) };

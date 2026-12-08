@@ -12,7 +12,7 @@ import type { Plan } from "./plan";
  * the fastest-gain order: "X -> Y mumkin", one reason line, the part's shortcut card or binding-cap lesson, and a link to the
  * part's lessons. Under it, the raw points to the next level ("B2 gacha 4 ball").
  */
-export function PlanCard({ plan, demo = false }: { plan: Plan; demo?: boolean }) {
+export function PlanCard({ plan, demo = false, steps = true }: { plan: Plan; demo?: boolean; /** False under QUICK_WINS: the page lists one quick win and one lesson instead of a step per part. */ steps?: boolean }) {
   return (
     <Card aria-labelledby="mock-plan-title" data-testid="mock-plan">
       <CardHeader id="mock-plan-title" title={EXPLAIN_COPY.plan.title} />
@@ -27,7 +27,7 @@ export function PlanCard({ plan, demo = false }: { plan: Plan; demo?: boolean })
           <span>{EXPLAIN_COPY.plan.goodParts(plan.good.map((g) => g.part))}</span>
         </p>
       )}
-      <ol className="grid gap-5" data-testid="plan-steps">
+      {steps && <ol className="grid gap-5" data-testid="plan-steps">
         {plan.steps.map((step, i) => (
           <li key={step.part} data-part={step.part} className="grid gap-2 border-t border-line pt-4 first:border-t-0 first:pt-0">
             <p className="text-caption font-semibold text-fg-muted">{EXPLAIN_COPY.plan.stepLabel(i + 1)}</p>
@@ -39,7 +39,7 @@ export function PlanCard({ plan, demo = false }: { plan: Plan; demo?: boolean })
                 </span>
               )}
             </p>
-            {step.reason && (
+            {step.reason?.rule && (
               <p className="text-body text-fg" data-testid="plan-reason">
                 {step.reason.rule}
               </p>
@@ -56,7 +56,7 @@ export function PlanCard({ plan, demo = false }: { plan: Plan; demo?: boolean })
             </div>
           </li>
         ))}
-      </ol>
+      </ol>}
     </Card>
   );
 }

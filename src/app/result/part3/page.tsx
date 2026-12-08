@@ -64,6 +64,7 @@ export default async function Part3ResultPage(props: PageProps<"/result/part3">)
     <AppShell flags={flags} account="mock">
       <Part3ScoredResult
         explain
+        quickWins
         view={view}
         retryHref={part3PracticeHref(task.id, { retry: key })}
         demo

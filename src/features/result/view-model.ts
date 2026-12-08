@@ -9,6 +9,7 @@
  */
 import { q3KindOfPrompt } from "@/content/speaking/part2-q3-kind";
 import { explainMultilevel } from "@/features/explain/explain";
+import type { ExplainContext } from "@/features/explain/types";
 import type { Explanation } from "@/features/explain/types";
 import { detectFixCards, type FixCardView } from "./fix-cards";
 import { buildTranscriptFixes, type TranscriptFixesView } from "./transcript-fixes";
@@ -43,6 +44,8 @@ export interface ResultSource {
   bandLabels: readonly BandLabel[];
   /** True when the local development evaluator scored it: the page must say so. */
   isDevelopmentProvider?: boolean;
+  /** What the explanation needs besides the result: the student's finished lessons and the stored quick wins. */
+  explain?: ExplainContext;
 }
 
 export type ResultPageState =
@@ -113,6 +116,7 @@ export function resultPageState(source: ResultSource): ResultPageState {
       bandLabels: source.bandLabels,
       previous: source.previous?.evaluation.result ?? null,
       isDevelopmentProvider: source.isDevelopmentProvider ?? false,
+      explain: source.explain,
     }),
   };
 }
@@ -247,6 +251,7 @@ export function buildResultView(
     bandLabels: readonly BandLabel[];
     previous?: MultilevelResult | null;
     isDevelopmentProvider?: boolean;
+    explain?: ExplainContext;
   },
 ): ResultView {
   const s = result.scoring;
@@ -291,7 +296,7 @@ export function buildResultView(
     fix: biggestFix(result, ctx.task.prompts, ctx.transcript),
     fixCard: shortcuts[0] ?? null,
     shortcuts,
-    explanation: examPart ? explainMultilevel(result, examPart, shortcuts) : null,
+    explanation: examPart ? explainMultilevel(result, examPart, shortcuts, ctx.explain) : null,
     patterns: patternRows(result),
     // Only the part's own skills (Part 1.1 has no cohesion).
     skills: FEATURES.filter((feature) => result.assessment.features[feature]).map((feature) => skillRow(result, feature, prev)),

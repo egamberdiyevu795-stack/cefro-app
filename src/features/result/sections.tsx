@@ -84,6 +84,7 @@ export function ScoredResult({
   lesson = null,
   demo = false,
   explain = false,
+  quickWins = false,
   teacher = null,
   yourTeacher = null,
   helpful = null,
@@ -119,6 +120,8 @@ export function ScoredResult({
   demo?: boolean;
   /** EXPLAIN_V2: "Nega X, Y emas?" instead of the generic biggest fix (server/explain/flag.ts). Default off: today's screen. */
   explain?: boolean;
+  /** QUICK_WINS (server/explain/flag.ts): quick wins and the lesson rule's lessons inside the explanation (docs/quick-wins.md). */
+  quickWins?: boolean;
   /** "Shu maqsad bilan qayta urinish": a link (default: the practice page) or a callback. */
   retryHref?: ActionTarget;
   /** A retry: open the side-by-side comparison with the previous attempt. */
@@ -134,7 +137,7 @@ export function ScoredResult({
         {retest && !teacher && <RetestCard onCompareEntry={retest.onCompareEntry} homeHref={retest.homeHref} className="order-2 lg:order-none" />}
         {explain && view.explanation?.title && !teacher ? (
           <div className="order-2 lg:order-none" data-testid="explanation-slot">
-            <ExplanationCard explanation={view.explanation} demo={demo} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
+            <ExplanationCard explanation={view.explanation} demo={demo} quickWins={quickWins} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Action target={retryHref ?? practiceHref(task)} icon="retry" className="w-full sm:w-auto">
                 Shu maqsad bilan qayta urinish

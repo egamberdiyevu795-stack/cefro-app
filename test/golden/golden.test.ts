@@ -7,6 +7,8 @@ import { FIXTURE_FORMAT, findLongStrings, fixtureOf, importExport, MAX_STRING } 
 import type { GoldenFixture } from "../../src/features/review/golden";
 import { buildExport } from "../../src/features/review/export";
 import { explainMultilevel, explainQ8 } from "../../src/features/explain/explain";
+import { courseSteps } from "../../src/features/explain/lesson-rule";
+import type { ExamPartId } from "../../src/domain/speaking/exam-part";
 import { anonStudentId } from "../../src/server/review/anon";
 import type { ReviewRecord } from "../../src/features/review/types";
 import type { MultilevelResult } from "../../src/domain/evaluation/multilevel/result";
@@ -15,7 +17,7 @@ import { recommendedLesson } from "./synthesize";
 
 /*
  * Golden tests (Umid, 6 Dec): every case the owner approved on the Tekshiruv page is a fixture in evals/golden/. Any change to
- * the rules (caps, explain, capLesson, shortcuts) or to the stored-result shape must still give the approved lesson, so the
+ * the rules (caps, explain, the lesson rule, shortcuts) or to the stored-result shape must still give the approved lesson, so the
  * app can never silently get worse. A "knownDisagreement" case is expected to fail until its rule is fixed (it.fails): when
  * it starts passing, clear the flag in its file.
  *
@@ -46,6 +48,9 @@ const SECRET = "my grandmother lived near the sea in Samarkand";
 const NOTE = "the student mentioned her cousin Dilnoza";
 
 // The same machinery on cases built in the test, so the suite proves it can catch a change before the first real case.
+/** A student who finished the part's course: the lesson is then the rule's exact or practice lesson (what a fixture keeps). */
+const finished = (part: ExamPartId) => ({ done: Object.fromEntries(courseSteps(part).map((step) => [step, 1])) });
+
 function record(over: Partial<ReviewRecord> = {}): ReviewRecord {
   const result = structuredClone(LIVE_36_FLASH_FIXTURES["A2-b1-all-three"].runs[0].evaluation.result) as MultilevelResult;
   Object.assign(result.scoring, { topic_cap: 5, language_cap: 2, band: 2, band_max: 5, target_band: 4, meets_target: false, zero_reason: null });
@@ -56,7 +61,7 @@ function record(over: Partial<ReviewRecord> = {}): ReviewRecord {
     { quote: "one-off slip of the tongue", correction: "x", type: "vocabulary", pattern: "" },
   ] as MultilevelResult["assessment"]["errors"];
   result.assessment.error_patterns = [{ name: "Verb form", type: "grammar", rule: "Use -s with he/she/it in the present.", how_to_fix: "Check every verb." }] as MultilevelResult["assessment"]["error_patterns"];
-  const explanation = explainMultilevel(result, "2");
+  const explanation = explainMultilevel(result, "2", [], finished("2"));
   return {
     attemptId: "a",
     student: anonStudentId("u"),
@@ -71,9 +76,9 @@ function record(over: Partial<ReviewRecord> = {}): ReviewRecord {
     analysis: explanation.analysis,
     explanation,
     shortcuts: [],
-    lesson: explanation.reasons[0].lesson,
+    lesson: explanation.lessons[0],
     reviewable: true,
-    label: { bandOk: true, wrongCap: null, note: NOTE, lessonOk: true, lessonStep: null, at: "t" },
+    label: { bandOk: true, wrongCap: null, note: NOTE, lessonOk: true, lessonStep: null, quickWinOk: null, wrongQuickWins: [], at: "t" },
     flags: [],
     stored: { result, prompts: ["Describe a trip you took with your family last summer, please"] },
     ...over,
@@ -87,8 +92,8 @@ async function q8Record(): Promise<ReviewRecord> {
   Object.assign(result.scoring, { coverage_cap: 6, dependence_cap: 2, language_cap: 6, band: 2, band_max: 6, target_band: 5, meets_target: false, dependence: "heavily_dependent", zero_reason: null });
   result.assessment.prompt_dependence.level = "heavily_dependent";
   result.assessment.prompt_dependence.evidence = [SECRET];
-  const explanation = explainQ8(result, []);
-  return { ...record(), part: "3", explanation, analysis: explanation.analysis, lesson: explanation.reasons[0].lesson, band: { band: 2, label: "Higher B1", bandMax: 6, targetBand: 5 }, stored: { result, prompts: [] }, transcript: SECRET };
+  const explanation = explainQ8(result, [], finished("3"));
+  return { ...record(), part: "3", explanation, analysis: explanation.analysis, lesson: explanation.lessons[0], band: { band: 2, label: "Higher B1", bandMax: 6, targetBand: 5 }, stored: { result, prompts: [] }, transcript: SECRET };
 }
 
 describe("golden import", () => {

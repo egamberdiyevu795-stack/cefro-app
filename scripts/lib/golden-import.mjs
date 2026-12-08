@@ -31,6 +31,15 @@ export function isApprovedLabel(label) {
   return true;
 }
 
+/** The ids and language weaknesses the quick-wins call stored (closed lists: codes, not student text). */
+function storedCodes(app) {
+  const stored = app?.storedQuickWins;
+  return {
+    quickWins: Array.isArray(stored?.quickWins) ? stored.quickWins.map((q) => q.id).filter((id) => typeof id === "string" && id.length <= MAX_STRING) : [],
+    weaknesses: Array.isArray(stored?.weaknesses) ? stored.weaknesses.filter((w) => typeof w === "string" && w.length <= MAX_STRING) : [],
+  };
+}
+
 /** Every string longer than MAX_STRING in a value, outside LONG_STRING_KEYS: "path.to.key". */
 export function findLongStrings(value, allowedKeys = LONG_STRING_KEYS, here = "$") {
   const found = [];
@@ -48,7 +57,7 @@ export function findLongStrings(value, allowedKeys = LONG_STRING_KEYS, here = "$
 const short = (v) => (typeof v === "string" && v.length <= MAX_STRING ? v : null);
 
 /** What the lesson choice needs from a stored result, and nothing else. */
-export function factsOf(stored) {
+export function factsOf(stored, app = null) {
   if (!stored || typeof stored !== "object" || !stored.scoring || !stored.assessment) return null;
   const a = stored.assessment;
   const scoring = JSON.parse(JSON.stringify(stored.scoring));
@@ -66,21 +75,24 @@ export function factsOf(stored) {
   if (stored.kind === "multilevel_q8" || Array.isArray(a.points)) {
     return {
       kind: "q8",
+      ...storedCodes(app),
       scoring,
       points: (a.points ?? []).map((p) => ({ id: p.id, status: p.status, rebutted: Boolean(p.rebutted) })),
       dependence: a.prompt_dependence?.level ?? null,
       errorPatterns,
     };
   }
-  return { kind: "multilevel", scoring, questions: (a.questions ?? []).map((q) => ({ id: q.id, status: q.status })), errorPatterns };
+  return { kind: "multilevel", ...storedCodes(app), scoring, questions: (a.questions ?? []).map((q) => ({ id: q.id, status: q.status })), errorPatterns };
 }
 
 /** One export part -> a fixture, or null when it is not approved or has no app lesson. */
 export function fixtureOf(part) {
-  if (!isApprovedLabel(part.label) || !part.app || !part.app.lesson) return null;
-  const facts = factsOf(part.storedResult);
+  // The lesson of a golden case is the rule's lesson for a student who finished the course: a fixture keeps no progress.
+  const appLesson = part.app?.lessonIfFinished ?? part.app?.lesson;
+  if (!isApprovedLabel(part.label) || !part.app || !appLesson) return null;
+  const facts = factsOf(part.storedResult, part.app);
   if (!facts) return null;
-  const lesson = part.label.lessonOk ? part.app.lesson : part.label.lessonStep;
+  const lesson = part.label.lessonOk ? appLesson : part.label.lessonStep;
   return {
     format: FIXTURE_FORMAT,
     id: part.id,
@@ -92,8 +104,8 @@ export function fixtureOf(part) {
       bandOk: part.label.bandOk,
       wrongCap: part.label.bandOk ? null : part.label.wrongCap,
     },
-    appAtImport: { lesson: part.app.lesson, binding: part.app.binding.map((b) => b.kind) },
-    knownDisagreement: lesson !== part.app.lesson,
+    appAtImport: { lesson: appLesson, binding: part.app.binding.map((b) => b.kind) },
+    knownDisagreement: lesson !== appLesson,
   };
 }
 

@@ -26,6 +26,7 @@ export function Part3ScoredResult({
   retryHref,
   demo,
   explain = false,
+  quickWins = false,
   audio = null,
   teacher = null,
   yourTeacher = null,
@@ -45,6 +46,8 @@ export function Part3ScoredResult({
   demo: boolean;
   /** EXPLAIN_V2: "Nega X, Y emas?" instead of the generic fix (server/explain/flag.ts). Default off: today's screen. */
   explain?: boolean;
+  /** QUICK_WINS (server/explain/flag.ts): quick wins and the lesson rule's lessons inside the explanation (docs/quick-wins.md). */
+  quickWins?: boolean;
   /** A real attempt's stored recording: a player, or the retention note once it is deleted. Mock results have none. */
   audio?: AnswerAudio | null;
 }) {
@@ -55,7 +58,7 @@ export function Part3ScoredResult({
         {children && <div className="order-1 lg:order-none">{children}</div>}
         {explain && view.explanation.title && !teacher ? (
           <div className="order-2 lg:order-none" data-testid="explanation-slot">
-            <ExplanationCard explanation={view.explanation} demo={demo} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
+            <ExplanationCard explanation={view.explanation} demo={demo} quickWins={quickWins} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
             <div className="mt-3">
               <PillButton href={retryHref} icon="retry" className="w-full sm:w-auto">
                 Shu maqsad bilan qayta urinish

@@ -126,11 +126,11 @@ const base = (part: ExamPartId, attempt: AttemptView, taskTitle: string, links: 
 export function speakingPartSource(
   part: ExamPartId,
   attempt: AttemptView,
-  ctx: { task: PublicSpeakingTask; bandLabels: readonly BandLabel[]; links: PartLinks; teacher: PartTeacherRating | null },
+  ctx: { task: PublicSpeakingTask; bandLabels: readonly BandLabel[]; links: PartLinks; teacher: PartTeacherRating | null; lessonsDone?: Readonly<Record<string, unknown>> },
 ): MockPartSource {
   const { task, links } = ctx;
   const common = base(part, attempt, task.title, links, ctx.teacher);
-  const source = resultSourceFromAttempt(attempt, { task, bandLabels: ctx.bandLabels });
+  const source = resultSourceFromAttempt(attempt, { task, bandLabels: ctx.bandLabels, lessonsDone: ctx.lessonsDone });
   // Scored with the old method: it has no Part band, so the mock cannot use it (its own page says so).
   if (!source) return { ...common, state: "not_scored", reason: "failed", band: null, fix: null };
   const state = resultPageState(source);
@@ -157,7 +157,7 @@ export function speakingPartSource(
           lesson: lesson ? { href: links.lesson(lesson), title: lesson.title } : null,
           shortcuts: view.shortcuts,
         },
-        explanation: result ? explainMultilevel(result, part, view.shortcuts) : null,
+        explanation: result ? explainMultilevel(result, part, view.shortcuts, { done: ctx.lessonsDone, quickWins: attempt.quickWins ?? null }) : null,
       };
     }
   }
@@ -166,7 +166,7 @@ export function speakingPartSource(
 /** Part 3 (balanced argument, `kind: "multilevel_q8"`). The same states as its own result page. */
 export function part3Source(
   attempt: AttemptView,
-  ctx: { task: PublicArgumentTask; links: PartLinks; teacher: PartTeacherRating | null },
+  ctx: { task: PublicArgumentTask; links: PartLinks; teacher: PartTeacherRating | null; lessonsDone?: Readonly<Record<string, unknown>> },
 ): MockPartSource {
   const { task, links } = ctx;
   const common = base("3", attempt, task.title, links, ctx.teacher);
@@ -189,7 +189,7 @@ export function part3Source(
         lesson: null,
         shortcuts,
       },
-      explanation: explainQ8(result, shortcuts),
+      explanation: explainQ8(result, shortcuts, { done: ctx.lessonsDone, quickWins: attempt.quickWins ?? null }),
     };
   }
   const aiPending = Boolean(attempt.transcript?.text.trim()) && failure?.stage === "evaluation";

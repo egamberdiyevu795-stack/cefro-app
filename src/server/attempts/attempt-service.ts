@@ -219,12 +219,13 @@ export async function getOwnedAttempt(userId: string, attemptId: string): Promis
 
 export async function getAttemptViewForUser(userId: string, attemptId: string): Promise<AttemptView> {
   const attempt = await getOwnedAttempt(userId, attemptId);
-  const [recording, transcript, evaluation] = await Promise.all([
+  const [recording, transcript, evaluation, quickWins] = await Promise.all([
     repo.findRecording(attempt.id),
     repo.findLatestTranscript(attempt.id),
     repo.findLatestEvaluation(attempt.id),
+    repo.findQuickWins(attempt.id),
   ]);
-  return toAttemptView(attempt, { recording, transcript, evaluation });
+  return toAttemptView(attempt, { recording, transcript, evaluation, quickWins });
 }
 
 /**

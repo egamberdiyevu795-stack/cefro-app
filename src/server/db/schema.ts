@@ -618,7 +618,7 @@ export const aiCalls = sqliteTable(
     id: text("id").primaryKey(),
     userId: text("user_id").notNull(),
     attemptId: text("attempt_id"),
-    kind: text("kind", { enum: ["transcription", "evaluation", "audio"] }).notNull(),
+    kind: text("kind", { enum: ["transcription", "evaluation", "audio", "quick_wins"] }).notNull(),
     provider: text("provider").notNull(),
     model: text("model").notNull(),
     inputTokens: integer("input_tokens"),
@@ -628,4 +628,26 @@ export const aiCalls = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (table) => [index("ai_calls_created_idx").on(table.createdAt), index("ai_calls_user_idx").on(table.userId, table.createdAt)],
+);
+
+/**
+ * What the extra "quick wins" call found for one scored attempt (docs/quick-wins.md): ids from a closed list with verbatim
+ * quotes, and the language weaknesses. One row per attempt (the newest run replaces the older). The call's tokens and cost are
+ * also in ai_calls (kind "quick_wins"). Additive: an attempt without a row simply has no AI quick wins.
+ */
+export const quickWins = sqliteTable(
+  "quick_wins",
+  {
+    id: text("id").primaryKey(),
+    attemptId: text("attempt_id").notNull().references(() => speakingAttempts.id),
+    /** { quickWins: [{ id, quote, question? }], weaknesses: [...] }, validated before it is stored. */
+    result: text("result", { mode: "json" }).notNull(),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    latencyMs: integer("latency_ms"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("quick_wins_attempt_uq").on(table.attemptId)],
 );

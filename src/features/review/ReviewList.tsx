@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Card, PillAction, cx, styles } from "@/components/ds";
+import { QUICK_WIN_UI } from "@/features/explain/quick-win-copy";
 import type { CapKind } from "@/features/explain/types";
 import { CAP_KINDS, isConfirmed, progressOf, type ReviewLabel, type ReviewLabelInput } from "./model";
 import { REVIEW_COPY } from "./copy";
@@ -15,7 +16,7 @@ export interface LessonOption {
 /** The list of the Tekshiruv page: progress, the export button, then every part as a card (oldest student first). */
 export function ReviewList({ parts, lessons, demo = false }: { parts: readonly ReviewPart[]; lessons: readonly LessonOption[]; demo?: boolean }) {
   const [labels, setLabels] = useState<Record<string, ReviewLabel | null>>(() => Object.fromEntries(parts.map((p) => [p.attemptId, p.label])));
-  const progress = progressOf(parts.map((p) => ({ reviewable: p.reviewable, label: labels[p.attemptId] ?? null })));
+  const progress = progressOf(parts.map((p) => ({ reviewable: p.reviewable, label: labels[p.attemptId] ?? null, hasQuickWins: (p.explanation?.quickWins.length ?? 0) > 0 })));
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4" data-testid="review-list">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -42,9 +43,10 @@ export function ReviewList({ parts, lessons, demo = false }: { parts: readonly R
 }
 
 function ReviewCard({ part, lessons, label, onSaved, demo }: { demo: boolean; part: ReviewPart; lessons: readonly LessonOption[]; label: ReviewLabel | null; onSaved: (label: ReviewLabel) => void }) {
-  const [draft, setDraft] = useState<ReviewLabelInput>(() => ({ bandOk: label?.bandOk ?? null, wrongCap: label?.wrongCap ?? null, note: label?.note ?? null, lessonOk: label?.lessonOk ?? null, lessonStep: label?.lessonStep ?? null }));
+  const [draft, setDraft] = useState<ReviewLabelInput>(() => ({ bandOk: label?.bandOk ?? null, wrongCap: label?.wrongCap ?? null, note: label?.note ?? null, lessonOk: label?.lessonOk ?? null, lessonStep: label?.lessonStep ?? null, quickWinOk: label?.quickWinOk ?? null, wrongQuickWins: label?.wrongQuickWins ?? [] }));
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const confirmed = isConfirmed(draft);
+  const hasQuickWins = (part.explanation?.quickWins.length ?? 0) > 0;
+  const confirmed = isConfirmed(draft, hasQuickWins);
 
   async function save() {
     setStatus("saving");
@@ -112,7 +114,8 @@ function ReviewCard({ part, lessons, label, onSaved, demo }: { demo: boolean; pa
             {explanation.reasons.map((r) => (
               <li key={r.kind} data-reason={r.kind} className="grid gap-1">
                 <p className="text-body font-semibold text-fg">
-                  {r.kind} · {r.rule}
+                  {r.kind}
+                  {r.rule ? ` · ${r.rule}` : ""}
                 </p>
                 {r.quote && <blockquote className="border-l-2 border-line pl-3 text-label text-fg">{r.quote.text}</blockquote>}
                 <p className="text-label text-fg">{r.fix}</p>
@@ -128,6 +131,27 @@ function ReviewCard({ part, lessons, label, onSaved, demo }: { demo: boolean; pa
         {explanation?.ladder && (
           <p className="mt-2 text-label text-fg" data-testid="review-ladder">
             {explanation.ladder.text}
+          </p>
+        )}
+        {explanation && explanation.quickWins.length > 0 && (
+          <div className="mt-3" data-testid="review-quick-wins">
+            <p className="text-caption font-semibold text-fg-muted">{QUICK_WIN_UI.quickWinsTitle}</p>
+            <ul className="mt-1 grid gap-2">
+              {explanation.quickWins.map((q) => (
+                <li key={`${q.id}-${q.question ?? 0}`} data-quick-win={q.id} className="grid gap-1">
+                  <p className="text-body font-semibold text-fg">
+                    {q.id} · {q.source} · +{q.gain}
+                  </p>
+                  <p className="text-label text-fg">{q.text}</p>
+                  {q.quote && <blockquote className="border-l-2 border-line pl-3 text-label text-fg">{q.quote}</blockquote>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {explanation && explanation.lessons.length > 1 && (
+          <p className="mt-2 text-label text-fg-muted" data-testid="review-lessons">
+            {explanation.lessons.map((l) => `${l.title} · ${l.step} (${l.kind})`).join(" / ")}
           </p>
         )}
         {part.lesson && (
@@ -190,6 +214,25 @@ function ReviewCard({ part, lessons, label, onSaved, demo }: { demo: boolean; pa
               </label>
             )}
           </Question>
+          {hasQuickWins && (
+            <Question text={QUICK_WIN_UI.reviewQuestion} testId="quickwin" value={draft.quickWinOk} onChange={(quickWinOk) => change({ quickWinOk, wrongQuickWins: quickWinOk ? [] : draft.wrongQuickWins })}>
+              {draft.quickWinOk === false && (
+                <div className="flex flex-wrap gap-2" role="group" aria-label={QUICK_WIN_UI.quickWinsTitle}>
+                  {(explanation?.quickWins ?? []).map((q) => (
+                    <Chip
+                      key={`${q.id}-${q.question ?? 0}`}
+                      on={draft.wrongQuickWins.includes(q.id)}
+                      multi
+                      testId={`wrong-${q.id}`}
+                      onClick={() => change({ wrongQuickWins: draft.wrongQuickWins.includes(q.id) ? draft.wrongQuickWins.filter((id) => id !== q.id) : [...draft.wrongQuickWins, q.id] })}
+                    >
+                      {q.id}
+                    </Chip>
+                  ))}
+                </div>
+              )}
+            </Question>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <PillAction onClick={() => void save()} variant="quiet" disabled={status === "saving"} className="w-full sm:w-auto">
               {REVIEW_COPY.save}
@@ -221,11 +264,11 @@ function Question({ text, testId, value, onChange, children }: { text: string; t
   );
 }
 
-function Chip({ on, testId, onClick, children }: { on: boolean; testId: string; onClick: () => void; children: React.ReactNode }) {
+function Chip({ on, testId, onClick, children, multi = false }: { on: boolean; testId: string; onClick: () => void; children: React.ReactNode; multi?: boolean }) {
   return (
     <button
       type="button"
-      role="radio"
+      role={multi ? "checkbox" : "radio"}
       aria-checked={on}
       data-testid={testId}
       onClick={onClick}

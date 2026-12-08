@@ -25,7 +25,7 @@ import { logger } from "@/server/logging/logger";
 
 export const KILL_SWITCH_KEY = "ai_kill_switch";
 
-export type AiCallKind = "transcription" | "evaluation" | "audio";
+export type AiCallKind = "transcription" | "evaluation" | "audio" | "quick_wins";
 
 export interface AiCallRecord {
   userId: string;

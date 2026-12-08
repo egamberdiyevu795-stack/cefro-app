@@ -11,6 +11,7 @@ import { getDb } from "@/server/db/client";
 import { analyticsEvents, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
 import * as repo from "@/server/attempts/attempt-repository";
 import { toAttemptView } from "@/server/attempts/attempt-views";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { partSourceOfAttempt } from "@/server/sessions/mock-result";
 import { anonStudentId } from "./anon";
 
@@ -45,14 +46,19 @@ export async function loadReviewRecords(): Promise<ReviewRecord[]> {
     mockNoOf.set(s.id, n);
   }
 
+  const quickWinRows = await repo.findQuickWinsFor(attempts.map((a) => a.id));
+  // The lesson rule reads the student's own progress, so the owner sees the lesson that student would get.
+  const doneOf = new Map<string, Record<string, number>>();
+  for (const userId of new Set(kept.map((s) => s.userId))) doneOf.set(userId, (await readLessonProgress(userId)).done);
+
   const out: ReviewRecord[] = [];
   for (const session of kept) {
     for (const part of MOCK_PARTS) {
       const row = attempts.find((a) => a.sessionId === session.id && examPartOfTask(a.taskId) === part);
       if (!row) continue;
       const [recording, transcript, evaluation] = await Promise.all([repo.findRecording(row.id), repo.findLatestTranscript(row.id), repo.findLatestEvaluation(row.id)]);
-      const view = toAttemptView(row, { recording, transcript, evaluation });
-      const source = partSourceOfAttempt(part, view);
+      const view = toAttemptView(row, { recording, transcript, evaluation, quickWins: quickWinRows.get(row.id) });
+      const source = partSourceOfAttempt(part, view, null, { done: doneOf.get(session.userId) });
       const result = view.evaluation?.result ?? null;
       const analysis = result && isMultilevelQ8(result) ? analyseQ8(result) : result && isMultilevel(result) ? analyseMultilevel(result, part) : null;
       const explanation = source.explanation ?? null;
@@ -73,7 +79,7 @@ export async function loadReviewRecords(): Promise<ReviewRecord[]> {
         analysis,
         explanation,
         shortcuts: source.fix?.shortcuts.map((s) => s.id) ?? [],
-        lesson: explanation?.reasons[0]?.lesson ?? null,
+        lesson: explanation?.lessons[0] ? { step: explanation.lessons[0].step, title: explanation.lessons[0].title } : null,
         reviewable: source.state === "scored" && explanation !== null && explanation.reasons.length > 0,
         label: labels.get(row.id) ?? null,
         flags,

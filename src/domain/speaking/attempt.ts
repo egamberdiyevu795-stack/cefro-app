@@ -98,6 +98,12 @@ export interface AttemptView {
    * student's own attempt from the database carries it; absent elsewhere (demo data, the teacher's view).
    */
   feedbackHelpful?: boolean | null;
+  /**
+   * What the extra quick-wins call stored for this attempt (docs/quick-wins.md): ids from a closed list with verbatim quotes, and
+   * the language weaknesses. Null/absent when it did not run, failed, or the attempt is older than the feature. Validated again
+   * where it is read (features/explain/quick-wins.ts).
+   */
+  quickWins?: { quickWins: { id: string; quote: string; question?: number }[]; weaknesses: string[] } | null;
 }
 
 /** Compact attempt row for history lists. */

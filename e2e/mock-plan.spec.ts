@@ -23,16 +23,15 @@ test("the plan card sits at the top: good parts ticked, weak parts in order, raw
   await expect(page.getByTestId("plan-next")).toHaveText(/^(B1|B2|C1) gacha \d+ ball$/);
   const good = page.getByTestId("plan-good"); // one line: "Part 1.1 · 1.2 · 2: maqsadda"
   await expect(good).toHaveText(/^Part [\d.]+( · [\d.]+)*: maqsadda$/);
-  const steps = page.getByTestId("plan-steps").getByRole("listitem");
   await expect(good.getByTestId("plan-lessons")).toHaveCount(0); // parts on target have no lesson
   await expect(plan.getByTestId("reason-flag")).toHaveCount(0); // "Bu noto’g’ri" stays on each part page
-  expect(await steps.count()).toBeGreaterThan(0);
-  for (const step of await steps.all()) {
-    await expect(step.getByTestId("plan-reason")).toBeVisible();
-    await expect(step.getByTestId("plan-lessons")).toHaveAttribute("href", /mock=1/);
-    // Every weak part has a lesson: a shortcut with "Mashq qilish", or the binding-cap lesson.
-    expect(await step.locator('[data-testid="reason-shortcut"], [data-testid="reason-lesson"]').count()).toBe(1);
-  }
+  // Quick wins replace the per-part steps on the mock page: ONE quick win and ONE lesson, each naming its part.
+  await expect(page.getByTestId("plan-steps")).toHaveCount(0);
+  await expect(page.getByTestId("mock-quick-win")).toHaveCount(1);
+  await expect(page.getByTestId("mock-lesson")).toHaveCount(1);
+  await expect(page.getByTestId("mock-quick-win")).toHaveAttribute("aria-label", /^Part [\d.]+ · /);
+  await expect(page.getByTestId("mock-lesson")).toHaveAttribute("aria-label", /^Part [\d.]+ · /);
+  await expect(page.getByTestId("mock-lesson").getByRole("link")).toHaveAttribute("href", /mock=1/);
   await expect(page.getByTestId("mock-fix")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await audit(page, 1);
@@ -41,9 +40,9 @@ test("the plan card sits at the top: good parts ticked, weak parts in order, raw
 
 test("a weak part's own page: 'Nega X, Y emas?' with the lesson button, 'Bu noto’g’ri' and the ladder line", async ({ page }) => {
   await page.goto(RESULT);
-  const weakLink = page.getByTestId("plan-steps").getByRole("listitem").first();
-  const part = await weakLink.getAttribute("data-part");
-  await page.getByTestId("part-details").nth(["1.1", "1.2", "2", "3"].indexOf(part!)).click();
+  const label = (await page.getByTestId("mock-quick-win").getAttribute("aria-label"))!;
+  const part = label.match(/^Part ([\d.]+)/)![1];
+  await page.getByTestId("part-details").nth(["1.1", "1.2", "2", "3"].indexOf(part)).click();
   const card = page.getByTestId("explanation");
   await expect(card.getByRole("heading", { name: /^Nega \d, \d emas\?$/ })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Asosiy tuzatish" })).toHaveCount(0);
@@ -51,12 +50,16 @@ test("a weak part's own page: 'Nega X, Y emas?' with the lesson button, 'Bu noto
   const cardBox = await card.boundingBox();
   const below = page.getByRole("heading", { name: /^(Savollar|Fikrlaringiz)$/ }).first();
   expect(cardBox!.y).toBeLessThan((await below.boundingBox())!.y);
-  // The lesson button names the lesson ("1-dars: Ikki sir"); point codes never show.
-  const lessonButtons = await card.getByTestId("reason-lesson").allInnerTexts();
-  for (const text of lessonButtons) expect(text).toMatch(/^\d+-dars: /);
+  // At most 3 quick wins and 2 lessons; each lesson button names the lesson ("1-dars: Ikki sir"); point codes never show.
+  const block = card.getByTestId("quick-wins-block");
+  await expect(block).toBeVisible();
+  expect(await block.locator("[data-quick-win]").count()).toBeLessThanOrEqual(3);
+  const lessons = block.locator("[data-step]");
+  expect(await lessons.count()).toBeGreaterThanOrEqual(1);
+  expect(await lessons.count()).toBeLessThanOrEqual(2);
+  for (const text of await lessons.getByRole("link").allInnerTexts()) expect(text).toMatch(/^\d+-dars: /);
   expect(await card.innerText()).not.toMatch(/\b[FA][1-3]\b/);
   expect(await card.getByTestId("explanation-reasons").locator("[data-reason]").count()).toBeLessThanOrEqual(2);
-  await expect(card.locator('[data-testid="reason-shortcut"], [data-testid="reason-lesson"]').first()).toBeVisible();
   await expect(card.getByTestId("explanation-ladder")).toBeVisible();
   // "Bu noto’g’ri" is stored (demo: only the thank-you shows, nothing is sent).
   await card.getByTestId("reason-flag").first().click();

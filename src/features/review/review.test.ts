@@ -8,26 +8,26 @@ const STEPS = new Set(["part-2-lesson-2", "part-3-lesson-1"]);
 
 describe("labels", () => {
   it("a case is confirmed when both questions are answered and the 'no' answers say what is wrong", () => {
-    expect(isConfirmed({ bandOk: true, wrongCap: null, note: null, lessonOk: true, lessonStep: null })).toBe(true);
-    expect(isConfirmed({ bandOk: true, wrongCap: null, note: null, lessonOk: null, lessonStep: null })).toBe(false);
-    expect(isConfirmed({ bandOk: false, wrongCap: null, note: null, lessonOk: true, lessonStep: null })).toBe(false);
-    expect(isConfirmed({ bandOk: false, wrongCap: "language", note: null, lessonOk: false, lessonStep: null })).toBe(false);
-    expect(isConfirmed({ bandOk: false, wrongCap: "language", note: "x", lessonOk: false, lessonStep: "part-2-lesson-2" })).toBe(true);
+    expect(isConfirmed({ bandOk: true, wrongCap: null, note: null, lessonOk: true, lessonStep: null, quickWinOk: null, wrongQuickWins: [] })).toBe(true);
+    expect(isConfirmed({ bandOk: true, wrongCap: null, note: null, lessonOk: null, lessonStep: null, quickWinOk: null, wrongQuickWins: [] })).toBe(false);
+    expect(isConfirmed({ bandOk: false, wrongCap: null, note: null, lessonOk: true, lessonStep: null, quickWinOk: null, wrongQuickWins: [] })).toBe(false);
+    expect(isConfirmed({ bandOk: false, wrongCap: "language", note: null, lessonOk: false, lessonStep: null, quickWinOk: null, wrongQuickWins: [] })).toBe(false);
+    expect(isConfirmed({ bandOk: false, wrongCap: "language", note: "x", lessonOk: false, lessonStep: "part-2-lesson-2", quickWinOk: null, wrongQuickWins: [] })).toBe(true);
     expect(isConfirmed(null)).toBe(false);
   });
 
   it("parses what the browser sends: unknown caps and lessons are refused, an answer of 'ha' drops the extras", () => {
-    expect(parseLabelInput({ bandOk: false, wrongCap: "language", lessonOk: false, lessonStep: "part-2-lesson-2", note: "  too hard " }, STEPS)).toEqual({ bandOk: false, wrongCap: "language", note: "too hard", lessonOk: false, lessonStep: "part-2-lesson-2" });
-    expect(parseLabelInput({ bandOk: true, wrongCap: "language", lessonOk: true, lessonStep: "part-2-lesson-2" }, STEPS)).toMatchObject({ wrongCap: null, lessonStep: null });
+    expect(parseLabelInput({ bandOk: false, wrongCap: "language", lessonOk: false, lessonStep: "part-2-lesson-2", quickWinOk: null, wrongQuickWins: [], note: "  too hard " }, STEPS)).toEqual({ bandOk: false, wrongCap: "language", note: "too hard", lessonOk: false, lessonStep: "part-2-lesson-2", quickWinOk: null, wrongQuickWins: [] });
+    expect(parseLabelInput({ bandOk: true, wrongCap: "language", lessonOk: true, lessonStep: "part-2-lesson-2", quickWinOk: null, wrongQuickWins: [] }, STEPS)).toMatchObject({ wrongCap: null, lessonStep: null, quickWinOk: null, wrongQuickWins: [] });
     expect(parseLabelInput({ bandOk: false, wrongCap: "nope" }, STEPS)).toBeNull();
-    expect(parseLabelInput({ lessonOk: false, lessonStep: "not-a-lesson" }, STEPS)).toBeNull();
+    expect(parseLabelInput({ lessonOk: false, lessonStep: "not-a-lesson", quickWinOk: null, wrongQuickWins: [] }, STEPS)).toBeNull();
     expect(parseLabelInput({ bandOk: "yes" }, STEPS)).toBeNull();
     expect(parseLabelInput(null, STEPS)).toBeNull();
   });
 
   it("round-trips through the event properties; the latest event of an attempt wins, in any order", () => {
-    const first = { bandOk: true, wrongCap: null, note: null, lessonOk: null, lessonStep: null };
-    const second = { bandOk: false, wrongCap: "questions" as const, note: "Q2 was answered", lessonOk: true, lessonStep: null };
+    const first = { bandOk: true, wrongCap: null, note: null, lessonOk: null, lessonStep: null, quickWinOk: null, wrongQuickWins: [] };
+    const second = { bandOk: false, wrongCap: "questions" as const, note: "Q2 was answered", lessonOk: true, lessonStep: null, quickWinOk: null, wrongQuickWins: [] };
     expect(labelFromProperties(labelProperties("2", second), "t")).toEqual({ ...second, at: "t" });
     const events = [
       { attemptId: "a", properties: labelProperties("2", second), occurredAt: "2026-12-06T10:00:00Z" },
@@ -43,7 +43,7 @@ describe("labels", () => {
   });
 
   it("progress counts confirmed parts of the scored ones: 'n/28 tasdiqlandi'", () => {
-    const done = { bandOk: true, wrongCap: null, note: null, lessonOk: true, lessonStep: null };
+    const done = { bandOk: true, wrongCap: null, note: null, lessonOk: true, lessonStep: null, quickWinOk: null, wrongQuickWins: [] };
     expect(progressOf([{ reviewable: true, label: done }, { reviewable: true, label: null }, { reviewable: false, label: null }, { reviewable: true, label: { ...done, lessonOk: null } }])).toEqual({ done: 1, total: 3 });
   });
 });
@@ -65,7 +65,7 @@ describe("the export keeps students anonymous", () => {
     shortcuts: [],
     lesson: null,
     reviewable: false,
-    label: { bandOk: true, wrongCap: null, note: "call 998901234567", lessonOk: true, lessonStep: null, at: "2026-12-06T10:00:00Z" },
+    label: { bandOk: true, wrongCap: null, note: "call 998901234567", lessonOk: true, lessonStep: null, quickWinOk: null, wrongQuickWins: [], at: "2026-12-06T10:00:00Z" },
     flags: [{ part: "1.2", kind: "language", band: 3, at: "t" }],
     stored: { result: { assessment: { strengths: [{ quote: "write to ali@mail.uz" }] }, scoring: { band: 3 }, when: "2026-12-06" }, prompts: ["Describe the pictures."] },
     ...over,

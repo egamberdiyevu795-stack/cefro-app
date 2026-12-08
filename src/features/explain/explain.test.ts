@@ -5,8 +5,15 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { pointsToNextLevel } from "@/domain/speaking/speaking-score";
 import { LIVE_36_FLASH_FIXTURES } from "../../../test/fixtures/live-3.6-flash";
 import { analyseMultilevel, analyseQ8 } from "./analysis";
-import { capLesson } from "./cap-lessons";
+import { PRACTICE_LESSON, courseSteps, lessonsFor, lessonTitle } from "./lesson-rule";
 import { explainMultilevel, explainQ8, withoutPointCodes } from "./explain";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ExplanationCard } from "./ExplanationCard";
+import { QUICK_WIN_TEXT, QUICK_WIN_UI } from "./quick-win-copy";
+import { detectQuickWins, pickMockQuickWin, type StoredQuickWins } from "./quick-wins";
+import { mockQuickWinsOf } from "../mock-result/view-model";
+import type { MockPartSource } from "../mock-result/part-source";
 import { buildPlan, orderWeakParts, type PlanPartInput } from "./plan";
 
 /** A real saved result (Part 2 shape), with the caps set directly: the band is their minimum, as the scorer makes it. */
@@ -91,7 +98,11 @@ describe("reasons: at most two, with the student's own words, one fix and a less
     expect(e.reasons).toHaveLength(1);
     expect(e.reasons[0]).toMatchObject({ kind: "questions", ifLifted: 4, quote: { text: "I like football a lot" }, modelAnswer: "I think teachers should help students." });
     expect(e.reasons[0].rule).toContain("3 ta savoldan 1 tasiga");
-    expect(e.reasons[0].lesson.step).toBe("part-2-lesson-4"); // question 2 → the lesson that teaches it
+    expect(e.reasons[0].lesson.step).toBe("part-2-lesson-1"); // course not finished → its first unfinished lesson, never a guess
+    const finishedCourse = { done: Object.fromEntries(courseSteps("2").map((step) => [step, 1])) };
+    const after = explainMultilevel(r, "2", [], finishedCourse);
+    expect(after.quickWins.map((q) => q.id)).toEqual(["QW-2-MISSQ", "QW-2-MISSQ"]);
+    expect(after.lessons).toEqual([expect.objectContaining({ step: "part-2-lesson-1", kind: "exact" })]);
     expect(e.strengths).toEqual([{ feature: "fluency", quote: "I could not believe my eyes", note: "Natural phrase." }]);
   });
 
@@ -108,7 +119,7 @@ describe("reasons: at most two, with the student's own words, one fix and a less
     expect(single.reasons[0].quote).toBeNull();
     expect(JSON.stringify(single.reasons)).not.toContain("he go home");
     expect(JSON.stringify(single.reasons)).not.toContain("I have car");
-    expect(single.reasons[0].lesson.step).toBe("part-2-lesson-3a"); // the key-phrases lesson instead
+    expect(single.reasons[0].lesson.step).toBe("part-2-lesson-1"); // course not finished: its first unfinished lesson
   });
 
   it("Part 3 reading the prompts: the copied words are the quote, the own-words lesson opens", async () => {
@@ -166,7 +177,7 @@ describe("the plan: fastest-gain order", () => {
   it("every weak part has a lesson, even when no shortcut fires; no weak part when all meet the target", () => {
     const weak = explainMultilevel(ml({ topicCap: 5, languageCap: 2, target: 4 }), "1.1");
     expect(weak.reasons[0].shortcut).toBeNull();
-    expect(weak.reasons[0].lesson.step).toBe("part-1-1-lesson-3");
+    expect(weak.reasons[0].lesson.step).toBe("part-1-1-lesson-1");
     const good = explainMultilevel(ml({ band: 4, target: 4 }), "2");
     expect(buildPlan([input("2", good)], {}).steps).toEqual([]);
   });
@@ -205,8 +216,106 @@ describe("student copy (Umid, 6 Dec, 360px review)", () => {
   });
 
   it("the lesson button shows the map's title: '1-dars: Ikki sir'", () => {
-    expect(capLesson("3", "prompt_reading").title).toBe("1-dars: Ikki sir");
-    expect(capLesson("1.1", "questions").title).toBe("2-dars: Javob formulasi");
-    expect(capLesson("2", "language").title).toMatch(/^3-dars: /);
+    expect(lessonTitle("part-3-lesson-1")).toBe("1-dars: Ikki sir");
+    expect(lessonTitle("part-1-1-lesson-2")).toBe("2-dars: Javob formulasi");
+  });
+
+  it("lesson rule: unfinished course, then the declared lesson, then the practice lesson; never another part", () => {
+    const none = { quickWins: [], weaknesses: [] } as const;
+    expect(lessonsFor("3", {}, none)).toEqual([expect.objectContaining({ step: "part-3-lesson-1", kind: "full" })]);
+    const done = Object.fromEntries(courseSteps("3").map((step) => [step, 1]));
+    expect(lessonsFor("3", done, { quickWins: ["QW-3-NOOPINION"], weaknesses: [] })).toEqual([expect.objectContaining({ step: "part-3-lesson-2b", kind: "exact" })]);
+    expect(lessonsFor("3", done, none)).toEqual([expect.objectContaining({ step: PRACTICE_LESSON["3"], kind: "practice" })]);
+    const prefix = { "1.1": "part-1-1-", "1.2": "part-1-2-", "2": "part-2-", "3": "part-3-" } as const;
+    for (const part of ["1.1", "1.2", "2", "3"] as const) {
+      for (const l of lessonsFor(part, {}, none)) expect(l.step.startsWith(prefix[part])).toBe(true);
+    }
+  });
+});
+
+describe("quick wins (docs/quick-wins.md)", () => {
+  const finished = (part: ExamPartId) => ({ done: Object.fromEntries(courseSteps(part).map((step) => [step, 1])) });
+  const missed = () => ml({ topicCap: 2, languageCap: 4, statuses: ["on_topic", "off_topic", "missing"], evidence: ["", "I like football a lot", ""], onTopic: 1 });
+
+  it("Part 2: a question not answered is a quick win read from data, with the student's words where there are some", () => {
+    const e = explainMultilevel(missed(), "2");
+    expect(e.quickWins.map((q) => [q.id, q.question, q.source])).toEqual([["QW-2-MISSQ", 2, "data"], ["QW-2-MISSQ", 3, "data"]]);
+    expect(e.quickWins[0].quote).toBe("I like football a lot");
+    expect(e.quickWins[1].quote).toBeNull();
+    expect(e.quickWins[0].text).toBe(QUICK_WIN_TEXT["QW-2-MISSQ"].replace("{n}", "2"));
+  });
+
+  it("the model's quick wins are added from what is stored; 'time ran out on Q3' stands in for 'question 3 missed'", () => {
+    const stored: StoredQuickWins = { quickWins: [{ id: "QW-2-NOQ3TIME", quote: "I followed his advice." }], weaknesses: ["fluency"] };
+    const e = explainMultilevel(missed(), "2", [], { quickWins: stored });
+    expect(e.quickWins.map((q) => [q.id, q.question])).toEqual([["QW-2-MISSQ", 2], ["QW-2-NOQ3TIME", null]]);
+    expect(e.quickWins.find((q) => q.id === "QW-2-NOQ3TIME")?.source).toBe("ai");
+  });
+
+  it("a stored id of another part, or one read from data, is ignored", () => {
+    const stored: StoredQuickWins = { quickWins: [{ id: "QW-11-SHORT", quote: "x" }, { id: "QW-2-MISSQ", quote: "x", question: 1 }], weaknesses: [] };
+    expect(explainMultilevel(ml({}), "2", [], { quickWins: stored }).quickWins).toEqual([]);
+  });
+
+  it("Part 3: sides below two points and a read-aloud answer are found from data", async () => {
+    const r = await q8({ coverageCap: 2, dependenceCap: 2 });
+    Object.assign(r.scoring, { dependence: "heavily_dependent", sides: { for: { covered: 2, total: 3 }, against: { covered: 0, total: 3 } } });
+    const ids = explainQ8(r, []).quickWins.map((q) => q.id);
+    expect(ids).toContain("QW-3-SIDES");
+    expect(ids).toContain("QW-3-READ");
+  });
+
+  it("no quick wins when the answer meets every requirement", () => {
+    expect(explainMultilevel(ml({}), "2").quickWins).toEqual([]);
+  });
+
+  it("an answer to all three questions never says 'N ta savoldan N tasiga' (no contradiction), and has no rule line", () => {
+    const e = explainMultilevel(ml({ topicCap: 3, languageCap: 5, statuses: ["on_topic", "on_topic", "on_topic"], onTopic: 3 }), "2");
+    for (const reason of e.reasons) {
+      expect(reason.rule ?? "").not.toMatch(/3 ta savoldan 3 tasiga/);
+      if (reason.kind === "questions") expect(reason.rule).toBeNull();
+    }
+  });
+
+  it("the quick win with the biggest point gain comes first; the mock picks one across parts, structure before language on a tie", () => {
+    const e = explainMultilevel(missed(), "2");
+    const gains = e.quickWins.map((q) => q.gain);
+    expect(gains).toEqual([...gains].sort((a, b) => b - a));
+    const one = pickMockQuickWin([{ part: "1.1", quickWins: [] }, { part: "2", quickWins: e.quickWins }]);
+    expect(one?.part).toBe("2");
+    expect(pickMockQuickWin([{ part: "2", quickWins: [] }])).toBeNull();
+  });
+
+  const parts = (e2: ReturnType<typeof explainMultilevel>): MockPartSource[] =>
+    [{ part: "2", attemptId: "a", taskTitle: "t", state: "scored", reason: null, band: { band: 2, label: "x", bandMax: 5, targetBand: 4 }, detailHref: "/r", fix: null, teacher: null, explanation: e2 } as unknown as MockPartSource];
+
+  it("the mock page shows ONE quick win and ONE lesson, chosen separately, and counts the rest", () => {
+    const view = mockQuickWinsOf(parts(explainMultilevel(missed(), "2", [], finished("2"))));
+    expect(view.quickWin?.quickWin.id).toBe("QW-2-MISSQ");
+    expect(view.lesson?.lesson.step).toBe("part-2-lesson-1");
+    expect(view.lesson?.lesson.kind).toBe("exact");
+    expect(view.moreCount).toBe(1);
+    expect(view.moreText).toBe(QUICK_WIN_UI.more.replace("{n}", "1"));
+    const fresh = mockQuickWinsOf(parts(explainMultilevel(missed(), "2")));
+    expect(fresh.lesson?.lesson).toMatchObject({ step: "part-2-lesson-1", kind: "full" }); // the lesson does not depend on the quick win
+    expect(mockQuickWinsOf(parts(explainMultilevel(ml({}), "2"))).quickWin).toBeNull();
+  });
+
+  it("the part page shows at most 3 quick wins and 2 lessons; with none it says so (approved line)", () => {
+    const many = explainMultilevel(missed(), "2", [], finished("2"));
+    const five = Array.from({ length: 5 }, (_, i) => ({ ...many.quickWins[0], question: i + 1, quote: `quote ${i + 1}` }));
+    const lessons = [1, 2, 3].map((n) => ({ step: `part-2-lesson-${n}`, title: `${n}-dars: Test`, kind: "exact" as const }));
+    const html = renderToStaticMarkup(createElement(ExplanationCard, { explanation: { ...many, quickWins: five, lessons }, quickWins: true }));
+    expect(html.match(/quote \d/g)).toHaveLength(3);
+    expect(html).toContain("1-dars: Test");
+    expect(html).toContain("2-dars: Test");
+    expect(html).not.toContain("3-dars: Test");
+    const empty = renderToStaticMarkup(createElement(ExplanationCard, { explanation: { ...many, quickWins: [] }, quickWins: true }));
+    expect(empty).toContain(QUICK_WIN_UI.none);
+  });
+
+  it("detectQuickWins is pure over its input (same input, same answer)", () => {
+    const e = explainMultilevel(missed(), "2");
+    expect(detectQuickWins({ part: "2", analysis: e.analysis, ml: missed() })).toEqual(detectQuickWins({ part: "2", analysis: e.analysis, ml: missed() }));
   });
 });

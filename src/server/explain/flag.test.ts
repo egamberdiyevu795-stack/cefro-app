@@ -52,3 +52,39 @@ describe("EXPLAIN_V2", () => {
     expect(await (await load("false")).explainV2For()).toBe(false);
   });
 });
+
+describe("QUICK_WINS (nested inside EXPLAIN_V2)", () => {
+  beforeEach(() => {
+    findAdmin.mockReset();
+    delete process.env.QUICK_WINS;
+  });
+
+  async function loadQw(env?: { qw?: string; v2?: string }) {
+    vi.resetModules();
+    if (env?.qw === undefined) delete process.env.QUICK_WINS;
+    else process.env.QUICK_WINS = env.qw;
+    if (env?.v2 === undefined) delete process.env.EXPLAIN_V2;
+    else process.env.EXPLAIN_V2 = env.v2;
+    return import("./flag");
+  }
+
+  it("is off by default for students, on in mock mode and for the owner", async () => {
+    findAdmin.mockResolvedValue(null);
+    const { quickWinsFor } = await loadQw();
+    expect(await quickWinsFor()).toBe(false);
+    expect(await quickWinsFor({ mock: true })).toBe(true);
+    findAdmin.mockResolvedValue({ role: "owner" });
+    expect(await quickWinsFor()).toBe(true);
+    findAdmin.mockResolvedValue({ role: "manager" });
+    expect(await quickWinsFor()).toBe(false);
+  });
+
+  it("QUICK_WINS=true turns it on for everyone, but never without EXPLAIN_V2", async () => {
+    findAdmin.mockResolvedValue(null);
+    expect(await (await loadQw({ qw: "true" })).quickWinsFor()).toBe(true);
+    expect(await (await loadQw({ qw: "true", v2: "false" })).quickWinsFor()).toBe(false);
+    delete process.env.QUICK_WINS;
+    delete process.env.EXPLAIN_V2;
+  });
+});
+

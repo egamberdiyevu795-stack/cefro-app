@@ -19,7 +19,10 @@ import {
 import { estimateMockSpeaking } from "@/domain/speaking/mock-score";
 import { PART_NAMES } from "@/features/dashboard/progress";
 import { formatDate, levelOfBand } from "@/features/history/view-model";
+import { lessonLine, type LessonPick } from "@/features/explain/lesson-rule";
 import { buildPlan, type Plan } from "@/features/explain/plan";
+import { QUICK_WIN_UI } from "@/features/explain/quick-win-copy";
+import { pickMockQuickWin, type QuickWin } from "@/features/explain/quick-wins";
 import type { ShortcutView } from "@/features/shortcuts";
 import type { MockPartSource, MockResultSource, NotScoredReason, PartFix } from "./part-source";
 
@@ -50,6 +53,33 @@ export interface MockRowView {
   /** What stands in place of a band: "Scoring Part 2…", "AI bahosi hali tayyor emas", "Bajarilmagan" … Null when scored. */
   status: string | null;
   detailHref: string | null;
+  /** How many quick wins the part has (docs/quick-wins.md); null when the part has no explanation (not scored). */
+  quickWinCount: number | null;
+}
+
+/** The mock's one quick win: the biggest point gain from any part, with the part it comes from. */
+export interface MockQuickWinCard {
+  part: ExamPartId;
+  partLabel: string;
+  quickWin: QuickWin;
+}
+
+/** The mock's one lesson: for the part furthest below its target band, by the lesson rule. */
+export interface MockLessonCard {
+  part: ExamPartId;
+  partLabel: string;
+  lesson: LessonPick;
+  /** The approved line for the case that picked it ("lessonFull" …), with the part's name filled in. */
+  line: string;
+}
+
+/** The two things the full mock shows, chosen separately (docs/quick-wins.md, "Full mock page"). */
+export interface MockQuickWinsView {
+  quickWin: MockQuickWinCard | null;
+  /** The quick wins of all parts besides the one shown ("Qolgan qismlarda … yana n ta jihat bor"); 0 hides the line. */
+  moreCount: number;
+  moreText: string | null;
+  lesson: MockLessonCard | null;
 }
 
 export interface FixView {
@@ -79,6 +109,8 @@ export interface MockResultView {
   rows: MockRowView[];
   /** "Sizning rejangiz": null until every part is done being scored, and when no part has an explanation (then the generic fix shows). */
   plan: Plan | null;
+  /** One quick win and one lesson (QUICK_WINS); null until every part is done being scored, and when no part has an explanation. */
+  quickWins: MockQuickWinsView | null;
   /** The weakest part's fix; null while any part is still scoring, or when no part was scored. */
   fix: FixView | null;
   /** The fix cannot be shown yet because a part is still being scored. */
@@ -155,6 +187,37 @@ export function teacherEstimate(parts: readonly MockPartSource[], whole: Estimat
   return estimate.kind === "ready" ? { level: estimate.level, score: estimate.score } : null;
 }
 
+/** The part furthest below its target band that has an explanation; a tie goes to the earlier part. */
+function furthestBelowTarget(parts: readonly MockPartSource[]): MockPartSource | null {
+  let best: MockPartSource | null = null;
+  let bestGap = 0;
+  for (const p of parts) {
+    const a = p.explanation?.analysis;
+    if (!a || a.meetsTarget) continue;
+    const gap = a.target - a.band;
+    if (gap > bestGap) {
+      best = p;
+      bestGap = gap;
+    }
+  }
+  return best;
+}
+
+export function mockQuickWinsOf(parts: readonly MockPartSource[]): MockQuickWinsView {
+  const withQuickWins = parts.filter((p) => p.explanation).map((p) => ({ part: p.part, quickWins: p.explanation!.quickWins }));
+  const picked = pickMockQuickWin(withQuickWins);
+  const total = withQuickWins.reduce((n, p) => n + p.quickWins.length, 0);
+  const moreCount = Math.max(0, total - (picked ? 1 : 0));
+  const lessonPart = furthestBelowTarget(parts);
+  const lesson = lessonPart?.explanation?.lessons[0] ?? null;
+  return {
+    quickWin: picked ? { part: picked.part, partLabel: examPartLabel(picked.part), quickWin: picked } : null,
+    moreCount,
+    moreText: moreCount > 0 ? QUICK_WIN_UI.more.replace("{n}", String(moreCount)) : null,
+    lesson: lessonPart && lesson ? { part: lessonPart.part, partLabel: examPartLabel(lessonPart.part), lesson, line: lessonLine(lesson.kind, examPartLabel(lessonPart.part)) } : null,
+  };
+}
+
 export function buildMockResultView(source: MockResultSource): MockResultView {
   const { parts } = source;
   const date = formatDate(source.createdAt);
@@ -194,8 +257,10 @@ export function buildMockResultView(source: MockResultSource): MockResultView {
       teacherLevel: p.teacher?.level ?? null,
       status: statusOf(p),
       detailHref: p.detailHref,
+      quickWinCount: p.explanation ? p.explanation.quickWins.length : null,
     })),
     plan,
+    quickWins: scoring || !explained ? null : mockQuickWinsOf(parts),
     fix: weakest?.fix ? { partLabel: examPartLabel(weakest.part), fix: weakest.fix.view, retryHref: weakest.fix.retryHref, lesson: weakest.fix.lesson, shortcuts: weakest.fix.shortcuts } : null,
     fixWaiting: scoring,
     scoring,

@@ -3,6 +3,7 @@
  * browser-safe. The page renders only this, so a real Part 3 attempt plugs in later with no UI change.
  */
 import { explainQ8 } from "@/features/explain/explain";
+import type { ExplainContext } from "@/features/explain/types";
 import type { Explanation } from "@/features/explain/types";
 import { buildTranscriptFixes, type TranscriptFixesView } from "@/features/result/transcript-fixes";
 import { FEATURES, FEATURE_LABELS, type Feature } from "@/domain/evaluation/multilevel/levels";
@@ -175,6 +176,7 @@ export function buildPart3View(
     bandLabels: readonly { band: number; label: string }[];
     previous: Q8Result | null;
     isDevelopmentProvider: boolean;
+    explain?: ExplainContext;
   },
 ): Part3ResultView {
   const { task } = context;
@@ -251,7 +253,7 @@ export function buildPart3View(
     dependence: { label: DEPENDENCE_LABEL[s.dependence], note: a.prompt_dependence.note, copied: copiedSentences },
     fix: fixView(result, task, copiedSentences),
     shortcuts,
-    explanation: explainQ8(result, shortcuts),
+    explanation: explainQ8(result, shortcuts, context.explain),
     skills,
     transcript: pieces,
     transcriptFixes: buildTranscriptFixes(context.transcript, a.sentence_fixes, copiedRanges(pieces), a.strengths.map((s) => s.quote)),

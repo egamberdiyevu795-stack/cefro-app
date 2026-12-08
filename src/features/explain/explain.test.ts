@@ -102,7 +102,7 @@ describe("reasons: at most two, with the student's own words, one fix and a less
     const finishedCourse = { done: Object.fromEntries(courseSteps("2").map((step) => [step, 1])) };
     const after = explainMultilevel(r, "2", [], finishedCourse);
     expect(after.quickWins.map((q) => q.id)).toEqual(["QW-2-MISSQ", "QW-2-MISSQ"]);
-    expect(after.lessons).toEqual([expect.objectContaining({ step: "part-2-lesson-1", kind: "exact" })]);
+    expect(after.lessons).toEqual([expect.objectContaining({ step: "part-2-lesson-4", kind: "exact" })]);
     expect(e.strengths).toEqual([{ feature: "fluency", quote: "I could not believe my eyes", note: "Natural phrase." }]);
   });
 
@@ -303,7 +303,7 @@ describe("quick wins (docs/quick-wins.md)", () => {
   it("the mock page shows ONE quick win and ONE lesson, chosen separately, and counts the rest", () => {
     const view = mockQuickWinsOf(parts(explainMultilevel(missed(), "2", [], finished("2"))));
     expect(view.quickWin?.quickWin.id).toBe("QW-2-MISSQ");
-    expect(view.lesson?.lesson.step).toBe("part-2-lesson-1");
+    expect(view.lesson?.lesson.step).toBe("part-2-lesson-4"); // the first missed question is Q2 → 4-dars (Javob oxiri)
     expect(view.lesson?.lesson.kind).toBe("exact");
     expect(view.moreCount).toBe(1);
     expect(view.moreText).toBe(QUICK_WIN_UI.more.replace("{n}", "1"));

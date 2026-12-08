@@ -95,7 +95,9 @@ async function sendToPostHog(event: Omit<TrackEventInput, "source">): Promise<vo
       event: event.name,
       properties: { ...event.properties, taskId: event.taskId ?? null, attemptId: event.attemptId ?? null },
     });
-    await posthog.flush().catch(() => {});
+    // Never hold a request or a scoring run for analytics: wait at most 300 ms for delivery (it was up to 2 s per event, and a
+    // scoring run sends several events, so results came back seconds later). flushAt: 1 has already started the send.
+    await Promise.race([posthog.flush().catch(() => {}), new Promise<void>((resolve) => setTimeout(resolve, 300))]);
   } catch {
     // Analytics is best effort.
   }

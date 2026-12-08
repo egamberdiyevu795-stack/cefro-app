@@ -115,6 +115,14 @@ export const users = sqliteTable("users", {
   retriesUnlimited: integer("retries_unlimited", { mode: "boolean" }).notNull().default(false),
   /** May give mocks and practice to students on the admin panel (set by the owner). */
   accessManager: integer("access_manager", { mode: "boolean" }).notNull().default(false),
+  /**
+   * Telegram (migration 0023, "Telegram orqali kirish", 8 Dec): the Telegram user id this account signed in with (verified by
+   * the Login Widget's hash), the @username at that time, and when. Null for email-only accounts. One Telegram account, one
+   * CEFRO account (unique index). While Telegram login is on, the free allowances need it (server/access/access-store.ts).
+   */
+  telegramId: text("telegram_id"),
+  telegramUsername: text("telegram_username"),
+  telegramLinkedAt: text("telegram_linked_at"),
   /*
    * Credits (migration 0017, domain/credits.ts). The mock balance is worked out (free + given − started own mocks −
    * converted); the retry balance too (1 per started mock + 4 per converted mock credit − retries used).
@@ -145,7 +153,7 @@ export const users = sqliteTable("users", {
   /** Full mocks already given to this account for invited friends (one per N friends who signed up AND scored once). */
   inviteRewardsGranted: integer("invite_rewards_granted").notNull().default(0),
   createdAt: dateTimestamps.createdAt,
-}, (table) => [uniqueIndex("users_email_uq").on(table.email), uniqueIndex("users_ref_code_uq").on(table.refCode)]);
+}, (table) => [uniqueIndex("users_email_uq").on(table.email), uniqueIndex("users_ref_code_uq").on(table.refCode), uniqueIndex("users_telegram_id_uq").on(table.telegramId)]);
 
 /**
  * Server-side login sessions (managed by the auth library; see server/auth). The cookie holds only a signed

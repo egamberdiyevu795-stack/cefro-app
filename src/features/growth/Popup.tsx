@@ -37,6 +37,9 @@ export function timesClosed(id: string): number {
  * May this pop-up open now? `maxCloses` is how many closes it survives: 1 = never again after the first close, 2 = it returns
  * once. Another pop-up already shown in this visit blocks it, unless that one was this same pop-up.
  */
+/** Pop-ups wait this long after the page shows, so the student reads the result first. */
+export const POPUP_DELAY_MS = 4000;
+
 export function mayOpen(id: string, maxCloses = 1): boolean {
   if (timesClosed(id) >= maxCloses) return false;
   const shown = read("session", VISIT_KEY);

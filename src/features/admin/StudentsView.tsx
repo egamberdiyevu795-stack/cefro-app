@@ -21,6 +21,7 @@ export interface AdminStudent {
   lesson7Ai: boolean;
   owner: boolean;
   userCode: string;
+  telegram?: string | null;
   summary: { mocksLeft: Left; mocksStarted: number; retriesLeft: Left; retriesUsed: number; practicePerDay: Left; practiceLeft: Left };
 }
 
@@ -157,6 +158,7 @@ function StudentCard({ row, isOwner, onChange }: { row: AdminStudent; isOwner: b
         <p className="text-caption text-fg-muted">{copy.joined(shortDate(row.joinedAt))}</p>
       </div>
       {row.name && <p className="break-all text-label text-fg-muted">{row.email}</p>}
+      {row.telegram && <p className="break-all text-label text-fg-muted" data-testid="student-telegram">{row.telegram}</p>}
       <p className="mt-1 text-caption text-fg-muted">
         {copy.code(row.userCode)}
         {row.role === "teacher" && ` · ${copy.teacherTag}`}

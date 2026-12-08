@@ -7,7 +7,7 @@ import { GROWTH_COPY } from "@/content/copy/growth";
 import { COMMENT_MAX, type QuestionKind } from "@/domain/growth/feedback";
 import { FIELD_LABEL } from "@/features/account/fields";
 import { growthEvent } from "./events";
-import { Popup, markClosed, markShown, mayOpen } from "./Popup";
+import { Popup, markClosed, markShown, mayOpen, POPUP_DELAY_MS } from "./Popup";
 
 const SCORES = Array.from({ length: 11 }, (_, i) => i);
 
@@ -21,8 +21,11 @@ export function FeedbackCard({ kind }: { kind: QuestionKind; className?: string 
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!mayOpen(popupId, 2)) return;
-    markShown(popupId);
-    setOpen(true);
+    const timer = window.setTimeout(() => {
+      markShown(popupId);
+      setOpen(true);
+    }, POPUP_DELAY_MS);
+    return () => window.clearTimeout(timer);
   }, [popupId]);
   const close = useCallback(() => {
     markClosed(popupId);

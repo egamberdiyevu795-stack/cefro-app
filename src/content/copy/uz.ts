@@ -77,6 +77,10 @@ export const COST_COPY = {
   pausedTitle: "Baholash vaqtincha to’xtatilgan",
   budgetTitle: "Bugungi baholash tugadi",
   accountTitle: "Baholash uchun hisob kerak",
+  /** DRAFT (Umid to approve): Telegram login on and the account has not signed in with Telegram (server/access/access-store.ts). */
+  telegramTitle: "Telegram orqali kiring",
+  telegramNeeded: "Bepul baholash Telegram orqali kirgan hisoblarga beriladi. Bir marta Telegram orqali kiring va davom eting.",
+  telegramButton: "Telegram orqali kirish",
   /** The grey line under them. */
   waitHint: "Darslar bepul va cheklovsiz: kutayotganingizda ularni o’qishingiz mumkin.",
 } as const;

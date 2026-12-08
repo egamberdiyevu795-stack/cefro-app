@@ -70,6 +70,8 @@ export interface StudentRow {
   owner: boolean;
   /** The 8-character code the student sends on Telegram (domain/credits.ts). */
   userCode: string;
+  /** "@username" when the account signed in with Telegram (null: email only, or no public username). */
+  telegram: string | null;
   summary: AccessSummary;
 }
 
@@ -86,6 +88,7 @@ export async function searchStudents(query: string, now = new Date()): Promise<S
   const match = q
     ? or(
         sql`lower(${users.email}) like ${pattern} escape '\\'`,
+        sql`lower(coalesce(${users.telegramUsername}, '')) like ${pattern.replace(/^%@/, "%")} escape '\\'`,
         sql`lower(coalesce(${users.name}, '')) like ${pattern} escape '\\'`,
         code ? sql`lower(replace(${users.id}, '-', '')) like ${`${code}%`}` : undefined,
       )
@@ -117,7 +120,7 @@ async function studentRows(ids: readonly string[], now: Date): Promise<StudentRo
   const settings = await readAccessSettings();
   const owners = adminEmails();
   const rows = await (await getDb())
-    .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt, manager: users.accessManager, lesson7Ai: users.lesson7Ai })
+    .select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt, manager: users.accessManager, lesson7Ai: users.lesson7Ai, telegramId: users.telegramId, telegramUsername: users.telegramUsername })
     .from(users)
     .where(inArray(users.id, [...ids]))
     .all();
@@ -136,6 +139,7 @@ async function studentRows(ids: readonly string[], now: Date): Promise<StudentRo
       lesson7Ai: r.lesson7Ai,
       owner: owners.includes(r.email.toLowerCase()),
       userCode: userCodeOf(id),
+      telegram: r.telegramUsername ? `@${r.telegramUsername}` : r.telegramId ? "Telegram" : null,
       summary: await accessSummary(id, now, settings),
     });
   }

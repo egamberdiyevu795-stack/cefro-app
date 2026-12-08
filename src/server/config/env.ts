@@ -217,6 +217,12 @@ const envSchema = z.object({
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   /** The chat that gets the students' requests (send /myid to the bot to read yours). Unset: students are answered, nobody is told. */
   TELEGRAM_ADMIN_CHAT_ID: z.string().optional(),
+  /**
+   * "Telegram orqali kirish" (8 Dec): "on" shows the Telegram Login Widget at sign-up and sign-in, accepts its logins
+   * (/api/auth/sign-in/telegram), and gives the free allowances only to accounts that signed in with Telegram. Needs
+   * TELEGRAM_BOT_TOKEN and the bot's domain set in BotFather (/setdomain → cefro-app.vercel.app); "off" until then.
+   */
+  TELEGRAM_LOGIN: z.enum(["on", "off"]).default("off"),
 
   /**
    * Email (only the "Parolni unutdingizmi" link today): server/email/email.ts and docs/password-reset.md. "auto" = SMTP

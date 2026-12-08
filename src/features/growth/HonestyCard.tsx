@@ -8,7 +8,7 @@ import { inviteUrl } from "@/domain/growth/invites";
 import { IN_PROGRESS_STATUSES, type AttemptView } from "@/domain/speaking/attempt";
 import { useAttemptPolling } from "@/features/speaking-practice/hooks/useAttemptPolling";
 import { growthEvent } from "./events";
-import { Popup, markClosed, markShown, mayOpen } from "./Popup";
+import { Popup, markClosed, markShown, mayOpen, POPUP_DELAY_MS } from "./Popup";
 import { useCopy } from "./useCopy";
 import { WhyFree } from "./WhyFree";
 
@@ -32,11 +32,16 @@ export function HonestyCard({ attemptId, initialStatus, code, inviteEvery }: { a
     if (!scored || reported.current) return;
     reported.current = true;
     growthEvent("first_scored_answer", { attemptId });
-    if (mayOpen(POPUP_ID)) {
+  }, [scored, attemptId]);
+  useEffect(() => {
+    if (!scored || !mayOpen(POPUP_ID)) return;
+    // A few seconds after the score shows: the student sees their result first, then the ask.
+    const timer = window.setTimeout(() => {
       markShown(POPUP_ID);
       setOpen(true);
-    }
-  }, [scored, attemptId]);
+    }, POPUP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [scored]);
   const close = useCallback(() => {
     markClosed(POPUP_ID);
     setOpen(false);

@@ -70,7 +70,7 @@ test("admin: Overview, then Students (one-click gifts with a confirmation senten
   await expect(nav.getByRole("link")).toHaveText(["Overview", "Students", "New users", "Share links", "Feedback", "Review answers"]);
   for (const id of ["new-today", "new-week", "new-all", "active-today", "mocks-today"]) await expect(page.getByTestId(id)).toHaveText(/^\d+$/);
   await expect(page.getByTestId("new-all")).not.toHaveText("0");
-  await expect(page.getByTestId("spend-today")).toHaveText("$0.00 of $5.00 daily limit");
+  await expect(page.getByTestId("spend-today")).toHaveText("$0.00 of $20.00 daily limit");
   await expect(page.getByTestId("overview-invites")).toContainText("Friends who joined with an invite link");
   await expect(page.getByTestId("kill-switch-toggle")).toHaveText("Pause scoring");
 

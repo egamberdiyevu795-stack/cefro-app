@@ -45,7 +45,7 @@ const shared: { shareSlug?: string; inviteUrl?: string; aId?: string; bId?: stri
 test("a visitor can read “Nega bepul?” and a student gets a 404 on every admin page", async ({ browser }) => {
   const visitor = await newPage(browser);
   await visitor.page.goto("/nega-bepul");
-  await expect(visitor.page.getByRole("heading", { name: "Nega bepul?", level: 1 })).toBeVisible();
+  await expect(visitor.page.getByRole("heading", { name: "Nega CEFRO bepul?", level: 1 })).toBeVisible();
   expect(await visitor.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await visitor.context.close();
 
@@ -189,20 +189,24 @@ test("invites: a personal link, where a friend came from, the counter, the hones
   await expect(a.page.getByTestId("invite-counter")).toHaveText("0/5 do’st");
   await expect(a.page.getByTestId("invite-stats")).toHaveText("1 ta do’st ro’yxatdan o’tgan, 0 tasi birinchi javobini yuborgan.");
 
-  // B's first scored answer: the honesty card, with the invite copy button and the link to “Nega bepul?”.
+  // B's first scored answer: the honesty pop-up (a few seconds after the result), with the invite copy button and “Nega bepul?”.
   await b.page.goto(TASK_URL);
   await recordAndSubmit(b.page);
   await expect(b.page).toHaveURL(/\/result\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   const honesty = b.page.getByTestId("honesty-card");
   await expect(honesty).toBeVisible({ timeout: 60_000 });
-  await expect(honesty.getByRole("heading", { name: "Nega CEFRO hozir bepul?" })).toBeVisible();
+  await expect(honesty).toContainText("CEFRO hozir bepul. Bitta iltimos: foydali bo‘lsa, do‘stingizga yuboring.");
+  await expect(b.page.getByRole("dialog")).toBeVisible();
   await honesty.getByTestId("honesty-copy").click();
   await expect(honesty.getByTestId("honesty-copy")).toHaveText("Nusxalandi");
   expect(await b.page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/\?ref=[2-9a-z]{8}$/);
   await expect(b.page.getByTestId("feedback-link").first()).toHaveAttribute("href", "https://t.me/Cefrobot");
+  // “Nega bepul?” opens the explanation inside the same pop-up; ✕ closes it and it does not come back on this visit.
   await honesty.getByTestId("honesty-link").click();
-  await expect(b.page).toHaveURL(/\/nega-bepul$/);
-  await expect(b.page.getByRole("heading", { name: "Nega bepul?", level: 1 })).toBeVisible();
+  await expect(honesty.getByTestId("why-free")).toBeVisible();
+  await expect(honesty.getByRole("heading", { name: "Nega CEFRO bepul?" })).toBeVisible();
+  await b.page.getByTestId("popup-honesty-close").click();
+  await expect(b.page.getByTestId("honesty-card")).toHaveCount(0);
 
   // The counter moved for A and for the share link; the second answer of B has no honesty card.
   await a.page.reload();
@@ -233,7 +237,7 @@ test("feedback: asked once after the Part 2 lessons, saved, then read on the adm
   await runSql("update users set lesson_progress = ? where email = ?", [JSON.stringify({ done: { "part-2-lesson-8": Date.now() }, resume: {} }), email("friend-b")]);
   await s.page.reload();
   const card = s.page.getByTestId("feedback-card");
-  await expect(card).toHaveAttribute("data-kind", "part2_lessons");
+  await expect(card).toHaveAttribute("data-kind", "part2_lessons", { timeout: 15_000 }); // a pop-up, a few seconds after the page
   await card.getByTestId("feedback-send").click();
   await expect(card.getByRole("alert")).toHaveText("Avval 0 dan 10 gacha baho tanlang.");
   await card.getByTestId("score-9").click();

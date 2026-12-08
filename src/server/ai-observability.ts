@@ -92,8 +92,9 @@ export function captureAiGeneration(generation: {
         $ai_span_name: generation.spanName,
         $ai_provider: generation.provider,
         $ai_model: generation.model,
-        $ai_input: generation.input,
-        $ai_output_choices: generation.output == null ? [] : [{ role: "assistant", content: generation.output }],
+        // Content stays out, like the SDK wrappers in privacy mode (posthog-server.ts): cost, tokens and timing only.
+        $ai_input: null,
+        $ai_output_choices: null,
         $ai_input_tokens: generation.inputTokens ?? undefined,
         $ai_output_tokens: generation.outputTokens ?? undefined,
         $ai_latency: generation.latencyMs / 1000,

@@ -17,7 +17,7 @@ import type { FeatureFlags } from "@/config/features";
 import { mockLink } from "@/features/demo/demo-mode";
 import { AttemptRow } from "@/features/history/sections";
 import { levelOfBand, type HistoryRow } from "@/features/history/view-model";
-import { FIRST_VISIT, NOT_SCORED_YET } from "./mock-data";
+import { FIRST_VISIT, FIRST_VISIT_FREE_MOCK, NOT_SCORED_YET } from "./mock-data";
 import { emptyRadarAxes, radarAxes, RADAR_RINGS, type DashboardFix, type PractiseNext, type Progress, type ProgressPreview } from "./progress";
 
 /*
@@ -85,6 +85,7 @@ export function GuestCard({ className }: { className?: string }) {
 export function FindYourLevelCard({
   exam,
   hasAttempts = false,
+  freeMock = false,
   mock = false,
   quiet = false,
   className,
@@ -94,21 +95,24 @@ export function FindYourLevelCard({
   quiet?: boolean;
   /** The student has attempts, none scored yet: "Xush kelibsiz" and "Mashqni boshlash" (not their first). */
   hasAttempts?: boolean;
+  /** No free practice answer left but a full mock is: the button opens the mock (FIRST_VISIT_FREE_MOCK). */
+  freeMock?: boolean;
   /** Mock mode: the link keeps ?mock=1. */
   mock?: boolean;
   className?: string;
 }) {
   const copy = hasAttempts ? NOT_SCORED_YET : FIRST_VISIT;
+  const target = freeMock ? FIRST_VISIT_FREE_MOCK : FIRST_VISIT;
   return (
     <Card aria-labelledby="find-title" className={cx("flex flex-col justify-center", className)}>
       <p className="text-label text-fg-muted">{copy.welcome}</p>
       <h2 id="find-title" className="mt-2 text-stat font-light tracking-[-0.03em] text-fg">
         {copy.title}
       </h2>
-      <p className="mt-3 max-w-md text-body text-fg-muted">{copy.text}</p>
+      <p className="mt-3 max-w-md text-body text-fg-muted">{freeMock ? FIRST_VISIT_FREE_MOCK.text : copy.text}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <PillButton href={mockLink(FIRST_VISIT.href, mock)} variant={quiet ? "quiet" : "primary"}>{hasAttempts ? "Mashqni boshlash" : "Birinchi mashqingizni boshlang"}</PillButton>
-        <span className="text-label text-fg-muted">About {FIRST_VISIT.minutes} min</span>
+        <PillButton href={mockLink(target.href, mock)} variant={quiet ? "quiet" : "primary"}>{hasAttempts ? "Mashqni boshlash" : "Birinchi mashqingizni boshlang"}</PillButton>
+        <span className="text-label text-fg-muted">About {target.minutes} min</span>
       </div>
       {exam && <div className="mt-6 border-t border-line pt-4">{exam}</div>}
     </Card>

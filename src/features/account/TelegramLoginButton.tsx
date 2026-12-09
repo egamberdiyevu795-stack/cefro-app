@@ -1,48 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Notice } from "@/components/ds";
+import { useEffect, useRef } from "react";
+import { TELEGRAM_STATE_KEY, telegramCallbackUrl } from "./telegram-callback";
 
 /**
- * The official Telegram Login Widget (https://core.telegram.org/widgets/login): Telegram's own button in an iframe. The
- * student confirms in Telegram, the widget hands back signed data, we post it to /api/auth/sign-in/telegram (verified on the
- * server with the bot token) and reload to `next`. `request-access="write"` asks the student to let @Cefrobot message them.
- * Shown only while TELEGRAM_LOGIN is on (the page passes `bot`).
+ * The official Telegram Login Widget (https://core.telegram.org/widgets/login): Telegram's own button in an iframe.
+ * `request-access="write"` asks the student to let @Cefrobot message them. Shown only while TELEGRAM_LOGIN is on (the page
+ * passes `bot`).
+ *
+ * Redirect mode (`data-auth-url`), not `data-onauth`: the widget turns a `data-onauth` string into a function with eval, which
+ * our Content Security Policy blocks, so the button never appeared (9 Dec live check). After the student confirms, the widget
+ * opens /telegram/callback with the signed data; that page posts it to /api/auth/sign-in/telegram and goes on to `next`.
+ * A random `state`, kept in this browser's localStorage, rides along: the callback page refuses data that did not start
+ * from this browser's button (a link someone else made cannot link THEIR Telegram to a signed-in student's account).
  */
-type TelegramUser = Record<string, string | number>;
-
-declare global {
-  interface Window {
-    onCefroTelegramAuth?: (user: TelegramUser) => void;
-  }
-}
-
 export function TelegramLoginButton({ bot, next }: { bot: string; next: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const signIn = async (user: TelegramUser) => {
-      setBusy(true);
-      setError(null);
-      try {
-        const response = await fetch("/api/auth/sign-in/telegram", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(user), credentials: "same-origin" });
-        if (!response.ok) {
-          const body = (await response.json().catch(() => null)) as { message?: string } | null;
-          setError(body?.message ?? "Telegram orqali kirib bo’lmadi. Qayta urinib ko’ring.");
-          return;
-        }
-        window.location.href = next;
-      } catch {
-        setError("CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
-      } finally {
-        setBusy(false);
-      }
-    };
-    window.onCefroTelegramAuth = (user) => void signIn(user);
     const el = box.current;
     if (!el) return;
+    const state = crypto.randomUUID();
+    try {
+      window.localStorage.setItem(TELEGRAM_STATE_KEY, state);
+    } catch {
+      // Storage blocked: the callback page will say the sign-in failed and offer to try again.
+    }
     const script = document.createElement("script");
     script.src = "https://telegram.org/js/telegram-widget.js?22";
     script.async = true;
@@ -51,18 +34,14 @@ export function TelegramLoginButton({ bot, next }: { bot: string; next: string }
     script.setAttribute("data-radius", "999");
     script.setAttribute("data-request-access", "write");
     script.setAttribute("data-userpic", "false");
-    script.setAttribute("data-onauth", "onCefroTelegramAuth(user)");
+    script.setAttribute("data-auth-url", telegramCallbackUrl(window.location.origin, next, state));
     el.appendChild(script);
-    return () => {
-      el.replaceChildren();
-      delete window.onCefroTelegramAuth;
-    };
+    return () => el.replaceChildren();
   }, [bot, next]);
 
   return (
     <div className="space-y-3" data-testid="telegram-login">
-      <div ref={box} className="flex min-h-11 justify-center" aria-busy={busy} />
-      {error && <Notice tone="alert">{error}</Notice>}
+      <div ref={box} className="flex min-h-11 justify-center" />
     </div>
   );
 }

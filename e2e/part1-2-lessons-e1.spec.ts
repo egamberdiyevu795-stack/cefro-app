@@ -206,7 +206,10 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
 
   // 3.3: each pattern under its question.
   for (const q of ["Why do some people prefer doing sport indoors?", "Do you prefer doing sport indoors or outdoors?", "When did you last do sport outdoors?"]) {
-    await expect(page.getByTestId("p12-pictures").getByTestId("p12-question")).toHaveText(`“${q}”`);
+    await expect(page.getByTestId("p12-pictures").first().getByTestId("p12-question")).toHaveText(`“${q}”`);
+    // One extra example per pattern, shown on a tap; the button waits for it.
+    await expect(page.getByTestId("lesson-next")).toHaveCount(0);
+    await page.getByTestId("p12-next-example").click();
     await next(page);
   }
 

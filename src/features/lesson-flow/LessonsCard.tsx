@@ -6,7 +6,7 @@ import { mockLink } from "@/features/demo/demo-mode";
 import type { LessonProgress } from "@/domain/lessons/progress";
 import { useLessonProgress } from "./LessonsMap";
 
-/** DRAFT (Claude, 9 Dec), waiting for Umid's approval: the line under the card before the first mock. */
+/** Approved by Umid 9 Dec: the line under the card before the first mock. */
 export const START_HERE_LINE = "Qayerdan boshlashni bilmasangiz, Part 1.2 dan boshlang.";
 
 /**

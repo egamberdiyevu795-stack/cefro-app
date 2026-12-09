@@ -21,7 +21,7 @@ export const HOME = {
   ],
   /**
    * The last line of the page, small and grey, under the status list. No other claim.
-   * DRAFT (Claude, 9 Dec), waiting for Umid's approval: matches /nega-bepul (the founder is a teacher with a C1 result).
+   * Approved by Umid 9 Dec: matches /nega-bepul (the founder is a teacher with a C1 result).
    */
   builtBy: "Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tomonidan UZBMB nomzodlari uchun yaratilgan.",
 } as const;

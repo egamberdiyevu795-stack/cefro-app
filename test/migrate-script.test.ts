@@ -242,7 +242,7 @@ describe("npm run db:migrate (scripts/migrate.mjs)", () => {
       expect(result.out).toMatch(/attempts by status: failed=1/);
       expect(result.out).toMatch(/recent attempt: status=failed, failure_code=transcription_failed, created /);
       for (const secret of ["secret.person", "11111111-1111", "22222222-2222"]) expect(result.out).not.toContain(secret);
-      expect(emulator.requests.filter((sql) => !/^\s*(SELECT|PRAGMA foreign_key_check|INSERT INTO (users|speaking_tasks|speaking_attempts))/i.test(sql) && !isRead(sql) && !/^(CREATE|ALTER|DROP|BEGIN|COMMIT|INSERT INTO "__drizzle|PRAGMA|--)/i.test(sql.trim()))).toEqual([]);
+      expect(emulator.requests.filter((sql) => !/^\s*(SELECT|PRAGMA foreign_key_check|INSERT INTO (users|speaking_tasks|speaking_attempts))/i.test(sql) && !isRead(sql) && !/^(CREATE|ALTER|DROP|BEGIN|COMMIT|INSERT INTO "__drizzle|INSERT INTO `app_settings`|PRAGMA|--)/i.test(sql.trim()))).toEqual([]); // app_settings: migration 0024's settings, written by the migrate run, never by --check
     });
   });
 

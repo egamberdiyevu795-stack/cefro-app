@@ -19,8 +19,11 @@ export const HOME = {
     { icon: "quote", title: "O’z so’zlaringizni ko’ring", detail: "Nima yaxshi chiqdi va nimani yaxshilash kerak." },
     { icon: "retry", title: "Bitta narsani tuzating, keyin qayta urining", detail: "Natija berdimi, ko’ring." },
   ],
-  /** The last line of the page, small and grey, under the status list (Asadbek, 2026-11-08). No other claim. */
-  builtBy: "Toshkentlik o’quvchi tomonidan UZBMB nomzodlari uchun yaratilgan.",
+  /**
+   * The last line of the page, small and grey, under the status list. No other claim.
+   * Approved by Umid 9 Dec: matches /nega-bepul (the founder is a teacher with a C1 result).
+   */
+  builtBy: "Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tomonidan UZBMB nomzodlari uchun yaratilgan.",
 } as const;
 
 export const SIGN_IN = { heading: "Xush kelibsiz", switchText: "Yangimisiz?", switchLink: "Hisob ochish", forgot: "Parolni unutdingizmi?" } as const;

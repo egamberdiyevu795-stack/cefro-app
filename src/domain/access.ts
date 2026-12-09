@@ -35,9 +35,10 @@ export interface AccessSettings {
   supportTelegram: string;
 }
 
+/** Owner, 9 Dec 2026: every account gets ONE free full mock, one time only, and no free practice answers a day (migration 0024 stores the same). */
 export const DEFAULT_ACCESS_SETTINGS: AccessSettings = {
-  freeMocks: 0,
-  freePracticeByPart: perPart(() => 1),
+  freeMocks: 1,
+  freePracticeByPart: perPart(() => 0),
   freeRetries: 0,
   inviteEvery: DEFAULT_INVITE_EVERY,
   supportTelegram: "eu_o5",

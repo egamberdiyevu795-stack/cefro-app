@@ -56,6 +56,7 @@ import { asDemoTeacher, isDemoTeacherQuery, teacherLinks } from "@/features/teac
 import { YourClassesCard } from "@/features/teacher/sections";
 import { classSummary, type ClassSummary } from "@/features/teacher/view-model";
 import { DEMO_CLASS, demoClassStudents } from "@/server/demo/demo-teacher";
+import { accessLimitsOn, accessSummary } from "@/server/access/access-store";
 import { teacherLive } from "@/server/teacher/release";
 import { classWithStudents } from "@/server/teacher/teacher-service";
 import { listOwnClasses, userRole } from "@/server/teacher/teacher-store";
@@ -112,7 +113,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Signed out (an anonymous browser, or nobody yet): the guest card on top. Mock mode is the demo account.
   // The reads below do not depend on each other, only on who is asking: start them together, not one after another
   // (each is a round trip to the database, and they used to add up before the page could show anything).
-  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven] = await Promise.all([
+  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven, access] = await Promise.all([
     mock ? true : isSignedIn(),
     userId && teacherLive() ? userRole(userId) : null,
     userId && fullMockLive() ? findInProgressMock(userId) : null,
@@ -121,7 +122,10 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     userId ? listMockHistory(userId) : null,
     userId ? readLessonProgress(userId) : undefined,
     userId ? hasGivenFeedback(userId, "part2_lessons") : true,
+    userId && accessLimitsOn() && fullMockLive() ? accessSummary(userId) : null,
   ]);
+  // The one free full mock is this student's free scoring (no free practice answer left): the first button opens it.
+  const freeMock = access !== null && access.practiceLeft === 0 && access.mocksLeft !== 0;
   const guest = !signedIn;
   const isTeacher = demoTeacher || role === "teacher";
   const classes: ClassSummary[] | null = !isTeacher
@@ -229,7 +233,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               />
             )}
             {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
-            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className="order-first lg:col-span-2" />}
+            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} startHere={!mock && mocks.length === 0} className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>
                 <PractiseNextCard next={next} quiet={quietNext} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />
@@ -251,6 +255,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 <FindYourLevelCard
                   exam={countdown ? null : examSlot("inline")}
                   hasAttempts={view !== "first_visit"}
+                  freeMock={freeMock}
                   mock={mock}
                   quiet={quietNext}
                   className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")}

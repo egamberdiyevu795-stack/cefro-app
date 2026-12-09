@@ -170,7 +170,7 @@ for (const size of SIZES) {
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto("/?mock=1");
     const line = page.getByTestId("built-by");
-    await expect(line).toHaveText("Toshkentlik o’quvchi tomonidan UZBMB nomzodlari uchun yaratilgan.");
+    await expect(line).toHaveText("Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tomonidan UZBMB nomzodlari uchun yaratilgan.");
     const { fontSize, below, last, color } = await line.evaluate((el) => {
       const status = document.querySelector("[data-testid=exam-status]")!.getBoundingClientRect();
       const main = document.querySelector("main")!;

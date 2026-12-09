@@ -60,7 +60,7 @@ beforeEach(async () => {
   setEvaluationModelForTesting(llm);
   await db.insert(users).values({ id: OWNER, kind: "registered", email: "egamberdiyevu796@gmail.com", name: "Umid" }).run();
   // These tests score several answers per account; the default free allowance (1 a day, 8 Dec) would stop them.
-  await saveAccessSettings(OWNER, { ...DEFAULT_ACCESS_SETTINGS, freePracticeByPart: perPart(() => 20) });
+  await saveAccessSettings(OWNER, { ...DEFAULT_ACCESS_SETTINGS, freeMocks: 0, freePracticeByPart: perPart(() => 20) });
 });
 afterEach(() => {
   setDbForTesting(undefined);
@@ -252,8 +252,8 @@ describe("defaults for new accounts", () => {
     expect((await accessSummary(me, NOW)).retriesLeft).toBe(2);
   });
 
-  it("the settings keep the new keys and their defaults (8 Dec: 0 full mocks, 1 practice answer a day, 0 retries)", async () => {
-    expect(DEFAULT_ACCESS_SETTINGS).toEqual({ freeMocks: 0, freePracticeByPart: { "1.1": 1, "1.2": 1, "2": 1, "3": 1 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+  it("the settings keep the new keys and their defaults (9 Dec: 1 full mock once, 0 practice answers a day, 0 retries)", async () => {
+    expect(DEFAULT_ACCESS_SETTINGS).toEqual({ freeMocks: 1, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
     expect((await readAccessSettings()).inviteEvery).toBe(5);
   });
 

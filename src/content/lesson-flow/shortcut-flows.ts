@@ -21,8 +21,8 @@ const P3 = "part-3-lesson-";
 const ref = (step: string, ...screens: string[]): PracticeRef[] => screens.map((screen) => ({ step, screen }));
 
 export const SHORTCUT_PRACTICE: Record<string, readonly PracticeRef[]> = {
-  p11_unanswered: [...ref(`${P11}1`, "p11-1-2"), ...ref(`${P11}2`, "p11-2-2", "p11-2-4b")],
-  p11_first_sentence: [...ref(`${P11}1`, "p11-1-2", "p11-1-6"), ...ref(`${P11}2`, "p11-2-4b")],
+  p11_unanswered: [...ref(`${P11}1`, "p11-1-2"), ...ref(`${P11}2`, "p11-2-2", "p11-2-8")],
+  p11_first_sentence: [...ref(`${P11}1`, "p11-1-2", "p11-1-6"), ...ref(`${P11}2`, "p11-2-8")],
   p11_language_a2: ref(`${P11}3`, "p11-3-1-learn", "p11-3-1-own", "p11-3-2-learn", "p11-3-2-own"),
   p12_one_picture: ref(`${P12}2`, "p12-2-2", "p12-2-3", "p12-2-6"),
   p12_better_words: ref(`${P12}2`, "p12-2-1", "p12-2-6"),

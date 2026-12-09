@@ -16,8 +16,10 @@ export const ANSWER_PARTS: readonly [readonly number[], readonly number[]] = [
 export const ANSWER_ORDER: readonly number[] = [...ANSWER_PARTS[0], ...ANSWER_PARTS[1]];
 export const bankQuestion = (n: number): BankQuestion => BANK.find((q) => q.n === n)!;
 
-/** Javob, Tafsilot, Fikr: the names of the three formula parts in the sentence bank. */
-export const BANK_PARTS = ["Javob", "Tafsilot", "Fikr"] as const;
+/** Javob, Sabab, Misol: the names of the three formula parts in the sentence bank. */
+export const BANK_PARTS = ["Javob", "Sabab", "Misol"] as const;
+/** The hidden round lets the student look at the answer this many times per question. */
+export const HIDDEN_PEEKS = 2;
 
 export type Pick3 = [0 | 1 | 2, 0 | 1 | 2, 0 | 1 | 2];
 export interface MyAnswer {
@@ -143,5 +145,5 @@ export function decodeHidden(id: string | undefined): AnswerResult[] | null {
   const parts = (id ?? "").split("-").map(decodeResult);
   return parts.length === 5 && parts.every((p): p is AnswerResult => !!p) ? parts : null;
 }
-/** 4.4 / 4.5: every row ✓ ✓ and no peek. */
-export const hiddenPassed = (id: string | undefined): boolean => !!decodeHidden(id)?.every((r) => r.first && r.strong && r.peeks === 0);
+/** The hidden round: every row ✓ ✓ (the 2 allowed looks per question do not count against it; they are shown). */
+export const hiddenPassed = (id: string | undefined): boolean => !!decodeHidden(id)?.every((r) => r.first && r.strong);

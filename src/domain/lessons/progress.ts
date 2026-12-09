@@ -59,12 +59,12 @@ export function clearLessonRetryResults(step: string, screenId: string, results:
   if (step.startsWith("part-1-1-")) {
     // Part 1.1: a retry from a lesson's last screen clears only the result its milestone is checking.
     const answers = { ...results.answers };
-    if (screenId === "p11-2-4b") delete answers["p11-2-say"];
-    if (screenId === "p11-3-r3") delete answers["p11-3-r3"];
+    if (screenId === "p11-2-8") for (const id of ["p11-2-8", "p11-2-9"]) delete answers[id];
+    if (screenId === "p11-3-r1") for (const id of ["p11-3-r1", "p11-3-r2", "p11-3-r3"]) delete answers[id];
     // Lesson 4: a hidden round again clears that part's result; lesson 6: the final test again clears its answer.
     if (screenId === "p11-4-h1") delete answers["p11-4-h1"];
     if (screenId === "p11-4-h2") delete answers["p11-4-h2"];
-    if (screenId === "p11-6-final") delete answers["p11-6-final"];
+    if (screenId === "p11-6-s1" || screenId === "p11-6-s2" || screenId === "p11-6-final") delete answers[screenId];
     return { ...results, answers };
   }
   if (step.startsWith("part-1-2-")) return { ...results, answers: clearPart12RetryResults(screenId, results.answers) };

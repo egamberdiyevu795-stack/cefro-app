@@ -114,13 +114,20 @@ export function RetestCard({ onCompareEntry, homeHref, className }: { onCompareE
 }
 
 /** Part 1.1 / 1.2 lesson 7: one comparison line with the earliest scored attempt of this part. Never says "failed". */
-export function Lesson7Card({ outcome, onCompare, className }: { outcome: Lesson7Outcome; onCompare: ActionTarget | null; className?: string }) {
+export function Lesson7Card({ outcome, onCompare, className, part = null }: { outcome: Lesson7Outcome; onCompare: ActionTarget | null; className?: string; part?: "1.1" | "1.2" | null }) {
   return (
     <Card aria-labelledby="lesson7-title" className={className} data-testid="lesson7-card">
       <CardHeader id="lesson7-title" title="7-dars: yakuniy sinov" />
       <p className="text-body text-fg" data-testid="lesson7-line">
-        {lesson7Line(outcome)}
+        {part === "1.1" && outcome.kind !== "first" && outcome.before !== null && outcome.after !== null && outcome.max !== null
+          ? `Birinchi mock: ${outcome.before}/${outcome.max} → Yakuniy sinov: ${outcome.after}/${outcome.max}`
+          : lesson7Line(outcome)}
       </p>
+      {part === "1.1" && (
+        <p className="mt-2 text-caption text-fg-muted" data-testid="lesson7-mock-note">
+          {outcome.kind === "first" ? "Part 1 bo’yicha to’liq bahoni ko’rish uchun mock topshiring." : null}
+        </p>
+      )}
       {onCompare && (
         <div className="mt-4">
           <Action target={onCompare} variant="primary" icon="layers" className="w-full sm:w-auto">

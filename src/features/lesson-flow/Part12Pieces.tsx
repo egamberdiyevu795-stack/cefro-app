@@ -441,7 +441,7 @@ function useSkeletonPeek(): { open: boolean; peeks: number; peek: () => void } {
 }
 
 /** “Keyinroq davom etaman”: a stop point (where the student is is already kept). */
-function StopLink() {
+export function StopLink() {
   const [href, setHref] = useState("/dashboard");
   useEffect(() => {
     // Mock mode keeps every link in mock mode.
@@ -458,7 +458,7 @@ function StopLink() {
 /* ───────────────────────── memorising rounds ───────────────────────── */
 
 /** A round's words: the skeleton (or pattern) words change by round; the details (slots) always stay visible. */
-function roundTokens(sentence: string, round: 1 | 2 | 3): Token[] {
+export function roundTokens(sentence: string, round: 1 | 2 | 3): Token[] {
   return segments(sentence).flatMap((s) =>
     s.text
       .split(/\s+/)
@@ -492,7 +492,7 @@ const ARTICLE = /^(a|an|the)$/i;
  * article ("the", "a") stays outside the highlight (P1.1-U8). No space goes before , . ; : ! ? when the punctuation is its
  * own token (P1.1-B3).
  */
-function RoundLine({ tokens, open }: { tokens: Token[]; open: boolean }) {
+export function RoundLine({ tokens, open }: { tokens: Token[]; open: boolean }) {
   const gap = (next?: Token) => (/^[,.;:!?]/.test(next?.word ?? "") ? "" : " ");
   const nodes: React.ReactNode[] = [];
   for (let j = 0; j < tokens.length; ) {

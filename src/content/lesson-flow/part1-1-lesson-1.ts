@@ -20,18 +20,19 @@ export const PART11_LESSON_1: LessonFlow = {
       id: "p11-1-1",
       button: () => "1-sir",
       items: () => [
-        ...msgs("Avval Part 1.1 qanday baholanishini ko’ring:"),
+        ...msgs("Part 1.1 jami 5 ball beradi. Baho mana shunday qo’yiladi:"),
         {
           kind: "card",
-          title: "Part 1.1 bahosi (5 dan)",
+          title: "Part 1.1 bahosi",
           lines: [
-            { text: "5 · A2 dan yuqori: oddiy grammatika to’g’ri, so’zlar yetarli + 3 ta savolning hammasiga javob" },
-            { text: "4 · A2 darajasi + 3 ta savolning hammasiga javob" },
-            { text: "3 · A2 darajasi + 2 ta savolga javob" },
-            { text: "0 · Gapirmaslik yoki hamma javoblar mavzudan tashqari (masalan, savolga mos kelmaydigan yodlangan matn)" },
+            { text: "5 ball uchun: A2 dan yuqori grammatika va so’zlar + 3 ta savolning hammasiga javob" },
+            { text: "4 ball uchun: A2 darajasi + 3 ta savolning hammasiga javob" },
+            { text: "3 ball uchun: A2 darajasi + 2 ta savolga javob" },
+            { text: "2 va 1 ball: A1 darajasi" },
+            { text: "0 ball: gapirmaslik yoki hamma javob mavzudan tashqari (masalan, savolga mos kelmaydigan yodlangan matn)" },
           ],
         },
-        ...msgs("Ko’rib turibsizmi, 5 ball uchun murakkab ingliz tili shart emas. Ikkita narsa kerak: har bir savolga aynan javob berish va bir nechta A2 dan yuqori tuzilma."),
+        ...msgs("Ko’rib turibsizmi, 5 ball uchun ikkita narsa kerak: har bir savolga aynan javob berish va bir nechta A2 dan yuqori tuzilma. Ikkalasini ham hozirgi ingliz tilingiz bilan qila olasiz."),
       ],
     },
     {
@@ -45,14 +46,14 @@ export const PART11_LESSON_1: LessonFlow = {
           speaker: "Dilnoza",
           seconds: 30,
           listen: true,
-          text: "Well, weekends are very important for everyone, because during the week we are really busy. I study at a lyceum, and I have a lot of homework every day, especially in English and maths, so by Friday I usually feel tired and…",
+          text: "Well, weekends are really important for me, because during the week I am extremely busy with my studies at the lyceum, which takes most of my energy, so by Friday I usually feel exhausted.",
         },
         {
           kind: "audio",
           speaker: "Sherbek",
           seconds: 22,
           listen: true,
-          text: "At the weekends, I usually visit my grandparents. Although I am often tired after the week, I always enjoy it, because we have lunch together. It's the best part of my week.",
+          text: "At the weekends, I usually visit my grandparents in the village. I really enjoy it, because we have lunch together and talk for hours. It's the most relaxing part of my week.",
         },
         ...msgs("Qaysi biri savolga javob berdi?"),
         {
@@ -64,7 +65,7 @@ export const PART11_LESSON_1: LessonFlow = {
             {
               id: "dilnoza",
               label: "Dilnoza",
-              wrong: ["Afsuski, yo’q. Dilnoza ravon gapirdi, lekin dam olish kunlari nima qilishini aytib ulgurmadi.", "Uchta savoldan bittasi javobsiz qolsa, maksimal 3 ball. Shuning uchun javob doim birinchi gapda."],
+              wrong: ["Afsuski, yo’q. Dilnoza chiroyli gapirdi, hatto “which” ham ishlatdi. Lekin dam olish kunlari nima qilishini aytmadi.", "Uchta savoldan bittasi javobsiz qolsa, maksimal 3 ball. Shuning uchun javob doim birinchi gapda."],
             },
             {
               id: "sherbek",
@@ -80,7 +81,7 @@ export const PART11_LESSON_1: LessonFlow = {
       id: "p11-1-4",
       button: () => "Keyingisi",
       items: () => [
-        ...msgs("2-sir: ikkala javob ham savolga javob beradi. Qaysi biri 5 ballga yaqinroq?"),
+        ...msgs("2-sir: ikkala javob ham savolga javob beradi, ikkalasida ham tuzilma bor. Qaysi biri 5 ballga yaqinroq?"),
         question(Q_HOMETOWN),
         {
           kind: "choice",
@@ -90,16 +91,16 @@ export const PART11_LESSON_1: LessonFlow = {
           options: [
             {
               id: "a",
-              label: "A · I'm from Samarkand. It is a big and beautiful city. There are many old buildings there. I like my city very much.",
+              label: "A · I'm from Samarkand, it is famous for the Registan. It use to be quiet, but now it is full of tourists. I really like it.",
               english: true,
-              wrong: ["Afsuski, yo’q. A javob ham yaxshi: gaplar to’g’ri va savolga javob bor. Lekin hammasi oddiy tuzilmalar, bu A2 darajasi, ya’ni maksimal 4."],
+              wrong: ["Afsuski, yo’q. A da ham tuzilma bor, lekin ikkalasi xato: “…, it is famous” emas, “…, which is famous”; “use to” emas, “used to”. Tuzilma to’g’ri ishlatilgandagina kuchli bo’ladi."],
             },
             {
               id: "b",
-              label: "B · I'm from Samarkand, and I have been living there for seventeen years. It's a historic city, which is famous for the Registan. I like it very much.",
+              label: "B · I'm from Samarkand, which is famous for the Registan. It used to be quiet, but now it is full of tourists. I really like it.",
               english: true,
               correct: true,
-              right: ["To’g’ri! B da ikkita kuchli tuzilma bor: “I have been living there for…” va “which is famous for…”."],
+              right: ["To’g’ri! B da ikkita kuchli tuzilma to’g’ri ishlatilgan: “which is famous for…” va “used to…, but now…”."],
             },
           ],
         },
@@ -109,8 +110,8 @@ export const PART11_LESSON_1: LessonFlow = {
       id: "p11-1-5",
       button: () => "Keyingisi",
       items: () => [
-        ...msgs("Bunday tuzilmalar ko’p emas: 5 tasini 3-darsda o’rganasiz."),
-        p12piece({ type: "phrases", phrases: ["I have been living there for", "which is famous for", "historic"] }),
+        ...msgs("Bunday tuzilmalar ko’p emas: eng kerakli 3 tasini 3-darsda o’rganasiz."),
+        p12piece({ type: "phrases", phrases: ["which is famous for", "used to…, but now…"] }),
       ],
     },
     {
@@ -128,22 +129,22 @@ export const PART11_LESSON_1: LessonFlow = {
           options: [
             {
               id: "a",
-              label: "Teachers are very important in our life, because they teach us many things.",
+              label: "Teachers play a very important role in our lives, because they teach us so many things.",
               english: true,
-              wrong: ["Bu umumiy fikr, birinchi o’qituvchingiz haqida emas.", RETRY],
+              wrong: ["Chiroyli gap, lekin umumiy fikr: birinchi o’qituvchingiz haqida emas.", RETRY],
             },
             {
               id: "b",
-              label: "My first teacher was Ms Nodira, who taught me at primary school.",
+              label: "My first teacher was Ms Nodira, who taught me to read and write at primary school.",
               english: true,
               correct: true,
               right: ["To’g’ri! Darhol javob, ustiga “who” bilan kuchli tuzilma."],
             },
             {
               id: "c",
-              label: "My first teacher was very kind. She was a good teacher.",
+              label: "My first teacher was Ms Nodira. She taught me to read and write at primary school.",
               english: true,
-              wrong: ["Savolga javob bor, lekin ikkala gap ham oddiy tuzilma: bu A2.", RETRY],
+              wrong: ["Savolga javob bor, lekin ikkita oddiy gap. “who” bilan bitta gapga qo’shsangiz, kuchli tuzilma bo’ladi.", RETRY],
             },
           ],
         },
@@ -155,8 +156,8 @@ export const PART11_LESSON_1: LessonFlow = {
       button: () => "2-darsga o’tish",
       items: () => [
         good("✓ 1-dars tugadi."),
-        { kind: "card", title: "Esda tuting", lines: [{ text: "✓ Birinchi gap = savolga javob." }, { text: "✓ 1–2 ta kuchli tuzilma → 5 ball sari yo’l." }] },
-        ...msgs("Keyingi darsda har qanday savolga 3 ta gapda javob berishni o’rganamiz."),
+        { kind: "card", title: "Esda tuting", lines: [{ text: "✓ Birinchi gap = savolga javob." }, { text: "✓ 1–2 ta to’g’ri kuchli tuzilma → 5 ball sari yo’l." }] },
+        ...msgs("Keyingi darsda oddiy formulani o’rganamiz: u bilan imtihonda nima deyishni bilmay qolmaysiz."),
       ],
     },
   ],

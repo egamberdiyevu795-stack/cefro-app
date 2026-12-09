@@ -1,7 +1,6 @@
 import { part11Question } from "@/content/speaking/part1/part1-1-bank";
 import type { LessonContext } from "./types";
 import { bankQuestion, ANSWER_ORDER } from "./part1-1-answers";
-import { decodeTake11, type Take11 } from "./part1-1-pieces";
 import type { Rule } from "./rules";
 
 /*
@@ -22,66 +21,34 @@ export const PART11_RULES: readonly Rule11[] = [
     id: "missing",
     icon: "layers",
     title: "Savol sizning 10 ta javobingizda yo’q",
-    fix: "Formula: javob → tafsilot → sabab yoki fikr, va bitta tuzilma (masalan, “I used to…, but now…”)",
-    words: "I used to…, but now…",
+    fix: "Formula bo’yicha javob bering: Javob → Sabab → Misol, va bitta tuzilma qo’shing.",
+    words: "I like it because… For example, …",
     consequence: null,
   },
   {
     id: "similar",
     icon: "quote",
     title: "Savol javobingizga o’xshaydi, lekin boshqacha (masalan, “What do you like about your hometown?”)",
-    fix: "Tayyor javobni savolga moslang: birinchi gapni savolning so’zlari bilan boshlang (“What I like most about my hometown is…”)",
-    words: "What I like most about my hometown is…",
-    consequence: "Savolga mos kelmaydigan yodlangan javob = savolga javob yo’q",
+    fix: "Birinchi gapni savolning so’zlari bilan boshlang, keyin tayyor javobingizdan foydalaning.",
+    words: "I like my hometown because…",
+    consequence: "Savolga mos kelmaydigan yodlangan javob = savolga javob yo’q.",
     question: "What do you like about your hometown?",
   },
   {
     id: "unclear",
     icon: "info",
-    title: "Savolni to’liq tushunmadingiz",
-    fix: "Tushungan qismingizga javob bering, jim turmang",
-    words: null,
-    consequence: "Jimlik = javob yo’q",
-  },
-  {
-    id: "blank",
-    icon: "mic",
-    title: "Hech narsa esga kelmadi",
-    fix: "“Well, to be honest, I…” deb boshlang va eng oddiy javobni ayting",
+    title: "Savolni tushunmadingiz yoki hech narsa esga kelmadi",
+    fix: "Jim turmang. “Well, to be honest, I…” deb boshlang va tushungan qismingizga eng oddiy javobni ayting.",
     words: "Well, to be honest, I…",
-    consequence: null,
-  },
-  {
-    id: "finish",
-    icon: "clock",
-    title: "0:20 va hali gapiryapsiz",
-    fix: "Oxirgi gapingizni ayting",
-    words: null,
-    consequence: null,
+    consequence: "Jimlik = javob yo’q, ball ham yo’q.",
   },
   {
     id: "grammar",
     icon: "retry",
     title: "Grammatik xato qildingiz",
-    fix: "Davom eting, qayta-qayta tuzatmang",
+    fix: "Davom eting, qayta-qayta tuzatmang.",
     words: null,
-    consequence: "Ko’p tuzatish → vaqt ketadi",
-  },
-  {
-    id: "prep",
-    icon: "book",
-    title: "5 soniyalik tayyorlanish",
-    fix: "Faqat birinchi gapingizni o’ylang",
-    words: null,
-    consequence: null,
-  },
-  {
-    id: "early",
-    icon: "plus",
-    title: "Erta tugatdingiz",
-    fix: "“For example, …” bilan bitta misol qo’shing",
-    words: "For example, …",
-    consequence: null,
+    consequence: "Ko’p tuzatish → vaqt ketadi, chalg’iysiz, ball tushadi.",
   },
 ];
 
@@ -112,13 +79,15 @@ export function keyWords(n: number): string[] {
 export interface SetAnswer {
   first: boolean;
   strong: number;
+  /** "For example" / "for instance" was heard (the Misol row). */
+  example: boolean;
   peeks: number;
   seconds: number;
 }
-export const encodeSetAnswer = (a: SetAnswer): string => `f${+a.first}c${Math.min(5, a.strong)}k${Math.min(9, a.peeks)}t${Math.max(0, Math.min(99, Math.round(a.seconds)))}`;
+export const encodeSetAnswer = (a: SetAnswer): string => `f${+a.first}c${Math.min(5, a.strong)}e${+a.example}k${Math.min(9, a.peeks)}t${Math.max(0, Math.min(99, Math.round(a.seconds)))}`;
 export function decodeSetAnswer(id: string | undefined): SetAnswer | null {
-  const m = /^f([01])c([0-5])k(\d)t(\d{1,2})$/.exec(id ?? "");
-  return m ? { first: m[1] === "1", strong: Number(m[2]), peeks: Number(m[3]), seconds: Number(m[4]) } : null;
+  const m = /^f([01])c([0-5])e([01])k(\d)t(\d{1,2})$/.exec(id ?? "");
+  return m ? { first: m[1] === "1", strong: Number(m[2]), example: m[3] === "1", peeks: Number(m[4]), seconds: Number(m[5]) } : null;
 }
 export const encodeSet = (as: readonly SetAnswer[]): string => as.map(encodeSetAnswer).join("-");
 export function decodeSet(id: string | undefined): SetAnswer[] | null {
@@ -133,12 +102,3 @@ export function finalPassed(final: readonly SetAnswer[] | null): boolean {
   return !!final && final.every((a) => a.first) && final.some((a) => a.strong > 0);
 }
 export const lesson6Passed = (ctx: Pick<LessonContext, "answers">): boolean => finalPassed(decodeSet(ctx.answers[SET_IDS[3]]));
-
-/** The lesson 2 answer (the cold take), for the side-by-side result; null when lesson 2 was skipped (1-day plan). */
-/**
- * Lesson 2's cold answer. Lesson 6 is a different lesson, so its own answers do not hold it: it comes from the finished
- * lessons kept in this browser (P1.1-B7: the side-by-side table had no lesson 2 column).
- */
-export const baselineOf = (ctx: Pick<LessonContext, "answers" | "finished">): Take11 | null =>
-  decodeTake11(ctx.answers["p11-2-base"] ?? ctx.finished?.["part-1-1-lesson-2"]?.["p11-2-base"]);
-export const FINAL_HINT_SECONDS = 15;

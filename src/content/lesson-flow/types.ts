@@ -117,7 +117,7 @@ export type Item =
   /** A Part 1.2 piece (part1-2-pieces.ts); one with a non-empty `id` holds the black button back until it is done. */
   | { kind: "p12"; id: string; piece: Part12Piece }
   /** A Part 1.1 piece (part1-1-pieces.ts), the same way. */
-  | { kind: "p11"; id: string; piece: Part11Piece }
+  | { kind: "p11"; id: string; piece: Part11Piece; /** The screen moves on by itself once the piece is done (the memorising levels). */ advance?: boolean }
   | { kind: "bridge-attempt"; id: string; phrases?: [string, string] }
   /** Lesson 4: the same END for the opposite outcome, only the changing words ( ? ). */
   | { kind: "flip"; id: string; advance?: boolean }

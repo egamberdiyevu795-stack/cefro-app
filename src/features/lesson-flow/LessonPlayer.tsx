@@ -925,8 +925,10 @@ function ScreenView({
       playSound("correct", muted);
       setSolved((s) => ({ ...s, [id]: true }));
       onAnswer(id, result ?? "done", false);
+      // A memorising level that is done moves on by itself (Part 1.1: the pace follows the student), after its line was readable.
+      if (items.some((i) => i.kind === "p11" && i.id === id && i.advance)) window.setTimeout(onNext, reduce ? 0 : 1600);
     },
-    [muted, onAnswer],
+    [muted, onAnswer, items, onNext, reduce],
   );
 
   const delivered = count >= items.length;
@@ -1104,7 +1106,7 @@ function repeatsTopBar(title: string, topBarTitle: string): boolean {
 
 /** Lesson pieces with recording controls (they sit at the bottom of the screen): such screens keep only the top ‹. */
 const RECORDING_KINDS = new Set<Item["kind"]>(["speak", "practice", "prep", "bridge-attempt", "p3-say", "p3-answer", "p3-prep", "p3-flip"]);
-const RECORDING_P11 = new Set(["baseline", "say", "own", "take4", "set6"]);
+const RECORDING_P11 = new Set(["baseline", "own", "apply", "set6"]);
 const RECORDING_P12 = new Set(["timed-read", "picture-task", "follow-up", "full-task"]);
 function hasRecordingControls(items: readonly Item[]): boolean {
   return items.some(

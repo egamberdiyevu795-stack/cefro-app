@@ -182,6 +182,7 @@ export function AttemptResult({
       const live = polling.attempt ?? attempt;
       return (
         <ScoringResult
+          lesson7={lesson7?.part === "1.1"}
           notice={
             polling.connectionError
               ? "Javobingizni tekshirishda muammo bor. Urinishda davom etamiz."
@@ -209,6 +210,7 @@ export function AttemptResult({
         lesson7Card = (
           <Lesson7Card
             outcome={outcome}
+            part={lesson7.part}
             onCompare={
               first && now && lesson7.entry && lesson7.entry.id !== attempt.id
                 ? () => {

@@ -9,6 +9,7 @@ import {
   answerComplete,
   bankQuestion,
   builtSentences,
+  HIDDEN_PEEKS,
   decodeHidden,
   decodePicks,
   encodeHidden,
@@ -29,18 +30,16 @@ import {
 } from "@/content/lesson-flow/part1-1-answers";
 import {
   FINAL_AVOID,
-  FINAL_HINT_SECONDS,
   PART11_RULES,
   SET1_QUESTIONS,
   SET2_QUESTIONS,
-  baselineOf,
   decodeSet,
   encodeSet,
   keyWords,
   questionText,
   type SetAnswer,
 } from "@/content/lesson-flow/part1-1-practice";
-import { FORMULA, STRUCTURES, strongCount, type Facts } from "@/content/lesson-flow/part1-1-pieces";
+import { FORMULA, STRUCTURES, hasExample, strongCount, type Facts } from "@/content/lesson-flow/part1-1-pieces";
 import { heardPhrase } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
 import { Banner, Clock, Row, RuleSheet12, TimeBar, Tick, Word, useTake, type Take } from "./Part12Pieces";
@@ -284,8 +283,10 @@ export interface Outcome {
   first: boolean;
   /** A strong structure was heard (the chosen bold phrases when there are some; else any of lesson 3's five). */
   strong: boolean;
-  /** How many of lesson 3's five were heard. */
+  /** How many of lesson 3's three were heard. */
   strongN: number;
+  /** "For example" / "for instance" was heard (the Misol row). */
+  example: boolean;
   peeks: number;
   seconds: number;
   playback: string | null;
@@ -294,7 +295,7 @@ export interface Outcome {
 /** Playbacks of the last practice set, for “Yozuvimni tinglash” on the final test's result. */
 const playbacks: Record<string, string[]> = {};
 
-function TakeClock({ phase, t, banner, onStop }: { phase: string; t: number; banner: boolean; onStop: () => void }) {
+export function TakeClock({ phase, t, banner, onStop }: { phase: string; t: number; banner: boolean; onStop: () => void }) {
   return (
     <>
       {phase === "prep" && (
@@ -330,12 +331,12 @@ export function AnswerTake({
 }: {
   question: string;
   keys: string[];
-  /** The bold phrases the student chose; empty: any of lesson 3's five structures counts. */
+  /** The bold phrases the student chose; empty: any of lesson 3's three structures counts. */
   strongWatch: string[];
   /** The answer's text under the question (rounds 1 and 2). */
   shown?: React.ReactNode;
-  /** A grey button that shows the answer for 5 seconds (counted). */
-  peek?: { label: string; content: React.ReactNode };
+  /** A grey button that shows the answer for 5 seconds (counted). `max`: it can be used this many times, then it stays shut. */
+  peek?: { label: string; content: React.ReactNode; max?: number };
   /** A grey “Formula va tuzilmalar” button (counted). */
   formula?: boolean;
   banner?: boolean;
@@ -346,7 +347,7 @@ export function AnswerTake({
   const [peeking, setPeeking] = useState(false);
   const [showFormula, setShowFormula] = useState(false);
   const [result, setResult] = useState<Outcome | null>(null);
-  const [self, setSelf] = useState<{ first: boolean; strong: boolean; seconds: number; playback: string | null } | null>(null);
+  const [self, setSelf] = useState<{ first: boolean; strong: boolean; example: boolean; seconds: number; playback: string | null } | null>(null);
   const [listening, setListening] = useState(false);
   const peeksRef = useRef(0);
   const watch = useMemo(() => [...new Set([...keys, ...strongWatch])], [keys, strongWatch]);
@@ -367,10 +368,11 @@ export function AnswerTake({
           first: keys.some((k) => (t.heard.at[k] ?? Infinity) <= 5),
           strong: strongWatch.length > 0 ? strongWatch.some((p) => heardPhrase(text, p)) : strongN > 0,
           strongN,
+          example: hasExample(text),
           seconds: t.seconds,
           playback: t.playback,
         });
-      } else setSelf({ first: false, strong: false, seconds: t.seconds, playback: t.playback });
+      } else setSelf({ first: false, strong: false, example: false, seconds: t.seconds, playback: t.playback });
     },
   });
   const count = () => {
@@ -378,7 +380,7 @@ export function AnswerTake({
     setPeeks(peeksRef.current);
   };
   const doPeek = () => {
-    if (peeking) return;
+    if (peeking || (peek?.max !== undefined && peeksRef.current >= peek.max)) return;
     count();
     setPeeking(true);
     window.setTimeout(() => setPeeking(false), 5000);
@@ -415,7 +417,7 @@ export function AnswerTake({
       {busy && (peek || formula) && (
         <div className="flex flex-wrap gap-2">
           {peek && (
-            <PillAction size="md" variant="light" icon="info" onClick={doPeek} disabled={peeking} testId="p11-peek">
+            <PillAction size="md" variant="light" icon="info" onClick={doPeek} disabled={peeking || (peek.max !== undefined && peeks >= peek.max)} testId="p11-peek">
               {peek.label}
             </PillAction>
           )}
@@ -444,7 +446,10 @@ export function AnswerTake({
           <Tick checked={self.strong} onChange={(v) => setSelf({ ...self, strong: v })} testId="p11-tick-strong">
             Kuchli tuzilma ishlatdingizmi? (masalan, who, which, although)
           </Tick>
-          <SelfCheckConfirm testId="p11-selfcheck-confirm" onClick={() => finish({ first: self.first, strong: self.strong, strongN: self.strong ? 1 : 0, seconds: self.seconds, playback: self.playback })} />
+          <Tick checked={self.example} onChange={(v) => setSelf({ ...self, example: v })} testId="p11-tick-example">
+            Misol
+          </Tick>
+          <SelfCheckConfirm testId="p11-selfcheck-confirm" onClick={() => finish({ first: self.first, strong: self.strong, strongN: self.strong ? 1 : 0, example: self.example, seconds: self.seconds, playback: self.playback })} />
         </Card>
       )}
       {result && (
@@ -452,6 +457,7 @@ export function AnswerTake({
           <Card className="space-y-1.5 !p-4" data-testid="p11-result">
             <Row ok={result.first} testId="p11-row-first">Birinchi gapda javob</Row>
             <Row ok={result.strong} testId="p11-row-strong">Kuchli tuzilma</Row>
+            <Row ok={result.example} testId="p11-row-example">Misol</Row>
             <p className="flex items-center gap-2 px-2 pt-1 text-label text-fg-muted" data-testid="p11-row-time">
               <Icon name="clock" size={16} /> Vaqt: {formatClock(Math.round(result.seconds))} / 0:30
             </p>
@@ -478,41 +484,6 @@ export function AnswerTake({
       )}
       {peeks > 0 && !result && <span className="sr-only">{peeks}</span>}
     </div>
-  );
-}
-
-/* ───────────────────────── 4.2 · say it: round 1 (text visible) and round 2 (first letters) ───────────────────────── */
-
-export function Take4({ q, round, saved, onDone, onReset }: { q: number; round: 1 | 2; saved?: string; onDone: (result: string) => void; onReset: () => void }) {
-  const bank = bankQuestion(q);
-  const [a] = useState(() => loadMine(q));
-  const [attempt, setAttempt] = useState(0);
-  const sentences = builtSentences(bank, a);
-  const phrases = useMemo(() => strongPhrases(bank, a), [bank, a]);
-  const keys = useMemo(() => [...bank.key], [bank]);
-  const [done, setDone] = useState(!!saved);
-  return (
-    <AnswerTake
-      key={attempt}
-      question={bank.text}
-      keys={keys}
-      strongWatch={phrases}
-      shown={<AnswerText sentences={sentences} letters={round === 2} />}
-      peek={round === 2 ? { label: "Ko’rish", content: <AnswerText sentences={sentences} /> } : undefined}
-      onResult={(o) => {
-        setDone(true);
-        onDone(`f${+o.first}s${+o.strong}k${Math.min(9, o.peeks)}`);
-      }}
-      onAgain={
-        done
-          ? () => {
-              setAttempt((n) => n + 1);
-              setDone(false);
-              onReset();
-            }
-          : undefined
-      }
-    />
   );
 }
 
@@ -547,10 +518,9 @@ function Summary({ rows }: { rows: Array<{ question: string; first: boolean; str
 
 export function Hidden4({ part, saved, onDone }: { part: 1 | 2; saved?: string; onDone: (result: string) => void }) {
   const order = ANSWER_PARTS[part - 1];
-  const [queue, setQueue] = useState<number[]>(() => shuffled(order));
+  const [queue] = useState<number[]>(() => shuffled(order));
   const [pos, setPos] = useState(0);
   const [results, setResults] = useState<Record<number, AnswerResult>>({});
-  const [again, setAgain] = useState<Set<number>>(new Set());
   const [last, setLast] = useState<Outcome | null>(null);
   const [summary, setSummary] = useState<AnswerResult[] | null>(() => decodeHidden(saved));
   const q = queue[pos];
@@ -565,15 +535,8 @@ export function Hidden4({ part, saved, onDone }: { part: 1 | 2; saved?: string; 
     const merged: AnswerResult = { first: last.first, strong: last.strong, peeks: (prev?.peeks ?? 0) + last.peeks };
     const all = { ...results, [q]: merged };
     setResults(all);
-    let nextQueue = queue;
-    if (last.peeks > 0 && !again.has(q)) {
-      // A question looked at comes back once at the end.
-      nextQueue = [...queue, q];
-      setQueue(nextQueue);
-      setAgain(new Set(again).add(q));
-    }
     setLast(null);
-    if (pos + 1 >= nextQueue.length) {
+    if (pos + 1 >= queue.length) {
       const rs = order.map((n) => all[n]);
       setSummary(rs);
       onDone(encodeHidden(rs));
@@ -597,7 +560,7 @@ export function Hidden4({ part, saved, onDone }: { part: 1 | 2; saved?: string; 
         question={bank!.text}
         keys={keys}
         strongWatch={phrases}
-        peek={{ label: "Ko’rish", content: mine ? <AnswerText sentences={builtSentences(bank!, mine)} /> : null }}
+        peek={{ label: "Ko’rish", max: HIDDEN_PEEKS, content: mine ? <AnswerText sentences={builtSentences(bank!, mine)} /> : null }}
         onResult={setLast}
       />
       {last && (
@@ -611,7 +574,8 @@ export function Hidden4({ part, saved, onDone }: { part: 1 | 2; saved?: string; 
 
 /* ───────────────────────── 6.2 · a practice set ───────────────────────── */
 
-const SET_NOTE: Record<1 | 2 | 3, string | null> = { 1: "1/3 tayyor", 2: "2/3 tayyor", 3: null };
+/** The questions and the recordings of the last practice sets, for the result screen (6.5) and “Yozuvimni tinglash”. */
+const asked: Record<string, number[]> = {};
 
 export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; onDone: (result: string) => void }) {
   const questions = useMemo(
@@ -621,50 +585,37 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
   const [pos, setPos] = useState(0);
   const [done, setDone] = useState<SetAnswer[]>([]);
   const [last, setLast] = useState<Outcome | null>(null);
-  const [summary, setSummary] = useState<SetAnswer[] | null>(() => decodeSet(saved));
+  const [finished, setFinished] = useState<boolean>(() => !!decodeSet(saved));
   const q = questions[pos];
   const keys = useMemo(() => keyWords(q), [q]);
   const mine = useMemo(() => (set === 1 && ANSWER_ORDER.includes(q) ? loadMine(q) : null), [set, q]);
 
   const next = () => {
     if (!last) return;
-    const all = [...done, { first: last.first, strong: last.strongN, peeks: last.peeks, seconds: last.seconds }];
+    const all = [...done, { first: last.first, strong: last.strongN, example: last.example, peeks: last.peeks, seconds: last.seconds }];
     (playbacks[`s${set}`] ??= [])[pos] = last.playback ?? "";
     setDone(all);
     setLast(null);
     if (all.length >= questions.length) {
-      setSummary(all);
+      asked[`s${set}`] = [...questions];
+      setFinished(true);
       onDone(encodeSet(all));
     } else setPos(pos + 1);
   };
 
-  if (summary) {
-    const used = summary.reduce((n, a) => n + a.peeks, 0);
+  if (finished) {
+    // The set is done: its questions stay on screen; the result is the next screen (6.5).
+    const list = asked[`s${set}`];
     return (
-      <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-set" data-phase="summary" data-set={set}>
-        <Summary
-          rows={summary.map((a, i) => ({
-            question: questions[i] && done.length > 0 ? questionText(questions[i]) : `${i + 1}`,
-            first: a.first,
-            strong: a.strong > 0,
-            peeks: a.peeks,
-            extra: (
-              <p className="flex items-center gap-2 px-2 text-label text-fg-muted">
-                <Icon name="clock" size={16} /> Vaqt: {formatClock(Math.round(a.seconds))} / 0:30
-              </p>
-            ),
-          }))}
-        />
-        {set === 3 && used > 0 && (
-          <p className="rounded-tile border-l-2 border-mark bg-well px-3 py-2 text-label" data-testid="p11-set-help-note">
-            Imtihonda bu tugma bo’lmaydi. Keyingi safar qaramasdan urinib ko’ring.
-          </p>
-        )}
-        {SET_NOTE[set] && (
-          <p className="rounded-lg bg-well px-3 py-2 text-body" data-testid="p11-set-note">
-            ✓ {SET_NOTE[set]}
-          </p>
-        )}
+      <div className="lesson-pop max-w-[95%] space-y-2" data-testid="p11-set" data-phase="done" data-set={set}>
+        {list?.map((n) => (
+          <Card key={n} className="!p-3 sm:!p-3">
+            <p lang="en" className="flex items-center gap-2 text-label font-semibold">
+              <Icon name="check" size={14} className="shrink-0" />
+              {questionText(n)}
+            </p>
+          </Card>
+        ))}
       </div>
     );
   }
@@ -692,55 +643,37 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
   );
 }
 
-/** The recordings of the last final test, for “Yozuvimni tinglash” on its result. */
-export const finalPlaybacks = (): string[] => (playbacks.s3 ?? []).filter(Boolean);
+/** The recordings of the last practice sets, for “Yozuvimni tinglash” on a result. */
+export const setPlaybacks = (set: 1 | 2 | 3): string[] => (playbacks[`s${set}`] ?? []).filter(Boolean);
 
-/* ───────────────────────── 6.3 · the final test, next to lesson 2 ───────────────────────── */
+/* ───────────────────────── 6.5 · the result of one set ───────────────────────── */
 
-export function Compare6({ answers, finished }: { answers: Record<string, string>; finished?: Record<string, Record<string, string>> }) {
-  const final = decodeSet(answers["p11-6-final"]);
-  const base = baselineOf({ answers, finished });
+export function Result6({ set, answers }: { set: 1 | 2 | 3; answers: Record<string, string> }) {
+  const final = decodeSet(answers[`p11-6-${set === 3 ? "final" : `s${set}`}`]);
   const [listening, setListening] = useState(false);
   if (!final) return null;
-  const firsts = final.filter((a) => a.first).length;
-  const strong = final.reduce((n, a) => n + a.strong, 0);
+  const firsts = final.every((a) => a.first);
+  const strongs = final.some((a) => a.strong > 0);
+  const examples = final.every((a) => a.example);
   const peeks = final.reduce((n, a) => n + a.peeks, 0);
-  const rows: Array<[string, string | null, string]> = [
-    ["Birinchi gapda javob", base ? (!base.heard ? "—" : base.first ? "✓" : "!") : null, `${firsts} / 3`],
-    ["Kuchli tuzilmalar", base ? `${base.strong} ta` : null, `${strong} ta`],
-    ["Vaqtdan foydalanish", base ? formatClock(Math.round(base.seconds)) : null, final.map((a) => formatClock(Math.round(a.seconds))).join(" · ")],
-    ["Yordamga qaradingiz", base ? "—" : null, `${peeks} marta`],
-  ];
-  const urls = finalPlaybacks();
+  const urls = setPlaybacks(set);
   return (
-    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-compare">
-      <Card className="!p-4 sm:!p-4">
-        <table className="w-full text-left text-body">
-          <thead>
-            <tr className="text-label text-fg-muted">
-              <th className="pb-1 font-medium">Tekshiruv</th>
-              {base && <th className="pb-1 font-medium">2-dars</th>}
-              <th className="pb-1 font-medium">Yakuniy sinov</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, before, now]) => (
-              <tr key={label} data-testid={`p11-compare-${label}`}>
-                <td className="py-1 pr-2">{label}</td>
-                {base && <td className="py-1 pr-2">{before}</td>}
-                <td className="py-1 font-semibold">{now}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-result6" data-set={set}>
+      <Card className="space-y-1.5 !p-4 sm:!p-4">
+        <Row ok={firsts} testId="p11-row-first">Birinchi gapda javob</Row>
+        <Row ok={strongs} testId="p11-row-strong">Kuchli tuzilma</Row>
+        <Row ok={examples} testId="p11-row-example">Misol</Row>
+        <p className="px-2 text-label text-fg-muted" data-testid="p11-row-peeks">
+          Yordamga qaradingiz ({peeks} marta)
+        </p>
       </Card>
       <div className="space-y-2">
-        {firsts < 3 && <HintLine title="Birinchi gapda javob yo’q">birinchi gapni savolning so’zlari bilan boshlang.</HintLine>}
-        {strong === 0 && <HintLine title="Kuchli tuzilma yo’q">har javobga bittasini qo’shing: “I used to…, but now…” hamma joyga mos.</HintLine>}
-        {final.some((a) => a.seconds < FINAL_HINT_SECONDS) && <HintLine title="Javob juda qisqa">formulaning 3-qismini qo’shing: “because…” yoki “I think…”.</HintLine>}
+        {!firsts && <HintLine title="Birinchi gapda javob yo’q">birinchi gapni savolning so’zlari bilan boshlang.</HintLine>}
+        {!strongs && <HintLine title="Kuchli tuzilma yo’q">har javobga bittasini qo’shing: “…, which…” deyarli hamma joyga mos.</HintLine>}
+        {!examples && <HintLine title="Misol yo’q">“For example, …” bilan bitta aniq holat qo’shing.</HintLine>}
       </div>
-      <p className="text-body" data-testid="p11-compare-note">
-        Bu tekshiruv javobingiz tuzilishini ko’radi. Grammatika va lug’atingizni baholamaydi.
+      <p className="text-body" data-testid="p11-result6-note">
+        Bu tekshiruv faqat javobingiz tuzilishini ko’radi. Haqiqiy bahoni 7-darsda olasiz.
       </p>
       {urls.length > 0 && (
         <PillAction size="md" variant="light" icon="play" onClick={() => setListening((v) => !v)} testId="p11-compare-playback">
@@ -754,7 +687,7 @@ export function Compare6({ answers, finished }: { answers: Record<string, string
 
 function HintLine({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <details className="rounded-tile bg-well px-3 py-2" data-testid="p11-hint">
+    <details className="rounded-tile bg-well px-3 py-2" data-testid="p11-hint" open>
       <summary className="cursor-pointer text-label font-semibold">{title}</summary>
       <p className="mt-1 text-label">{children}</p>
     </details>

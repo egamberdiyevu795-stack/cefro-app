@@ -530,9 +530,12 @@ export function ScoringResult({
   state,
   notice,
   demo = false,
+  lesson7 = false,
 }: {
   state: Extract<ResultPageState, { kind: "scoring" }>;
   notice?: string | null;
+  /** Part 1.1 lesson 7: the spec's waiting line. */
+  lesson7?: boolean;
   /** Mock data: the "Demo result" label. Never for a real attempt. */
   demo?: boolean;
 }) {
@@ -546,7 +549,9 @@ export function ScoringResult({
           Baholanmoqda…
         </h1>
         <p className="mt-3 text-body text-fg-muted">
-          Biz sinchiklab baholaymiz, shuning uchun bu bir necha daqiqa olishi mumkin. Bu yerda kutishingiz shart emas: natijangiz saqlangan va tayyor bo’lgach, Tarix sahifasida bo’ladi.
+          {lesson7
+            ? "Javoblaringiz baholanyapti. Bu biroz vaqt oladi: sahifani yopsangiz ham, natija saqlanadi."
+            : "Biz sinchiklab baholaymiz, shuning uchun bu bir necha daqiqa olishi mumkin. Bu yerda kutishingiz shart emas: natijangiz saqlangan va tayyor bo’lgach, Tarix sahifasida bo’ladi."}
         </p>
         <p className="mt-1 flex flex-wrap gap-x-4">
           <Link

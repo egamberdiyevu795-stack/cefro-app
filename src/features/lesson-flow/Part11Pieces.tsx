@@ -9,28 +9,27 @@ import {
   BUILD_SENTENCES,
   FORMULA,
   HOW_TO_FIND,
+  MEMO_COPY,
   MISSING_SET_1,
   MISSING_SET_2,
   decodeQuiz,
-  decodeTake11,
   encodeQuiz,
   encodeTake11,
-  recallText,
+  hasExample,
+  hasReason,
   strongCount,
   structureOf,
-  threeHeard,
   type Facts,
   type FormulaPart,
   type StructureNo,
 } from "@/content/lesson-flow/part1-1-pieces";
 import { heardPhrase } from "@/domain/part2/speech-match";
-import { formatClock } from "@/domain/part2/answer";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import { useSpeechCheck } from "@/features/part2/speech";
-import { Banner, Clock, Rounds, Row, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
+import { Banner, Clock, Row, TimeBar, useTake, type Take } from "./Part12Pieces";
 import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
-import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
-import { BuildAnswer, Compare6, Hidden4, Rules11, Set6, Take4 } from "./Part11Answers";
+import { BuildAnswer, Hidden4, Result6, Rules11, Set6 } from "./Part11Answers";
+import { Apply, Memo } from "./Part11Flow";
 
 /*
  * Part 1.1 lessons (questions 1–3): the pieces of lessons 2 and 3, in the same design language as Part 1.2 (white cards on the
@@ -65,7 +64,7 @@ function saveFacts(facts: Facts): void {
 }
 const clean = (text: string) => text.replace(/[{}]/g, "");
 
-export function Part11View({ item, onDone, onReset, saved, answers, finished }: { item: Part11Item; onDone: (result: string) => void; onReset: () => void; saved?: string; answers: Record<string, string>; finished?: Record<string, Record<string, string>> }) {
+export function Part11View({ item, onDone, onReset, saved, answers }: { item: Part11Item; onDone: (result: string) => void; onReset: () => void; saved?: string; answers: Record<string, string>; finished?: Record<string, Record<string, string>> }) {
   const p = item.piece;
   switch (p.type) {
     case "baseline":
@@ -76,24 +75,22 @@ export function Part11View({ item, onDone, onReset, saved, answers, finished }: 
       return <Quiz saved={saved} onDone={onDone} />;
     case "build":
       return <Build saved={saved} onDone={onDone} />;
-    case "say":
-      return <Say watch={p.watch} sentences={p.sentences} saved={saved} onDone={onDone} onReset={onReset} />;
     case "structure":
       return <StructureCard n={p.n} />;
     case "own":
       return <Own n={p.n} saved={saved} onDone={onDone} />;
-    case "recall":
-      return <Rounds text={recallText(loadFacts())} rounds={p.rounds} stop={p.stop} saved={saved} onDone={onDone} />;
+    case "memo":
+      return <Memo kind={p.kind} stage={p.stage} q={p.q} copy={p.kind === "answer" ? "l2" : p.kind === "own" ? "l3" : "l4"} stop={p.stop} saved={saved} onDone={onDone} />;
+    case "apply":
+      return <Apply config={p.apply} saved={saved} onDone={onDone} onReset={onReset} />;
     case "build4":
       return <BuildAnswer q={p.q} saved={saved} onDone={onDone} onReset={onReset} />;
-    case "take4":
-      return <Take4 q={p.q} round={p.round} saved={saved} onDone={onDone} onReset={onReset} />;
     case "hidden":
       return <Hidden4 part={p.part} saved={saved} onDone={onDone} />;
     case "set6":
       return <Set6 set={p.set} saved={saved} onDone={onDone} />;
-    case "compare6":
-      return <Compare6 answers={answers} finished={finished} />;
+    case "result6":
+      return <Result6 set={p.set} answers={answers} />;
     case "rules11":
       return <Rules11 />;
   }
@@ -139,7 +136,7 @@ function Baseline({ watch, saved, onDone }: { watch: string[]; saved?: string; o
       setPlayback(t.playback);
       setDone(true);
       // Saved next to the lesson progress, not shown: no judgment before teaching.
-      onDone(encodeTake11({ seconds: t.seconds, first: t.checked && firstHeard(t, watch), strong: t.checked ? strongCount(t.heard.text) : 0, three: false, heard: t.checked }));
+      onDone(encodeTake11({ seconds: t.seconds, first: t.checked && firstHeard(t, watch), strong: t.checked ? strongCount(t.heard.text) : 0, three: false, heard: t.checked, because: t.checked && hasReason(t.heard.text), example: t.checked && hasExample(t.heard.text) }));
     },
   });
   return (
@@ -152,7 +149,7 @@ function Baseline({ watch, saved, onDone }: { watch: string[]; saved?: string; o
       {!done && <TakeClock phase={take.phase} t={take.elapsed} onStop={() => void take.stop()} />}
       {done && (
         <Card className="space-y-2 !p-4" data-testid="p11-saved">
-          <p className="text-body">Saqlandi. Oxirgi darsda solishtiramiz.</p>
+          <p className="text-body">Natijangiz saqlandi.</p>
           {playback && (
             <PillAction size="md" variant="light" icon="play" onClick={() => setListening((v) => !v)} testId="p11-playback">
               Yozuvimni tinglash
@@ -160,109 +157,6 @@ function Baseline({ watch, saved, onDone }: { watch: string[]; saved?: string; o
           )}
           {playback && listening && <audio controls autoPlay src={playback} className="mt-2 w-full" />}
         </Card>
-      )}
-    </div>
-  );
-}
-
-function Say({ watch, sentences, saved, onDone, onReset }: { watch: string[]; sentences: string[]; saved?: string; onDone: (result: string) => void; onReset: () => void }) {
-  const [result, setResult] = useState(() => decodeTake11(saved));
-  const [self, setSelf] = useState<{ first: boolean; three: boolean; seconds: number } | null>(null);
-  const [playback, setPlayback] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
-  // The peeks of this take (P1.1-U12), kept in the result like every other peek.
-  const peekCount = useRef(0);
-  const finish = (r: { seconds: number; first: boolean; three: boolean; strong: number; heard: boolean }) => {
-    const encoded = encodeTake11({ ...r, peeks: peekCount.current });
-    setResult(decodeTake11(encoded));
-    onDone(encoded);
-  };
-  const take = useTake({
-    prep: 5,
-    speak: 30,
-    watch,
-    onEnd: (t) => {
-      setPlayback(t.playback);
-      if (t.checked) finish({ seconds: t.seconds, first: firstHeard(t, watch), three: threeHeard(t.heard.text, sentences), strong: strongCount(t.heard.text), heard: true });
-      else setSelf({ first: false, three: false, seconds: t.seconds });
-    },
-  });
-  const again = () => {
-    setResult(null);
-    setSelf(null);
-    setPlayback(null);
-    setListening(false);
-    peekCount.current = 0;
-    take.reset();
-    onReset();
-  };
-  const busy = !result && !self;
-  // P1.1-U12: the answer is said from memory, the formula the only cue: three labelled empty slots and a 3-second peek.
-  const [peeking, setPeeking] = useState(false);
-  const peek = () => {
-    peekCount.current += 1;
-    setPeeking(true);
-    window.setTimeout(() => setPeeking(false), 3000);
-  };
-  return (
-    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-say" data-phase={result ? "result" : self ? "selfcheck" : take.phase}>
-      {busy && (
-        <div className="space-y-1.5" data-testid="p11-cue">
-          <ol className="space-y-1.5" aria-label="Formula">
-            {FORMULA.map((part, i) => (
-              <li key={part} className="flex items-start gap-2 rounded-tile bg-well px-3 py-2 text-body" data-testid={`p11-cue-${i + 1}`}>
-                <span className="font-semibold">{i + 1}</span>
-                <span className="min-w-0">
-                  <span lang="uz" className="block text-caption font-medium text-fg-muted">{part}</span>
-                  {peeking ? <span lang="en" data-testid={`p11-cue-text-${i + 1}`}>{sentences[i]}</span> : <span aria-hidden="true" className="mt-1 block h-5 border-b border-dashed border-fg-subtle" />}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <PillAction size="sm" variant="light" icon="eyeOff" onClick={peek} disabled={peeking} testId="p11-peek">
-            Ko’rish
-          </PillAction>
-        </div>
-      )}
-      {busy && take.phase === "idle" && (
-        <PillAction size="lg" icon="mic" className="w-full" onClick={take.start} testId="p11-start">
-          Tayyorlanishni boshlash
-        </PillAction>
-      )}
-      {busy && <TakeClock phase={take.phase} t={take.elapsed} onStop={() => void take.stop()} />}
-      {self && !result && (
-        <Card className="space-y-1 !p-4" data-testid="p11-selfcheck">
-          <SelfCheckIntro />
-          <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p11-tick-first">
-            Birinchi gapingiz savolga javob berdimi?
-          </Tick>
-          <Tick checked={self.three} onChange={(v) => setSelf({ ...self, three: v })} testId="p11-tick-three">
-            3 ta gap
-          </Tick>
-          <SelfCheckConfirm testId="p11-selfcheck-confirm" onClick={() => finish({ seconds: self.seconds, first: self.first, three: self.three, strong: 0, heard: false })} />
-        </Card>
-      )}
-      {result && (
-        <>
-          <Card className="space-y-1.5 !p-4" data-testid="p11-result">
-            <Row ok={result.first} testId="p11-row-first">Birinchi gapda javob</Row>
-            <Row ok={result.three} testId="p11-row-three">3 ta gap</Row>
-            <p className="flex items-center gap-2 px-2 pt-1 text-label text-fg-muted" data-testid="p11-row-time">
-              <Icon name="clock" size={16} /> Vaqt: {formatClock(Math.round(result.seconds))} / 0:30
-            </p>
-          </Card>
-          <div className="flex flex-wrap gap-2">
-            {playback && (
-              <PillAction size="md" variant="light" icon="play" onClick={() => setListening((v) => !v)} testId="p11-playback">
-                Yozuvimni tinglash
-              </PillAction>
-            )}
-            <PillAction size="md" variant="light" icon="retry" onClick={again} testId="p11-again">
-              Qayta urinish
-            </PillAction>
-          </div>
-          {playback && listening && <audio controls autoPlay src={playback} className="w-full" />}
-        </>
       )}
     </div>
   );
@@ -431,7 +325,7 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
             aria-checked={pick === part}
             disabled={!!pick}
             onClick={() => choose(part)}
-            data-testid={`p11-quiz-${part === "Sabab yoki fikr" ? "sabab" : part.toLowerCase()}`}
+            data-testid={`p11-quiz-${part.toLowerCase()}`}
             className={cx(
               "flex w-full items-center gap-3 rounded-tile border border-line bg-card px-4 py-3 text-left text-lead font-medium hover:bg-well disabled:cursor-default",
               pick === part && (part === item.missing ? "border-fg bg-well" : "border-mark"),
@@ -509,7 +403,7 @@ function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => 
         // P1.1-U11: the finished state says what happened (the chips were shuffled).
         <p role="status" className="flex items-center gap-2 rounded-tile bg-well px-3 py-2 text-body" data-testid="p11-build-done">
           <Icon name="check" size={16} className="shrink-0" />
-          To’g’ri! Javob → Tafsilot → Sabab. Shu tartibni eslab qoling.
+          To’g’ri! Javob → Sabab → Misol. Shu tartibni eslab qoling.
         </p>
       )}
       {note && (

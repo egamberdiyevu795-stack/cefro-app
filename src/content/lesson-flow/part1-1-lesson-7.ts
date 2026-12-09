@@ -4,11 +4,10 @@ import { msgs } from "./shared";
 import type { LessonFlow } from "./types";
 
 /**
- * Part 1.1, lesson 7 · Yakuniy sinov. The spec only has a “later” note for it (no screens), so the text below is CEFRO's own
- * minimal wording (listed in the pull request). Two ways, chosen by the owner's per-student switch ("AI baholi 7-dars", /admin):
- *  - off (the default): the same free self-check as lessons 4–6 (one set of 3 questions, ticks where the browser cannot listen), no AI;
- *  - on: the last screen opens one real Part 1.1 practice set (`?lesson=7`), scored by the existing evaluator; its result page
- *    compares with the student's earliest scored Part 1.1 attempt.
+ * Part 1.1, lesson 7 · Yakuniy sinov. Two ways, chosen by the owner's per-student switch ("AI baholi 7-dars", /admin):
+ *  - on (the test group): 7.1's button opens one real Part 1.1 practice set (`?lesson=7`), scored by the existing evaluator (one
+ *    AI attempt per student); the result page compares with the student's earliest scored Part 1.1 attempt (7.3);
+ *  - off (the default): the same free self-check as lesson 6 (one set of 3 questions, ticks where the browser cannot listen), no AI.
  */
 export const PART11_LESSON7_START = `/practice/speaking/${PART11_BANK_ENTRY_ID}?lesson=7`;
 export const LESSON7_SELF_ID = "p11-7-final";
@@ -21,11 +20,13 @@ export const PART11_LESSON_7: LessonFlow = {
   screens: [
     {
       id: "p11-7-1",
-      button: () => "Davom etish",
-      items: () => [
-        ...msgs("7-dars: yakuniy sinov. Bitta to’plam, imtihondagidek 3 ta savol, ketma-ket."),
-        ...msgs("Yordam deyarli yo’q. Formulani eslang: javob → tafsilot → sabab yoki fikr."),
-      ],
+      button: () => "Sinovni boshlash",
+      items: () =>
+        msgs(
+          "7-dars: yakuniy sinov. Bitta to’plam, imtihondagidek 3 ta savol, ketma-ket. Javoblaringizni AI baholaydi.",
+          "Yordam yo’q. Formulani eslang: Javob → Sabab → Misol.",
+          "Natijani birinchi mock’ingizdagi Part 1.1 balli bilan solishtiramiz.",
+        ),
     },
     {
       id: "p11-7-self",
@@ -36,11 +37,9 @@ export const PART11_LESSON_7: LessonFlow = {
     {
       id: "p11-7-done",
       finish: true,
-      button: (ctx) => (ctx.lesson7Ai ? "Sinovni boshlash" : "Bosh sahifaga"),
-      items: (ctx) =>
-        ctx.lesson7Ai
-          ? msgs("Endi sinovning o’zi: javobingizni AI baholaydi. Natijani birinchi baholangan javobingiz bilan solishtiramiz.")
-          : msgs("Bu safar sinovni o’zingiz tekshirdingiz. AI bilan baholash hozircha ochiq emas."),
+      skip: (ctx) => !!ctx.lesson7Ai,
+      button: () => "Bosh sahifaga",
+      items: () => msgs("Bu safar sinovni o’zingiz tekshirdingiz. AI bilan baholash hozircha ochiq emas."),
     },
   ],
 };

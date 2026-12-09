@@ -3,7 +3,7 @@ import { msgs } from "./shared";
 import type { LessonFlow } from "./types";
 
 /**
- * Part 1.1, lesson 5 · Imtihon kuni qoidalari (~2 min), before the practice: the eight rule cards (5.1), each opening its
+ * Part 1.1, lesson 5 · Imtihon kuni qoidalari (~2 min), before the practice: the four rule cards (5.1), each opening its
  * sheet on the same screen (5.2: the fix, the exact English words with a speaker button, the amber consequence line,
  * “Misolni tinglash” under its question, “Mashq: gapni ayting” with a free speech check, “Yopish”). Also on the cheat sheet.
  */
@@ -17,13 +17,13 @@ export const PART11_LESSON_5: LessonFlow = {
       id: "p11-5-1",
       button: () => "Hammasini o’qib chiqdim",
       cheatSheet: true,
-      items: () => [...msgs("Imtihon kuni hamma narsa rejadagidek ketmasligi mumkin. Part 1.1 da har bir holatda nima qilishni hozir o’rgatib o’taman:"), piece({ type: "rules11" })],
+      items: () => [...msgs("Imtihon kuni hamma narsa rejadagidek ketmasligi mumkin. Eng ko’p uchraydigan 4 ta holatda nima qilishni hozir o’rgatib o’taman:"), piece({ type: "rules11" })],
     },
     {
       id: "p11-5-done",
       finish: true,
       button: () => "6-darsga o’tish",
-      items: () => [{ kind: "msg", tone: "good", text: "✓ Endi har qanday holatda nima qilishni bilasiz. Oxirgi qadam: mashq va yakuniy sinov." }],
+      items: () => [{ kind: "msg", tone: "good", text: "✓ Endi kutilmagan holatda nima qilishni bilasiz. Keyingi qadam: mashq." }],
     },
   ],
 };

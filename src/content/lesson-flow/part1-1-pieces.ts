@@ -25,10 +25,10 @@ export const PART11_STEPS: readonly string[] = [
 export type Part11MapState = [MapState11, MapState11, MapState11];
 export type MapState11 = "done" | "progress" | undefined;
 
-export type StructureNo = 1 | 2 | 3 | 4 | 5;
+export type StructureNo = 1 | 2 | 3;
 
 export type Part11Piece =
-  /** 2.1: the cold answer (5 s + 30 s), saved without judging. */
+  /** 2.1 / 2.1b: the cold answer (5 s + 30 s), saved without judging. */
   | { type: "baseline"; question: string; watch: string[] }
   /** 2.2: the question with the example answer, each sentence tagged 1 / 2 / 3. */
   | { type: "tagged"; question: string; sentences: [string, string, string] }
@@ -36,28 +36,43 @@ export type Part11Piece =
   | { type: "quiz" }
   /** 2.4: tap the chips in formula order. */
   | { type: "build" }
-  /** 2.4: say it (5 s + 30 s) with the free checks. */
-  | { type: "say"; question: string; watch: string[]; sentences: string[] }
   /** 3.x: one structure, with its speaker buttons and when it fits. */
   | { type: "structure"; n: StructureNo }
   /** 3.x: the student's own sentence with their facts, said aloud. */
   | { type: "own"; n: StructureNo }
-  /** 3.7: the five own sentences, full → first letters → hidden. */
-  | { type: "recall"; rounds: Array<1 | 2 | 3>; stop?: boolean }
+  /**
+   * The 3-level memorising component (2.5–2.7, 3.r1–3.r3, 4.x): `answer` = lesson 2's built answer (full → some words hidden → first
+   * letters), `own` = lesson 3's three own sentences (full → first letters of the structure words → structure words hidden),
+   * `mine` = lesson 4's answer to question `q` (full → first letters; two levels). At most 3 tries per level.
+   */
+  | { type: "memo"; kind: "answer" | "own" | "mine"; stage: 1 | 2 | 3; q?: number; stop?: boolean }
+  /** 2.8, 2.9, 3.a1–3.a3: a new question answered with the formula (and the three structures), 5 s + 30 s, free checks. */
+  | { type: "apply"; apply: ApplyConfig }
   /** 4.2: build the answer to one of the 10 questions from the sentence bank, with the student's facts. */
   | { type: "build4"; q: number }
-  /** 4.2: say it (5 s + 30 s), round 1 with the text visible, round 2 with first letters only. */
-  | { type: "take4"; q: number; round: 1 | 2 }
   /** 4.3: the five questions of a part in random order, the answer hidden. */
   | { type: "hidden"; part: 1 | 2 }
-  /** 6.2: one set of three questions (1 · Oson, 2 · O’rtacha, 3 · Yakuniy sinov). */
+  /** 6.2: one set of three questions (1 · Oson, 2 · O’rtacha, 3 · Qiyin). */
   | { type: "set6"; set: 1 | 2 | 3 }
-  /** 6.3: the final test next to the lesson 2 answer. */
-  | { type: "compare6" }
+  /** 6.5: the result of one set. */
+  | { type: "result6"; set: 1 | 2 | 3 }
   /** 5.1: the rule cards of the exam day. */
   | { type: "rules11" };
 
-export const piece = (p: Part11Piece, id = ""): Item => ({ kind: "p11", piece: p, id });
+/** One question of an "apply" screen. */
+export interface ApplyConfig {
+  question: string;
+  /** The words of the question the free check listens for in the first 5 seconds. */
+  keys: string[];
+  /** What helps under the question: the sentence starters (2.8), the formula only (2.9), the formula and the three structures (3.a). */
+  help: "starters" | "formula" | "formula-structures";
+  /** Rows of the result: the formula (Javob · Sabab · Misol) or the first sentence and a strong structure. */
+  rows: "formula" | "structure";
+  /** The model answer behind "Namuna javobni ko’rish" (opens after an attempt). */
+  sample: string;
+}
+
+export const piece = (p: Part11Piece, id = "", advance = false): Item => ({ kind: "p11", piece: p, id, ...(advance && { advance: true }) });
 
 /** Is a Part 1.1 piece on this screen still waiting for the student (it holds the black button back)? */
 export function part11Open(items: readonly Item[], ctx: LessonContext, revisit: boolean): boolean {
@@ -81,28 +96,34 @@ export const Q_BREAKFAST = "What do you usually have for breakfast?";
 export const Q_WEEKENDS = "What do you usually do at the weekends?";
 export const Q_HOMETOWN = "Tell me about your hometown.";
 export const Q_TEACHER = "Tell me about your first teacher.";
+export const Q_MORNING = "Do you prefer studying in the morning or in the evening?";
+export const Q_HOME_OR_OUT = "Do you prefer spending time at home or outside?";
 
 /** The question as a card: the words in quotes. */
 export const question = (text: string): Item => ({ kind: "card", lines: [{ text: `“${text}”` }] });
 
 /** Sherbek's example answer to the breakfast question (2.2), one string per formula part. */
 export const BREAKFAST_ANSWER: [string, string, string] = [
-  "I usually have eggs and bread for breakfast.",
-  "I eat with my family at seven every morning.",
-  "I think it gives me energy for the whole day.",
+  "For breakfast, I usually have eggs, bread and green tea.",
+  "I eat this because it keeps me full until lunch.",
+  "For example, yesterday I had two eggs, and I didn't feel hungry at school at all.",
 ];
 
-/** The three formula parts, in order. */
-export const FORMULA = ["Javob", "Tafsilot", "Sabab yoki fikr"] as const;
+/** The three formula parts, in order: Javob → Sabab → Misol. */
+export const FORMULA = ["Javob", "Sabab", "Misol"] as const;
 
 /** 2.4: the chips (fixed shuffle: 2, extra, 3, 1) in formula order, and the sentence that is not an answer. */
 export const BUILD_SENTENCES: [string, string, string] = [
   "In my free time, I usually read books.",
-  "I read for about an hour every evening, before bed.",
-  "I think it is the best way to relax after a long day.",
+  "I love it because it helps me relax after a long day.",
+  "For example, last week I finished a whole novel in just three evenings.",
 ];
-export const BUILD_EXTRA = "Free time is very important for everyone.";
+export const BUILD_EXTRA = "Free time is very important for everyone in our busy lives.";
 export const BUILD_ORDER: readonly number[] = [1, 3, 2, 0]; // indexes into [s1, s2, s3, extra]
+
+/** The sample answers behind "Namuna javobni ko’rish" (2.8, 2.9) and the questions' key words. */
+export const SAMPLE_HOMETOWN = "I'm from Bukhara, and I really love it. I like it because it is calm and the people are very friendly. For example, my neighbours always invite us for tea on holidays.";
+export const SAMPLE_MORNING = "I prefer studying in the morning. I think my brain works better after a good sleep. For example, I usually learn new words before school, and I remember them all day.";
 
 /* ───────────────────────── 2.3 · what's missing ───────────────────────── */
 
@@ -118,48 +139,48 @@ export interface MissingItem {
 export const MISSING_SET_1: readonly MissingItem[] = [
   {
     question: "What is your favourite season?",
-    answer: "Because it is warm and I can swim every day. I usually go to the Charvak lake with my friends.",
+    answer: "The days are long and warm, so I can swim almost every day. For example, last July I went to the Charvak lake with my friends every weekend.",
     missing: "Javob",
     line: "Javob yo’q: qaysi fasl ekani aytilmadi.",
   },
   {
-    question: "Tell me about your school.",
-    answer: "My school is School number 5 in Chirchiq. I think it's the best school in our city.",
-    missing: "Tafsilot",
-    line: "Tafsilot yo’q: maktab qanday ekani aytilmadi.",
+    question: "Do you like reading books?",
+    answer: "Yes, I really enjoy reading, especially detective stories. For example, last month I finished three books by Agatha Christie.",
+    missing: "Sabab",
+    line: "Sabab yo’q: nega yoqishi aytilmadi.",
   },
   {
     question: "How often do you use the internet?",
-    answer: "I use the internet every day, for about three hours. I mostly use it for studying and chatting with friends.",
-    missing: "Sabab yoki fikr",
-    line: "Sabab yoki fikr yo’q: sizga qanday ekani aytilmadi.",
+    answer: "I use the internet every day, usually for about three hours. I think it's really useful, because I can find almost anything for my studies there.",
+    missing: "Misol",
+    line: "Misol yo’q: bitta aniq holat aytilmadi.",
   },
 ];
 export const MISSING_SET_2: readonly MissingItem[] = [
   {
     question: "Do you have any pets?",
-    answer: "It is very funny, and it sleeps on my bed every night. I love it because it makes me happy.",
+    answer: "It makes me really happy, because it always waits for me at the door. For example, yesterday it jumped on me as soon as I came home.",
     missing: "Javob",
     line: "Javob yo’q: uy hayvoni bor-yo’qligi aytilmadi.",
   },
   {
     question: "What time do you usually get up?",
-    answer: "I usually get up at six o'clock. I think getting up early is very useful.",
-    missing: "Tafsilot",
-    line: "Tafsilot yo’q: qanday ekani aytilmadi.",
+    answer: "I usually get up at six o'clock on weekdays. For example, today I got up at six and went for a short run before school.",
+    missing: "Sabab",
+    line: "Sabab yo’q: nega erta turishingiz aytilmadi.",
   },
   {
     question: "Tell me about your best friend.",
-    answer: "My best friend is Aziz. We have been friends since primary school, and we live in the same street.",
-    missing: "Sabab yoki fikr",
-    line: "Sabab yoki fikr yo’q: sizga qanday ekani aytilmadi.",
+    answer: "My best friend is Aziz, who lives in the same street as me. I like him because he is honest and always ready to help.",
+    missing: "Misol",
+    line: "Misol yo’q: bitta aniq holat aytilmadi.",
   },
 ];
 /** "Qanday topaman?": how to find the missing part (shown when 1 or 0 of set 1 were right). */
 export const HOW_TO_FIND: readonly string[] = [
-  "birinchi gap savolning so’zlarini takrorlamasa → Javob yo’q",
-  "“qanday, qachon, kim bilan” yo’q → Tafsilot yo’q",
-  "“because / I think” yo’q → Sabab yoki fikr yo’q",
+  "birinchi gap savolga to’g’ridan-to’g’ri javob bermasa → Javob yo’q",
+  "“because / so / I think” yo’q → Sabab yo’q",
+  "“for example” yoki aniq holat (kecha, o’tgan oy) yo’q → Misol yo’q",
 ];
 
 /** "q2" (set 1 only) or "q1-3" (set 1, then set 2): the right answers of each set. */
@@ -169,49 +190,85 @@ export function decodeQuiz(id: string | undefined): { set1: number; set2?: numbe
   return m ? { set1: Number(m[1]), ...(m[2] !== undefined && { set2: Number(m[2]) }) } : null;
 }
 
-/* ───────────────────────── one take (2.1, 2.4) ───────────────────────── */
+/* ───────────────────────── one take (2.1, 2.1b) ───────────────────────── */
+
+/** The formula's own words in what was heard: Sabab = because / so / I think; Misol = for example / for instance. */
+export const hasReason = (heard: string): boolean => /\b(because|so|i think)\b/.test(heard.toLowerCase().replace(/[^a-z' ]+/g, " "));
+export const hasExample = (heard: string): boolean => /\bfor (example|instance)\b/.test(heard.toLowerCase().replace(/[^a-z' ]+/g, " "));
 
 export interface Take11 {
   seconds: number;
   /** The question's key words heard in the first 5 s. */
   first: boolean;
-  /** How many of the five strong structures were heard (0 where nothing was heard and not ticked). */
+  /** How many of the three strong structures were heard (0 where nothing was heard and not ticked). */
   strong: number;
-  /** All three sentences of the formula (2.4). */
+  /** Kept for older results: all sentences said. */
   three: boolean;
   /** The browser listened (the free check), not the student's own ticks. */
   heard: boolean;
-  /** Times the student looked at the built sentences during the take (the 3-second "Ko’rish"; P1.1-U12). Counted like every peek. */
+  /** Sabab (because / so / I think) and Misol (for example / for instance) were heard. */
+  because?: boolean;
+  example?: boolean;
+  /** Times the student looked at the answer during the take. */
   peeks?: number;
 }
 
-/** "t24-f1-s2-p1-h1": a take as a short id (the answers kept next to lesson progress hold nothing but this). */
-export const encodeTake11 = (t: Take11): string => `t${Math.round(t.seconds)}-f${+t.first}-s${Math.min(5, t.strong)}-p${+t.three}-h${+t.heard}${t.peeks ? `-k${Math.min(99, t.peeks)}` : ""}`;
+/** "t24-f1-s2-p1-h1-b1-x1-k2": a take as a short id (the answers kept next to lesson progress hold nothing but this). */
+export const encodeTake11 = (t: Take11): string =>
+  `t${Math.round(t.seconds)}-f${+t.first}-s${Math.min(5, t.strong)}-p${+t.three}-h${+t.heard}${t.because !== undefined || t.example !== undefined ? `-b${+!!t.because}-x${+!!t.example}` : ""}${t.peeks ? `-k${Math.min(99, t.peeks)}` : ""}`;
 export function decodeTake11(id: string | undefined): Take11 | null {
-  const m = /^t(\d+)-f([01])-s([0-5])-p([01])-h([01])(?:-k(\d+))?$/.exec(id ?? "");
-  return m ? { seconds: Number(m[1]), first: m[2] === "1", strong: Number(m[3]), three: m[4] === "1", heard: m[5] === "1", ...(m[6] && { peeks: Number(m[6]) }) } : null;
+  const m = /^t(\d+)-f([01])-s([0-5])-p([01])-h([01])(?:-b([01])-x([01]))?(?:-k(\d+))?$/.exec(id ?? "");
+  return m
+    ? {
+        seconds: Number(m[1]),
+        first: m[2] === "1",
+        strong: Number(m[3]),
+        three: m[4] === "1",
+        heard: m[5] === "1",
+        ...(m[6] !== undefined && { because: m[6] === "1", example: m[7] === "1" }),
+        ...(m[8] && { peeks: Number(m[8]) }),
+      }
+    : null;
 }
-/** Lesson 2's milestone: the first sentence answers and all three sentences were said. */
-export const take11Passed = (t: Take11 | null): boolean => !!t && t.first && t.three;
+/** The formula was heard in one answer: the first sentence answers, and a reason and an example follow (2.1 → 2.1b, 2.1b → lesson done). */
+export const take11Passed = (t: Take11 | null): boolean => !!t && t.first && !!t.because && !!t.example;
 
-/** How many sentences of the answer must be heard for "3 ta gap" (loose: the browser mishears). */
+/** How many sentences of the answer must be heard for a level of the memorising component (loose: the browser mishears). */
 export const SENTENCE_SHARE = 0.5;
 export const threeHeard = (heard: string, sentences: readonly string[]): boolean => sentences.every((s) => matchShare(s, heard) >= SENTENCE_SHARE);
 
-/** The five strong structures of lesson 3, found in what was heard. */
-const STRONG: ReadonlyArray<RegExp> = [
-  /\b(have|has) been \w+ing\b/,
-  /\bused to\b/,
-  /\b(which|who)\b/,
-  /\balthough\b/,
-  /\bmuch \w+ than\b|\bmore \w+ than\b|\bthe best\b.*\bever\b/,
-];
+/** The three strong structures of lesson 3, found in what was heard. */
+const STRONG: ReadonlyArray<RegExp> = [/\b(which|who)\b/, /\balthough\b/, /\bused to\b/];
 export function strongCount(heard: string): number {
   const text = heard.toLowerCase().replace(/[^a-z' ]+/g, " ");
   return STRONG.filter((re) => re.test(text)).length;
 }
 
-/* ───────────────────────── lesson 3: the five structures ───────────────────────── */
+/* ───────────────────────── 3.8 / 2.x · apply results ───────────────────────── */
+
+export interface ApplyResult {
+  first: boolean;
+  because: boolean;
+  example: boolean;
+  strong: number;
+  peeks: number;
+}
+export const encodeApply = (r: ApplyResult): string => `f${+r.first}b${+r.because}e${+r.example}c${Math.min(5, r.strong)}k${Math.min(9, r.peeks)}`;
+export function decodeApply(id: string | undefined): ApplyResult | null {
+  const m = /^f([01])b([01])e([01])c([0-5])k(\d)$/.exec(id ?? "");
+  return m ? { first: m[1] === "1", because: m[2] === "1", example: m[3] === "1", strong: Number(m[4]), peeks: Number(m[5]) } : null;
+}
+/** Javob, Sabab and Misol all heard. */
+export const applyFormulaOk = (r: ApplyResult | null): boolean => !!r && r.first && r.because && r.example;
+
+/* ───────────────────────── the 3-level memorising component: its result ───────────────────────── */
+
+/** "ok1" = said without a peek on try 1; "sk3" = three tries used, the lesson went on. */
+export const encodeMemo = (passed: boolean, tries: number): string => `${passed ? "ok" : "sk"}${Math.min(3, tries)}`;
+export const memoPassed = (id: string | undefined): boolean => /^ok[1-3]$/.test(id ?? "");
+export const MEMO_TRIES = 3;
+
+/* ───────────────────────── lesson 3: the three structures ───────────────────────── */
 
 export interface StructureField {
   key: string;
@@ -237,12 +294,12 @@ export interface Structure {
   /** Uzbek lines of the card. */
   notes: string[];
   spot: SpotOption[];
-  /** The second set: a new item with the same mistake, written for lesson 3's adaptive rule. */
+  /** The second set (screen 3.x): a new item with the same mistake. */
   spot2: SpotOption[];
   fields: StructureField[];
   /** The student's sentence, `{{key}}` = the student's fact. */
   template: string;
-  /** What the free check listens for ("have been living", "used to", …): any one of these. */
+  /** What the free check listens for ("used to", …): all of these. */
   watch: string[];
   /** Round 3's Uzbek hint. */
   hint: string;
@@ -251,61 +308,12 @@ export interface Structure {
 export const STRUCTURES: readonly Structure[] = [
   {
     n: 1,
-    title: "I have been living… for…",
-    examples: ["I have been living in Tashkent for ten years."],
+    title: "…, which / who…",
+    examples: ["I'm from Samarkand, which is famous for the Registan.", "My first teacher, who was very kind, helped me a lot."],
     notes: [
-      "Ma’nosi: “10 yildan beri yashayman”, hali ham yashayapman.",
-      "for + muddat (for ten years) · since + boshlangan vaqt (since 2015).",
-      "Mos savollar: uy, shahar, maktab. Do’st uchun: “I have known him for five years.”",
-    ],
-    spot: [
-      { text: "I have been studying English since three years.", note: "“since” dan keyin muddat emas, boshlangan vaqt keladi: since 2022." },
-      { text: "I am studying English for three years.", note: "“am studying” “3 yildan beri” ma’nosini bermaydi." },
-      { text: "I have been studying English for three years.", correct: true, note: "To’g’ri!" },
-    ],
-    spot2: [
-      { text: "I have been living with my grandparents since ten years.", note: "“since” dan keyin muddat emas, boshlangan vaqt keladi: since 2015." },
-      { text: "I am living with my grandparents for ten years.", note: "“am living” “10 yildan beri” ma’nosini bermaydi." },
-      { text: "I have been living with my grandparents for ten years.", correct: true, note: "To’g’ri!" },
-    ],
-    fields: [
-      { key: "city1", label: "Shahringiz", example: "Tashkent" },
-      { key: "years", label: "Necha yil", example: "ten" },
-    ],
-    template: "I have been living in {{city1}} for {{years}} years.",
-    watch: ["have been living"],
-    hint: "10 yildan beri…",
-  },
-  {
-    n: 2,
-    title: "I used to…, but now…",
-    examples: ["I used to play football, but now I go to the gym."],
-    notes: ["Ma’nosi: avval shunday qilardim, endi qilmayman.", "Mos savollar: bo’sh vaqt, kechqurun, nonushta, ovqat, maktab."],
-    spot: [
-      { text: "I use to walk to school, but now I take the bus.", note: "o’tgan zamon: “used”, oxirida “d” bilan." },
-      { text: "I was used to walk to school, but now I take the bus.", note: "“was used to” boshqa ma’no: “ko’nikkan edim”." },
-      { text: "I used to walk to school, but now I take the bus.", correct: true, note: "To’g’ri!" },
-    ],
-    spot2: [
-      { text: "I use to eat late, but now I have dinner early.", note: "o’tgan zamon: “used”, oxirida “d” bilan." },
-      { text: "I was used to eat late, but now I have dinner early.", note: "“was used to” boshqa ma’no: “ko’nikkan edim”." },
-      { text: "I used to eat late, but now I have dinner early.", correct: true, note: "To’g’ri!" },
-    ],
-    fields: [
-      { key: "before", label: "Avval nima qilardingiz?", example: "play computer games a lot" },
-      { key: "now", label: "Endi nima qilasiz?", example: "read books" },
-    ],
-    template: "I used to {{before}}, but now I {{now}}.",
-    watch: ["used to"],
-    hint: "avval… endi…",
-  },
-  {
-    n: 3,
-    title: "…, which… / …, who…",
-    examples: ["My room, which is small, is my favourite place.", "My first teacher, who was very kind, helped me a lot."],
-    notes: [
-      "Ma’nosi: gapga qo’shimcha ma’lumot qo’shadi. Odam → who, narsa yoki joy → which.",
-      "Mos savollar: xona, shahar, do’st, o’qituvchi, ovqat.",
+      "Mavzu nomi: relative clauses.",
+      "Ma’nosi: gapga qo’shimcha ma’lumot qo’shadi. Odam haqida → who, narsa yoki joy haqida → which.",
+      "Mos savollar: shahar, uy, xona, do’st, o’qituvchi, ovqat — deyarli hammasi.",
     ],
     spot: [
       { text: "My best friend, which is very funny, lives near me.", note: "odam uchun “who”." },
@@ -326,10 +334,10 @@ export const STRUCTURES: readonly Structure[] = [
     hint: "qaysiki…",
   },
   {
-    n: 4,
+    n: 2,
     title: "Although…, …",
     examples: ["Although my room is small, I really love it."],
-    notes: ["Ma’nosi: “garchi… bo’lsa ham”.", "Mos savollar: deyarli hammasi, ayniqsa fikr aytganda."],
+    notes: ["Mavzu nomi: although (qarama-qarshilik).", "Ma’nosi: “garchi… bo’lsa ham”.", "Mos savollar: deyarli hammasi, ayniqsa Sabab qismida."],
     spot: [
       {
         text: "Although it is cold, but I like winter.",
@@ -349,27 +357,31 @@ export const STRUCTURES: readonly Structure[] = [
     hint: "garchi…",
   },
   {
-    n: 5,
-    title: "much more… than… / the best… I have ever…",
-    examples: ["It's much tastier than fast food.", "It's the best dish I have ever eaten."],
-    notes: ["Ma’nosi: “dan ancha…” va “hayotimda… eng yaxshi…”", "Mos savollar: sevimli ovqat, fasl, do’st, dam olish kunlari."],
+    n: 3,
+    title: "I used to…, but now…",
+    examples: ["I used to play football, but now I go to the gym."],
+    notes: [
+      "Mavzu nomi: used to (o’tmishdagi odat).",
+      "Ma’nosi: avval shunday qilardim, endi qilmayman. Ko’p Part 1.1 savollarida ishlaydi, ayniqsa Misol qismida.",
+      "Mos savollar: bo’sh vaqt, kechqurun, nonushta, ovqat, uy, shahar.",
+    ],
     spot: [
-      { text: "Plov is more tastier than pasta.", note: "“tastier” o’zi qiyosiy, “more” kerak emas." },
-      { text: "Plov is much more tastier than pasta.", note: "yana “more” ortiqcha: “much tastier”." },
-      { text: "Plov is much tastier than pasta.", correct: true, note: "To’g’ri!" },
+      { text: "I use to walk to school, but now I take the bus.", note: "o’tgan zamon: “used”, oxirida “d” bilan." },
+      { text: "I was used to walk to school, but now I take the bus.", note: "“was used to” boshqa ma’no: “ko’nikkan edim”." },
+      { text: "I used to walk to school, but now I take the bus.", correct: true, note: "To’g’ri!" },
     ],
     spot2: [
-      { text: "My new phone is more better than my old one.", note: "“better” o’zi qiyosiy, “more” kerak emas." },
-      { text: "My new phone is much more better than my old one.", note: "yana “more” ortiqcha: “much better”." },
-      { text: "My new phone is much better than my old one.", correct: true, note: "To’g’ri!" },
+      { text: "I use to eat late, but now I have dinner early.", note: "o’tgan zamon: “used”, oxirida “d” bilan." },
+      { text: "I was used to eat late, but now I have dinner early.", note: "“was used to” boshqa ma’no: “ko’nikkan edim”." },
+      { text: "I used to eat late, but now I have dinner early.", correct: true, note: "To’g’ri!" },
     ],
     fields: [
-      { key: "food", label: "Sevimli ovqatingiz", example: "Plov" },
-      { key: "other", label: "Nimadan yaxshiroq?", example: "fast food" },
+      { key: "before", label: "Avval nima qilardingiz?", example: "play computer games a lot" },
+      { key: "now", label: "Endi nima qilasiz?", example: "read books" },
     ],
-    template: "{{food}} is much tastier than {{other}}. It's the best dish I have ever eaten.",
-    watch: ["much", "than"],
-    hint: "dan ancha…",
+    template: "I used to {{before}}, but now I {{now}}.",
+    watch: ["used to"],
+    hint: "avval… endi…",
   },
 ];
 
@@ -385,13 +397,30 @@ export function ownSentence(n: StructureNo, facts: Facts): string {
 }
 export const plainOwn = (n: StructureNo, facts: Facts): string => ownSentence(n, facts).replace(/\{\{([^}]*)\}\}/g, "$1");
 
-/** 3.7: the five sentences as one marked text (the facts stay visible in the rounds). */
-export const recallText = (facts: Facts): string => ([1, 2, 3, 4, 5] as const).map((n) => ownSentence(n, facts)).join(" ");
+/** 3.r: the three own sentences as one marked text (the facts stay visible in the levels). */
+export const recallText = (facts: Facts): string => ([1, 2, 3] as const).map((n) => ownSentence(n, facts)).join(" ");
 
 /** How many structures were right on the first try (spot tasks answered without a wrong pick): the adaptive rule's count. */
 export const firstTryRight = (ctx: Pick<LessonContext, "mistakes">): number => STRUCTURES.filter((s) => !ctx.mistakes?.[`p11-3-${s.n}-spot`]).length;
-/** ≤ 2 of 5 right on the first try: one rule card, then a second set (never a third). */
-export const needsSecondSet = (ctx: Pick<LessonContext, "mistakes">): boolean => firstTryRight(ctx) <= 2;
+/** ≤ 1 of 3 right on the first try: one rule card, then a second set (never a third). */
+export const needsSecondSet = (ctx: Pick<LessonContext, "mistakes">): boolean => firstTryRight(ctx) <= 1;
 
-/** 3.8's honest milestone: round 3 of the recall was done with no peek in the whole recall. */
-export const recallPassed = (ctx: Pick<LessonContext, "answers">): boolean => ctx.answers["p11-3-r3"] === "peek-0";
+/** 3.8's honest milestone: the third level of the memorising was said without a peek. */
+export const recallPassed = (ctx: Pick<LessonContext, "answers">): boolean => memoPassed(ctx.answers["p11-3-r3"]);
+
+/** What the memorising component says after a try: the same pass and retry lines everywhere, the closing line of each lesson as the spec gives it. */
+export interface MemoCopy {
+  pass: string;
+  retry: (n: number) => string;
+  exhausted: string;
+}
+const memoRetry = (n: number) => `Yana bir marta urinib ko’ring (${n}/3).`;
+export const MEMO_COPY: Record<"l2" | "l3" | "l4", MemoCopy> = {
+  l2: { pass: "Zo’r! Keyingi bosqichga o’tamiz.", retry: memoRetry, exhausted: "Mayli, davom etamiz. Bu javobni 6-darsda yana takrorlaymiz." },
+  l3: { pass: "Zo’r! Keyingi bosqichga o’tamiz.", retry: memoRetry, exhausted: "Mayli, davom etamiz. 4-darsda bu tuzilmalarni har javobda takrorlaymiz." },
+  // The spec gives lesson 4 no lines for the tries: the same pass and retry lines, and a visible TODO for the closing line.
+  l4: { pass: "Zo’r! Keyingi bosqichga o’tamiz.", retry: memoRetry, exhausted: "TODO: 4-dars, 3 urinishdan keyin matn spec’da yo’q." },
+};
+
+/** 2.9: the model answer of the second question has no text in the spec: a visible TODO until Umid sends it. */
+export const SAMPLE_HOME_OR_OUT = "TODO: “Do you prefer spending time at home or outside?” uchun namuna javob spec’da yo’q.";

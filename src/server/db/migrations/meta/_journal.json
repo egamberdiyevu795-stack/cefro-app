@@ -169,6 +169,13 @@
       "when": 1796762975432,
       "tag": "0023_telegram_login",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1796822575946,
+      "tag": "0024_one_free_mock",
+      "breakpoints": true
     }
   ]
 }

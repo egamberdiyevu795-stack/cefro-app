@@ -10,7 +10,8 @@ vi.hoisted(() => {
   process.env.DAILY_SPEND_LIMIT_USD = "0.05";
 });
 
-import { accessSummary, assertCanStartMock, retryNoteFor, setAccessLimitsForTesting } from "@/server/access/access-store";
+import { DEFAULT_ACCESS_SETTINGS } from "@/domain/access";
+import { accessSummary, assertCanStartMock, retryNoteFor, saveAccessSettings, setAccessLimitsForTesting } from "@/server/access/access-store";
 import { changeAccess, type Admin } from "@/server/access/admin";
 import { processAttempt } from "@/server/attempts/attempt-processing";
 import { createAttempt } from "@/server/attempts/attempt-service";
@@ -38,6 +39,8 @@ beforeEach(async () => {
   db = await openDatabase(":memory:");
   setDbForTesting(db);
   setAccessLimitsForTesting(true);
+  // The 8 Dec amounts (0 free mocks, 1 free practice answer a day) these tests were written for.
+  await saveAccessSettings("test", { ...DEFAULT_ACCESS_SETTINGS, freeMocks: 0, freePracticePerDay: 1 });
   await db.insert(users).values([
     { id: STUDENT, kind: "registered", email: "aziza@example.com" },
     { id: OWNER, kind: "registered", email: "owner@example.com" },

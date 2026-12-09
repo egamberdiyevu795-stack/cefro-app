@@ -36,6 +36,17 @@ export const FIRST_VISIT = {
   href: "/practice/speaking/b2-part2-advice-from-someone",
 };
 
+/**
+ * The same card for a student whose free scoring is the one free full mock (owner, 9 Dec: one free mock, no free daily
+ * practice): the button opens the mock instead of a practice answer that would only show "Balans yetarli emas". The line is
+ * the mock card's own approved text (features/full-mock/screens.tsx).
+ */
+export const FIRST_VISIT_FREE_MOCK = {
+  text: "Barcha 4 qism, taxminan 15 daqiqa, haqiqiy imtihondagidek.",
+  minutes: 15,
+  href: "/practice/mock",
+};
+
 /** The same card for a student who has attempts but none scored yet (still scoring, failed, too short). */
 export const NOT_SCORED_YET = {
   welcome: "Xush kelibsiz",

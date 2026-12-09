@@ -8,6 +8,10 @@ with Telegram, so one person cannot collect free scorings with many emails. Tele
 
 - Sign-in and sign-up pages show Telegram's own button above the email form. `/telegram?next=…` shows it alone; the
   "Telegram orqali kiring" lock sends students there.
+- Redirect mode (9 Dec): the widget's `data-onauth` needs eval, which our CSP blocks, so the button never appeared. The button
+  now uses `data-auth-url`: after the student confirms, Telegram opens `/telegram/callback?next=…&state=…&id=…&hash=…`. That
+  page checks `state` against the one the button saved in this browser's localStorage (so a link made by someone else cannot
+  link their Telegram to a signed-in student), posts the fields to the endpoint below, and replaces itself with `next`.
 - `POST /api/auth/sign-in/telegram` (server/auth/telegram-plugin.ts) checks the widget's signature with the bot token
   (server/auth/telegram-verify.ts; logins older than a day are refused), then:
   - signed in with email → links Telegram to that account (refused if that Telegram already belongs to another account);

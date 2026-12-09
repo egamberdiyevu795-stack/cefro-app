@@ -80,10 +80,10 @@ test("admin: Overview, then Students (one-click gifts with a confirmation senten
   await page.getByRole("button", { name: "Search" }).click();
   const card = page.getByTestId("student-card").filter({ hasText: email("student-a") });
   await expect(card).toHaveCount(1);
-  await expect(card.getByTestId("balance-mocks")).toHaveText("0");
+  await expect(card.getByTestId("balance-mocks")).toHaveText("1"); // the one free full mock (owner, 9 Dec)
   await card.getByRole("button", { name: "Give 1 full mock" }).click();
-  await expect(card.getByTestId("student-confirmation")).toHaveText(`Gave 1 full mock to ${email("student-a")}. They now have 1 full mock left.`);
-  await expect(card.getByTestId("balance-mocks")).toHaveText("1");
+  await expect(card.getByTestId("student-confirmation")).toHaveText(`Gave 1 full mock to ${email("student-a")}. They now have 2 full mocks left.`);
+  await expect(card.getByTestId("balance-mocks")).toHaveText("2");
   await card.getByRole("button", { name: "Give 1 retry" }).click();
   await expect(card.getByTestId("student-confirmation")).toHaveText(`Gave 1 retry to ${email("student-a")}. They now have 1 retry left.`);
   await expect(card.getByTestId("balance-retries")).toHaveText("1");
@@ -109,7 +109,7 @@ test("admin: New users (defaults as sentences) and Share links (create, copy, co
   await expect(card).toContainText("free single-part tests a day.");
   await expect(card).toContainText("friends who join.");
   await expect(page.getByTestId("invite-every")).toHaveValue("5");
-  await expect(page.getByTestId("free-mocks")).toHaveValue("0");
+  await expect(page.getByTestId("free-mocks")).toHaveValue("1");
   await expect(page.getByTestId("save-defaults")).toBeDisabled();
   await page.getByTestId("free-mocks").fill("2");
   await page.getByTestId("invite-every").fill("3");
@@ -119,7 +119,7 @@ test("admin: New users (defaults as sentences) and Share links (create, copy, co
   await expect(page.getByTestId("free-mocks")).toHaveValue("2");
   await expect(page.getByTestId("invite-every")).toHaveValue("3");
   // Back to the defaults, so nothing else in this run depends on this test.
-  await page.getByTestId("free-mocks").fill("0");
+  await page.getByTestId("free-mocks").fill("1");
   await page.getByTestId("invite-every").fill("5");
   await page.getByRole("button", { name: "Save defaults" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();

@@ -106,21 +106,27 @@ test("admin: New users (defaults as sentences) and Share links (create, copy, co
   await page.goto("/admin/new-users");
   const card = page.getByTestId("admin-new-users");
   await expect(card).toContainText("Every new account gets");
-  await expect(card).toContainText("free single-part tests a day.");
+  await expect(card).toContainText("Free single-part tests a day, for each part");
+  for (const part of ["1-1", "1-2", "2", "3"]) await expect(page.getByTestId(`free-tests-${part}`)).toHaveValue("0");
   await expect(card).toContainText("friends who join.");
   await expect(page.getByTestId("invite-every")).toHaveValue("5");
   await expect(page.getByTestId("free-mocks")).toHaveValue("1");
   await expect(page.getByTestId("save-defaults")).toBeDisabled();
   await page.getByTestId("free-mocks").fill("2");
   await page.getByTestId("invite-every").fill("3");
+  // Part 1.1 free, Part 1.2 not: each part has its own number.
+  await page.getByTestId("free-tests-1-1").fill("1");
   await page.getByRole("button", { name: "Save defaults" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toHaveText("Saved. The new defaults apply to everyone now.");
   await page.reload();
   await expect(page.getByTestId("free-mocks")).toHaveValue("2");
   await expect(page.getByTestId("invite-every")).toHaveValue("3");
+  await expect(page.getByTestId("free-tests-1-1")).toHaveValue("1");
+  await expect(page.getByTestId("free-tests-1-2")).toHaveValue("0");
   // Back to the defaults, so nothing else in this run depends on this test.
   await page.getByTestId("free-mocks").fill("1");
   await page.getByTestId("invite-every").fill("5");
+  await page.getByTestId("free-tests-1-1").fill("0");
   await page.getByRole("button", { name: "Save defaults" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 

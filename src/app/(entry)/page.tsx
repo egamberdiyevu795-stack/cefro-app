@@ -10,17 +10,17 @@ import { isSignedIn } from "@/server/identity/current-user";
  * The signed-out home page. A signed-in visitor goes straight to the dashboard. The task list is at `/practice`.
  *
  * - Top row: the CEFRO wordmark, and a small grey "Kirish" on the right.
- * - What it is, the black "Mashqni boshlash" (Create account), three steps, and which exam parts are open (`examStatus`, from `PART_LIVE`).
+ * - What it is, the black "Hisob yaratish" (Create account), three steps, and which exam parts are open (`examStatus`, from `PART_LIVE`).
  * - `?deleted=1` (after "Hisobimni o’chirish", which signs the browser out): "Your account and all your data were
  *   deleted." on top.
  * - `?mock=1`: the same page for a Preview with no variables; nobody is looked up, Start practising / Sign in
  *   keep `?mock=1`, and a grey "Namuna natijani ko’rish" (a demo result page, `?mock=1`) sits under Start practising. Normal
  *   use has no demo link: a new visitor sees only their own work.
  *
- * One black control: "Mashqni boshlash". The two actions sit on a card because the grey pill would vanish on the grey page.
+ * One black control: "Hisob yaratish". The two actions sit on a card because the grey pill would vanish on the grey page.
  *
  * Layout (`EntryFrame width="wide"`): phones read it as one column, in the order above. From 1024 px it is two columns,
- * like a desktop landing page: left, the pitch and "Mashqni boshlash" (the larger `text-display` heading); right, the
+ * like a desktop landing page: left, the pitch and "Hisob yaratish" (the larger `text-display` heading); right, the
  * three steps and the exam parts. The "Built by" line stays last, under both.
  */
 export default async function HomePage(props: PageProps<"/">) {

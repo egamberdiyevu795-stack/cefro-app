@@ -8,7 +8,13 @@ with Telegram, so one person cannot collect free scorings with many emails. Tele
 
 - Sign-in and sign-up pages show Telegram's own button above the email form. `/telegram?next=…` shows it alone; the
   "Telegram orqali kiring" lock sends students there.
-- Redirect mode (9 Dec): the widget's `data-onauth` needs eval, which our CSP blocks, so the button never appeared. The button
+- Bot login (9 Dec, owner: "tap, open Telegram, that's all"): the button is a t.me link to @Cefrobot with
+  `start=login_<id>`. The page first asks `POST /api/auth/telegram-bot/start` for a request (an HttpOnly cookie ties it to
+  this browser, 15 minutes). The student presses Start; the bot's webhook records their Telegram id
+  (server/telegram/bot-login.ts); the page polls `POST /api/auth/telegram-bot/claim` (202 = not yet) and is signed in once.
+  The bot's webhook is registered by the site itself on the first bot login in production (no /api/telegram/setup step).
+  Telegram's web widget (below) is no longer shown; /telegram/callback stays for old links.
+- Redirect mode (9 Dec, replaced the same day by the bot login): the widget's `data-onauth` needs eval, which our CSP blocks, so the button never appeared. The button
   now uses `data-auth-url`: after the student confirms, Telegram opens `/telegram/callback?next=…&state=…&id=…&hash=…`. That
   page checks `state` against the one the button saved in this browser's localStorage (so a link made by someone else cannot
   link their Telegram to a signed-in student), posts the fields to the endpoint below, and replaces itself with `next`.

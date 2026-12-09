@@ -101,12 +101,12 @@ function createAuth(db: Db) {
     },
     hooks: {
       after: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/sign-up/email" && ctx.path !== "/sign-in/email" && ctx.path !== "/sign-in/telegram") return;
+        if (ctx.path !== "/sign-up/email" && ctx.path !== "/sign-in/email" && ctx.path !== "/sign-in/telegram" && ctx.path !== "/telegram-bot/claim") return;
         const session = ctx.context.newSession;
         if (!session) return; // failed attempt: nothing to convert
         // Growth: where this new account came from (share link, personal invite, UTM tags), from the visitor's own cookie.
         // A Telegram sign-in that made a new account counts as a sign-up (its account is minutes old).
-        const telegramSignUp = ctx.path === "/sign-in/telegram" && Date.now() - new Date(session.user.createdAt).getTime() < 5 * 60_000;
+        const telegramSignUp = (ctx.path === "/sign-in/telegram" || ctx.path === "/telegram-bot/claim") && Date.now() - new Date(session.user.createdAt).getTime() < 5 * 60_000;
         if (ctx.path === "/sign-up/email" || telegramSignUp) await recordSignupAttribution(session.user.id, ctx.getCookie(ATTRIBUTION_COOKIE));
         const anonymousId = ctx.getCookie(USER_COOKIE_NAME);
         if (!anonymousId) return;

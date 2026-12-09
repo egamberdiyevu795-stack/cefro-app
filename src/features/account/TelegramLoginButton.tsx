@@ -1,47 +1,112 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { TELEGRAM_STATE_KEY, telegramCallbackUrl } from "./telegram-callback";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Notice, styles } from "@/components/ds";
+import { cx } from "@/components/ds/cx";
+import { COST_COPY } from "@/content/copy/uz";
 
 /**
- * The official Telegram Login Widget (https://core.telegram.org/widgets/login): Telegram's own button in an iframe.
- * `request-access="write"` asks the student to let @Cefrobot message them. Shown only while TELEGRAM_LOGIN is on (the page
- * passes `bot`).
- *
- * Redirect mode (`data-auth-url`), not `data-onauth`: the widget turns a `data-onauth` string into a function with eval, which
- * our Content Security Policy blocks, so the button never appeared (9 Dec live check). After the student confirms, the widget
- * opens /telegram/callback with the signed data; that page posts it to /api/auth/sign-in/telegram and goes on to `next`.
- * A random `state`, kept in this browser's localStorage, rides along: the callback page refuses data that did not start
- * from this browser's button (a link someone else made cannot link THEIR Telegram to a signed-in student's account).
+ * "Telegram orqali kirish" through @Cefrobot (owner, 9 Dec: one tap opens the Telegram app, Start signs in; no phone number on
+ * Telegram's web page). On load the page asks the server for a login request (server/telegram/bot-login.ts): the answer is a
+ * t.me link, and an HttpOnly cookie ties the request to this browser. The button opens Telegram; the student presses Start; this
+ * page asks every 2 seconds (and whenever the student comes back to it) whether that happened, then goes on to `next`.
+ * Shown only while TELEGRAM_LOGIN is on (the page passes `bot`).
  */
-export function TelegramLoginButton({ bot, next }: { bot: string; next: string }) {
-  const box = useRef<HTMLDivElement>(null);
+
+/** DRAFT (Claude, 9 Dec), waiting for Umid's approval. */
+export const BOT_LOGIN_COPY = {
+  waiting: "Telegram’da «Start» tugmasini bosing, keyin shu sahifaga qayting.",
+} as const;
+
+const FAILED = "Telegram orqali kirib bo’lmadi. Qayta urinib ko’ring.";
+const OFFLINE = "CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.";
+
+export function TelegramLoginButton({ next }: { bot: string; next: string }) {
+  const [request, setRequest] = useState<{ id: string; url: string } | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const busy = useRef(false);
+
+  const start = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/telegram-bot/start", { method: "POST", headers: { "content-type": "application/json" }, body: "{}", credentials: "same-origin" });
+      if (!response.ok) return setError(FAILED);
+      const body = (await response.json()) as { id: string; url: string };
+      setRequest(body);
+    } catch {
+      setError(OFFLINE);
+    }
+  }, []);
 
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const state = crypto.randomUUID();
+    const id = window.setTimeout(() => void start(), 0);
+    return () => window.clearTimeout(id);
+  }, [start]);
+
+  const check = useCallback(async () => {
+    if (!request || busy.current) return;
+    busy.current = true;
     try {
-      window.localStorage.setItem(TELEGRAM_STATE_KEY, state);
+      const response = await fetch("/api/auth/telegram-bot/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: request.id }), credentials: "same-origin" });
+      if (response.status === 202) return;
+      if (response.ok) {
+        window.location.href = next;
+        return;
+      }
+      const body = (await response.json().catch(() => null)) as { message?: string; error?: { message?: string } } | null;
+      setWaiting(false);
+      setError(body?.error?.message ?? body?.message ?? FAILED);
+      setRequest(null);
+      void start(); // a fresh request, so the button works again
     } catch {
-      // Storage blocked: the callback page will say the sign-in failed and offer to try again.
+      // Offline for a moment (the student is in Telegram): the next check tries again.
+    } finally {
+      busy.current = false;
     }
-    const script = document.createElement("script");
-    script.src = "https://telegram.org/js/telegram-widget.js?22";
-    script.async = true;
-    script.setAttribute("data-telegram-login", bot);
-    script.setAttribute("data-size", "large");
-    script.setAttribute("data-radius", "999");
-    script.setAttribute("data-request-access", "write");
-    script.setAttribute("data-userpic", "false");
-    script.setAttribute("data-auth-url", telegramCallbackUrl(window.location.origin, next, state));
-    el.appendChild(script);
-    return () => el.replaceChildren();
-  }, [bot, next]);
+  }, [request, next, start]);
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => void check(), 2000);
+    const onBack = () => void check();
+    window.addEventListener("focus", onBack);
+    document.addEventListener("visibilitychange", onBack);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onBack);
+      document.removeEventListener("visibilitychange", onBack);
+    };
+  }, [waiting, check]);
 
   return (
     <div className="space-y-3" data-testid="telegram-login">
-      <div ref={box} className="flex min-h-11 justify-center" />
+      <a
+        href={request?.url ?? "#"}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-disabled={!request}
+        onClick={(event) => {
+          if (!request) return event.preventDefault();
+          setError(null);
+          setWaiting(true);
+        }}
+        className={cx(
+          "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1d6fa5] px-6 text-body font-medium text-white transition-colors hover:bg-[#185d8a]",
+          styles.FOCUS_RING,
+          !request && "pointer-events-none opacity-60",
+        )}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-current">
+          <path d="M9.78 15.66 9.6 19.6c.38 0 .55-.17.75-.37l1.8-1.72 3.73 2.73c.68.38 1.17.18 1.35-.63l2.45-11.5c.24-1.02-.38-1.42-1.04-1.17L4.27 12.4c-.98.38-.97.93-.17 1.18l3.68 1.15 8.53-5.38c.4-.25.77-.11.47.15" />
+        </svg>
+        {COST_COPY.telegramButton}
+      </a>
+      {waiting && !error && (
+        <p className="text-label text-fg-muted" aria-live="polite">
+          {BOT_LOGIN_COPY.waiting}
+        </p>
+      )}
+      {error && <Notice tone="alert">{error}</Notice>}
     </div>
   );
 }

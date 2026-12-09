@@ -9,13 +9,16 @@ import { errorResponse, isCrossSite, readBodyWithLimit, withErrorHandling } from
  *
  *   POST /api/auth/sign-up/email   create an account (and sign in)
  *   POST /api/auth/sign-in/email   sign in
+ *   POST /api/auth/sign-in/telegram        sign in with the Telegram Login Widget's data
+ *   POST /api/auth/telegram-bot/start      bot login: a request and its t.me link (server/telegram/bot-login.ts)
+ *   POST /api/auth/telegram-bot/claim      bot login: signs in once Start was pressed in Telegram
  *   POST /api/auth/sign-out        end the session
  *
  * Everything else the library can do (session listing, user updates, password changes, OAuth callbacks…) is not
  * exposed: unused surface is closed, not configured. This wrapper adds abuse limits and removes the raw session
  * token from response bodies (the session travels only in the HttpOnly cookie). It makes no authentication decision.
  */
-const ALLOWED = ["/sign-up/email", "/sign-in/email", "/sign-in/telegram", "/sign-out"] as const;
+const ALLOWED = ["/sign-up/email", "/sign-in/email", "/sign-in/telegram", "/telegram-bot/start", "/telegram-bot/claim", "/sign-out"] as const;
 type AllowedPath = (typeof ALLOWED)[number];
 
 const limited = (code: string, message: string, retryAfterSeconds: number) => errorResponse(429, code, message, retryAfterSeconds);
@@ -80,6 +83,17 @@ async function handlePost(original: Request) {
     if (state.blocked) return limited("login_rate_limited", "Kirish urinishlari juda ko’p muvaffaqiyatsiz bo’ldi. Bir necha daqiqa kutib, qayta urinib ko’ring.", state.retryAfterSeconds);
     const response = await (await getAuth()).handler(request);
     if (response.status >= 400) limits.loginByIp.hit(ip);
+    return withoutSessionToken(response);
+  }
+
+  if (path === "/telegram-bot/claim") {
+    // Bot login (server/telegram/bot-login.ts): polled every few seconds while the student is in Telegram (202 = not yet);
+    // only a refused claim counts against the per-address limit.
+    const state = limits.loginByIp.isBlocked(ip);
+    if (state.blocked) return limited("login_rate_limited", "Kirish urinishlari juda ko’p muvaffaqiyatsiz bo’ldi. Bir necha daqiqa kutib, qayta urinib ko’ring.", state.retryAfterSeconds);
+    const response = await (await getAuth()).handler(request);
+    if (response.status >= 400) limits.loginByIp.hit(ip);
+    if (response.status === 200 && (await response.clone().json().catch(() => null))?.pending === true) return Response.json({ pending: true }, { status: 202 });
     return withoutSessionToken(response);
   }
 

@@ -36,3 +36,4 @@ await page.goto(BASE + "/practice/speaking/b2-part2-advice-from-someone", { wait
 note(`[part2] ${(await text("part2")).replace(/\s+/g, " ").slice(0, 600)}`);
 fs.writeFileSync("qa-out/notes.txt", notes.join("\n"));
 await browser.close();
+// rerun Wed Dec  9 16:26:07 UTC 2026

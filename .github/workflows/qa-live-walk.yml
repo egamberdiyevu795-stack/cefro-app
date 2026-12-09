@@ -6,7 +6,7 @@ on:
     branches: [claude/project-thread-uuvwro]
     paths: ["qa-live/**", ".github/workflows/qa-live-walk.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   walk:
     runs-on: ubuntu-latest
@@ -21,6 +21,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: (which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)) && ffmpeg -hide_banner -loglevel error -y -i qa-live/answer.mp3 -ac 1 -ar 48000 -c:a pcm_s16le qa-live/answer.wav
       - run: node qa-live/walk.mjs
+      - if: always()
+        name: Save the screenshots on this branch (qa-out/)
+        run: |
+          git config user.name "qa-walk"; git config user.email "qa-walk@users.noreply.github.com"
+          git add -f qa-out && git commit -qm "qa: live walk output (run ${{ github.run_id }})" && git push origin HEAD:${{ github.ref_name }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:

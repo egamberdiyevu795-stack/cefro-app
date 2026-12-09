@@ -68,6 +68,7 @@ const ctx = await browser.newContext(phone);
 const page = await ctx.newPage();
 page.on("pageerror", (e) => note(`[js error] ${page.url().replace(BASE, "")}: ${String(e).slice(0, 200)}`));
 page.on("console", (m) => { if (m.type() === "error") note(`[console error] ${page.url().replace(BASE, "")}: ${m.text().slice(0, 200)}`); });
+page.on("response", async (r) => { if (r.url().includes("/api/auth/") && r.request().method() === "POST") { let b = ""; try { b = (await r.text()).slice(0, 300); } catch {} note(`[auth api] ${r.status()} ${r.url().replace(BASE, "")} ${b}`); } });
 page.on("response", (r) => { if (r.status() >= 500 && r.url().startsWith(BASE)) note(`[5xx] ${r.status()} ${r.url().replace(BASE, "")}`); });
 
 // A. Visitor pages.
@@ -77,6 +78,8 @@ await step("telegram widget present", async () => {
   await page.waitForTimeout(3000);
   const frames = page.frames().map((f) => f.url()).filter((u) => /telegram/.test(u));
   note(`[telegram] widget frames on /register: ${frames.length ? frames.join(", ") : "NONE"}`);
+  const tg = await page.getByTestId("telegram-login").evaluate((el) => el.innerHTML.slice(0, 400)).catch(() => "no telegram-login box");
+  note(`[telegram] box html: ${tg}`);
   await capture(page, "register-after-3s");
 });
 
@@ -89,9 +92,12 @@ await step("register", async () => {
   await page.getByLabel("Parol").fill(`QaTest-${Date.now()}-pw`);
   await capture(page, "register-filled");
   const btn = page.getByRole("button", { name: "Hisob ochish" });
+  note(`[register] button enabled=${await btn.isEnabled()}`);
   await btn.click();
-  await page.waitForLoadState("load");
+  await page.waitForURL((u) => !u.pathname.startsWith("/register"), { timeout: 20_000 }).catch(() => note("[register] still on /register after 20 s"));
   await page.waitForTimeout(2000);
+  const alerts = await page.locator("[role=alert], [role=status]").allInnerTexts().catch(() => []);
+  if (alerts.length) note(`[register] messages on page: ${alerts.join(" | ")}`);
   note(`[register] landed on ${page.url().replace(BASE, "")}`);
   await capture(page, "after-register");
   const me = await (await page.request.get(BASE + "/api/account/me")).json().catch(() => ({}));

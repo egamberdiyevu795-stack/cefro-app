@@ -211,6 +211,7 @@ export function AttemptResult({
           <Lesson7Card
             outcome={outcome}
             part={lesson7.part}
+            after={band(now)}
             onCompare={
               first && now && lesson7.entry && lesson7.entry.id !== attempt.id
                 ? () => {

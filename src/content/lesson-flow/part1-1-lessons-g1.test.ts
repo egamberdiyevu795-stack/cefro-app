@@ -14,6 +14,9 @@ import {
   decodeTake11,
   encodeQuiz,
   encodeTake11,
+  encodeApply,
+  encodeMemo,
+  memoPassed,
   firstTryRight,
   needsSecondSet,
   part11Open,
@@ -92,12 +95,12 @@ describe("Part 1.1 lessons 0–3: registration", () => {
     expect(PART11_MAP.map((l) => [l.label, l.title, l.minutes])).toEqual([
       ["0-dars", "Part 1.1 haqida", 1],
       ["1-dars", "Ikki sir", 3],
-      ["2-dars", "Javob formulasi", 6],
-      ["3-dars", "5 ta kuchli tuzilma", 8],
+      ["2-dars", "Javob formulasi", 10],
+      ["3-dars", "3 ta kuchli tuzilma", 10],
       ["4-dars", "Mening javoblarim", 18],
       ["5-dars", "Imtihon kuni qoidalari", 2],
-      ["6-dars", "Mashq va yakuniy sinov", 8],
-      ["7-dars", "Yakuniy sinov", undefined],
+      ["6-dars", "Mashq", 8],
+      ["7-dars", "Yakuniy sinov", 3],
     ]);
     expect(previousLesson("part-1-1-lesson-0")).toBeNull();
     expect(previousLesson("part-1-1-lesson-3")).toBe("part-1-1-lesson-2");
@@ -107,7 +110,7 @@ describe("Part 1.1 lessons 0–3: registration", () => {
 describe("Part 1.1 lessons 0–3: spec text word for word", () => {
   // The lessons' items and data, plus the source of the pieces' own on-screen words (buttons, row labels, notes).
   const src = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
-  const all = (everything() + src("src/features/lesson-flow/Part11Pieces.tsx") + src("src/content/lesson-flow/part1-1-pieces.ts")).replace(/\*\*/g, "");
+  const all = (everything() + src("src/features/lesson-flow/Part11Pieces.tsx") + src("src/content/lesson-flow/part1-1-pieces.ts") + ["src/content/lesson-flow/part1-1-lesson-0.ts","src/content/lesson-flow/part1-1-lesson-1.ts","src/content/lesson-flow/part1-1-lesson-2.ts","src/content/lesson-flow/part1-1-lesson-3.ts","src/features/lesson-flow/Part11Flow.tsx"].map(src).join("")).replace(/\*\*/g, "");
   it.each(PART11_G1_SPEC_TEXT.map((t) => [t]))("shows %s", (text) => {
     const plain = text.replace(/\*\*/g, "");
     expect(all.includes(plain) || all.includes(JSON.stringify(plain).slice(1, -1))).toBe(true);
@@ -131,6 +134,9 @@ describe("Part 1.1 lessons 0–3: result codecs", () => {
   it("round-trips a take", () => {
     const t = { seconds: 24, first: true, strong: 2, three: false, heard: true };
     expect(encodeTake11(t)).toBe("t24-f1-s2-p0-h1");
+    // the formula: Javob → Sabab → Misol; the take passes only with all three heard
+    const full = { ...t, because: true, example: true };
+    expect(decodeTake11(encodeTake11(full))).toEqual(full);
     expect(decodeTake11(encodeTake11(t))).toEqual(t);
     expect(decodeTake11("junk")).toBeNull();
     // P1.1-U12: the peeks of the take ride along (and an older id without them still decodes).
@@ -138,7 +144,10 @@ describe("Part 1.1 lessons 0–3: result codecs", () => {
     expect(decodeTake11(encodeTake11({ ...t, peeks: 2 }))).toEqual({ ...t, peeks: 2 });
     expect(decodeTake11(encodeTake11({ ...t, peeks: 0 }))).toEqual(t);
     expect(take11Passed(t)).toBe(false);
-    expect(take11Passed({ ...t, three: true })).toBe(true);
+    expect(take11Passed(full)).toBe(true);
+    expect(take11Passed({ ...full, example: false })).toBe(false);
+    expect(take11Passed({ ...full, because: false })).toBe(false);
+    expect(take11Passed({ ...full, first: false })).toBe(false);
     expect(take11Passed(null)).toBe(false);
   });
   it("round-trips the quiz", () => {
@@ -152,29 +161,37 @@ describe("Part 1.1 lessons 0–3: result codecs", () => {
 });
 
 describe("Part 1.1 lessons 0–3: honest milestones", () => {
-  it("lesson 2 passes only with the first-sentence and three-sentence rows both ticked", () => {
-    const say = (first: boolean, three: boolean) => ctx({ "p11-2-say": encodeTake11({ seconds: 20, first, strong: 0, three, heard: true }) });
-    expect(lesson2Passed(say(true, true))).toBe(true);
-    expect(lesson2Passed(say(true, false))).toBe(false);
-    expect(lesson2Passed(say(false, true))).toBe(false);
+  it("lesson 2 passes only when every apply screen has Javob, Sabab and Misol", () => {
+    const a = (first: boolean, because: boolean, example: boolean) => encodeApply({ first, because, example, strong: 0, peeks: 0 });
+    const done = (...r: string[]) => ctx({ "p11-2-8": r[0] ?? "", "p11-2-9": r[1] ?? "" });
+    expect(lesson2Passed(done(a(true, true, true), a(true, true, true)))).toBe(true);
+    expect(lesson2Passed(done(a(true, true, true), a(true, false, true)))).toBe(false);
+    expect(lesson2Passed(done(a(true, true, false), a(true, true, true)))).toBe(false);
+    expect(lesson2Passed(done(a(false, true, true), a(true, true, true)))).toBe(false);
     expect(lesson2Passed(ctx())).toBe(false);
   });
-  it("lesson 3 passes only if round 3 was never peeked", () => {
-    expect(recallPassed(ctx({ "p11-3-r3": "peek-0" }))).toBe(true);
-    expect(recallPassed(ctx({ "p11-3-r3": "peek-2" }))).toBe(false);
+  it("lesson 3 passes only when the last memorising level was said and checked", () => {
+    expect(recallPassed(ctx({ "p11-3-r3": encodeMemo(true, 1) }))).toBe(true);
+    expect(recallPassed(ctx({ "p11-3-r3": encodeMemo(false, 3) }))).toBe(false);
     expect(recallPassed(ctx())).toBe(false);
   });
-  it("second set of spot items only when at most 2 of 5 were right at first try", () => {
-    const m = (n: number) => Object.fromEntries(STRUCTURES.slice(0, n).map((s) => [`p11-3-${s.n}-spot`, 1]));
-    expect(firstTryRight(ctx({}, m(0)))).toBe(5);
-    expect(needsSecondSet(ctx({}, m(2)))).toBe(false);
-    expect(needsSecondSet(ctx({}, m(3)))).toBe(true);
-    expect(needsSecondSet(ctx({}, m(5)))).toBe(true);
+  it("memorising: at most 3 tries, then skipped", () => {
+    expect(encodeMemo(true, 2)).toBe("ok2");
+    expect(encodeMemo(false, 9)).toBe("sk3");
+    expect(memoPassed("ok1")).toBe(true);
+    expect(memoPassed("sk3")).toBe(false);
+  });
+  it("a second set of spot items only when at most 1 of 3 was right at the first try", () => {
+    const wrong = (n: number) => Object.fromEntries(STRUCTURES.slice(0, n).map((s) => [`p11-3-${s.n}-spot`, 1]));
+    expect(firstTryRight(ctx({}, wrong(0)))).toBe(3);
+    expect(needsSecondSet(ctx({}, wrong(1)))).toBe(false);
+    expect(needsSecondSet(ctx({}, wrong(2)))).toBe(true);
+    expect(needsSecondSet(ctx({}, wrong(3)))).toBe(true);
   });
   it("retries clear only the result their milestone checks", () => {
-    const r = { answers: { "p11-2-say": "a", "p11-2-quiz": "q1", "p11-3-r3": "peek-1", "p11-3-r2": "peek-0" }, roundPeeks: {}, practice: {} } as never;
-    expect((clearLessonRetryResults("part-1-1-lesson-2", "p11-2-4b", r) as { answers: Record<string, string> }).answers).toEqual({ "p11-2-quiz": "q1", "p11-3-r3": "peek-1", "p11-3-r2": "peek-0" });
-    expect((clearLessonRetryResults("part-1-1-lesson-3", "p11-3-r3", r) as { answers: Record<string, string> }).answers).toEqual({ "p11-2-say": "a", "p11-2-quiz": "q1", "p11-3-r2": "peek-0" });
+    const r = { answers: { "p11-2-8": "a", "p11-2-9": "b", "p11-2-quiz": "q1", "p11-3-r1": "ok1", "p11-3-r3": "ok1", "p11-3-r2": "ok1" }, roundPeeks: {}, practice: {} } as never;
+    expect((clearLessonRetryResults("part-1-1-lesson-2", "p11-2-8", r) as { answers: Record<string, string> }).answers).toEqual({ "p11-2-quiz": "q1", "p11-3-r1": "ok1", "p11-3-r2": "ok1", "p11-3-r3": "ok1" });
+    expect((clearLessonRetryResults("part-1-1-lesson-3", "p11-3-r1", r) as { answers: Record<string, string> }).answers).toEqual({ "p11-2-8": "a", "p11-2-9": "b", "p11-2-quiz": "q1" });
   });
   it("a piece holds the black button until answered", () => {
     const items = flow("part-1-1-lesson-2").screens.find((s) => s.id === "p11-2-3")!.items(ctx());
@@ -186,7 +203,7 @@ describe("Part 1.1 lessons 0–3: honest milestones", () => {
 
 describe("Part 1.1 lessons 0–3: free checks and content data", () => {
   it("counts strong structures and the three-sentence share", () => {
-    expect(strongCount("I have been living here for ten years because I love it")).toBeGreaterThanOrEqual(1);
+    expect(strongCount("My first teacher, who was very kind, helped me")).toBeGreaterThanOrEqual(1);
     expect(strongCount("hello")).toBe(0);
     expect(threeHeard(BUILD_SENTENCES.join(" "), BUILD_SENTENCES)).toBe(true);
     expect(threeHeard(BUILD_SENTENCES[0], BUILD_SENTENCES)).toBe(false);
@@ -195,7 +212,7 @@ describe("Part 1.1 lessons 0–3: free checks and content data", () => {
     expect([...BUILD_ORDER].sort()).toEqual([0, 1, 2, 3]);
   });
   it("each structure has exactly one right spot option in both sets", () => {
-    expect(STRUCTURES).toHaveLength(5);
+    expect(STRUCTURES).toHaveLength(3);
     for (const s of STRUCTURES) {
       expect(s.spot.filter((o) => o.correct)).toHaveLength(1);
       expect(s.spot2.filter((o) => o.correct)).toHaveLength(1);

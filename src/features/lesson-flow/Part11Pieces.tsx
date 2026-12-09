@@ -9,7 +9,6 @@ import {
   BUILD_SENTENCES,
   FORMULA,
   HOW_TO_FIND,
-  MEMO_COPY,
   MISSING_SET_1,
   MISSING_SET_2,
   decodeQuiz,

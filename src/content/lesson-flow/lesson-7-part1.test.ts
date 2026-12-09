@@ -24,8 +24,8 @@ describe.each(PARTS)("$step", ({ step, prev, map, steps, start }) => {
     expect(six.screens.at(-1)?.button?.(ctx(false))).toBe("7-darsga o’tish");
   });
 
-  it("has no roadmap minutes (the roadmap gives none)", () => {
-    expect(map.at(-1)?.minutes).toBeUndefined();
+  it("has the roadmap minutes (1.1: 3; 1.2: none)", () => {
+    expect(map.at(-1)?.minutes).toBe(step === "part-1-1-lesson-7" ? 3 : undefined);
   });
 
   it("owner switch off: the free self-check, no AI, a note that the AI score is not open yet", () => {
@@ -42,7 +42,8 @@ describe.each(PARTS)("$step", ({ step, prev, map, steps, start }) => {
   it("owner switch on: the self-check is skipped and the last button starts the scored test", () => {
     const flow = getLessonFlow(step)!;
     const screens = flow.screens.filter((s) => !s.skip?.(ctx(true)));
-    expect(screens).toHaveLength(2);
+    // Part 1.1 has one screen with the AI on (the start button); Part 1.2 keeps its two.
+    expect(screens).toHaveLength(step === "part-1-1-lesson-7" ? 1 : 2);
     expect(screens.at(-1)!.button?.(ctx(true))).toBe("Sinovni boshlash");
     expect(start).toContain("?lesson=7");
   });

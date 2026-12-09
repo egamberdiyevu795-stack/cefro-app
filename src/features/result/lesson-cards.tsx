@@ -114,18 +114,35 @@ export function RetestCard({ onCompareEntry, homeHref, className }: { onCompareE
 }
 
 /** Part 1.1 / 1.2 lesson 7: one comparison line with the earliest scored attempt of this part. Never says "failed". */
-export function Lesson7Card({ outcome, onCompare, className, part = null }: { outcome: Lesson7Outcome; onCompare: ActionTarget | null; className?: string; part?: "1.1" | "1.2" | null }) {
+export function Lesson7Card({
+  outcome,
+  onCompare,
+  className,
+  part = null,
+  after = null,
+}: {
+  outcome: Lesson7Outcome;
+  onCompare: ActionTarget | null;
+  className?: string;
+  part?: "1.1" | "1.2" | null;
+  /** Part 1.1: the final test's own score (the spec's {Y}). */
+  after?: { band: number; max: number } | null;
+}) {
+  const p11 = part === "1.1" ? lesson7Part11(outcome, after) : null;
   return (
     <Card aria-labelledby="lesson7-title" className={className} data-testid="lesson7-card">
       <CardHeader id="lesson7-title" title="7-dars: yakuniy sinov" />
-      <p className="text-body text-fg" data-testid="lesson7-line">
-        {part === "1.1" && outcome.kind !== "first" && outcome.before !== null && outcome.after !== null && outcome.max !== null
-          ? `Birinchi mock: ${outcome.before}/${outcome.max} → Yakuniy sinov: ${outcome.after}/${outcome.max}`
-          : lesson7Line(outcome)}
+      {p11 && p11.card && (
+        <p className="text-body font-medium text-fg" data-testid="lesson7-score">
+          {p11.card}
+        </p>
+      )}
+      <p className={p11 && p11.card ? "mt-2 text-body text-fg" : "text-body text-fg"} data-testid="lesson7-line">
+        {p11 ? p11.line : lesson7Line(outcome)}
       </p>
-      {part === "1.1" && (
+      {p11 && (
         <p className="mt-2 text-caption text-fg-muted" data-testid="lesson7-mock-note">
-          {outcome.kind === "first" ? "Part 1 bo’yicha to’liq bahoni ko’rish uchun mock topshiring." : null}
+          Part 1 bo’yicha to’liq bahoni ko’rish uchun mock topshiring.
         </p>
       )}
       {onCompare && (
@@ -137,6 +154,21 @@ export function Lesson7Card({ outcome, onCompare, className, part = null }: { ou
       )}
     </Card>
   );
+}
+
+/** Part 1.1 lesson 7.3: the card line and the message of each outcome, as in the approved spec. */
+export function lesson7Part11(outcome: Lesson7Outcome, after: { band: number; max: number } | null): { card: string | null; line: string } {
+  const y = after ? `${after.band}/5` : "";
+  if (outcome.kind === "first") {
+    return { card: null, line: after ? `Birinchi mock’ingiz yo’q, shuning uchun solishtira olmaymiz. Natijangiz: ${y}.` : lesson7Line(outcome) };
+  }
+  if (outcome.before === null || outcome.after === null) {
+    return { card: null, line: after ? `Birinchi mock’ingiz yo’q, shuning uchun solishtira olmaymiz. Natijangiz: ${y}.` : lesson7Line(outcome) };
+  }
+  const card = `Birinchi mock: ${outcome.before}/5 → Yakuniy sinov: ${outcome.after}/5`;
+  if (outcome.kind === "better") return { card, line: `✓ Tabriklayman! Part 1.1 balingiz ${outcome.before} dan ${outcome.after} ga ko’tarildi.` };
+  if (outcome.after === outcome.before) return { card, line: `Balingiz o’zgarmadi: ${outcome.after}/5. Qayerda ball yo’qotganingizni pastda ko’rsatdim.` };
+  return { card, line: `Bu safar balingiz ${outcome.after}/5. Bu bitta urinish, xolos: pastda nima to’sqinlik qilganini ko’ring.` };
 }
 
 /** The one comparison line (also read by the tests). */

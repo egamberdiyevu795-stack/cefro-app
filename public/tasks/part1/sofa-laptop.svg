@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-labelledby="t d">
+  <title id="t">A woman working on a laptop at home</title>
+  <desc id="d">Original illustration made for CEFRO. © 2026 CEFRO. All rights reserved. In a cosy living room a woman sits on a sofa with a laptop on her knees and a cup of tea on the small table beside her, with a plant and a bookshelf behind.</desc>
+  <rect width="480" height="360" fill="#f1e6d6"/>
+  <rect y="290" width="480" height="70" fill="#d3b894"/>
+  <rect x="330" y="50" width="130" height="190" rx="4" fill="#8a6a46"/>
+  <rect x="338" y="58" width="114" height="42" fill="#e7d3b0"/><rect x="338" y="106" width="114" height="42" fill="#e7d3b0"/><rect x="338" y="154" width="114" height="42" fill="#e7d3b0"/><rect x="338" y="200" width="114" height="34" fill="#e7d3b0"/>
+  <rect x="346" y="68" width="10" height="32" fill="#d94f4f"/><rect x="360" y="72" width="8" height="28" fill="#2f7fe4"/><rect x="372" y="66" width="12" height="34" fill="#2fa36b"/><rect x="392" y="76" width="9" height="24" fill="#f2b01e"/>
+  <rect x="30" y="60" width="110" height="80" fill="#cfe3f2" stroke="#9a7a56" stroke-width="5"/><path d="M85 60 V140" stroke="#9a7a56" stroke-width="4"/>
+  <ellipse cx="60" cy="300" rx="22" ry="8" fill="#000" opacity="0.1"/><path d="M48 300 L40 250 M60 300 L60 244 M72 300 L82 252" stroke="#4f8a43" stroke-width="5" stroke-linecap="round"/><ellipse cx="42" cy="246" rx="14" ry="22" fill="#5f9e4f"/><ellipse cx="62" cy="236" rx="14" ry="26" fill="#4f8a43"/><ellipse cx="82" cy="248" rx="13" ry="22" fill="#5f9e4f"/><rect x="44" y="296" width="32" height="30" rx="4" fill="#b5503c"/>
+  <rect x="120" y="190" width="220" height="96" rx="18" fill="#6a7fb0"/>
+  <rect x="110" y="236" width="40" height="64" rx="12" fill="#5c6f9e"/><rect x="310" y="236" width="40" height="64" rx="12" fill="#5c6f9e"/>
+  <rect x="124" y="270" width="212" height="40" rx="10" fill="#7d92c4"/>
+  <path d="M200 270 L196 296" stroke="#7a4f9f" stroke-width="14" stroke-linecap="round"/><path d="M238 270 L246 296" stroke="#7a4f9f" stroke-width="14" stroke-linecap="round"/>
+  <ellipse cx="194" cy="298" rx="12" ry="5" fill="#2f2f2f"/><ellipse cx="250" cy="298" rx="12" ry="5" fill="#2f2f2f"/>
+  <path d="M220 214 L222 270" stroke="#d94f8a" stroke-width="32" stroke-linecap="round"/>
+  <path d="M204 226 L192 252 L222 252" stroke="#d9a07a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M238 226 L252 252 L226 254" stroke="#d9a07a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="198" y="244" width="52" height="30" rx="3" fill="#3a3f4f"/><rect x="202" y="248" width="44" height="22" fill="#7fb6ff"/>
+  <circle cx="222" cy="192" r="15" fill="#d9a07a"/>
+  <path d="M206 192 Q202 168 224 168 Q246 170 238 200 Q236 184 224 182 Q214 182 206 192 Z" fill="#5b3a24"/>
+  <path d="M206 192 Q198 214 210 226" stroke="#5b3a24" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <rect x="368" y="262" width="60" height="8" rx="3" fill="#8a6a46"/><rect x="376" y="270" width="6" height="30" fill="#6b4f33"/><rect x="414" y="270" width="6" height="30" fill="#6b4f33"/>
+  <rect x="384" y="244" width="22" height="18" rx="3" fill="#fff"/><path d="M406 250 q8 0 8 6 q0 6 -8 6" stroke="#fff" stroke-width="3" fill="none"/>
+  <path d="M390 238 q4 -8 0 -14 M398 238 q4 -8 0 -14" stroke="#c0c4cc" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>

@@ -17,6 +17,7 @@ import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
 import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
 import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
 import { lesson7AiOn } from "@/server/access/access-store";
+import { part12Lesson7State } from "@/server/access/lesson7";
 
 export function generateStaticParams() {
   return LESSON_FLOWS.map((flow) => ({ step: flow.step }));
@@ -107,8 +108,11 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   if (flow.step === "part-1-1-lesson-0" && skipIntro11) redirect(mockLink(withDays("/learn/part-1-1-lesson-1", query, mock), mock));
 
   // Part 1.1 / 1.2 lesson 7: with the owner's switch on for this student, its last button opens the real scored practice.
+  // Part 1.2 lesson 7 (9 Dec) is no longer a test-group switch: every student gets one free scored test once the Part 1.2
+  // lessons are finished (server/access/lesson7.ts), and the page says why when it cannot be scored this time.
   const isLesson7 = flow.step === "part-1-1-lesson-7" || flow.step === "part-1-2-lesson-7";
-  const lesson7Ai = isLesson7 && !mock && (await lesson7AiOn(userId));
+  const lesson7State = flow.step === "part-1-2-lesson-7" && !mock ? await part12Lesson7State(userId, serverProgress) : undefined;
+  const lesson7Ai = flow.step === "part-1-2-lesson-7" ? lesson7State === "ai" : isLesson7 && !mock && (await lesson7AiOn(userId));
   const nextHref = lesson7Ai ? (flow.step === "part-1-1-lesson-7" ? PART11_LESSON7_START : PART12_LESSON7_START) : flow.next.href;
 
   const tasks: PinnedTasks = {};
@@ -133,6 +137,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       tasks={tasks}
       nextHref={mockLink(nextHref, mock)}
       lesson7Ai={lesson7Ai}
+      lesson7State={lesson7State === "off" ? undefined : lesson7State}
       exitHref={mockLink(part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}

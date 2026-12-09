@@ -10,6 +10,10 @@ import { track } from "@/features/speaking-practice/lib/analytics";
 import type { Item, LessonContext } from "@/content/lesson-flow";
 import {
   BETTER_WORDS,
+  FOLLOW_WATCH,
+  KEYS_TO_PASS,
+  KEY_PHRASES,
+  LADDER_REPEATS,
   MODEL_A,
   PAIRS,
   FULL_TASKS,
@@ -21,12 +25,19 @@ import {
   SKELETON_GREEN,
   TYPE_SET_1,
   TYPE_SET_2,
+  WATCH_PICTURE,
+  checkFollow,
   checkPicture,
+  hiddenWordSets,
+  hideableWords,
+  wordsOfSentence,
   decodeFull,
+  decodeDrill,
   decodeFollowUp,
   decodePicture,
   decodeQuiz,
   decodeTimedRead,
+  encodeDrill,
   encodeFollowUp,
   encodeFull,
   encodePicture,
@@ -38,11 +49,11 @@ import {
   encodeTimedRead,
   markedSentences,
   patternOf,
-  followOpenings,
-  AFZALLIK_OPENING,
   plainText,
   said,
-  segments,
+  type DrillQuestion,
+  type Gloss,
+  type StructureExample,
   type FollowQuestion,
   type FollowUpResult,
   type FullResult,
@@ -56,6 +67,8 @@ import {
   type PictureResult,
 } from "@/content/lesson-flow/part1-2-pieces";
 import { firstLetterToken, hiddenToken, type Token } from "@/domain/part2/rounds";
+import { studentSeed, shuffleFor } from "./shuffle";
+import { DETAIL_CHIP, FoldedUz, StructureText } from "./StructurePieces";
 import { matchShare, PASS_SHARE } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
 import { withMock } from "@/features/demo/demo-mode";
@@ -129,12 +142,20 @@ export function Part12View({
       return <Phrases phrases={p.phrases} />;
     case "better-words":
       return <BetterWords />;
+    case "better-words-task":
+      return <BetterWordsTask saved={saved} onDone={onDone} />;
+    case "tap-phrases":
+      return <TapPhrases text={p.text} targets={p.targets} need={p.need} wrong={p.wrong} right={p.right} saved={saved} onDone={onDone} />;
+    case "examples":
+      return <Examples examples={p.examples} green={p.green} seconds={p.seconds} saved={saved} onDone={onDone} />;
+    case "drill":
+      return <Drill questions={p.questions} saved={saved} onDone={onDone} />;
     case "place-words":
       return <PlaceWords />;
     case "gaps":
-      return <GapsCard text={p.text} green={p.green} title={p.title} />;
+      return <GapsCard text={p.text} green={p.green} title={p.title} glosses={p.glosses} uz={p.uz} />;
     case "model":
-      return <ModelCard text={p.text} green={p.green} seconds={p.seconds} />;
+      return <ModelCard text={p.text} green={p.green} seconds={p.seconds} glosses={p.glosses} />;
     case "time-marks":
       return <TimeMarks />;
     case "rounds":
@@ -193,6 +214,9 @@ function Pictures({ pair, label, question }: { pair: PairKey; label?: string; qu
   );
 }
 
+/** The two sample qo’shimcha savollar of the MISOL card (the sabab and tanlash questions of the pattern lesson, on pair A). */
+const MISOL_FOLLOW_UPS = [PATTERNS[0].question, PATTERNS[1].question];
+
 function Misol() {
   return (
     <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p12-misol">
@@ -206,12 +230,16 @@ function Misol() {
         <div>
           <p className="font-semibold">4-savol · Rasm savoli</p>
           <p lang="en">“{Q4}”</p>
-          <p className="text-label text-fg-muted">10 soniya tayyorlanish, 45 soniya gapirish</p>
+          <p className="text-label text-fg-muted">10 soniya tayyorlanish, 45 soniya rasm tasvirlashga</p>
         </div>
         <div>
-          <p className="font-semibold">5 va 6-savollar · Qo’shimcha savollar</p>
-          <p>rasmlar mavzusi haqida</p>
-          <p className="text-label text-fg-muted">5 soniya tayyorlanish, 30 soniya gapirish</p>
+          <p className="font-semibold">5 va 6-savollar esa · Qo’shimcha savollar</p>
+          {MISOL_FOLLOW_UPS.map((q) => (
+            <p key={q} lang="en">
+              “{q}”
+            </p>
+          ))}
+          <p className="text-label text-fg-muted">bunda 5 soniya tayyorlanib, 30 soniya gapirishingiz kerak</p>
         </div>
       </div>
     </Card>
@@ -282,53 +310,29 @@ function PlaceWords() {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Plain text with the green score lines on the soft green. */
-function Greened({ text, green }: { text: string; green: string[] }) {
-  if (green.length === 0) return <>{text}</>;
-  const re = new RegExp(`(\\b(?:${[...green].sort((a, b) => b.length - a.length).map(escape).join("|")})\\b)`, "i");
-  return (
-    <>
-      {text.split(re).map((part, i) =>
-        i % 2 === 1 ? (
-          <span key={i} className="rounded bg-good px-0.5 font-semibold" data-testid="p12-green">
-            {part}
-          </span>
-        ) : (
-          <Fragment key={i}>{part}</Fragment>
-        ),
-      )}
-    </>
-  );
-}
-
 /** The green phrases that appear in this text (for their speaker buttons). */
 const greenIn = (text: string, green: string[]) => green.filter((g) => new RegExp(`\\b${escape(g)}\\b`, "i").test(plainText(text)));
 
-function GapsCard({ text, green, title }: { text: string; green: string[]; title?: string }) {
+/**
+ * The skeleton or a pattern: details are purple chips (their Uzbek label inside), key phrases green and tappable for their
+ * meaning, speaker buttons under the card, and a folded "O’zbekcha" row (`uz`; never passed on a speaking task).
+ */
+function GapsCard({ text, green, title, glosses, uz }: { text: string; green: string[]; title?: string; glosses?: Gloss[]; uz?: string }) {
   return (
     <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p12-gaps">
       {title && <h2 className="mb-2 text-body font-semibold">{title}</h2>}
-      <p lang="en" className="text-body leading-8">
-        {segments(text).map((s, i) =>
-          s.slot ? (
-            <span key={i} className="mx-0.5 inline-block rounded-full bg-well px-2 text-label leading-6 text-fg-muted" lang="uz">
-              {s.text}
-            </span>
-          ) : (
-            <Greened key={i} text={s.text} green={green} />
-          ),
-        )}
-      </p>
+      <StructureText text={text} green={green} glosses={glosses} />
       <div className="mt-2 flex flex-wrap gap-1.5" lang="en">
         {greenIn(text, green).map((g) => (
           <Say key={g} text={g} />
         ))}
       </div>
+      {uz && <FoldedUz text={uz} />}
     </Card>
   );
 }
 
-function ModelCard({ text, green, seconds }: { text: string; green: string[]; seconds?: number }) {
+function ModelCard({ text, green, seconds, glosses }: { text: string; green: string[]; seconds?: number; glosses?: Gloss[] }) {
   return (
     <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p12-model">
       <div className="flex items-center gap-2">
@@ -338,17 +342,7 @@ function ModelCard({ text, green, seconds }: { text: string; green: string[]; se
         <p className="min-w-0 flex-1 text-label font-medium text-fg-muted">Javob{seconds !== undefined && ` · ~0:${String(seconds).padStart(2, "0")}`}</p>
         <SpeakButton size="sm" text={plainText(text)} rate={0.9} testId="audio-listen" />
       </div>
-      <p lang="en" className="mt-2 text-body leading-7" data-testid="p12-model-text">
-        {segments(text).map((s, i) =>
-          s.slot ? (
-            <span key={i} className="rounded-md border border-accent/40 bg-accent/10 px-1 py-px">
-              {s.text}
-            </span>
-          ) : (
-            <Greened key={i} text={s.text} green={green} />
-          ),
-        )}
-      </p>
+      <StructureText text={text} green={green} glosses={glosses} testId="p12-model-text" className="mt-2 text-body leading-7" />
       <div className="mt-2 flex flex-wrap gap-1.5" lang="en">
         {greenIn(text, green).map((g) => (
           <Say key={g} text={g} />
@@ -405,9 +399,7 @@ function SkeletonOrPatterns({ what }: { what: "skeleton" | "patterns" }) {
     <GapsCard text={SKELETON_GAPS} green={SKELETON_GREEN} />
   ) : (
     <div className="space-y-2">
-      {PATTERNS.map((p) => (
-        <GapsCard key={p.key} text={p.gaps} green={p.green} title={p.label} />
-      ))}
+      {PATTERNS.flatMap((p) => p.structures.map((st, i) => <GapsCard key={`${p.key}-${i}`} text={st.gaps} green={st.green} title={st.opener ? `${p.label} · ${st.opener}` : p.label} />))}
     </div>
   );
 }
@@ -457,18 +449,20 @@ function StopLink() {
 
 /* ───────────────────────── memorising rounds ───────────────────────── */
 
-/** A round's words: the skeleton (or pattern) words change by round; the details (slots) always stay visible. */
-function roundTokens(sentence: string, round: 1 | 2 | 3): Token[] {
-  return segments(sentence).flatMap((s) =>
-    s.text
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((word): Token => (s.slot || round === 1 ? { word, shown: word, hidden: false, cue: s.slot } : round === 2 ? firstLetterToken(word) : hiddenToken(word))),
-  );
+/**
+ * A run's words (the memorise ladder, A.5). Details (slots) are always visible. Skeleton words: level 1 all shown; level 2
+ * the words in `hidden` (their global numbers in the text) are hidden, the rest shown; level 3 only their first letters.
+ */
+function roundTokens(sentence: string, level: 1 | 2 | 3, hidden: ReadonlySet<number>, offset: number): Token[] {
+  return wordsOfSentence(sentence).map(({ word, slot }, j): Token => {
+    if (slot || level === 1) return { word, shown: word, hidden: false, cue: slot };
+    if (level === 3) return firstLetterToken(word);
+    return hidden.has(offset + j) ? hiddenToken(word) : { word, shown: word, hidden: false, cue: false };
+  });
 }
 
 export function Word({ token, open }: { token: Token; open: boolean }) {
-  if (!token.hidden || open) return <span className={cx(token.cue && "rounded-md bg-accent/10 px-0.5")}>{token.word}</span>;
+  if (!token.hidden || open) return <span className={cx(token.cue && "rounded-md bg-detail-soft px-0.5 text-detail")}>{token.word}</span>;
   const m = token.word.match(/^([^\p{L}\p{N}]*)([\s\S]*?)([^\p{L}\p{N}]*)$/u);
   const [lead, body, trail] = m ? [m[1], m[2], m[3]] : ["", token.word, ""];
   const keep = token.shown.replace(/^[^\p{L}\p{N}_]*/u, "").match(/^[\p{L}\p{N}]*/u)?.[0].length ?? 0;
@@ -513,7 +507,7 @@ function RoundLine({ tokens, open }: { tokens: Token[]; open: boolean }) {
     for (let k = j; k < lead; k++) nodes.push(<Fragment key={k}>{tokens[k].word} </Fragment>);
     nodes.push(
       <Fragment key={lead}>
-        <mark className="rounded-md bg-accent/10 px-0.5 font-medium text-fg" data-testid="p12-detail">
+        <mark className={cx("px-0.5 font-medium", DETAIL_CHIP)} data-testid="p12-detail">
           {tokens.slice(lead, end).map((t) => t.word).join(" ")}
         </mark>
         {gap(tokens[end])}
@@ -526,15 +520,24 @@ function RoundLine({ tokens, open }: { tokens: Token[]; open: boolean }) {
 
 const TRIES_BEFORE_CONTINUE = 3;
 
+/** The counter of a run: "O’qish 1/3" (read aloud) on level 1, "Aytish 1/3" (say it) on levels 2 and 3. */
+const runLabel = (level: 1 | 2 | 3, rep: number): string => `${level === 1 ? "O’qish" : "Aytish"} ${rep + 1}/${LADDER_REPEATS}`;
+
 /**
- * Rounds of one text, harder each time: 1 read aloud → 2 first letters → 3 hidden. A round is done after one run with no
- * peek; a run with a peek ends with “Ko’rishsiz yana bir marta”, and after 3 tries “Davom etish” appears too. The speech
- * check passes a sentence at ~80% of its words heard; where it cannot listen, the student taps “Hammasini aytdim”.
+ * The memorise ladder (A.5): each level in `rounds` is done 3 times (3 levels = 9 steps): level 1 the full text read aloud,
+ * level 2 some skeleton words hidden (other words each of the 3 times, never a detail), level 3 only the first letters of the
+ * skeleton words. A run counts after one pass with no peek; a run with a peek ends with “Ko’rishsiz yana bir marta”, and after
+ * 3 tries “Davom etish” appears too. The speech check passes a sentence at ~80% of its words heard; where it cannot listen,
+ * the student taps “Hammasini aytdim”. Details always stay visible; the Uzbek translation is never shown here.
  */
 export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; rounds: Array<1 | 2 | 3>; stop?: boolean; saved?: string; onDone: (result: string) => void }) {
   const speech = useSpeechCheck();
   const sentences = markedSentences(text);
+  // Where each sentence starts in the text's word numbering (the level 2 hidden sets use it).
+  const offsets = sentences.map((_, i) => sentences.slice(0, i).reduce((n, sn) => n + wordsOfSentence(sn).length, 0));
+  const [plan] = useState(() => hiddenWordSets(hideableWords(text)));
   const [at, setAt] = useState(0);
+  const [rep, setRep] = useState(0);
   const [done, setDone] = useState(!!saved);
   const [passed, setPassed] = useState<boolean[]>(() => sentences.map(() => false));
   const [peeks, setPeeks] = useState(0);
@@ -544,8 +547,8 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
   const [tried, setTried] = useState(false);
   const [tapOnly, setTapOnly] = useState(false);
   const [repeatOffer, setRepeatOffer] = useState(false);
-  const round = rounds[at];
-  const multi = rounds.length > 1;
+  const level = rounds[at];
+  const hidden = plan[rep] ?? plan[0];
 
   const resetRun = () => {
     setPassed(sentences.map(() => false));
@@ -554,9 +557,15 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
     setRepeatOffer(false);
   };
 
+  /** One run counted: the next run of this level, the next level, or the end. */
   const next = (total: number) => {
-    if (at + 1 < rounds.length) {
+    if (rep + 1 < LADDER_REPEATS) {
+      setRep(rep + 1);
+      setTries(0);
+      resetRun();
+    } else if (at + 1 < rounds.length) {
       setAt(at + 1);
+      setRep(0);
       setTries(0);
       resetRun();
     } else {
@@ -570,7 +579,7 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
     const runPeeks = peeks + extraPeeks;
     const total = allPeeks + runPeeks;
     setAllPeeks(total);
-    if (round > 1 && runPeeks > 0) {
+    if (level > 1 && runPeeks > 0) {
       setTries((t) => t + 1);
       setPassed(sentences.map(() => true));
       setRepeatOffer(true);
@@ -599,15 +608,20 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
 
   const noCheck = speech.ready && (!speech.supported || tapOnly);
   const failed = tried && !done && !repeatOffer && !speech.listening && !passed.every(Boolean);
+  const lastLevel = rounds[rounds.length - 1];
 
   return (
-    <div className="lesson-pop space-y-3" data-testid="p12-rounds" data-round={done ? "done" : round}>
-      {multi && !done && <p className="px-1 text-label font-semibold text-fg-muted">{round}-bosqich</p>}
+    <div className="lesson-pop space-y-3" data-testid="p12-rounds" data-round={done ? "done" : level} data-rep={done ? LADDER_REPEATS : rep + 1}>
+      {!done && (
+        <p className="px-1 text-label font-semibold text-fg-muted" data-testid="p12-round-counter">
+          {level}-bosqich · {runLabel(level, rep)}
+        </p>
+      )}
       <Card className="max-w-[95%] !p-4 sm:!p-4">
         <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="p12-round-text">
           {sentences.map((sentence, i) => (
             <span key={i}>
-              <RoundLine tokens={roundTokens(sentence, done ? 1 : round)} open={peeking || passed[i] || done} />
+              <RoundLine tokens={roundTokens(sentence, done ? 1 : level, hidden, offsets[i])} open={peeking || passed[i] || done} />
               {/* P1.1-U8: a sentence that was said gets a tick (neutral), not a green fill. */}
               {passed[i] && !done && <Icon name="check" size={14} className="mr-1 inline align-text-bottom text-fg-muted" aria-label="Eshitildi" />}
             </span>
@@ -617,7 +631,7 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
       {done ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="flex items-center gap-1 px-1 text-label font-medium" data-testid="p12-round-passed">
-            <Icon name="check" size={14} /> {multi ? "3-bosqich" : `${rounds[0]}-bosqich`}
+            <Icon name="check" size={14} /> {lastLevel}-bosqich · {LADDER_REPEATS}/{LADDER_REPEATS}
           </p>
           {stop && <StopLink />}
         </div>
@@ -653,7 +667,7 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
               </p>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              {round === 1 ? (
+              {level === 1 ? (
                 <SpeakButton text={plainText(text)} />
               ) : (
                 <PillAction variant="quiet" icon="eyeOff" onClick={peek} disabled={peeking} testId="p12-round-peek">
@@ -670,7 +684,7 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
                 </PillAction>
               ) : (
                 <PillAction icon="mic" onClick={() => speech.start(check)} testId="p12-round-say">
-                  {round === 1 ? "O’qish" : "Aytish"}
+                  {level === 1 ? "O’qish" : "Aytish"}
                 </PillAction>
               )}
               {failed && (
@@ -980,9 +994,6 @@ export function Clock({ label, elapsed, total }: { label: string; elapsed: numbe
 
 /* ───────────────────────── 2.5 · read against the clock ───────────────────────── */
 
-/** The time-mark phrases listened for (2.5 and 2.6). */
-const WATCH_PICTURE = ["in contrast", "difference"];
-
 function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string) => void }) {
   const [result, setResult] = useState(() => decodeTimedRead(saved));
   const [self, setSelf] = useState<{ contrast: boolean; difference: boolean } | null>(null);
@@ -1029,10 +1040,10 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
               take.reset();
             }} testId="p12-network" />}
           <Tick checked={self.contrast} onChange={(v) => setSelf({ ...self, contrast: v })} testId="p12-tick-contrast">
-            “In contrast” — 0:20 gacha
+            Ikkinchi rasmga o’z vaqtida o’tdingiz
           </Tick>
           <Tick checked={self.difference} onChange={(v) => setSelf({ ...self, difference: v })} testId="p12-tick-difference">
-            “difference” — 0:35 gacha
+            Farq o’z vaqtida aytildi
           </Tick>
           <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={() => {
               setResult(self);
@@ -1042,8 +1053,9 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
       )}
       {result && (
         <Card className="space-y-1.5 !p-4" data-testid="p12-result">
-          <Row ok={result.contrast}>“In contrast” — 0:20 gacha</Row>
-          <Row ok={result.difference}>“difference” — 0:35 gacha</Row>
+          {/* No times in the rows (the check still accepts “In contrast” by 0:20 and “difference” by 0:35). */}
+          <Row ok={result.contrast} testId="p12-row-contrast">Ikkinchi rasmga o’z vaqtida o’tdingiz</Row>
+          <Row ok={result.difference} testId="p12-row-difference-timed">Farq o’z vaqtida aytildi</Row>
         </Card>
       )}
     </div>
@@ -1054,7 +1066,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
 
 function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (result: string) => void; onReset: () => void }) {
   const [result, setResult] = useState<PictureResult | null>(() => decodePicture(saved));
-  const [self, setSelf] = useState<{ both: boolean; skeleton: boolean; words: string[]; seconds: number } | null>(null);
+  const [self, setSelf] = useState<{ both: boolean; keys: string[]; words: string[]; seconds: number } | null>(null);
   const [playback, setPlayback] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [wordsOpen, setWordsOpen] = useState(false);
@@ -1072,10 +1084,10 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
       setPlayback(t.playback);
       if (t.checked) {
         const c = checkPicture(t.heard.text);
-        const r: PictureResult = { ...c, seconds: t.seconds, peeks: peeks.current, contrastAt: t.heard.at["in contrast"] ?? null };
+        const r: PictureResult = { both: c.both, keys: c.keys, words: c.words, seconds: t.seconds, peeks: peeks.current, contrastAt: t.heard.at["in contrast"] ?? null };
         setResult(r);
         onDone(encodePicture(r));
-      } else setSelf({ both: false, skeleton: false, words: [], seconds: t.seconds });
+      } else setSelf({ both: false, keys: [], words: [], seconds: t.seconds });
     },
   });
   const again = () => {
@@ -1146,9 +1158,24 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
           <Tick checked={self.both} onChange={(v) => setSelf({ ...self, both: v })} testId="p12-tick-both">
             Ikkala rasm
           </Tick>
-          <Tick checked={self.skeleton} onChange={(v) => setSelf({ ...self, skeleton: v })} testId="p12-tick-skeleton">
-            Skelet
-          </Tick>
+          <p className="pt-1 text-label font-semibold">Skelet: kalit iboralar</p>
+          <div className="flex flex-wrap gap-1.5" lang="en">
+            {KEY_PHRASES.map(({ label }) => {
+              const on = self.keys.includes(label);
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setSelf({ ...self, keys: on ? self.keys.filter((k) => k !== label) : [...self.keys, label] })}
+                  className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-fg bg-well" : "border-line bg-card")}
+                  data-testid={`p12-tick-key-${label.replace(/[^a-z]+/gi, "-").toLowerCase()}`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           <p className="pt-1 text-label font-semibold">Yaxshiroq so’zlar</p>
           <div className="flex flex-wrap gap-1.5" lang="en">
             {BETTER_WORDS.map(({ better }) => {
@@ -1168,7 +1195,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
             })}
           </div>
           <SelfCheckConfirm testId="p12-selfcheck-confirm" onClick={() => {
-              const r: PictureResult = { both: self.both, skeleton: self.skeleton, words: self.words.length, seconds: self.seconds, peeks: peeks.current, contrastAt: null };
+              const r: PictureResult = { both: self.both, keys: self.keys.length, words: self.words.length, seconds: self.seconds, peeks: peeks.current, contrastAt: null };
               setResult(r);
               onDone(encodePicture(r));
             }} />
@@ -1177,16 +1204,21 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
       {result && (
         <Card className="space-y-1.5 !p-4" data-testid="p12-result">
           <Row ok={result.both} testId="p12-row-both">Ikkala rasm</Row>
-          <Row ok={result.skeleton} testId="p12-row-skeleton">Skelet</Row>
+          <Row ok={result.keys >= KEYS_TO_PASS} testId="p12-row-skeleton">Skelet: {result.keys} / 6 kalit ibora</Row>
           <Row ok={result.words >= 2} testId="p12-row-words">Yaxshiroq so’zlar: {result.words} ta</Row>
           <p className="flex items-center gap-2 px-2 pt-1 text-label text-fg-muted" data-testid="p12-row-time">
             <Icon name="clock" size={16} /> Vaqt: {formatClock(Math.round(result.seconds))} / 0:45
           </p>
+          {result.peeks > 0 && (
+            <p className="border-l-2 border-mark px-2 text-body" data-testid="p12-picture-peeked">
+              Imtihonda bu tugma bo’lmaydi. Keyingi safar qaramasdan urinib ko’ring.
+            </p>
+          )}
           <div className="space-y-1.5 pt-1">
-            {result.seconds < 30 && <Hint title="Javob biroz qisqa">Har bir rasmdagi odamlar qanday ko’rinishini ham ayting: “They appear to be…”, “they seem to be…”.</Hint>}
-            {result.seconds >= 45 && <Hint title="Vaqt tugadi">Farq haqidagi gapni 0:30 da boshlang: “The most striking difference is that…”</Hint>}
+            {result.seconds < 30 && <Hint title="Javob biroz qisqa bo’lib qolsa">Har bir rasmdagi odamlar qanday ko’rinishini ham ayting: “They appear to be…”, “they seem to be…”.</Hint>}
+            {result.seconds >= 45 && <Hint title="Vaqt tugab qolmasligi uchun">Farq haqidagi gapni 0:30 da boshlang: “The most striking difference is that…”</Hint>}
             {result.contrastAt !== null && result.contrastAt > 20 && (
-              <Hint title="Ikkinchi rasmga kech o’tdingiz">Birinchi rasm haqidagi gapni 0:15 gacha tugating, keyin ayting: “In contrast, the second picture shows…”</Hint>
+              <Hint title="Ikkinchi rasmga kech o’tish muammosi bo’lsa">Birinchi rasm haqidagi gapni 0:15 gacha tugating, keyin ayting: “In contrast, the second picture shows…”</Hint>
             )}
           </div>
           <div className="flex flex-wrap gap-2 pt-2">
@@ -1257,7 +1289,7 @@ function TypeQuiz({ saved, onDone }: { saved?: string; onDone: (result: string) 
             <h2 className="mb-2 text-body font-semibold">Qanday taniymiz?</h2>
             <ul className="space-y-1.5 text-body">
               <li>why / advantages / benefits → Sabab</li>
-              <li>prefer / which / … or …? → Tanlash</li>
+              <li>prefer / which / better / … or …? → Tanlash</li>
               <li>you + last time / how often → O’zingiz haqingizda</li>
             </ul>
           </Card>
@@ -1335,8 +1367,6 @@ function TypeQuiz({ saved, onDone }: { saved?: string; onDone: (result: string) 
 
 /* ───────────────────────── 3.5 · one qo’shimcha savol ───────────────────────── */
 
-const OPENINGS = PATTERNS.map((p) => p.opening);
-
 function FollowUp({ question, questionType, saved, onDone }: { question: string; questionType: PatternKey; saved?: string; onDone: (result: string) => void }) {
   const [result, setResult] = useState<FollowUpResult | null>(() => decodeFollowUp(saved));
   const [self, setSelf] = useState<{ pattern: boolean; first: boolean; seconds: number } | null>(null);
@@ -1346,14 +1376,14 @@ function FollowUp({ question, questionType, saved, onDone }: { question: string;
   useEffect(() => {
     peeks.current = skeleton.peeks;
   }, [skeleton.peeks]);
-  const opening = patternOf(questionType).opening;
   const take = useTake({
     prep: 5,
     speak: 30,
-    watch: OPENINGS,
+    watch: FOLLOW_WATCH,
     onEnd: (t) => {
       if (t.checked) {
-        const r: FollowUpResult = { pattern: said(t.heard.text, opening), first: (t.heard.at[opening] ?? Infinity) <= 5, seconds: t.seconds, peeks: peeks.current };
+        const c = checkFollow(t.heard.text, t.heard.at, question, questionType);
+        const r: FollowUpResult = { pattern: c.pattern, first: c.first, seconds: t.seconds, peeks: peeks.current };
         setResult(r);
         onDone(encodeFollowUp(r));
       } else setSelf({ pattern: false, first: false, seconds: t.seconds });
@@ -1519,15 +1549,10 @@ const checkPictureTake = (take: Take): PicCheck => ({
 });
 
 function checkFollowTake(take: Take, q: FollowQuestion): FollowCheck {
-  const openings = followOpenings(q);
-  return {
-    pattern: openings.some((o) => said(take.heard.text, o)),
-    first: Math.min(...openings.map((o) => take.heard.at[o] ?? Infinity)) <= 5,
-    seconds: take.seconds,
-  };
+  return { ...checkFollow(take.heard.text, take.heard.at, q.text, q.type), seconds: take.seconds };
 }
 
-const FULL_OPENINGS = [...OPENINGS, AFZALLIK_OPENING];
+const FULL_OPENINGS = FOLLOW_WATCH;
 
 interface SelfRows {
   pic?: { both: boolean; skeleton: boolean; words: string[]; onTime: boolean; difference: boolean };
@@ -2147,6 +2172,248 @@ export function RuleSheet12({ rule, onClose }: { rule: Pick<Part12Rule, "title" 
           </PillAction>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── 2.1 · tap the better word ───────────────────────── */
+
+/** A chat-style message drawn by a piece, with the lesson's own look (✓ for a right tap). */
+function Say2({ children, tone, testId }: { children: React.ReactNode; tone?: "good"; testId: string }) {
+  return (
+    <div className="lesson-pop flex max-w-[90%] items-start gap-2 rounded-2xl rounded-bl-md bg-card px-4 py-2.5 shadow-card" data-testid={testId}>
+      {tone === "good" && <Icon name="check" size={16} className="mt-0.5 shrink-0" />}
+      <p className="text-lead">{children}</p>
+    </div>
+  );
+}
+
+/**
+ * 2.1: one plain word at a time (busy, big, quiet …). Three options: the right better word and two other better words from the
+ * list, shuffled for this student. A right tap turns it green and brings its speaker button and example sentence; a wrong tap
+ * says "Qayta urinib ko’ring". At the end the whole "Oddiy → yaxshiroq" card stays on screen.
+ */
+function BetterWordsTask({ saved, onDone }: { saved?: string; onDone: (result: string) => void }) {
+  const [seed, setSeed] = useState<string | null>(null);
+  const [at, setAt] = useState(saved ? BETTER_WORDS.length : 0);
+  const [wrong, setWrong] = useState<string[]>([]);
+  useEffect(() => {
+    // The student's shuffle seed lives in this browser: known only after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSeed(studentSeed());
+  }, []);
+  const word = BETTER_WORDS[at];
+  const options = word && seed ? shuffleFor(seed, `p12-bw-${word.plain}`, [word.better, ...shuffleFor(seed, `p12-bw-o-${word.plain}`, BETTER_WORDS.filter((w) => w.better !== word.better).map((w) => w.better)).slice(0, 2)]) : [];
+  const pick = (better: string) => {
+    if (!word) return;
+    if (better !== word.better) {
+      setWrong((w) => (w.includes(better) ? w : [...w, better]));
+      return;
+    }
+    setWrong([]);
+    setAt(at + 1);
+    if (at + 1 === BETTER_WORDS.length) onDone("done");
+  };
+  return (
+    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p12-better-words" data-done={at >= BETTER_WORDS.length}>
+      <h2 className="mb-2 text-body font-semibold">Oddiy → yaxshiroq</h2>
+      <ul className="space-y-2" lang="en">
+        {BETTER_WORDS.slice(0, at).map((w) => (
+          <li key={w.better} data-testid="p12-word-done">
+            <div className="flex items-center gap-2">
+              <p className="min-w-0 flex-1 text-body">
+                <span className="text-fg-muted">{w.plain}</span> → <strong className="rounded bg-good px-1 font-semibold">{w.better}</strong>
+              </p>
+              <SpeakButton size="sm" variant="quiet" text={w.better} rate={0.85} testId="p12-say">
+                {" "}
+              </SpeakButton>
+            </div>
+            <p className="px-1 text-label italic text-fg-muted">{w.example}</p>
+          </li>
+        ))}
+        {word && (
+          <li data-testid="p12-word-current">
+            <p className="text-body">
+              <strong className="font-semibold">{word.plain}</strong> → ?
+            </p>
+            <div className="mt-2 grid gap-2">
+              {options.map((o) => {
+                const bad = wrong.includes(o);
+                return (
+                  <button
+                    key={o}
+                    type="button"
+                    onClick={() => pick(o)}
+                    className={cx("min-h-11 w-full rounded-tile border px-4 py-2 text-left text-lead font-medium", bad ? "border-mark bg-card opacity-60" : "border-line bg-card hover:bg-well")}
+                    data-testid={`p12-bw-option${o === word.better ? "-right" : ""}`}
+                  >
+                    {o}
+                  </button>
+                );
+              })}
+            </div>
+            {wrong.length > 0 && (
+              <p role="status" className="mt-2 border-l-2 border-mark pl-2 text-body" lang="uz" data-testid="p12-bw-wrong">
+                Qayta urinib ko’ring
+              </p>
+            )}
+          </li>
+        )}
+      </ul>
+    </Card>
+  );
+}
+
+/* ───────────────────────── 1.2 · tap the above-B1 phrases ───────────────────────── */
+
+type TapNode = { kind: "word"; text: string; target: string | null } | { kind: "text"; text: string };
+
+/** The text as tappable words; each of `targets` is one unit (so “the most striking difference” is tapped as one phrase). */
+export function tapNodes(text: string, targets: readonly string[]): TapNode[] {
+  const re = new RegExp(`(\\b(?:${[...targets].sort((a, b) => b.length - a.length).map(escape).join("|")})\\b)`, "i");
+  return text.split(re).flatMap((chunk, i): TapNode[] => {
+    if (i % 2 === 1) return [{ kind: "word", text: chunk, target: targets.find((t) => t.toLowerCase() === chunk.toLowerCase()) ?? chunk }];
+    return chunk
+      .split(/(\s+)/)
+      .filter((part) => part !== "")
+      .map((part): TapNode => (/\s/.test(part[0]) || !/[\p{L}\p{N}]/u.test(part) ? { kind: "text", text: part } : { kind: "word", text: part, target: null }));
+  });
+}
+
+/**
+ * 1.2: answer B's text, every word tappable. `need` right taps among `targets` finish it (the screen goes on); a right tap
+ * turns the phrase green, a wrong tap shakes the word and says why in one line.
+ */
+function TapPhrases({ text, targets, need, wrong, right, saved, onDone }: { text: string; targets: string[]; need: number; wrong: string; right: string; saved?: string; onDone: (result: string) => void }) {
+  const [found, setFound] = useState<string[]>(() => (saved ? targets.slice(0, need) : []));
+  const [miss, setMiss] = useState<{ index: number; n: number } | null>(null);
+  const nodes = tapNodes(text, targets);
+  const finished = found.length >= need;
+  const tap = (index: number, node: Extract<TapNode, { kind: "word" }>) => {
+    if (node.target) {
+      if (found.includes(node.target)) return;
+      const next = [...found, node.target];
+      setFound(next);
+      setMiss(null);
+      if (next.length === need) onDone(String(need));
+      return;
+    }
+    setMiss((m) => ({ index, n: (m?.n ?? 0) + 1 }));
+  };
+  return (
+    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p12-tap-phrases" data-found={found.length}>
+      <Card className="!p-4 sm:!p-4">
+        <div className="mb-2 flex items-center justify-between text-label font-semibold text-fg-muted">
+          <span>B</span>
+          <span className="tabular-nums" data-testid="p12-tap-count">
+            {found.length}/{need}
+          </span>
+        </div>
+        <p lang="en" className="text-body leading-9">
+          {nodes.map((node, i) =>
+            node.kind === "text" ? (
+              <Fragment key={i}>{node.text}</Fragment>
+            ) : (
+              <button
+                key={miss?.index === i ? `${i}-${miss.n}` : i}
+                type="button"
+                onClick={() => tap(i, node)}
+                className={cx(
+                  "rounded px-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  node.target && found.includes(node.target) ? "bg-good font-semibold underline decoration-key decoration-2 underline-offset-2" : "hover:bg-well",
+                  miss?.index === i && "lesson-shake",
+                )}
+                data-testid={node.target && found.includes(node.target) ? "p12-tap-found" : "p12-tap-word"}
+              >
+                {node.text}
+              </button>
+            ),
+          )}
+        </p>
+      </Card>
+      {miss && !finished && (
+        <p role="status" className="max-w-[90%] border-l-2 border-mark pl-2 text-body" lang="uz" data-testid="p12-tap-wrong">
+          {wrong}
+        </p>
+      )}
+      {finished && <Say2 tone="good" testId="p12-tap-right">{right}</Say2>}
+    </div>
+  );
+}
+
+/* ───────────────────────── A.4 · examples after a structure ───────────────────────── */
+
+/**
+ * 1–3 short examples after a skeleton or pattern, one at a time: each tap of "Keyingi misol" shows the next one (under its
+ * pictures and question, with browser audio, details in purple). The earlier ones stay. The black button waits for the last.
+ */
+function Examples({ examples, green, seconds, saved, onDone }: { examples: StructureExample[]; green: string[]; seconds?: number; saved?: string; onDone: (result: string) => void }) {
+  const [shown, setShown] = useState(saved ? examples.length : 0);
+  const more = shown < examples.length;
+  return (
+    <div className="space-y-3" data-testid="p12-examples" data-shown={shown}>
+      {examples.slice(0, shown).map((ex, i) => (
+        <div key={i} className="space-y-2" data-testid={`p12-example-${i + 1}`}>
+          {ex.pair ? (
+            <Pictures pair={ex.pair} label={ex.label} question={ex.question} />
+          ) : (
+            <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4">
+              <p lang="en" className="text-lead font-semibold" data-testid="p12-question">
+                “{ex.question}”
+              </p>
+            </Card>
+          )}
+          <ModelCard text={ex.text} green={green} seconds={seconds} />
+        </div>
+      ))}
+      {more && (
+        <PillAction size="md" variant="light" icon="chevronRight" onClick={() => {
+            const n = shown + 1;
+            setShown(n);
+            if (n >= examples.length) onDone("seen");
+          }} testId="p12-next-example">
+          Keyingi misol
+        </PillAction>
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── lesson 6 · Tezkor savollar ───────────────────────── */
+
+/**
+ * Six qo’shimcha savollar in a row (no pictures), each the same task as 3.5: tap the type, 5 s to prepare, 30 s to speak, free
+ * check. "Keyingi savol" brings the next one; the earlier ones stay on screen with their results.
+ */
+function Drill({ questions, saved, onDone }: { questions: readonly DrillQuestion[]; saved?: string; onDone: (result: string) => void }) {
+  const restored = decodeDrill(saved);
+  const [rows, setRows] = useState<FollowUpResult[]>(restored ?? []);
+  const [index, setIndex] = useState(restored ? questions.length - 1 : 0);
+  const current = rows[index];
+  const last = index === questions.length - 1;
+  const report = (i: number, result: string) => {
+    const r = decodeFollowUp(result);
+    if (!r) return;
+    const next = [...rows];
+    next[i] = r;
+    setRows(next);
+    if (i === questions.length - 1 && next.filter(Boolean).length === questions.length) onDone(encodeDrill(next));
+  };
+  return (
+    <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p12-drill" data-index={index}>
+      {questions.slice(0, index + 1).map((q, i) => (
+        <div key={q.text} className="space-y-2" data-testid={`p12-drill-${i + 1}`}>
+          <p className="px-1 text-label font-semibold text-fg-muted">
+            Savol {i + 1}/{questions.length}
+          </p>
+          <FollowUp question={q.text} questionType={q.type} saved={rows[i] ? encodeFollowUp(rows[i]) : undefined} onDone={(result) => report(i, result)} />
+        </div>
+      ))}
+      {current && !last && (
+        <PillAction size="md" variant="light" icon="chevronRight" onClick={() => setIndex(index + 1)} testId="p12-drill-next">
+          Keyingi savol
+        </PillAction>
+      )}
     </div>
   );
 }

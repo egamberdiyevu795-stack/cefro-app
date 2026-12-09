@@ -107,7 +107,7 @@ describe("the detectors, one per row of the plan's table", () => {
     const prompts = ["What can you see in these pictures?", "What are the advantages of indoor sports?", "Do you prefer outdoor sports or indoor sports?"];
     const wrong = ml({ evidence: ["", "Indoor sports are good.", "Outdoor sports."] });
     expect(fires("p12_wrong_template", input("1.2", wrong, { prompts }))?.evidence).toMatch(/Q5 is a sabab question/);
-    const right = ml({ evidence: ["", "One clear advantage is that you can train in any weather.", "If I had to choose, I would definitely go for outdoor sports."] });
+    const right = ml({ evidence: ["", "I believe the main advantage is that you can train in any weather.", "I prefer outdoor sports, mainly because the air is fresh."] });
     expect(fires("p12_wrong_template", input("1.2", right, { prompts }))).toBeNull();
   });
 

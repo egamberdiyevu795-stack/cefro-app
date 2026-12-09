@@ -57,6 +57,12 @@
   /* The underline of a key phrase (plan item 26: green fill + 2px underline, so it reads without colour too). */
   --color-key: #16a34a;
 
+  /* The details a student changes in a structure (picture details, an answer's own facts): purple text on a soft purple chip.
+     No purple existed; this is the one new hue token (A.1, 9 Dec). 7.1:1 on card, 6.4:1 on its own fill. The chip keeps its
+     shape, so colour is never the only signal. */
+  --color-detail: #6d28d9;
+  --color-detail-soft: #efe8fd;
+
   /* Positive change label */
   --color-lime: #c8f26c;
   --color-on-lime: #263409;

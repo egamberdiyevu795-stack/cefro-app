@@ -15,6 +15,7 @@ import { assertOwnedOrNotFound, ownsResource } from "@/server/identity/authoriza
 import { newId } from "@/server/ids";
 import { assertCanSubmitAttempt } from "@/server/limits/usage-limits";
 import { chargeForScoring, settleCharge } from "@/server/access/access-store";
+import { lesson7FreeAvailable } from "@/server/access/lesson7";
 import { assertAiAvailable, assertSignedInForScoring } from "@/server/cost/ai-cost";
 import type { PaidWith } from "@/domain/credits";
 import { examPartOf } from "@/domain/speaking/exam-part";
@@ -136,6 +137,8 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
     mockSession: mockSession !== null,
     previousPaidWith,
     lesson8: input.lesson === 8 && examPartOf(task) === "2",
+    // The Part 1.2 lesson 7 test: free once per account once the lessons are finished (server/access/lesson7.ts).
+    lesson7Free: input.lesson === 7 && examPartOf(task) === "1.2" ? await lesson7FreeAvailable(input.userId) : false,
   });
 
   // Part 1: offsets that don't fit the task (count, order, length) are dropped; the answer is still scored.

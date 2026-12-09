@@ -1,16 +1,23 @@
 import { piece, LESSON7_SELF_ID } from "./part1-2-pieces";
 import { msgs } from "./shared";
-import type { LessonFlow } from "./types";
+import type { LessonContext, LessonFlow } from "./types";
 
 /**
- * Part 1.2, lesson 7 · Yakuniy sinov. Same two ways as Part 1.1 lesson 7 (part1-1-lesson-7.ts); the text is CEFRO's own
- * minimal wording (listed in the pull request), the spec has only a “later” note.
- *  - off (the default): the lesson 6 final task again as a free self-check (pair G), no AI;
- *  - on: one real Part 1.2 task, scored by the existing evaluator, compared with the earliest scored Part 1.2 attempt.
- * The scored test is pair F (car vs public transport), as the spec keeps it for this lesson.
+ * Part 1.2, lesson 7 · Yakuniy sinov (9 Dec rework). Both ways use pair F (car vs public transport, task
+ * `b1-part1-2-car-or-public-transport`), never the 6.4 pair G task again:
+ *  - the free scored test (`ctx.lesson7State === "ai"`): every student gets ONE free AI-scored attempt, unlocked when Part 1.2
+ *    lessons 0–6 are finished (decided on the server, learn/[step]/page.tsx); the last button opens the real scored practice;
+ *  - otherwise the free self-check (pair F, no AI), then a line that says why there is no scored test this time.
+ * The scored test is compared with the student's earliest scored Part 1.2 attempt (the result page).
  */
 export const PART12_LESSON7_TASK = "b1-part1-2-car-or-public-transport";
 export const PART12_LESSON7_START = `/practice/speaking/${PART12_LESSON7_TASK}?lesson=7`;
+
+/** What lesson 7 can do for this student: the free scored test, or why it cannot. */
+export type Lesson7State = "ai" | "used" | "limit";
+
+/** The state this student is in (a Part 1.1 student, or where nothing was decided, has the plain on/off switch). */
+export const lesson7StateOf = (ctx: Pick<LessonContext, "lesson7Ai" | "lesson7State">): Lesson7State | "off" => ctx.lesson7State ?? (ctx.lesson7Ai ? "ai" : "off");
 
 export const PART12_LESSON_7: LessonFlow = {
   step: "part-1-2-lesson-7",
@@ -21,25 +28,30 @@ export const PART12_LESSON_7: LessonFlow = {
     {
       id: "p12-7-1",
       button: () => "Davom etish",
-      items: () => [
-        ...msgs("7-dars: yakuniy sinov. Bitta mavzu, imtihondagidek 3 ta savol, ketma-ket."),
-        ...msgs("Yordam deyarli yo’q. Skeletni va qoliplarni eslang."),
-      ],
+      items: () => msgs("7-dars: yakuniy sinov. Imtihondagidek 3 ta savol, ketma-ket. Yordam yo’q: skelet va qoliplarni eslang."),
     },
     {
       id: "p12-7-self",
-      skip: (ctx) => !!ctx.lesson7Ai,
+      skip: (ctx) => lesson7StateOf(ctx) === "ai",
       button: () => "Davom etish",
-      items: () => [piece({ type: "pictures", pair: "G" }), piece({ type: "full-task", task: "g", help: "final" }, LESSON7_SELF_ID)],
+      items: () => [piece({ type: "pictures", pair: "F" }), piece({ type: "full-task", task: "f", help: "final" }, LESSON7_SELF_ID)],
     },
     {
       id: "p12-7-done",
       finish: true,
-      button: (ctx) => (ctx.lesson7Ai ? "Sinovni boshlash" : "Bosh sahifaga"),
-      items: (ctx) =>
-        ctx.lesson7Ai
-          ? msgs("Endi sinovning o’zi: javobingizni AI baholaydi. Natijani birinchi baholangan javobingiz bilan solishtiramiz.")
-          : msgs("Bu safar sinovni o’zingiz tekshirdingiz. AI bilan baholash hozircha ochiq emas."),
+      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "Bosh sahifaga"),
+      items: (ctx) => {
+        switch (lesson7StateOf(ctx)) {
+          case "ai":
+            return msgs("Tayyormisiz? Javobingizni AI baholaydi va natijani oldingi natijangiz bilan solishtiraman. Bu sinov bir marta bepul.");
+          case "used":
+            return msgs("Bepul AI baholash allaqachon ishlatilgan. Bu safar sinovni o’zingiz tekshirdingiz.");
+          case "limit":
+            return msgs("Bugun AI baholash limiti tugadi. Ertaga qayta urinib ko’ring yoki hozir o’zingiz tekshiring.");
+          default:
+            return msgs("Bu safar sinovni o’zingiz tekshirdingiz. AI bilan baholash hozircha ochiq emas.");
+        }
+      },
     },
   ],
 };

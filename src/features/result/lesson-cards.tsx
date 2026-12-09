@@ -1,4 +1,5 @@
-import type { Lesson7Outcome } from "./lesson7";
+import type { Lesson7Outcome, Lesson7Part } from "./lesson7";
+import { Lesson4Compare } from "./Lesson4Compare";
 import { Card, CardHeader, Icon, PillButton } from "@/components/ds";
 import { Action, type ActionTarget } from "./sections";
 import { FinishPart2Link } from "./FinishPart2Link";
@@ -114,13 +115,30 @@ export function RetestCard({ onCompareEntry, homeHref, className }: { onCompareE
 }
 
 /** Part 1.1 / 1.2 lesson 7: one comparison line with the earliest scored attempt of this part. Never says "failed". */
-export function Lesson7Card({ outcome, onCompare, className }: { outcome: Lesson7Outcome; onCompare: ActionTarget | null; className?: string }) {
+export function Lesson7Card({
+  outcome,
+  onCompare,
+  className,
+  part,
+  score = null,
+  owner = null,
+}: {
+  outcome: Lesson7Outcome;
+  onCompare: ActionTarget | null;
+  className?: string;
+  part?: Lesson7Part;
+  /** The AI score of this answer, "4 / 6" (shown next to lesson 4's result when this is the first scored Part 1.2 answer). */
+  score?: string | null;
+  /** The student (whose browser holds lesson 4's result). */
+  owner?: string | null;
+}) {
   return (
     <Card aria-labelledby="lesson7-title" className={className} data-testid="lesson7-card">
       <CardHeader id="lesson7-title" title="7-dars: yakuniy sinov" />
       <p className="text-body text-fg" data-testid="lesson7-line">
-        {lesson7Line(outcome)}
+        {lesson7Line(outcome, part)}
       </p>
+      {part === "1.2" && outcome.kind === "first" && <Lesson4Compare owner={owner} score={score} />}
       {onCompare && (
         <div className="mt-4">
           <Action target={onCompare} variant="primary" icon="layers" className="w-full sm:w-auto">
@@ -133,9 +151,11 @@ export function Lesson7Card({ outcome, onCompare, className }: { outcome: Lesson
 }
 
 /** The one comparison line (also read by the tests). */
-export function lesson7Line(outcome: Lesson7Outcome): string {
+export function lesson7Line(outcome: Lesson7Outcome, part?: Lesson7Part): string {
   switch (outcome.kind) {
     case "first":
+      // Part 1.2 (9 Dec): the first scored answer is compared with lesson 4's structure results instead.
+      if (part === "1.2") return "Bu Part 1.2 dagi birinchi baholangan javobingiz. Shuning uchun uni 4-darsdagi natijangiz bilan solishtiramiz.";
       return "Bu — shu qism bo’yicha birinchi baholangan javobingiz. Keyingi urinishda uni shu natija bilan solishtiramiz.";
     case "better":
       return `Birinchi baholangan javobingiz: ${outcome.before} / ${outcome.max}. Hozir: ${outcome.after} / ${outcome.max}. Ball oshdi.`;

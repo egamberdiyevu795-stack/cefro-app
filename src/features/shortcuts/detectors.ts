@@ -114,7 +114,7 @@ const p12WrongTemplate: Detector = (input) => {
     if (!q || !prompt || q.status === "missing" || !q.evidence.trim()) continue;
     const kind = followKindOf(prompt);
     if (!kind) continue;
-    const openings = followOpenings({ text: prompt, short: prompt, type: kind, ...(/\b(advantages?|benefits?)\b/i.test(prompt) ? { afzallik: true as const } : {}) } satisfies FollowQuestion);
+    const openings = followOpenings({ text: prompt, short: prompt, type: kind } satisfies FollowQuestion);
     if (openings.some((o) => said(q.evidence, o))) continue;
     return { quote: clip(q.evidence.trim()), evidence: `Q${id + 3} is a ${kind} question; the opening “${PATTERNS.find((p) => p.key === kind)!.opening}” was not said` };
   }

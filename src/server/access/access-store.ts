@@ -274,6 +274,7 @@ function secondsToTomorrow(now: Date): number {
  *   - a part of a full mock: "mock" (the mock credit was used when the mock started);
  *   - a retry of a mock answer: "retry" (1 retry; none left → 1 mock credit becomes 4 retries; neither → 402 `no_retries`);
  *   - the lesson 8 Part 2 retest, the first time: "lesson8" (free once per account);
+ *   - the Part 1.2 lesson 7 test, the first time, once the Part 1.2 lessons are finished: "lesson7" (free once per account);
  *   - anything else: "practice" (the daily allowance, 429 `practice_allowance_reached`).
  *
  * Credits off (ACCESS_LIMITS): the same answer, nothing refused, and no mock credit converted.
@@ -284,7 +285,7 @@ export interface ScoringCharge {
 }
 
 export async function chargeForScoring(
-  input: { userId: string; mockSession: boolean; previousPaidWith: PaidWith | null | undefined; lesson8: boolean },
+  input: { userId: string; mockSession: boolean; previousPaidWith: PaidWith | null | undefined; lesson8: boolean; lesson7Free?: boolean },
   now = new Date(),
 ): Promise<ScoringCharge> {
   if (input.mockSession) return { paidWith: "mock", retryPlan: null };
@@ -299,6 +300,9 @@ export async function chargeForScoring(
     const { lesson8FreeUsedAt } = await readUserAccess(input.userId);
     if (lesson8FreeUsedAt === null) return { paidWith: "lesson8", retryPlan: null };
   }
+  // The Part 1.2 lesson 7 test: the caller found it free (once per account, lessons finished: server/access/lesson7.ts).
+  // After that it is an ordinary practice answer, paid with the daily allowance.
+  if (input.lesson7Free) return { paidWith: "lesson7", retryPlan: null };
   await assertPracticeAllowance(input.userId, now);
   return { paidWith: "practice", retryPlan: null };
 }

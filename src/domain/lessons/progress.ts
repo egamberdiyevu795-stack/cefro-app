@@ -42,6 +42,13 @@ export function clearBridgeRetryResults(answers: Record<string, string>): Record
 export function clearPart12RetryResults(screenId: string, answers: Record<string, string>): Record<string, string> {
   const next = { ...answers };
   if (screenId === "p12-2-6") delete next["p12-2-say"];
+  // 2.6 failed → back to 2.4c (level 3) once: that level and the 2.6 result are cleared and the loop is remembered, so a
+  // second failure goes on to 2.7 instead of sending the student round again.
+  if (screenId === "p12-2-4-r3") {
+    delete next["p12-2-r3"];
+    delete next["p12-2-say"];
+    next["p12-2-loop"] = "1";
+  }
   if (screenId === "p12-3-5-1") for (const id of ["p12-3-say-1", "p12-3-say-2", "p12-3-say-3"]) delete next[id];
   if (screenId === "p12-6-yakuniy") delete next["p12-6-final"];
   return next;

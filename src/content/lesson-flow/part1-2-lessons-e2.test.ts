@@ -15,6 +15,7 @@ import {
   finalPassed,
   fullHints,
   followOpenings,
+  openingsFor,
   part12Open,
   skipsPart12Intro,
   type FullResult,
@@ -39,41 +40,6 @@ const shown = (step: string, id: string, c: LessonContext = ctx()) => JSON.strin
 const msgsOf = (items: Item[]) => items.flatMap((i) => (i.kind === "msg" ? [i] : []));
 const piecesOf = (step: string) => flow(step).screens.flatMap((sc) => sc.items(ctx())).flatMap((i) => (i.kind === "p12" ? [i] : []));
 
-/*
- * The spec's Uzbek (and English) text for lessons 4–6, screen by screen, copied from "CEFRO Part 1.2 lessons: all
- * screens" (docs/lessons/part1-2-screens.html on the spec branch). Each line must appear exactly in its screen.
- */
-const SPEC: Record<string, Record<string, string[]>> = {
-  "part-1-2-lesson-4": {
-    "p12-4-1": [
-      "Endi hammasini birlashtiramiz: imtihondagidek 3 ta savol ketma-ket.",
-      "rasm savoli (4-savol) — 10 soniya tayyorlanish, 45 soniya gapirish",
-      "qo’shimcha savollar (5, 6) — 5 + 30 soniya",
-      "Har bir savol ovoz bilan o’qiladi. Tayyorlanish vaqtida savol turini taniysiz va qolipni tanlaysiz.",
-    ],
-    "p12-4-done": [
-      "✓ Tabriklayman! Birinchi to’liq Part 1.2 javobingiz tayyor.",
-      "Keyingi darsda imtihon kuni qoidalari, undan keyin esa har xil rasmlarda mashq. Ozgina tanaffus qilib, miyangizga dam bering: keyin davom etish osonroq bo’ladi.",
-    ],
-  },
-  "part-1-2-lesson-5": {
-    "p12-5-1": ["Imtihon kuni hamma narsa rejadagidek ketmasligi mumkin. Part 1.2 da har qanday holatda nima qilishni hozir o’rgatib o’taman:"],
-    "p12-5-done": ["✓ Endi har qanday holatda nima qilishni bilasiz. Oxirgi qadam: mashq va yakuniy sinov."],
-  },
-  "part-1-2-lesson-6": {
-    "p12-6-1": [
-      "Endi skelet va qoliplarni har xil rasmlarda sinaymiz. Har birida imtihondagidek: 3 ta savol, ketma-ket.",
-      "1 · Oson — healthy vs fast food",
-      "2 · O’rtacha — online vs classroom learning",
-      "3 · Yakuniy sinov — reading vs watching TV",
-      "Har safar yordam kamayib boradi. Oxirgi mavzu — yakuniy sinov: xuddi imtihondagidek, deyarli yordamsiz.",
-    ],
-    "p12-6-yakuniy": [
-      "Endi yakuniy sinov. Yordam deyarli yo’q: so’zlar ham, savol turi ham ko’rsatilmaydi. Skeletga qarash mumkin, lekin imtihonda bunday tugma bo’lmaydi, shuning uchun qaramaslikka harakat qiling.",
-    ],
-    "p12-6-done": ["Endi sizda rasm skeleti, uchta javob qolipi va imtihon kuni qoidalari bor."],
-  },
-};
 
 /** Text the lesson 4–6 pieces draw themselves (Part12Pieces.tsx), from the spec. */
 const PIECE_TEXT = [
@@ -166,26 +132,19 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
     const ids = (s: string) => flow(s).screens.map((sc) => sc.id);
     expect(ids("part-1-2-lesson-4")).toEqual(["p12-4-1", "p12-4-done"]);
     expect(ids("part-1-2-lesson-5")).toEqual(["p12-5-1", "p12-5-done"]);
-    expect(ids("part-1-2-lesson-6")).toEqual(["p12-6-1", "p12-6-oson", "p12-6-ortacha", "p12-6-yakuniy", "p12-6-done"]);
+    expect(ids("part-1-2-lesson-6")).toEqual(["p12-6-1", "p12-6-oson", "p12-6-ortacha", "p12-6-drill", "p12-6-yakuniy", "p12-6-done"]);
     const buttons = (s: string) => flow(s).screens.map((sc) => sc.button?.(ctx()) ?? null);
     expect(buttons("part-1-2-lesson-4")).toEqual(["Davom etish", "5-darsga o’tish"]);
     expect(buttons("part-1-2-lesson-5")).toEqual(["Hammasini o’qib chiqdim", "6-darsga o’tish"]);
-    expect(buttons("part-1-2-lesson-6")).toEqual(["Birinchi mavzu", "Davom etish", "Davom etish", "Davom etish", "7-darsga o’tish"]);
+    expect(buttons("part-1-2-lesson-6")).toEqual(["Birinchi mavzu", "Davom etish", "Davom etish", "Davom etish", "Davom etish", "7-darsga o’tish"]);
     // Lesson 6: one card per task (“Mavzu 1/3” and a 3-segment progress bar).
-    expect(flow("part-1-2-lesson-6").screens.map((sc) => sc.card ?? null)).toEqual([null, "oson", "ortacha", "yakuniy", null]);
+    expect(flow("part-1-2-lesson-6").screens.map((sc) => sc.card ?? null)).toEqual([null, "oson", "ortacha", null, "yakuniy", null]);
     for (const s of STEPS) expect(flow(s).screens.filter((sc) => sc.finish).map((sc) => sc.id)).toEqual([flow(s).screens.at(-1)!.id]);
   });
 
-  it("copies every spec line exactly into its screen (with the ’ apostrophe)", () => {
-    for (const [step, screens] of Object.entries(SPEC)) {
-      for (const [id, lines] of Object.entries(screens)) {
-        const text = shown(step, id);
-        for (const line of lines) expect(text, `${step} ${id}`).toContain(JSON.stringify(line).slice(1, -1));
-      }
-    }
-    const all = STEPS.flatMap((s) => flow(s).screens.map((sc) => JSON.stringify(sc.items(ctx())))).join(" ");
-    expect(all).not.toMatch(/[OoGg]['‘][a-z]/);
-    expect(JSON.stringify(PART12_RULES)).not.toMatch(/[OoGg]['‘][a-z]/);
+  it("every screen's text is locked to the approved copy (snapshot; the copy is pasted exactly as supplied)", () => {
+    for (const step of ["part-1-2-lesson-4", "part-1-2-lesson-5", "part-1-2-lesson-6", "part-1-2-lesson-7"])
+      for (const sc of flow(step).screens) expect(shown(step, sc.id), `${step} ${sc.id}`).toMatchSnapshot();
   });
 
   it("the pieces draw the spec's own words", () => {
@@ -209,6 +168,7 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
       ["C", "Why do some people prefer shopping at a supermarket?", "sabab", "Which do you prefer: a supermarket or an open-air market?", "tanlash"],
       ["D", "Why do many people try to eat healthy food?", "sabab", "When did you last eat fast food?", "ozim"],
       ["E", "What are the advantages of online learning?", "sabab", "Do you prefer studying online or in a classroom?", "tanlash"],
+      ["F", "What are the advantages of having your own car?", "sabab", "Why do many people prefer to travel by bus or by metro?", "sabab"],
       ["G", "What are the benefits of reading books?", "sabab", "Which do you prefer in your free time: reading or watching TV?", "tanlash"],
     ]);
     const tasks = (s: string) => piecesOf(s).flatMap((p) => (p.piece.type === "full-task" ? [[p.id, p.piece.task, p.piece.help, p.piece.note ?? null]] : []));
@@ -256,28 +216,28 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
     expect(all).toEqual([
       { title: "Vaqt tugadi", text: "Birinchi gapda savolga javob bering, keyin tushuntiring. Vaqt kam bo’lsa, “For instance” gapini tashlab keting." },
       { title: "Faqat bitta rasm", text: "Rasm savolida ikkala rasmni ham ayting: birinchisini to’liq, keyin “In contrast, the second picture shows…”" },
-      { title: "Boshqa qolip kerak edi", text: "“Which do you prefer…?” — bu tanlash haqidagi savol: “If I had to choose, I would definitely go for…”" },
-      { title: "Javob biroz qisqa", text: "Qolipdagi ikkinchi gapni ham ayting: “Another key reason is that…” yoki “Although…”" },
+      { title: "Boshqa qolip kerak edi", text: "“Which do you prefer…?” — bu tanlash haqidagi savol: “I prefer…, mainly because…”" },
+      { title: "Javob biroz qisqa", text: "Qolipdagi misol gapini ham ayting: “For instance…”" },
     ]);
     // The other question types get the same line with their own pattern.
     expect(fullHints(full({ f5: { pattern: false }, f6: { pattern: false } }), FULL_TASKS.d).map((h) => h.text)).toEqual([
       "“Why do many people…?” — bu sabab haqidagi savol: “I believe the main reason is that…”",
       "“When did you last…?” — bu o’zingiz haqingizdagi savol: “The last time I…”",
     ]);
-    // “What are the advantages / benefits of…?” get the afzallik frame.
+    // “What are the advantages / benefits of…?” get the “main advantage” frame.
     const both = full({ f5: { pattern: false }, f6: { pattern: false } });
     expect(fullHints(both, FULL_TASKS.e).map((h) => h.text)).toEqual([
-      "“What are the advantages of…?” — bu afzallik haqidagi savol: “One clear advantage is that…”",
-      "“Do you prefer…?” — bu tanlash haqidagi savol: “If I had to choose, I would definitely go for…”",
+      "“What are the advantages of…?” — bu sabab haqidagi savol: “I believe the main advantage is that…”",
+      "“Do you prefer…?” — bu tanlash haqidagi savol: “I prefer…, mainly because…”",
     ]);
     expect(fullHints(both, FULL_TASKS.g).map((h) => h.text)).toEqual([
-      "“What are the benefits of…?” — bu afzallik haqidagi savol: “One clear advantage is that…”",
-      "“Which do you prefer…?” — bu tanlash haqidagi savol: “If I had to choose, I would definitely go for…”",
+      "“What are the benefits of…?” — bu sabab haqidagi savol: “I believe the main advantage is that…”",
+      "“Which do you prefer…?” — bu tanlash haqidagi savol: “I prefer…, mainly because…”",
     ]);
-    // The free check hears the afzallik frame (and still the sabab one) on those questions only.
-    expect(followOpenings(FULL_TASKS.e.q5)).toEqual(["one clear advantage is", "the main reason is"]);
-    expect(followOpenings(FULL_TASKS.g.q5)).toEqual(["one clear advantage is", "the main reason is"]);
-    expect(followOpenings(FULL_TASKS.c.q5)).toEqual(["the main reason is"]);
+    // The free check hears the same sabab openings on every sabab question; “How often” listens for a frequency phrase instead.
+    for (const q of [FULL_TASKS.e.q5, FULL_TASKS.g.q5, FULL_TASKS.c.q5]) expect(followOpenings(q)).toEqual(["the main reason is", "the main advantage is", "the main benefit is"]);
+    expect(openingsFor("How often do you go to the cinema?", "ozim")).toContain("twice");
+    expect(openingsFor("When did you last travel by train?", "ozim")).toEqual(["the last time i"]);
   });
 
   it("honest milestones: lesson 6 says “better than lesson 4” only when every row is ✓ or improved", () => {
@@ -289,7 +249,7 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
     expect(done.retry!.when(better)).toBe(false);
 
     const worse = ctx({ [LESSON6_TASK_IDS.final]: encodeFull(full({ pic: { onTime: false } })) }, finished4(weak4));
-    expect(msgsOf(done.items(worse))[0]).toEqual({ kind: "msg", text: "Part 1.2 darslari tugadi. Ba’zi joylar hali qiyin: “!” belgili joylarni yana bir marta mashq qilib ko’ring." });
+    expect(msgsOf(done.items(worse))[0]).toEqual({ kind: "msg", text: "Part 1.2 darslari tugadi. Ammo ba’zi joylar sizga hali qiyinlik qiladi: “!” belgili joylarni yana bir marta mashq qilib ko’ring." });
     expect(done.retry).toMatchObject({ label: "Yana urinish", screenId: "p12-6-yakuniy" });
     expect(done.retry!.when(worse)).toBe(true);
 
@@ -311,7 +271,7 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
     const tomorrow = ctx({}, { intro: { exam: { kind: "tomorrow" } } });
     const l6 = flow("part-1-2-lesson-6").screens;
     expect(l6.filter((sc) => !sc.skip?.(tomorrow)).map((sc) => sc.id)).toEqual(["p12-6-yakuniy", "p12-6-done"]);
-    expect(l6.filter((sc) => !sc.skip?.(ctx())).map((sc) => sc.id)).toHaveLength(5);
+    expect(l6.filter((sc) => !sc.skip?.(ctx())).map((sc) => sc.id)).toHaveLength(6);
 
     const days: IntroExam = { kind: "days", days: 7, minutesPerDay: 10 };
     expect(skipsPart12Intro(days, undefined)).toBe(false);

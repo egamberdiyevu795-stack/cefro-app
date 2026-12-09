@@ -50,7 +50,7 @@ export function AttemptResult({
    * Coming from Part 1.1 / 1.2 lesson 7 (?lesson=7, only where the owner switched it on): the earliest scored attempt of this
    * part to compare with (null: there is none). Absent when the page was not opened from lesson 7.
    */
-  lesson7?: { part: Lesson7Part; entry: AttemptView | null } | null;
+  lesson7?: { part: Lesson7Part; entry: AttemptView | null; owner?: string | null } | null;
   /** Next to "Shu maqsad bilan qayta urinish" on a mock answer: the retries left; null: nothing shown. */
   retryNote?: string | null;
   /**
@@ -209,6 +209,9 @@ export function AttemptResult({
         lesson7Card = (
           <Lesson7Card
             outcome={outcome}
+            part={lesson7.part}
+            owner={lesson7.owner ?? null}
+            score={now ? `${now.result.scoring.band} / ${now.result.scoring.band_max}` : null}
             onCompare={
               first && now && lesson7.entry && lesson7.entry.id !== attempt.id
                 ? () => {

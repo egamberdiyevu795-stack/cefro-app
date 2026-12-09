@@ -301,9 +301,10 @@ export const speakingAttempts = sqliteTable(
     feedbackHelpfulAt: text("feedback_helpful_at"),
     /**
      * What paid for this scoring (migration 0017, domain/credits.ts): "mock" (a part of a full mock), "retry" (a retry of
-     * a mock answer), "lesson8" (the one free lesson 8 retest), "practice" (a daily practice answer). Null before 0017.
+     * a mock answer), "lesson8" (the one free lesson 8 retest), "lesson7" (the one free AI-scored Part 1.2 lesson 7 test, a TypeScript-only
+     * value: the column is plain text), "practice" (a daily practice answer). Null before 0017.
      */
-    paidWith: text("paid_with", { enum: ["mock", "retry", "lesson8", "practice"] }),
+    paidWith: text("paid_with", { enum: ["mock", "retry", "lesson8", "lesson7", "practice"] }),
     ...timestamps,
     updatedAt: text("updated_at").notNull(),
   },

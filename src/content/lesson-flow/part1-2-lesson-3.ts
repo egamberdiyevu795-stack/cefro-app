@@ -3,7 +3,7 @@ import { msgs } from "./shared";
 import type { LessonContext, LessonFlow, Screen } from "./types";
 
 /**
- * Part 1.2, lesson 3 · Uchta savol turi (~12 min): qo’shimcha savollar (5 va 6). Pair A stays on top of every screen
+ * Part 1.2, lesson 3 · Uchta savol turi (~20 min): qo’shimcha savollar (5 va 6). Pair A stays on top of every screen
  * with the question being answered. Answer map (speaking screens only): 4-savol ✓, 5-savol in progress.
  */
 
@@ -11,20 +11,30 @@ import type { LessonContext, LessonFlow, Screen } from "./types";
 const MAP: Part12MapState = ["done", "progress", undefined];
 export const SAY_IDS = ["p12-3-say-1", "p12-3-say-2", "p12-3-say-3"] as const;
 
-/** 3.3: the three patterns, each under its question (“Keyingisi” between them). */
+/**
+ * 3.3: the three patterns, each under its question (“Keyingisi” between them): the pattern card (purple details, green key
+ * phrases with glosses, folded O’zbekcha), the model answer, then one more example, one at a time.
+ */
+export const EXAMPLE_IDS = ["p12-3-ex-sabab", "p12-3-ex-tanlash", "p12-3-ex-ozim"] as const;
 const patternScreens: Screen[] = PATTERNS.map((pattern, i) => ({
   id: `p12-3-3-${pattern.key}`,
   part12Map: MAP,
   button: () => (i < PATTERNS.length - 1 ? "Keyingisi" : "Yodlashni boshlash"),
   items: () => [
-    ...(i === 0 ? msgs("Har bir qolip birinchi gapdayoq savolga javob beradi. 1-darsdagi sirni eslang!") : []),
+    ...(i === 0
+      ? msgs(
+          "Har bir qolip birinchi gapdayoq savolga javob beradi. 1-darsdagi sirni eslang!",
+          "Qo’shimcha savollarda murakkab gap tuzaman deb xato qilmang. Soddaroq bo’lsa ham, to’g’ri gapiring: xatosiz oddiy gap xatoli murakkab gapdan yaxshiroq.",
+        )
+      : []),
     piece({ type: "pictures", pair: "A", label: pattern.label, question: pattern.question }),
-    piece({ type: "gaps", text: pattern.gaps, green: pattern.green, title: pattern.label }),
-    piece({ type: "model", text: pattern.model, green: pattern.green, seconds: 25 }),
+    ...pattern.structures.map((st) => piece({ type: "gaps", text: st.gaps, green: st.green, title: st.opener ? `${pattern.label} · ${st.opener}` : pattern.label, glosses: st.glosses, uz: st.uz })),
+    piece({ type: "model", text: pattern.model, green: pattern.green, seconds: 25, glosses: pattern.glosses }),
+    piece({ type: "examples", examples: [pattern.example], green: pattern.green, seconds: 25 }, EXAMPLE_IDS[i]),
   ],
 }));
 
-/** 3.4: rounds for each pattern in turn (“Qolip 1/3”): read aloud → first letters → hidden; a stop point after each. */
+/** 3.4: the ladder for each pattern in turn (“Qolip 1/3”): 3 levels, 3 times each; a stop point after each. */
 const roundScreens: Screen[] = PATTERNS.map((pattern, i) => ({
   id: `p12-3-4-${pattern.key}`,
   title: `Qolip ${i + 1}/3`,
@@ -90,7 +100,7 @@ export const PART12_LESSON_3: LessonFlow = {
       items: (ctx: LessonContext) => [
         followUpsPassed(ctx, SAY_IDS)
           ? { kind: "msg", tone: "good", text: "✓ Tabriklayman! Endi qo’shimcha savollarga 30 soniyada javob berishni bilasiz." }
-          : { kind: "msg", text: "Uchta qolipni o’rgandingiz, lekin hali to’liq chiqmadi, bu normal holat. Yana bir marta urinib ko’ring yoki keyingi darsda mashq qilamiz." },
+          : { kind: "msg", text: "Uchta qolipni o’rgandingiz, lekin bu hali to’liq degani emas. Bu normal holat. Yana bir marta urinib ko’ring yoki keyingi darsda mashq qilamiz." },
         ...msgs("Uchta qolipni daftaringizdagi rasm skeleti ostiga yozing.", "Keyingi darsda hammasini birlashtiramiz: imtihondagidek to’liq Part 1.2."),
       ],
     },

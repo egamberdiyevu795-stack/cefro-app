@@ -29,6 +29,6 @@ export const msgs = (...texts: string[]): Item[] => texts.map((text) => ({ kind:
  * Parts 2 and 3. A speaking piece is one the student answers aloud (a take, a say, a timed read, a round of reading).
  */
 const SPEAKING_P11 = new Set(["baseline", "say", "own", "recall", "take4", "hidden", "set6"]);
-const SPEAKING_P12 = new Set(["rounds", "timed-read", "picture-task", "follow-up", "full-task"]);
+const SPEAKING_P12 = new Set(["rounds", "timed-read", "picture-task", "follow-up", "full-task", "drill"]);
 export const speaksOn = (items: readonly Item[]): boolean =>
   items.some((item) => (item.kind === "p11" && SPEAKING_P11.has(item.piece.type)) || (item.kind === "p12" && SPEAKING_P12.has(item.piece.type)));

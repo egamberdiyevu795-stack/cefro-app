@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-labelledby="t d">
+  <title id="t">An old man on a bench in a quiet village</title>
+  <desc id="d">Original illustration made for CEFRO. © 2026 CEFRO. All rights reserved. A quiet village street: an old man with a walking stick sits on a wooden bench in front of a small house with a garden, with two hens on the dirt road and green hills behind.</desc>
+  <rect width="480" height="360" fill="#e8f1f8"/>
+  <circle cx="410" cy="56" r="26" fill="#fbe7a1"/>
+  <ellipse cx="120" cy="64" rx="44" ry="14" fill="#fff"/><ellipse cx="150" cy="56" rx="30" ry="12" fill="#fff"/>
+  <path d="M0 200 Q120 150 240 192 T480 180 V360 H0 Z" fill="#b8d99a"/>
+  <path d="M0 250 Q160 214 300 246 T480 236 V360 H0 Z" fill="#9cc77f"/>
+  <path d="M0 360 Q140 292 260 272 Q360 258 480 262 V360 Z" fill="#e6d5b0"/>
+  <rect x="50" y="170" width="120" height="84" fill="#e9d2a8"/><path d="M40 172 L110 118 L180 172 Z" fill="#b5503c"/>
+  <rect x="94" y="206" width="32" height="48" fill="#7a5a3c"/><rect x="62" y="190" width="22" height="22" fill="#cfe3f2"/><rect x="136" y="190" width="22" height="22" fill="#cfe3f2"/>
+  <rect x="26" y="236" width="150" height="10" fill="#7fb06a"/>
+  <rect x="396" y="150" width="12" height="70" fill="#7a5a3c"/><circle cx="402" cy="132" r="38" fill="#5f9e4f"/><circle cx="380" cy="150" r="22" fill="#4f8a43"/>
+  <rect x="224" y="244" width="130" height="10" rx="3" fill="#7a5a3c"/><rect x="224" y="214" width="130" height="8" rx="3" fill="#7a5a3c"/>
+  <rect x="232" y="254" width="8" height="24" fill="#5b4330"/><rect x="338" y="254" width="8" height="24" fill="#5b4330"/>
+  <rect x="236" y="214" width="6" height="32" fill="#5b4330"/><rect x="336" y="214" width="6" height="32" fill="#5b4330"/>
+  <path d="M276 244 L274 270" stroke="#4a5a7a" stroke-width="11" stroke-linecap="round"/><path d="M300 244 L304 270" stroke="#4a5a7a" stroke-width="11" stroke-linecap="round"/>
+  <ellipse cx="270" cy="274" rx="10" ry="5" fill="#2f2f2f"/><ellipse cx="308" cy="274" rx="10" ry="5" fill="#2f2f2f"/>
+  <path d="M290 192 L290 244" stroke="#8c5a3c" stroke-width="30" stroke-linecap="round"/>
+  <path d="M276 204 L262 232 L286 238" stroke="#d9a07a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M304 204 L322 230" stroke="#d9a07a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M324 226 L330 280" stroke="#5b4330" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="290" cy="170" r="15" fill="#d9a07a"/>
+  <path d="M276 170 Q278 152 292 154 Q304 156 304 170 Q296 162 290 163 Q282 163 276 170 Z" fill="#f2f2f2"/>
+  <path d="M278 176 Q290 192 302 176 Q296 186 290 186 Q284 186 278 176 Z" fill="#f2f2f2"/>
+  <ellipse cx="410" cy="300" rx="14" ry="10" fill="#b5503c"/><circle cx="422" cy="290" r="6" fill="#b5503c"/><path d="M426 288 l7 2 -7 2 z" fill="#f2b01e"/>
+  <ellipse cx="170" cy="310" rx="12" ry="9" fill="#f2f2f2"/><circle cx="180" cy="301" r="5" fill="#f2f2f2"/><path d="M184 300 l6 2 -6 2 z" fill="#f2b01e"/>
+</svg>

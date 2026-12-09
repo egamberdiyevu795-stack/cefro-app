@@ -124,6 +124,7 @@ export function LessonPlayer({
   serverProgress,
   demo = false,
   lesson7Ai = false,
+  lesson7State,
   embedded,
 }: {
   /**
@@ -134,6 +135,8 @@ export function LessonPlayer({
   embedded?: { onClose: () => void; onPractising?: (practising: boolean) => void; closeLabel: string; exitLabel: string };
   /** Part 1.1 / 1.2 lesson 7: the owner switched "AI baholi 7-dars" on for this student. */
   lesson7Ai?: boolean;
+  /** Part 1.2 lesson 7: the free scored test is open, used or over today's limit (decided on the server). */
+  lesson7State?: "ai" | "used" | "limit";
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
   step: string;
   /** Whose progress this is (the account id; "demo" in mock mode): progress is kept per student in this browser. */
@@ -205,8 +208,8 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(
-    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finished: finishedAnswers, lesson7Ai }),
-    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finishedAnswers, lesson7Ai],
+    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finished: finishedAnswers, lesson7Ai, lesson7State }),
+    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finishedAnswers, lesson7Ai, lesson7State],
   );
   const screens = flow.screens;
   // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.
@@ -802,6 +805,8 @@ function ScreenView({
   // never holds the student back: it waits for the network on its own, and the details are kept in this browser too.
   const goNext = () => {
     if (recordDetails && !demo && (screen.saveDetails || screen.saveExtras)) saveToServer(screen.saveDetails ? { details: ctx.details } : { extras: ctx.extras });
+    // A failed task that sends the student back to an earlier screen of the lesson (Part 1.2, 2.6 → 2.4c).
+    if (screen.nextBack?.when(ctx)) return onRetry(screen.nextBack.screenId);
     onNext();
   };
 

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-labelledby="t d">
+  <title id="t">A man working on a laptop in a modern office</title>
+  <desc id="d">Original illustration made for CEFRO. © 2026 CEFRO. All rights reserved. In a modern open-plan office a man in a blue shirt works on a laptop at his desk, concentrating, while two colleagues talk next to a glass wall behind him.</desc>
+  <rect width="480" height="360" fill="#e9edf3"/>
+  <rect y="280" width="480" height="80" fill="#c9d0db"/>
+  <rect x="20" y="30" width="170" height="130" fill="#cfe3f2"/><path d="M20 120 L80 80 L130 110 L190 70 V160 H20 Z" fill="#a8c7de"/>
+  <rect x="20" y="30" width="170" height="130" fill="none" stroke="#9aa6bf" stroke-width="4"/><path d="M105 30 V160" stroke="#9aa6bf" stroke-width="4"/>
+  <rect x="320" y="60" width="140" height="190" fill="#cfe3f2" opacity="0.55" stroke="#9aa6bf" stroke-width="4"/>
+  <rect x="350" y="170" width="60" height="30" fill="#f2f2f2" opacity="0.5"/>
+  <rect x="340" y="214" width="110" height="10" rx="3" fill="#7a5a3c"/><rect x="346" y="224" width="6" height="40" fill="#5b4330"/><rect x="438" y="224" width="6" height="40" fill="#5b4330"/>
+  <rect x="372" y="196" width="40" height="18" rx="3" fill="#3a3f4f"/><rect x="380" y="200" width="24" height="10" fill="#7fb6ff"/>
+  <ellipse cx="396" cy="322" rx="15" ry="4" fill="#000" opacity="0.12"/>
+  <path d="M391 282 L390 320" stroke="#2f2f2f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M401 282 L402 320" stroke="#2f2f2f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M396 248 L396 284" stroke="#8a4fd1" stroke-width="21" stroke-linecap="round"/>
+  <path d="M386 252 L384 280" stroke="#b97a50" stroke-width="6" stroke-linecap="round"/>
+  <path d="M406 252 L408 280" stroke="#b97a50" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="396" cy="234" r="10" fill="#b97a50"/>
+  <path d="M386 233 Q387 221 398 223 Q407 224 406 233 Q400 228 386 233 Z" fill="#1f1a14"/>
+  <ellipse cx="444" cy="324" rx="14" ry="4" fill="#000" opacity="0.12"/>
+  <path d="M440 286 L439 322" stroke="#3b3b3b" stroke-width="8" stroke-linecap="round"/>
+  <path d="M448 286 L449 322" stroke="#3b3b3b" stroke-width="8" stroke-linecap="round"/>
+  <path d="M444 254 L444 288" stroke="#2fa36b" stroke-width="20" stroke-linecap="round"/>
+  <path d="M435 257 L432 284" stroke="#d9a07a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M453 257 L456 284" stroke="#d9a07a" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="444" cy="241" r="10" fill="#d9a07a"/>
+  <path d="M434 239 Q436 228 446 230 Q455 231 454 239 Q448 235 434 239 Z" fill="#6b4a2a"/>
+  <rect x="90" y="226" width="190" height="12" rx="3" fill="#8a6a46"/><rect x="100" y="238" width="8" height="46" fill="#6b4f33"/><rect x="262" y="238" width="8" height="46" fill="#6b4f33"/>
+  <rect x="146" y="190" width="78" height="40" rx="3" fill="#3a3f4f"/><rect x="152" y="195" width="66" height="30" fill="#7fb6ff"/><rect x="132" y="228" width="106" height="6" rx="3" fill="#2f2f2f"/>
+  <rect x="94" y="256" width="40" height="8" rx="3" fill="#2f4f7f"/><rect x="108" y="262" width="12" height="22" fill="#2f2f2f"/>
+  <path d="M170 282 L170 252" stroke="#2f4f7f" stroke-width="30" stroke-linecap="round" opacity="0"/>
+  <path d="M186 258 L186 290" stroke="#2f2f2f" stroke-width="12" stroke-linecap="round"/><path d="M204 258 L204 290" stroke="#2f2f2f" stroke-width="12" stroke-linecap="round"/>
+  <path d="M195 196 L195 258" stroke="#2f7fe4" stroke-width="30" stroke-linecap="round"/>
+  <path d="M183 208 L170 226 L196 230" stroke="#c98b5f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M207 208 L222 226 L200 230" stroke="#c98b5f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="195" cy="172" r="15" fill="#c98b5f"/><path d="M180 170 Q182 154 196 155 Q209 157 209 170 Q201 162 195 163 Q186 163 180 170 Z" fill="#3b2a1f"/>
+</svg>

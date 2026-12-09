@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-labelledby="t d">
+  <title id="t">Children playing football in a park</title>
+  <desc id="d">Original illustration made for CEFRO. © 2026 CEFRO. All rights reserved. Children playing football in a green park on a sunny day: four children in colourful shirts chase a ball on the grass, with trees and a bench behind them.</desc>
+  <rect width="480" height="360" fill="#dff0fb"/>
+  <circle cx="60" cy="52" r="26" fill="#fbe7a1"/>
+  <ellipse cx="300" cy="60" rx="46" ry="14" fill="#fff"/>
+  <ellipse cx="330" cy="52" rx="30" ry="12" fill="#fff"/>
+  <path d="M0 170 Q120 140 240 166 T480 158 V360 H0 Z" fill="#b8d99a"/>
+  <rect y="210" width="480" height="150" fill="#9cc77f"/>
+  <rect x="380" y="130" width="12" height="60" fill="#7a5a3c"/><circle cx="386" cy="118" r="34" fill="#5f9e4f"/>
+  <rect x="436" y="150" width="9" height="46" fill="#7a5a3c"/><circle cx="440" cy="140" r="24" fill="#4f8a43"/>
+  <rect x="30" y="150" width="9" height="50" fill="#7a5a3c"/><circle cx="34" cy="138" r="28" fill="#5f9e4f"/>
+  <rect x="96" y="176" width="70" height="8" rx="3" fill="#7a5a3c"/><rect x="102" y="184" width="6" height="22" fill="#5b4330"/><rect x="154" y="184" width="6" height="22" fill="#5b4330"/>
+  <ellipse cx="150" cy="302" rx="16" ry="4" fill="#000" opacity="0.12"/>
+  <path d="M145 260 L144 300" stroke="#2f4f7f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M155 260 L156 300" stroke="#2f4f7f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M150 224 L150 262" stroke="#e4572e" stroke-width="22" stroke-linecap="round"/>
+  <path d="M140 228 L137 258" stroke="#c98b5f" stroke-width="6" stroke-linecap="round"/>
+  <path d="M160 228 L163 258" stroke="#c98b5f" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="150" cy="210" r="11" fill="#c98b5f"/>
+  <path d="M139 208 Q141 196 152 198 Q162 199 161 208 Q154 203 139 208 Z" fill="#3b2a1f"/>
+  <ellipse cx="238" cy="312" rx="17" ry="4" fill="#000" opacity="0.12"/>
+  <path d="M233 268 L232 310" stroke="#2f2f2f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M243 268 L244 310" stroke="#2f2f2f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M238 230 L238 270" stroke="#2f7fe4" stroke-width="23" stroke-linecap="round"/>
+  <path d="M228 234 L224 266" stroke="#b97a50" stroke-width="6" stroke-linecap="round"/>
+  <path d="M248 234 L252 266" stroke="#b97a50" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="238" cy="216" r="12" fill="#b97a50"/>
+  <path d="M226 213 Q229 201 240 203 Q251 204 250 213 Q242 208 226 213 Z" fill="#1f1a14"/>
+  <ellipse cx="330" cy="298" rx="15" ry="4" fill="#000" opacity="0.12"/>
+  <path d="M325 258 L324 296" stroke="#2f4f7f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M335 258 L336 296" stroke="#2f4f7f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M330 224 L330 260" stroke="#f2b01e" stroke-width="21" stroke-linecap="round"/>
+  <path d="M320 228 L318 256" stroke="#d9a07a" stroke-width="6" stroke-linecap="round"/>
+  <path d="M340 228 L342 256" stroke="#d9a07a" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="330" cy="210" r="10" fill="#d9a07a"/>
+  <path d="M320 209 Q321 197 332 199 Q341 200 340 209 Q334 204 320 209 Z" fill="#6b4a2a"/>
+  <ellipse cx="400" cy="314" rx="17" ry="4" fill="#000" opacity="0.12"/>
+  <path d="M395 270 L394 312" stroke="#2f2f2f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M405 270 L406 312" stroke="#2f2f2f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M400 232 L400 272" stroke="#2fa36b" stroke-width="23" stroke-linecap="round"/>
+  <path d="M390 236 L386 268" stroke="#c98b5f" stroke-width="6" stroke-linecap="round"/>
+  <path d="M410 236 L414 268" stroke="#c98b5f" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="400" cy="218" r="12" fill="#c98b5f"/>
+  <path d="M388 215 Q391 203 402 205 Q413 206 412 215 Q404 210 388 215 Z" fill="#3b2a1f"/>
+  <circle cx="276" cy="322" r="11" fill="#fff" stroke="#2f2f2f" stroke-width="2"/>
+  <path d="M276 316 l5 3 -2 6 h-6 l-2 -6 z" fill="#2f2f2f"/>
+</svg>

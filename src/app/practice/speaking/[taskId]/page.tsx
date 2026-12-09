@@ -15,6 +15,9 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { parseLockPreview } from "@/domain/consent";
 import { practiceLockFor } from "@/server/access/practice-lock";
 import { lesson7AiOn } from "@/server/access/access-store";
+import { part12Lesson7State } from "@/server/access/lesson7";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
+import { examPartOf } from "@/domain/speaking/exam-part";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { PART11_BANK_ENTRY_ID } from "@/content/speaking/part1/part1-1-sets";
 import { pickPart11SetForUser } from "@/server/sessions/mock-service";
@@ -88,10 +91,17 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
   // Then access (domain/access.ts): today's practice answers.
   const lock = mock
     ? parseLockPreview(one(query.consent))
-    : await practiceLockFor(await findCurrentUserId(), "practice", { retryOf: retry ?? null, lesson8: one(query.lesson) === "8" });
+    : await practiceLockFor(await findCurrentUserId(), "practice", {
+        retryOf: retry ?? null,
+        lesson8: one(query.lesson) === "8",
+        // Part 1.2 lesson 7: the free scored test is not held back by today's practice allowance.
+        lesson7: one(query.lesson) === "7" && examPartOf(speakingTask) === "1.2",
+      });
 
-  // `?lesson=7` counts only where the owner switched "AI baholi 7-dars" on for this student (and never in mock mode).
-  const lesson7 = !mock && one(query.lesson) === "7" && (await lesson7AiOn(await findCurrentUserId())) ? 7 : null;
+  // `?lesson=7` counts for Part 1.2 when its free scored test is open to this student (lesson 7 says so on the server:
+  // lessons finished, one free test, then the free single-part allowance), and for Part 1.1 where the owner switched
+  // "AI baholi 7-dars" on. Never in mock mode.
+  const lesson7 = !mock && one(query.lesson) === "7" && (await lesson7OpenFor(speakingTask)) ? 7 : null;
 
   if (speakingTask.delivery) {
     const scale = Number(one(query.timeScale));
@@ -124,4 +134,11 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
       />
     </AppShell>
   );
+}
+
+/** Is the scored lesson 7 open for this task: Part 1.2 by its free test (or allowance), Part 1.1 by the owner's switch. */
+async function lesson7OpenFor(task: NonNullable<ReturnType<typeof getSpeakingTask>>): Promise<boolean> {
+  const userId = await findCurrentUserId();
+  if (examPartOf(task) === "1.2") return (await part12Lesson7State(userId, userId ? await readLessonProgress(userId) : undefined)) === "ai";
+  return lesson7AiOn(userId);
 }

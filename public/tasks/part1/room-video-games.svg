@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-labelledby="t d">
+  <title id="t">A boy playing video games alone in his room</title>
+  <desc id="d">Original illustration made for CEFRO. © 2026 CEFRO. All rights reserved. In a dim bedroom a boy sits alone on the floor in front of a TV, holding a game controller. The screen glows blue; there are a bed, a desk and a window with the curtains drawn.</desc>
+  <rect width="480" height="360" fill="#2b3350"/>
+  <rect y="270" width="480" height="90" fill="#3a3f5c"/>
+  <rect x="30" y="50" width="110" height="130" rx="4" fill="#1d2440"/>
+  <rect x="38" y="58" width="94" height="114" fill="#2a3a66"/>
+  <path d="M38 58 H70 V172 H38 Z" fill="#59506f"/><path d="M100 58 H132 V172 H100 Z" fill="#59506f"/>
+  <circle cx="85" cy="76" r="9" fill="#f1e7a6" opacity="0.8"/>
+  <rect x="330" y="150" width="130" height="90" rx="6" fill="#6b5a86"/><rect x="330" y="150" width="130" height="26" rx="6" fill="#8a77a8"/>
+  <rect x="338" y="240" width="8" height="30" fill="#4a3d60"/><rect x="444" y="240" width="8" height="30" fill="#4a3d60"/>
+  <rect x="178" y="110" width="130" height="86" rx="6" fill="#14172b"/>
+  <rect x="186" y="118" width="114" height="70" fill="#4aa8ff"/>
+  <path d="M186 168 L222 140 L252 160 L276 134 L300 156 V188 H186 Z" fill="#2f78d1"/>
+  <circle cx="276" cy="140" r="8" fill="#ffd84a"/>
+  <rect x="236" y="196" width="14" height="14" fill="#14172b"/><rect x="214" y="208" width="58" height="6" rx="3" fill="#14172b"/>
+  <path d="M150 360 L180 300 H320 L350 360 Z" fill="#4aa8ff" opacity="0.16"/>
+  <ellipse cx="248" cy="338" rx="56" ry="8" fill="#000" opacity="0.18"/>
+  <path d="M230 320 L214 338 L236 340" stroke="#2f4f7f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M264 320 L282 338 L258 340" stroke="#2f4f7f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M248 262 L248 318" stroke="#e4572e" stroke-width="30" stroke-linecap="round"/>
+  <path d="M238 274 L232 304 L248 300" stroke="#d9a07a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M258 274 L266 304 L250 300" stroke="#d9a07a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="240" y="296" width="20" height="9" rx="4" fill="#14172b"/>
+  <circle cx="248" cy="244" r="15" fill="#d9a07a"/>
+  <path d="M233 242 Q235 226 250 227 Q264 228 263 242 Q256 235 248 236 Q240 236 233 242 Z" fill="#3b2a1f"/>
+</svg>

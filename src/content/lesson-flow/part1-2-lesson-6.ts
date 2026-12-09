@@ -1,4 +1,4 @@
-import { LESSON6_TASK_IDS, decodeFull, finalPassed, lesson4Result, piece, type Part12MapState } from "./part1-2-pieces";
+import { DRILL_ID, DRILL_QUESTIONS, LESSON6_TASK_IDS, decodeFull, finalPassed, lesson4Result, piece, type Part12MapState } from "./part1-2-pieces";
 import { msgs } from "./shared";
 import type { LessonContext, LessonFlow } from "./types";
 
@@ -6,7 +6,8 @@ import type { LessonContext, LessonFlow } from "./types";
  * Part 1.2, lesson 6 · Mashq va yakuniy sinov (3 tasks, ~12 min): two practice tasks with less help each time (D easy,
  * E normal), then the final test (G), compared with lesson 4. Header “Mavzu 1/3” and a 3-segment progress bar (one card
  * per task); the answer map starts again for each task (it is drawn inside the task); progress is kept after each task.
- * 1-day plan: only the final test.
+ * 1-day plan: only the final test. Between the second task and the final test: "Tezkor savollar", six qo’shimcha savollar
+ * (no pictures, no card of its own: the counter stays "Mavzu 1/3 … 3/3" on the three picture tasks).
  */
 
 const DONE: Part12MapState = ["done", "done", "done"];
@@ -19,6 +20,7 @@ export const PART12_LESSON_6: LessonFlow = {
   step: "part-1-2-lesson-6",
   title: "Part 1.2 · 6-dars",
   number: 6,
+  cardLabel: "Mavzu",
   next: { href: "/learn/part-1-2-lesson-7", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
   screens: [
     {
@@ -49,6 +51,17 @@ export const PART12_LESSON_6: LessonFlow = {
       items: () => [piece({ type: "pictures", pair: "E" }), piece({ type: "full-task", task: "e", help: "normal", note: "2/3 tayyor" }, LESSON6_TASK_IDS.normal)],
     },
     {
+      id: "p12-6-drill",
+      title: "Tezkor savollar",
+      skip: skipOnOneDay,
+      button: () => "Davom etish",
+      items: ({ answers }) => [
+        ...msgs("Yakuniy sinovdan oldin qo’shimcha savollarni tez mashq qilamiz: 6 ta savol, har biriga 5 soniya tayyorlanish va 30 soniya gapirish."),
+        piece({ type: "drill", questions: [...DRILL_QUESTIONS] }, DRILL_ID),
+        ...(answers[DRILL_ID] ? [{ kind: "msg" as const, tone: "good" as const, text: "✓ Zo’r! Endi yakuniy sinovga o’tamiz." }] : []),
+      ],
+    },
+    {
       id: "p12-6-yakuniy",
       card: "yakuniy",
       button: () => "Davom etish",
@@ -71,7 +84,7 @@ export const PART12_LESSON_6: LessonFlow = {
             ? { kind: "msg", tone: "good", text: "✓ Tabriklayman! Part 1.2 darslari tugadi va natijangiz 4-darsdagidan yaxshiroq." }
             : // No lesson 4 to compare with (1-day plan): only what the final test showed.
               { kind: "msg", tone: "good", text: "✓ Tabriklayman! Part 1.2 darslari tugadi." }
-          : { kind: "msg", text: "Part 1.2 darslari tugadi. Ba’zi joylar hali qiyin: “!” belgili joylarni yana bir marta mashq qilib ko’ring." },
+          : { kind: "msg", text: "Part 1.2 darslari tugadi. Ammo ba’zi joylar sizga hali qiyinlik qiladi: “!” belgili joylarni yana bir marta mashq qilib ko’ring." },
         ...msgs("Endi sizda rasm skeleti, uchta javob qolipi va imtihon kuni qoidalari bor."),
       ],
     },

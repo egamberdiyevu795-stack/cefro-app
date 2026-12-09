@@ -10,7 +10,8 @@ import type { Left } from "@/domain/access";
  *  - RETRY balance ("Shu maqsad bilan qayta urinish" on a mock answer): every started mock gives 1 free retry; when
  *    none is left, 1 mock credit turns into 4 retries at the moment of the retry.
  *
- * The lesson 8 Part 2 retest is scored free once per account; daily practice keeps its own allowance (domain/access.ts).
+ * The lesson 8 Part 2 retest is scored free once per account, and so is the Part 1.2 lesson 7 test (once lessons 0–6 are
+ * finished); daily practice keeps its own allowance (domain/access.ts).
  * Pure.
  */
 
@@ -18,7 +19,7 @@ export const FREE_RETRIES_PER_MOCK = 1;
 export const RETRIES_PER_MOCK_CREDIT = 4;
 
 /** What paid for a scoring (speaking_attempts.paid_with). */
-export type PaidWith = "mock" | "retry" | "lesson8" | "practice";
+export type PaidWith = "mock" | "retry" | "lesson8" | "lesson7" | "practice";
 
 export interface RetryCounts {
   /** Every full mock this account started, class mocks included (each gives a free retry). */

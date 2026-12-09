@@ -92,8 +92,9 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
   // Coming from Part 1.1 / 1.2 lesson 7 (only where the owner switched it on): compare with the earliest scored attempt of the same part.
   const examPart = examPartOf(speakingTask);
   const lesson7 =
-    query.lesson === "7" && (examPart === "1.1" || examPart === "1.2") && (await lesson7AiOn(userId))
-      ? { part: examPart, entry: await entryAttempt(userId, attempt.id, attempt.createdAt, (r) => examPartOf(r) === examPart) }
+    // Part 1.2's lesson 7 is open to everyone (one free scored test, lesson 7 decides on the server); Part 1.1's needs the switch.
+    query.lesson === "7" && (examPart === "1.2" || (examPart === "1.1" && (await lesson7AiOn(userId))))
+      ? { part: examPart, entry: await entryAttempt(userId, attempt.id, attempt.createdAt, (r) => examPartOf(r) === examPart), owner: userId }
       : null;
   const labels = bandLabelsOf(getSpeakingRubric(speakingTask).config.bands);
   const teacher = await teacherLevelOfOwnAttempt(attempt.id, labels);

@@ -6,6 +6,7 @@ import { findAttempt } from "@/server/attempts/attempt-repository";
 import { consentRequired, recordingLockFor } from "@/server/consent/consent";
 import { isFullMockSession } from "@/server/sessions/mock-service";
 import { planRetry } from "@/domain/credits";
+import { lesson7FreeAvailable } from "@/server/access/lesson7";
 
 /**
  * The locked screen before a student starts (the brief): pilot consent first (CONSENT_REQUIRED), then cost control (an
@@ -14,17 +15,17 @@ import { planRetry } from "@/domain/credits";
  * would be refused.
  *
  * `retryOf`: the answer being retried. A retry of a mock answer is paid with the retry balance, not daily practice.
- * `lesson8`: the lesson 8 retest, free once per account.
+ * `lesson8`: the lesson 8 retest, free once per account. `lesson7`: the Part 1.2 lesson 7 test, free once per account.
  */
 export async function practiceLockFor(
   userId: string | null,
   what: "mock" | "practice" | "resume_mock",
-  options: { retryOf?: string | null; lesson8?: boolean } = {},
+  options: { retryOf?: string | null; lesson8?: boolean; lesson7?: boolean } = {},
 ): Promise<RecordingLock | null> {
   const consent = consentRequired() ? await recordingLockFor(userId) : null;
   if (consent) return consent;
   if (what === "resume_mock") return costLockFor(userId);
-  if (what === "practice" && userId && (options.retryOf || options.lesson8)) {
+  if (what === "practice" && userId && (options.retryOf || options.lesson8 || options.lesson7)) {
     const cost = await costLockFor(userId);
     if (cost) return cost;
     if (!accessLimitsOn()) return null;
@@ -36,6 +37,7 @@ export async function practiceLockFor(
         if (isMockRetry(paid)) return planRetry(summary.retriesLeft, summary.mocksLeft) === "none" ? "no_retries" : null;
       }
     } else if (options.lesson8 && summary.lesson8Free) return null;
+    else if (options.lesson7 && (await lesson7FreeAvailable(userId))) return null;
   }
   return accessLockFor(userId, what);
 }

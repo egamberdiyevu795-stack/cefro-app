@@ -116,3 +116,14 @@ body {
 .lesson-pop {
   animation: lesson-pop 0.28s ease-out both;
 }
+/* A wrong tap in a tap task: the word shakes once (also stops under "reduce motion"). */
+@keyframes lesson-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+.lesson-shake {
+  animation: lesson-shake 0.35s ease-in-out;
+}

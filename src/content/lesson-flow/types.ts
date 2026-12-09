@@ -49,6 +49,8 @@ export interface LessonContext {
   finished?: Record<string, Record<string, string>>;
   /** Part 1.1 / 1.2 lesson 7: the owner switched "AI baholi 7-dars" on for this student (read on the server). */
   lesson7Ai?: boolean;
+  /** Part 1.2 lesson 7: the free scored test is open ("ai"), already used ("used") or over today's limit ("limit"); decided on the server. */
+  lesson7State?: "ai" | "used" | "limit";
   /** Part 3 lesson 6: what lesson 4 kept in this browser (its `p3-4-result`), for the side-by-side result. */
   lesson4?: string;
 }
@@ -277,6 +279,8 @@ export interface Screen {
   myAnswers?: boolean;
   /** A secondary repeat action on the completion screen. */
   retry?: { label: string; screenId: string | ((ctx: LessonContext) => string); when: (ctx: LessonContext) => boolean };
+  /** The black button goes back to an earlier screen (clearing its results) instead of on, while `when` holds (Part 1.2, 2.6 failed → 2.4c). */
+  nextBack?: { screenId: string; when: (ctx: LessonContext) => boolean };
   /** Part 1.2: the answer map (4-SAVOL · 5-SAVOL · 6-SAVOL) under the top bar. */
   part12Map?: Part12MapState;
   /** Part 1.1: 1-SAVOL · 2-SAVOL · 3-SAVOL under the top bar. */

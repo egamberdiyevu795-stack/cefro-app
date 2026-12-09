@@ -1,0 +1,15 @@
+Part 1.2 · 1-dars
+
+Qadam 1/7
+
+Part 1.2 ni ko’pchilik oson deb o’ylaydi va yaxshi tayyorlanmasdan, part o’quvchidan nimani talab qilayotganini o’rganmasdan imtihonga kirib ketadi. Natijada 5 ball o’rniga 3 yoki 4 ball oladi. Bu esa bunday oson part uchun kam hisoblanadi. Shuning uchun keling ishni baholash mezonini o’rganishdan boshlaymiz.
+
+Part 1.2 baholash mezoni (5 dan)
+B1 darajadagi til + 3 tadan 2 ta savolga javob → 3 oladi
+B1 darajadagi til + 3 tadan 3 ta savolga javob → 4 oladi
+B1 dan yuqori grammatika va lug’at + 3 ta savolga javob → 5 oladi
+
+Qanday qilib 5 ballni qo’lga kiritishni o’rganib oldik, endi esa darsda ikkita sirni o’rganamiz: birinchisi rasmni to’g’ri tasvirlash haqida, ikkinchisi qo’shimcha savollar haqida.
+
+Boshladik!
+MualliflikYordam (Telegram)

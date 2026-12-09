@@ -1,0 +1,68 @@
+
+### / -> / status=200
+plain-apostrophes: none
+Asosiy qismga o’tish CEFRO Kirish UZBMB multilevel speaking Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling Imtihondagidek savollarga ovoz chiqarib javob bering, o’z so’zlaringizni ko’ring, bitta narsani tuzatib, qayta urinib ko’ring. Mashqni boshlash Qanday ishlaydi Imtihondagidek gapiring Imtihondagidek savollar, rasmlar va vaqt. O’z so’zlaringizni ko’ring Nima yaxshi chiqdi va nimani yaxshilash kerak. Bitta narsani tuzating, keyin qayta urining Natija berdimi, ko’ring. Imtihon qismlari Uchala qism ham ochiq. Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tomonidan UZBMB nomzodlari uchun yaratilgan. NarxlarMualliflikYordam (Telegram)
+
+### /nega-bepul -> /nega-bepul status=200
+plain-apostrophes: none
+CEFRO Nega CEFRO bepul? CEFRO hozir sinov bosqichida. Darslarni CEFRO asoschisi — Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tayyorlagan. Hozircha darslar bepul, chunki men sizning fikringiz yordamida yaxshilanmoqchiman. Mock imtihonlar soni cheklangan: har bir javobni sun’iy intellekt baholaydi va bu pul turadi. Evaziga ikkita iltimosim bor: Halol fikr bildiring: nima yoqdi, nima tushunarsiz bo‘ldi. Foydali bo‘lsa, do‘stlaringizga yuboring. Agar 5 ta do‘stingiz qo‘shilsa, sizga 1 ta bepul mock beramiz. Javoblaringiz faqat CEFRO’ni yaxshilash uchun ishlatiladi. Bosh sahifaga qaytish NarxlarMualliflikYordam (Telegram)
+
+### /pricing -> /pricing status=200
+plain-apostrophes: none
+CEFRO Orqaga Part 2 darslari — bepul. Mock imtihon paketlari Imtihondagidek to’liq mock. Natijani bir necha daqiqada olasiz. Ilk foydalanuvchilar narxi · 31 dekabrgacha Birinchi marta? Sinab ko’ring 1 ta mock Faqat bir marta 4 900 so’m Paketlar 1 ta mock Har bir mock 9 900 so’m 9 900 so’m 5 ta mock Tavsiya Har bir mock 7 980 so’m 39 900 so’m 50 000 so’m keyinchalik 50 000 so’m 10 ta mock Har bir mock 6 990 so’m 69 900 so’m 90 000 so’m keyinchalik 90 000 so’m Har bir mockda Imtihondagidek 4 qism, taxminan 15 daqiqa Javobingizning ovozi va matni tekshiriladi Qaysi darsni takrorlash kerakligi ko’rsatiladi Natija bir necha daqiqada tayyor Natija qanday ko’rinadi Namuna natija Offline mock bilan solishtiring Telegram orqali sotib olish NarxlarMualliflikYordam (Telegram)
+
+### /practice -> /practice status=200
+plain-apostrophes: none
+CEFRO Bugun qolgan bepul mashq javoblari: 1 ta Mashq Imtihondagidek tasodifiy mavzu oling yoki ustida ishlash uchun birini tanlang. O’z so’zlaringizni ko’ring, bitta narsani tuzating va qayta urining. To’liq mock imtihon Barcha 4 qism, taxminan 15 daqiqa, haqiqiy imtihondagidek. Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang. Hisob ochish Part 1.1 · Shaxsiy savollar A2 Uchta qisqa shaxsiy savol, birma-bir. 3 ta savol · har biriga 30 soniya Tasodifiy savollar Har safar yangi savollar, imtihondagidek Shu yerdan boshlang Part 1.2 · Rasmlarni solishtirish B1 Ikki rasm haqida uchta savol. 3 ta savol · birinchisiga 45 soniya, qolganlariga 30 soniya Tasodifiy mavzu Siz uchun tanlandi, imtihondagidek. Avval yangi mavzular. Yoki mavzu tanlang 8 tadan 0 tasi mashq qilindi Part 2 · Uzun javob B2 Uchta savol va bitta rasm. Savollarga javob bering: rasmni tasvirlash hec
+
+### /practice/mock -> /practice/mock status=200
+plain-apostrophes: none
+CEFRO Bosh sahifa Speaking · 4 qism To’liq mock imtihon Haqiqiy imtihondagidek taxminan 15 daqiqa. Tinch joy toping va iloji bo’lsa, mikrofonli quloqchin taqing. Imtihondagidek, qismlar orasida to’xtab bo’lmaydi. Natijalarni tugagach ko’rasiz. 1 Part 1.1 · Shaxsiy savollar Keyingisi 2 Part 1.2 · Rasmlarni solishtirish 3 Part 2 · Uzun javob 4 Part 3 · Fikr bildirish Baholash uchun hisob kerak Javobingizni baholash uchun hisobingizga kiring yoki ro’yxatdan o’ting. Bu bepul. Darslar bepul va cheklovsiz: kutayotganingizda ularni o’qishingiz mumkin. Hisob ochish Kirish NarxlarMualliflikYordam (Telegram)
+
+### /lessons -> /lessons status=200
+plain-apostrophes: none
+CEFRO Darslar Speakingga tanishtiruv Imtihon qanday o’tadi va qanday baholanadi Tez kunda Part 1 0 / 16 tugallandi · ~1 soat 35 daqiqa qoldi Part 2 0 / 11 tugallandi · ~1 soat 15 daqiqa qoldi Part 3 0 / 8 tugallandi · ~55 daqiqa qoldi NarxlarMualliflikYordam (Telegram)
+
+### /dashboard -> /dashboard status=200
+plain-apostrophes: none
+CEFRO Siz tizimga kirmagansiz Mashqlaringiz faqat shu brauzerda saqlanadi. Natijalarni saqlash uchun hisob oching. Hisob ochish Kirish Darslar Part 1.2 · 0 / 8 tugallandi · keyingisi: 0-dars Qayerdan boshlashni bilmasangiz, Part 1.2 dan boshlang. Darslarni ochish CEFRO’ga xush kelibsiz Darajangizni aniqlang Bitta qisqa speaking topshirig’iga javob bering. Har bir ko’nikma bo’yicha darajangizni va avval tuzatish kerak bo’lgan bitta narsani ko’rasiz. Birinchi mashqingizni boshlang Taxminan 3 daqiqa Imtihoningiz qachon? Saqlash O’tkazib yuborish Speaking rivoji Hozirgi daraja — Hali daraja yo’q · target B2 Birinchi baholangan javobingizdan keyin chiqadi Bu oydagi urinishlar 0 Mashq qilingan qismlar 4 tadan 0 Bu oydagi mashq vaqti 0 daqiqa Ko’nikmalar xaritasini ochish uchun 1 ta topshiriqqa javob bering Hali ma’lumot yo’q Gram Vocab Flu Coh Hali ma’lumot yo’q Imtihon qismlari Part 1.1 Shaxs
+
+### /login -> /login status=200
+plain-apostrophes: none
+Asosiy qismga o’tish CEFRO Xush kelibsiz yoki email bilan Email Parol Kirish Yangimisiz? Hisob ochish NarxlarMualliflikYordam (Telegram)
+telegram iframe on /login: YES
+
+### /admin -> /admin status=404
+plain-apostrophes: none
+CEFRO Bu sahifa topilmadi Havola noto’g’ri bo’lishi mumkin yoki bu natija boshqa hisob yoki brauzerga tegishli. Natijani faqat uni yozib olgan odam ocha oladi. Bosh sahifaga o’tish NarxlarMualliflikYordam (Telegram)
+
+### /api/health -> /api/health status=200
+plain-apostrophes: none
+{"status":"ok"}
+
+### /learn/part-1-2-lesson-1 -> /learn/intro status=200
+plain-apostrophes: none
+CEFRO qanday o’rgatadi Qadam 1/3 Avvalambor, boshqa platformalarga qaraganda Cefro sizga umumiy ingliz tilini o’rgatmaydi. Cefro faqat ballingizni eng tez oshirishga yordam beradigan narsalarni o’rgatadi (tayyor strukturalar, moslashtiriladigan kuchli javob va ballingizni birdan ko’taradigan narsalar). Umumiy ingliz tilingizni oshirishga kurslar va speaking clublar yordam bersa, Cefro sizga natijangizni qisqa vaqtda ko’taradigan “shortcut” (qisqa yo’l)larni o’rgatadi. Ikkisi ham foydali, lekin agar imtihoningiz yaqin bo’lsa, shortcutlar birinchi o’rinda. Davom etish MualliflikYordam (Telegram)
+
+### after intro "Boshladik" -> /learn/part-2-lesson-0
+
+### /learn/part-1-2-lesson-1 -> /learn/part-1-2-lesson-1 status=200
+plain-apostrophes: none
+Part 1.2 · 1-dars Qadam 1/7 Part 1.2 ni ko’pchilik oson deb o’ylaydi va yaxshi tayyorlanmasdan, part o’quvchidan nimani talab qilayotganini o’rganmasdan imtihonga kirib ketadi. Natijada 5 ball o’rniga 3 yoki 4 ball oladi. Bu esa bunday oson part uchun kam hisoblanadi. Shuning uchun keling ishni baholash mezonini o’rganishdan boshlaymiz. Part 1.2 baholash mezoni (5 dan) B1 darajadagi til + 3 tadan 2 ta savolga javob → 3 oladi B1 darajadagi til + 3 tadan 3 ta savolga javob → 4 oladi B1 dan yuqori grammatika va lug’at + 3 ta savolga javob → 5 oladi Qanday qilib 5 ballni qo’lga kiritishni o’rganib oldik, endi esa darsda ikkita sirni o’rganamiz: birinchisi rasmni to’g’ri tasvirlash haqida, ikkinchisi qo’shimcha savollar haqida. Boshladik! MualliflikYordam (Telegram)
+p12 lesson1 colour elements: {"purple":0,"green":0}
+
+### /learn/part-1-1-lesson-1 -> /learn/part-1-1-lesson-1 status=200
+plain-apostrophes: none
+Part 1.1 · 1-dars Qadam 1/6 Avval Part 1.1 qanday baholanishini ko’ring: Part 1.1 bahosi (5 dan) 5 · A2 dan yuqori: oddiy grammatika to’g’ri, so’zlar yetarli + 3 ta savolning hammasiga javob 4 · A2 darajasi + 3 ta savolning hammasiga javob 3 · A2 darajasi + 2 ta savolga javob 0 · Gapirmaslik yoki hamma javoblar mavzudan tashqari (masalan, savolga mos kelmaydigan yodlangan matn) Ko’rib turibsizmi, 5 ball uchun murakkab ingliz tili shart emas. Ikkita narsa kerak: har bir savolga aynan javob berish va bir nechta A2 dan yuqori tuzilma. 1-sir MualliflikYordam (Telegram)
+
+### /learn/part-2-lesson-0 -> /learn/part-2-lesson-0 status=200
+plain-apostrophes: none
+Part 2 · 0-dars Qadam 1/3 Part 2 — eng ko’p ball yig’ish mumkin bo’lgan qism. Odatda Part 2 ko’pchilikka qiyin tuyuladi, ayniqsa 2 daqiqa to’xtamasdan gapirish. Men o’rgatadigan usul bilan istalgan Part 2 mavzusida bemalol 2 daqiqa gapirib, yuqori ball olishingiz mumkin. Usul qanday? MualliflikYordam (Telegram)
+
+### /learn/part-3-lesson-1 -> /learn/part-3-lesson-1 status=200
+plain-apostrophes: none
+Part 3 · 1-dars Qadam 1/7 Ko’pchilik Part 3 ni qiyin deb o’ylaydi. Aslida to’g’ri usul bilan u ancha oson. Bu darsda Part 3 dagi ikkita sirni o’rganamiz. Ikkalasi ham hozirgi ingliz tilingiz bilan, yangi narsa o’rganmasdan ball qo’shadi. Ya’ni haqiqiy shortcut! 1-sir: ikkala tomon haqida ham gapiring. Faqat FOR yoki faqat AGAINST haqida gapirsangiz, ingliz tilingiz qanchalik yaxshi bo’lmasin, maksimal 3 ball olasiz. Part 3 bahosi (6 dan) Faqat bir tomon → maksimal 3 Ikkala tomon → maksimal 4 Ikkala tomondan 2 tadan fikr, har biri sabab bilan + C1 darajadagi til → 5–6 Misolda ko’rsat MualliflikYordam (Telegram)
+
+### /practice/speaking/b2-part2-advice-from-someone -> /practice/speaking/b2-part2-advice-from-someone status=200
+plain-apostrophes: none
+CEFRO Bosh sahifa 3 ta savolingiz boshlaganingizda chiqadi Imtihondagidek: savollarni eshitasiz va rasmni ko’rasiz, keyin tayyorlanish uchun bir daqiqa bor. Tayyor bo’lganingizda boshlang. Speaking · Part 2 · Mashq Advice from someone Describe a time when you received advice from someone. Answer the three questions below. Tayyorlaning 1 daqiqa Gapiring 2 daqiqa Baholash uchun hisob kerak Javobingizni baholash uchun hisobingizga kiring yoki ro’yxatdan o’ting. Bu bepul. Darslar bepul va cheklovsiz: kutayotganingizda ularni o’qishingiz mumkin. Hisob ochish Kirish NarxlarMualliflikYordam (Telegram)

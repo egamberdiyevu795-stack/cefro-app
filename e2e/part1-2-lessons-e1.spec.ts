@@ -216,9 +216,12 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   // 3.4: rounds 1–3 for each pattern, “Qolip 1/3”.
   for (let i = 1; i <= 3; i++) {
     await expect(page.getByRole("heading", { name: `Qolip ${i}/3` })).toBeVisible();
-    for (const round of ["1", "2", "3"]) {
-      await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-round", round);
-      await roundTap(page);
+    for (const level of ["1", "2", "3"]) {
+      for (const rep of ["1", "2", "3"]) {
+        await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-round", level);
+        await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-rep", rep);
+        await roundTap(page);
+      }
     }
     await expect(page.getByTestId("p12-stop")).toBeVisible();
     await next(page);

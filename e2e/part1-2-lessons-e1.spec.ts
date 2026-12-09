@@ -39,17 +39,24 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await next(page);
   await expect(page.getByText("2 · Uchta javob qolipi — qo’shimcha savollar (5 va 6) uchun.", { exact: false })).toBeVisible();
   await next(page);
-  await expect(page.getByText("Ikki sir", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ikki sir", { exact: false }).first()).toBeVisible();
   await page.getByRole("link", { name: "Ketdik!" }).click();
 
   // Lesson 1 · Ikki sir
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-1");
-  await expect(page.getByText("Part 1.2 bahosi (5 dan)")).toBeVisible();
+  await expect(page.getByText("Part 1.2 baholash mezoni (5 dan)")).toBeVisible();
   await next(page);
+  // 1.2: find 3 of the 6 above-B1 items in answer B; the button waits for the third.
   await expect(page.getByTestId("p12-question")).toHaveText("“What can you see in these pictures?”");
-  await page.getByTestId("option-p12-1-closer-a").click();
+  await expect(page.getByTestId("lesson-next")).toHaveCount(0);
+  await page.getByTestId("p12-tap-word").filter({ hasText: /^In$/ }).first().click();
+  await expect(page.getByTestId("p12-tap-wrong")).toBeVisible();
+  for (const word of ["whereas", "depicts", "spacious"]) await page.getByTestId("p12-tap-word").filter({ hasText: new RegExp(`^${word}`) }).first().click();
+  await expect(page.getByTestId("p12-tap-right")).toBeVisible();
+  await next(page);
+  // 1.3 always shows the explanation.
   await onScreen(page, "p12-1-3");
-  await expect(page.locator('[data-tone="mistake"]')).toContainText("Afsuski, yo’q. A javob ham yaxshi");
+  await expect(page.getByText("B javobda “whereas”, “appear to be” va “while” bor", { exact: false })).toBeVisible();
   await expect(page.getByTestId("p12-phrases").getByTestId("p12-say")).toHaveCount(5);
   await next(page);
   await expect(page.getByText("Dilnoza", { exact: false }).first()).toBeVisible();
@@ -62,42 +69,50 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await expect(page.getByText("Qayta urinib ko’ring")).toBeVisible();
   await expect(page.getByTestId("lesson-next")).toHaveCount(0);
   await expect(page.getByTestId("option-p12-1-fix-c")).toBeDisabled();
-  await page.getByTestId("option-p12-1-fix-b").click();
-  await expect(page.getByText("To’g’ri! Birinchi gapda javob + B1 dan yuqori tuzilma (“which means that”).")).toBeVisible();
+  await page.getByTestId("option-p12-1-fix-a").click();
+  await expect(page.getByTestId("lesson-next")).toBeVisible();
   await next(page);
-  await expect(page.getByText("✓ Tabriklayman! 1-dars tugadi.")).toBeVisible();
+  await expect(page.getByText("Esda tuting", { exact: false })).toBeVisible();
   await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toBeVisible();
   await page.getByRole("link", { name: "2-darsga o’tish" }).click();
 
   // Lesson 2 · Rasm skeleti
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-2");
-  await page.getByTestId("p12-word-crowded").click();
-  await expect(page.getByText("The park is quite crowded at the weekend.")).toBeVisible();
+  // 2.1: pick the better word for each of the 7 plain words (a wrong pick shows a line, never the answer).
+  await page.getByTestId("p12-bw-option").first().click();
+  await expect(page.getByTestId("p12-bw-wrong")).toBeVisible();
+  for (let i = 0; i < 7; i++) await page.getByTestId("p12-bw-option-right").click();
+  await expect(page.getByTestId("p12-better-words")).toHaveAttribute("data-done", "true");
   await noHorizontalOverflow(page);
   await next(page);
   await expect(page.getByTestId("p12-answer-map")).toHaveCount(0); // a teaching screen: no map (item 30, P1.2-U1)
-  await expect(page.getByTestId("p12-gaps")).toContainText("kim + nima + qayerda");
+  // 2.2: the skeleton card, purple details, and the O’zbekcha row folded by default.
+  await expect(page.getByTestId("p12-gaps")).toContainText("The first picture depicts");
+  await expect(page.getByTestId("p12-gaps").locator("details")).not.toHaveAttribute("open", "");
   await next(page);
-  await expect(page.getByTestId("p12-model-text")).toContainText("a group of young people working out in a spacious gym");
+  // 2.3: the model, then two examples one at a time (pairs I and J).
+  await expect(page.getByTestId("p12-model-text")).toContainText("a young woman standing next to a running machine");
+  await expect(page.getByTestId("lesson-next")).toHaveCount(0);
+  await expect(page.getByTestId("p12-examples")).toHaveAttribute("data-shown", "0");
+  await page.getByTestId("p12-next-example").click();
+  await expect(page.getByTestId("p12-examples")).toHaveAttribute("data-shown", "1");
+  await page.getByTestId("p12-next-example").click();
+  await expect(page.getByTestId("p12-examples")).toHaveAttribute("data-shown", "2");
   await next(page);
 
-  // Rounds: full → first letters → hidden (picture details stay visible).
-  await onScreen(page, "p12-2-4-r1");
-  await expect(page.getByTestId("lesson-next")).toHaveCount(0);
-  await roundTap(page);
-  await next(page);
-  await onScreen(page, "p12-2-4-r2");
-  await expect(page.getByTestId("p12-round-text")).toContainText("spacious gym");
-  await page.getByTestId("p12-round-peek").click();
-  await roundTap(page);
-  await expect(page.getByTestId("p12-round-repeat")).toContainText("Endi ko’rmasdan yana bir marta ayting.");
-  await page.getByTestId("p12-round-again").click();
-  await roundTap(page);
-  await next(page);
-  await onScreen(page, "p12-2-4-r3");
-  await roundTap(page);
-  await expect(page.getByTestId("p12-stop")).toBeVisible();
-  await next(page);
+  // The 9-step ladder: 3 runs at each level; no O’zbekcha row on a memorise round.
+  for (const [screen, level] of [["p12-2-4-r1", "1"], ["p12-2-4-r2", "2"], ["p12-2-4-r3", "3"]] as const) {
+    await onScreen(page, screen);
+    await expect(page.getByTestId("lesson-next")).toHaveCount(0);
+    await expect(page.locator("details")).toHaveCount(0);
+    for (const rep of ["1", "2", "3"]) {
+      await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-round", level);
+      await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-rep", rep);
+      await roundTap(page);
+    }
+    if (level === "3") await expect(page.getByTestId("p12-stop")).toBeVisible();
+    await next(page);
+  }
 
   // 2.5 · Vaqt belgilari: the timer starts only on the tap; banners at 0:15 and 0:30.
   await onScreen(page, "p12-2-5");
@@ -113,13 +128,15 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await page.clock.runFor(15_000);
   await page.getByTestId("p12-tick-contrast").check();
   await page.getByTestId("p12-selfcheck-confirm").click();
-  await expect(page.getByTestId("p12-result")).toContainText("“In contrast” — 0:20 gacha");
-  await expect(page.getByTestId("p12-result")).toContainText("“difference” — 0:35 gacha");
+  // No times in the rows; the checks still accept “In contrast” by 0:20 and “difference” by 0:35.
+  await expect(page.getByTestId("p12-result")).toContainText("Ikkinchi rasmga o’z vaqtida o’tdingiz");
+  await expect(page.getByTestId("p12-result")).toContainText("Farq o’z vaqtida aytildi");
+  await expect(page.getByTestId("p12-result")).not.toContainText("gacha");
   await next(page);
 
-  // 2.6 · a new pair: 10 s preparation, then 45 s speaking; the skeleton is one tap away for 5 s.
+  // 2.6 · a new pair (H): 10 s preparation, then 45 s speaking; the skeleton is one tap away for 5 s.
   await onScreen(page, "p12-2-6");
-  await expect(page.locator('[data-testid="p12-pictures"][data-pair="B"]')).toBeVisible();
+  await expect(page.locator('[data-testid="p12-pictures"][data-pair="H"]')).toBeVisible();
   await page.getByTestId("p12-skeleton-peek").click();
   await expect(page.getByTestId("p12-picture-task").getByTestId("p12-gaps")).toBeVisible();
   await page.clock.runFor(5_500);
@@ -131,28 +148,29 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await page.clock.runFor(20_000);
   await page.getByTestId("p12-take-stop").click();
   await page.getByTestId("p12-tick-both").check();
+  for (let i = 0; i < 3; i++) await page.locator('[data-testid^="p12-tick-key-"]').nth(i).click();
   await page.getByTestId("p12-tick-word-crowded").click();
   await page.getByTestId("p12-selfcheck-confirm").click();
+  // 3 of 6 key phrases (and a peek): not passed.
   await expect(page.getByTestId("p12-row-skeleton")).toHaveAttribute("data-ok", "false");
   await expect(page.getByTestId("p12-row-words")).toContainText("Yaxshiroq so’zlar: 1 ta");
-  await expect(page.getByTestId("p12-hint").first()).toContainText("Javob biroz qisqa");
+  await expect(page.getByTestId("p12-hint").first()).toBeVisible();
+  // Not passed: the button sends the student back to 2.4c once (2.5 is then skipped), then 2.6 again.
+  await expect(page.getByTestId("lesson-next")).toContainText("3-bosqichni takrorlash");
   await next(page);
-
-  // Not passed: the honest message and a retry back to 2.6.
-  await onScreen(page, "p12-2-done");
-  await expect(page.getByText("Skeletning asosini o’rgandingiz. Hali to’liq chiqmadi", { exact: false })).toBeVisible();
-  await expect(page.getByText("✓ Tabriklayman! Endi ikki rasmni", { exact: false })).toHaveCount(0);
-  await page.getByTestId("lesson-retry").click();
+  await onScreen(page, "p12-2-4-r3");
+  for (let i = 0; i < 3; i++) await roundTap(page);
+  await next(page);
   await onScreen(page, "p12-2-6");
   await page.getByTestId("p12-prep-start").click();
   await page.clock.runFor(10_500);
   await page.clock.runFor(46_000);
   await page.getByTestId("p12-tick-both").check();
-  await page.getByTestId("p12-tick-skeleton").check();
+  for (let i = 0; i < 5; i++) await page.locator('[data-testid^="p12-tick-key-"]').nth(i).click();
   await page.getByTestId("p12-tick-word-spacious").click();
   await page.getByTestId("p12-tick-word-cheerful").click();
   await page.getByTestId("p12-selfcheck-confirm").click();
-  await expect(page.getByTestId("p12-hint").first()).toContainText("Vaqt tugadi");
+  await expect(page.getByTestId("p12-row-skeleton")).toHaveAttribute("data-ok", "true");
   await next(page);
   await expect(page.getByText("✓ Tabriklayman! Endi ikki rasmni 45 soniyada tasvirlay olasiz.", { exact: false })).toBeVisible();
   await expect(page.getByTestId("lesson-retry")).toHaveCount(0);
@@ -160,7 +178,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await expect(page.getByTestId("p12-gaps")).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("cefro-lessons:demo") ?? "{}").finishedResults?.["part-1-2-lesson-2"]?.answers?.["p12-2-say"]))
-    .toMatch(/^b1-k1-w2-t45-p0-cx$/);
+    .toMatch(/^b1-k5-w2-t45-p0-cx$/);
   await page.getByRole("link", { name: "3-darsga o’tish" }).click();
 
   // Lesson 3 · Uchta savol turi

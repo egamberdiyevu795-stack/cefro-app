@@ -102,8 +102,7 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
   await expect(page.getByTestId("p12-result-4").getByTestId("p12-row-time")).toContainText("0:45 / 0:45");
   await expect(page.getByTestId("p12-result-all")).toContainText("Yaxshiroq so’zlar: 1 ta · Skeletga qaradingiz: 0 marta");
   const hint = page.getByTestId("p12-hint").filter({ hasText: "Boshqa qolip kerak edi" });
-  await hint.locator("summary").click();
-  await expect(hint).toContainText("“Which do you prefer…?” — bu tanlash haqidagi savol: “If I had to choose, I would definitely go for…”");
+  await expect(hint).toContainText("“Which do you prefer…?” — bu tanlash haqidagi savol: “I prefer…, mainly because…”");
   await expect(page.getByText("Bu tekshiruv javobingiz tuzilishini ko’radi. Grammatika va lug’atingizni baholamaydi.")).toBeVisible();
   await expect(page.getByTestId("p12-again")).toBeVisible();
   await noHorizontalOverflow(page);
@@ -161,6 +160,24 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
   await runTask(page, { followAt21: () => expect(task(page).getByTestId("p12-question-type")).toHaveCount(0) });
   await page.getByTestId("p12-selfcheck-confirm").click();
   await expect(page.getByTestId("p12-task-note")).toHaveText("2/3 tayyor");
+  await next(page);
+
+  // Tezkor savollar: six qo’shimcha savollar in a row (type, 5 s + 30 s, free check); no O’zbekcha row here.
+  await onScreen(page, "p12-6-drill");
+  await expect(page.getByRole("heading", { name: "Tezkor savollar" })).toBeVisible();
+  await expect(page.locator("details")).toHaveCount(0);
+  await expect(page.getByTestId("lesson-next")).toHaveCount(0);
+  const drillTypes = ["sabab", "tanlash", "ozim", "sabab", "tanlash", "ozim"];
+  for (let i = 0; i < drillTypes.length; i++) {
+    await expect(page.getByTestId("p12-drill")).toHaveAttribute("data-index", String(i));
+    await page.getByTestId(`p12-type-${drillTypes[i]}`).click();
+    await page.clock.runFor(5_500);
+    await page.clock.runFor(31_000);
+    await page.getByTestId("p12-tick-pattern").check();
+    await page.getByTestId("p12-tick-first").check();
+    await page.getByTestId("p12-selfcheck-confirm").click();
+    if (i < drillTypes.length - 1) await page.getByTestId("p12-drill-next").click();
+  }
   await next(page);
 
   // Task 3 · Yakuniy sinov (pair G): no banners, no words, no type; one look at the skeleton is counted.

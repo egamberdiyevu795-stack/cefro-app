@@ -1,0 +1,49 @@
+[visit] / -> 200 in 2162 ms, now /
+[visit] /practice -> 200 in 2083 ms, now /practice
+[visit] /lessons -> 200 in 1872 ms, now /lessons
+[visit] /learn -> 200 in 1822 ms, now /learn
+[visit] /nega-bepul -> 200 in 1587 ms, now /nega-bepul
+[visit] /pricing -> 200 in 2020 ms, now /pricing
+[visit] /credits -> 200 in 1581 ms, now /credits
+[js error] /telegram: Uncaught EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inlin
+[visit] /telegram -> 200 in 1804 ms, now /telegram
+[js error] /login: Uncaught EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inlin
+[visit] /login -> 200 in 1802 ms, now /login
+[js error] /register: Uncaught EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inlin
+[visit] /register -> 200 in 1779 ms, now /register
+[js error] /register: Uncaught EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inlin
+[telegram] widget frames on /register: NONE
+[telegram] box html: <div class="flex min-h-11 justify-center" aria-busy="false"><script src="https://telegram.org/js/telegram-widget.js?22" async="" data-telegram-login="Cefrobot" data-size="large" data-radius="999" data-request-access="write" data-userpic="false" data-onauth="onCefroTelegramAuth(user)"></script></div>
+[account] test account: qa-test-1796819049538@example.com
+[js error] /register: Uncaught EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inlin
+[register] button enabled=true
+[auth api] 200 /api/auth/sign-up/email {"ok":true,"userId":"e701206d-0f28-4890-8fb8-452676f867e7"}
+[register] messages on page: 
+[register] landed on /dashboard
+[register] /api/account/me state=authenticated
+[visit] /dashboard -> 200 in 2193 ms, now /dashboard
+[console error] /practice: Connecting to 'https://t.me/Cefrobot?start=access-e701206d' violates the following Content Security Policy directive: "connect-src 'self'". The action has been blocked.
+[visit] /practice -> 200 in 2071 ms, now /practice
+[visit] /history -> 200 in 1856 ms, now /history
+[visit] /profile -> 200 in 2095 ms, now /profile
+[visit] /settings -> 200 in 2171 ms, now /profile
+[visit] /lessons -> 200 in 1835 ms, now /lessons
+[visit] /learn -> 200 in 1845 ms, now /learn
+[visit] /learn/part-3 -> 200 in 1832 ms, now /learn/part-3
+[practice] task links: 35: /practice/speaking/b1-part1-2-shopping /practice/speaking/b1-part1-2-indoor-outdoor-sports /practice/speaking/b1-part1-2-plane-or-train /practice/speaking/b1-part1-2-healthy-or-fast-food /practice/speaking/b1-part1-2-online-or-classroom /practice/speaking/b1-part1-2-board-games-or-tv /practice/speaking/b1-part1-2-car-or-public-transport /practice/speaking/b1-part1-2-free-time-different-ages /practice/speaking/b2-part2-advice-from-someone /practice/speaking/b2-part2-important-decision /practice/speaking/b2-part2-goal-you-set /practice/speaking/b2-part2-working-in-a-team /practice/speaking/b2-part2-trying-and-failing /practice/speaking/b2-part2-a-tradition /practice/speaking/b2-part2-happy-day /practice/part3/c1-part3-social-media-under-16 /practice/part3/c1-part3-optional-homework /practice/part3/c1-part3-books-or-films /practice/part3/c1-part3-free-public-transport /practice/part3/c1-part3-calories-on-menus /practice/part3/c1-part3-ban-zoos /practice/part3/c1-part3-free-university /practice/part3/c1-part3-degree-for-success /practice/part3/c1-part3-musical-instrument /practice/part3/c1-part3-cars-in-city-centres /practice/part3/c1-part3-smartphones-under-14 /practice/part3/c1-part3-sugar-tax /practice/part3/c1-part3-single-use-plastics /practice/part3/c1-part3-handwriting-in-schools /practice/part3/c1-part3-online-education /practice/part3/c1-part3-working-from-home /practice/part3/c1-part3-surveillance-cameras /practice/part3/c1-part3-electric-cars /practice/part3/c1-part3-space-exploration /practice/part3/c1-part3-one-global-language
+[console error] /practice/random/1.1: Failed to load resource: the server responded with a status of 404 ()
+[visit] /practice/random/1.1 -> 404 in 1805 ms, now /practice/random/1.1
+[visit] /practice/part3 -> 200 in 2299 ms, now /practice#part-3
+[console error] /practice/speaking/b2-part2-advice-from-someone: Connecting to 'https://t.me/Cefrobot?start=access-e701206d' violates the following Content Security Policy directive: "connect-src 'self'". The action has been blocked.
+[STEP FAILED] part 2 scored answer: locator.click: Timeout 20000ms exceeded.
+[lesson] lesson links on result page: NONE
+[visit] /history -> 200 in 2095 ms, now /history
+[visit] /dashboard -> 200 in 2451 ms, now /dashboard
+[visit] /profile -> 200 in 2173 ms, now /profile
+[console error] /practice/speaking/b2-part2-a-tradition: Connecting to 'https://t.me/Cefrobot?start=access-e701206d' violates the following Content Security Policy directive: "connect-src 'self'". The action has been blocked.
+[visit] /practice/speaking/b2-part2-a-tradition -> 200 in 1973 ms, now /practice/speaking/b2-part2-a-tradition
+[limit] second Part 2 task start button visible=false enabled=false
+[invite] join links on profile: none 
+[visit] / -> 200 in 2514 ms, now /dashboard
+[visit] /dashboard -> 200 in 2081 ms, now /dashboard
+[visit] /practice -> 200 in 2053 ms, now /practice

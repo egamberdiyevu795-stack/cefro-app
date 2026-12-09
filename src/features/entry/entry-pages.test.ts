@@ -57,7 +57,7 @@ describe("signed-out home", () => {
     // One icon per step.
     expect(markup.match(/<li\b[^>]*>\s*<span[^>]*><svg\b/g)).toHaveLength(3);
     // The last line of the page, after the status list: small (11 px caption) and grey (fg-muted, AA on the page).
-    expect(HOME.builtBy).toBe("Toshkentlik o’quvchi tomonidan UZBMB nomzodlari uchun yaratilgan.");
+    expect(HOME.builtBy).toBe("Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tomonidan UZBMB nomzodlari uchun yaratilgan.");
     const last = /<p class="([^"]*)" data-testid="built-by">([^<]*)<\/p>/.exec(markup);
     expect(last?.[2]).toBe(HOME.builtBy);
     expect(last?.[1]).toBe("text-caption text-fg-muted");

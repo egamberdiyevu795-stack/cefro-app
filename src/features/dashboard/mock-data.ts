@@ -38,14 +38,18 @@ export const FIRST_VISIT = {
 
 /**
  * The same card for a student whose free scoring is the one free full mock (owner, 9 Dec: one free mock, no free daily
- * practice): the button opens the mock instead of a practice answer that would only show "Balans yetarli emas". The line is
- * the mock card's own approved text (features/full-mock/screens.tsx).
+ * practice): the button opens the mock instead of a practice answer that would only show "Balans yetarli emas".
+ * `text` and `button` approved by Umid 9 Dec.
  */
 export const FIRST_VISIT_FREE_MOCK = {
-  text: "Barcha 4 qism, taxminan 15 daqiqa, haqiqiy imtihondagidek.",
+  text: "Bepul mock imtihoningiz: barcha 4 qism, taxminan 15 daqiqa, haqiqiy imtihondagidek. Har bir qism bo‘yicha darajangizni va avval tuzatish kerak bo‘lgan bitta narsani ko‘rasiz.",
+  button: "Bepul mockni boshlash",
   minutes: 15,
   href: "/practice/mock",
 };
+
+/** The time next to the button, in Uzbek (approved by Umid 9 Dec; it was "About N min"). The free-mock card shows 15. */
+export const minutesLabel = (minutes: number) => `Taxminan ${minutes} daqiqa`;
 
 /** The same card for a student who has attempts but none scored yet (still scoring, failed, too short). */
 export const NOT_SCORED_YET = {

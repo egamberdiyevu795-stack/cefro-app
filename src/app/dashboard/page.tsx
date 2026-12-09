@@ -233,7 +233,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               />
             )}
             {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
-            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className="order-first lg:col-span-2" />}
+            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} startHere={!mock && mocks.length === 0} className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>
                 <PractiseNextCard next={next} quiet={quietNext} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />

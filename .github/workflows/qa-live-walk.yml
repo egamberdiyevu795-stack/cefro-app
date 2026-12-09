@@ -1,0 +1,18 @@
+# TEMPORARY: read-mostly re-check of the live site after deploy (one test account). Delete afterwards.
+name: QA live recheck
+on:
+  push:
+    branches: [claude/live-recheck-1796831558]
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node qa-live/walk.mjs

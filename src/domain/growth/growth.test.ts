@@ -122,7 +122,7 @@ describe("copy", () => {
 
   it("writes the New users defaults as sentences", () => {
     const n = ADMIN_COPY.newUsers;
-    for (const sentence of [`${n.freeMocksBefore} 0 ${n.freeMocksAfter}`, `${n.freeTestsBefore} 3 ${n.freeTestsAfter}`, `${n.freeRetriesBefore} 0 ${n.freeRetriesAfter}`, `${n.inviteBefore} 5 ${n.inviteAfter}`]) {
+    for (const sentence of [`${n.freeMocksBefore} 0 ${n.freeMocksAfter}`, `${n.freeRetriesBefore} 0 ${n.freeRetriesAfter}`, `${n.inviteBefore} 5 ${n.inviteAfter}`]) {
       expect(sentence).toMatch(/\d/);
       expect(sentence.endsWith(".")).toBe(true);
     }

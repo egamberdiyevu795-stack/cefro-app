@@ -5,7 +5,8 @@ import { useId, useState } from "react";
 import { Card, CardHeader, cx } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { ADMIN_COPY } from "@/content/copy/admin";
-import { MAX_AMOUNT, type AccessSettings } from "@/domain/access";
+import { MAX_AMOUNT, perPart, type AccessSettings, type PerPart } from "@/domain/access";
+import { EXAM_PART_IDS } from "@/domain/speaking/exam-part";
 import { MAX_INVITE_EVERY } from "@/domain/growth/invites";
 import { FIELD, QUIET_BUTTON, errorMessage } from "@/features/account/fields";
 
@@ -22,7 +23,7 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
   const id = useId();
   const [saved, setSaved] = useState(initial);
   const [freeMocks, setFreeMocks] = useState(String(initial.freeMocks));
-  const [freeTests, setFreeTests] = useState(String(initial.freePracticePerDay));
+  const [freeTests, setFreeTests] = useState<PerPart<string>>(perPart((part) => String(initial.freePracticeByPart[part])));
   const [freeRetries, setFreeRetries] = useState(String(initial.freeRetries));
   const [inviteEvery, setInviteEvery] = useState(String(initial.inviteEvery));
   const [telegram, setTelegram] = useState(`@${initial.supportTelegram}`);
@@ -31,7 +32,7 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
 
   const dirty =
     freeMocks !== String(saved.freeMocks) ||
-    freeTests !== String(saved.freePracticePerDay) ||
+    EXAM_PART_IDS.some((part) => freeTests[part] !== String(saved.freePracticeByPart[part])) ||
     freeRetries !== String(saved.freeRetries) ||
     inviteEvery !== String(saved.inviteEvery) ||
     telegram !== `@${saved.supportTelegram}`;
@@ -47,7 +48,7 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
         credentials: "same-origin",
         body: JSON.stringify({
           freeMocks: Number(freeMocks),
-          freePracticePerDay: Number(freeTests),
+          freePracticeByPart: perPart((part) => Number(freeTests[part])),
           freeRetries: Number(freeRetries),
           inviteEvery: Number(inviteEvery),
           supportTelegram: telegram,
@@ -85,9 +86,18 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
         <p className="text-body text-fg">
           {copy.freeMocksBefore} {number(freeMocks, setFreeMocks, "Free full mocks", "free-mocks")} {copy.freeMocksAfter}
         </p>
-        <p className="text-body text-fg">
-          {copy.freeTestsBefore} {number(freeTests, setFreeTests, "Free single-part tests a day", "free-tests")} {copy.freeTestsAfter}
-        </p>
+        <fieldset>
+          <legend className="text-body text-fg">{copy.freeTestsTitle}</legend>
+          <div className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {EXAM_PART_IDS.map((part) => (
+              <label key={part} className="flex items-center gap-2 text-body text-fg">
+                <span className="w-16 shrink-0">{copy.freeTestsPart(part)}</span>
+                {number(freeTests[part], (v) => setFreeTests((t) => ({ ...t, [part]: v })), `Free Part ${part} tests a day`, `free-tests-${part.replace(".", "-")}`)}
+              </label>
+            ))}
+          </div>
+          <p className="mt-1 text-label text-fg-muted">{copy.freeTestsNote}</p>
+        </fieldset>
         <p className="text-body text-fg">
           {copy.freeRetriesBefore} {number(freeRetries, setFreeRetries, "Free retries", "free-retries")} {copy.freeRetriesAfter}
         </p>

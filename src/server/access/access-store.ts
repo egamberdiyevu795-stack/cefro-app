@@ -3,6 +3,8 @@ import { and, count, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
 import {
   mocksLeft,
   NO_EXTRA_ACCESS,
+  perPart,
+  practiceLeftForPart,
   practiceLeftToday,
   practicePerDay,
   settingsFromRows,
@@ -10,8 +12,12 @@ import {
   uzDayStart,
   type AccessSettings,
   type Left,
+  type PerPart,
+  type PracticeUsed,
   type UserAccess,
 } from "@/domain/access";
+import { getAnySpeakingTask } from "@/content/speaking";
+import { EXAM_PART_IDS, examPartOf, type ExamPartId } from "@/domain/speaking/exam-part";
 import type { AccessLock } from "@/domain/consent";
 import { COST_COPY, CREDITS_COPY } from "@/content/copy/uz";
 import { isMockRetry, planRetry, retriesLeft, retryNote, type PaidWith, type RetryPlan } from "@/domain/credits";
@@ -51,7 +57,7 @@ export async function saveAccessSettings(byUserId: string, settings: AccessSetti
   const at = now.toISOString();
   const rows: [string, string][] = [
     [SETTING_KEYS.freeMocks, String(settings.freeMocks)],
-    [SETTING_KEYS.freePracticePerDay, String(settings.freePracticePerDay)],
+    ...EXAM_PART_IDS.map((part): [string, string] => [SETTING_KEYS.freePracticeByPart[part], String(settings.freePracticeByPart[part])]),
     [SETTING_KEYS.freeRetries, String(settings.freeRetries)],
     [SETTING_KEYS.inviteEvery, String(settings.inviteEvery)],
     [SETTING_KEYS.supportTelegram, settings.supportTelegram],
@@ -114,12 +120,12 @@ export async function countRetriesUsed(userId: string): Promise<number> {
 }
 
 /**
- * Practice answers (not part of a mock) this user sent since midnight in Tashkent. A mock retry and the free lesson 8
- * retest are paid otherwise and do not count.
+ * Practice answers (not part of a mock) this user sent since midnight in Tashkent, in all and for each part. A mock
+ * retry and the free lesson 8 / lesson 7 tests are paid otherwise and do not count.
  */
-export async function countPracticeToday(userId: string, now = new Date()): Promise<number> {
-  const row = await (await getDb())
-    .select({ n: count() })
+export async function countPracticeToday(userId: string, now = new Date()): Promise<PracticeUsed> {
+  const rows = await (await getDb())
+    .select({ taskId: speakingAttempts.taskId })
     .from(speakingAttempts)
     .leftJoin(practiceSessions, eq(practiceSessions.id, speakingAttempts.sessionId))
     .where(
@@ -130,8 +136,14 @@ export async function countPracticeToday(userId: string, now = new Date()): Prom
         or(isNull(speakingAttempts.paidWith), eq(speakingAttempts.paidWith, "practice")),
       ),
     )
-    .get();
-  return row?.n ?? 0;
+    .all();
+  const byPart = perPart(() => 0);
+  for (const { taskId } of rows) {
+    const task = getAnySpeakingTask(taskId);
+    const part = task ? examPartOf(task) : null;
+    if (part) byPart[part] += 1;
+  }
+  return { total: rows.length, byPart };
 }
 
 export interface AccessSummary {
@@ -140,9 +152,13 @@ export interface AccessSummary {
   registered: boolean;
   mocksLeft: Left;
   mocksStarted: number;
+  /** A day's answers for any part together (the free per-part numbers added up). */
   practicePerDay: Left;
   practiceToday: number;
+  /** Left today for any part together. */
   practiceLeft: Left;
+  /** Left today for each part (the free number of that part, or the account's own total). */
+  practiceLeftByPart: PerPart<Left>;
   /** Retries left for "Shu maqsad bilan qayta urinish" on a mock answer (domain/credits.ts). */
   retriesLeft: Left;
   /** Scorings paid with a retry, ever. */
@@ -168,7 +184,7 @@ export function needsTelegram(account: { telegramId: string | null; createdAt: D
   return !account.createdAt || account.createdAt.toISOString() >= TELEGRAM_REQUIRED_FROM;
 }
 
-const NO_FREE = { freeMocks: 0, freePracticePerDay: 0, freeRetries: 0 } as const;
+const NO_FREE = { freeMocks: 0, freePracticeByPart: perPart(() => 0), freeRetries: 0 } as const;
 
 export async function accessSummary(userId: string, now = new Date(), settings?: AccessSettings): Promise<AccessSummary> {
   const base = settings ?? (await readAccessSettings());
@@ -187,8 +203,9 @@ export async function accessSummary(userId: string, now = new Date(), settings?:
     mocksLeft: mocksLeft(s, access, mocksStarted, mocksConverted),
     mocksStarted,
     practicePerDay: practicePerDay(s, access),
-    practiceToday,
+    practiceToday: practiceToday.total,
     practiceLeft: practiceLeftToday(s, access, practiceToday),
+    practiceLeftByPart: perPart((part) => practiceLeftForPart(s, access, practiceToday, part)),
     retriesLeft: retriesLeft(
       { mocksStarted: allMocks, mocksConverted, retriesUsed, retriesGranted: access.retriesGranted + s.freeRetries },
       access.mocksUnlimited || access.retriesUnlimited,
@@ -212,8 +229,11 @@ export async function costLockFor(userId: string | null, now = new Date()): Prom
   return null;
 }
 
-/** The lock for a new mock or a new practice answer, or null when the user may go on. Credits off: only cost control. */
-export async function accessLockFor(userId: string | null, what: "mock" | "practice", now = new Date()): Promise<AccessLock | null> {
+/**
+ * The lock for a new mock or a new practice answer of `part`, or null when the user may go on. Credits off: only cost
+ * control.
+ */
+export async function accessLockFor(userId: string | null, what: "mock" | { practice: ExamPartId }, now = new Date()): Promise<AccessLock | null> {
   const cost = await costLockFor(userId, now);
   if (cost) return cost;
   if (!accessLimitsOn()) return null;
@@ -225,7 +245,7 @@ export async function accessLockFor(userId: string | null, what: "mock" | "pract
     if (summary.mocksLeft > 0) return null;
     return summary.telegramNeeded ? "telegram_needed" : "no_mocks";
   }
-  if (summary.practiceLeft !== 0) return null;
+  if (summary.practiceLeftByPart[what.practice] !== 0) return null;
   return summary.telegramNeeded ? "telegram_needed" : "practice_limit";
 }
 
@@ -249,9 +269,9 @@ export async function assertCanStartMock(userId: string, now = new Date(), optio
   if (lock === "telegram_needed") throw new HttpError(403, "telegram_needed", COST_COPY.telegramNeeded);
 }
 
-/** Before a practice answer (not part of a mock) is stored. 429 `practice_allowance_reached`. */
-export async function assertPracticeAllowance(userId: string, now = new Date()): Promise<void> {
-  const lock = await accessLockFor(userId, "practice", now);
+/** Before a practice answer (not part of a mock) of `part` is stored. 429 `practice_allowance_reached`. */
+export async function assertPracticeAllowance(userId: string, part: ExamPartId, now = new Date()): Promise<void> {
+  const lock = await accessLockFor(userId, { practice: part }, now);
   if (lock === "telegram_needed") throw new HttpError(403, "telegram_needed", COST_COPY.telegramNeeded);
   if (lock === "practice_limit") {
     throw new HttpError(
@@ -285,7 +305,7 @@ export interface ScoringCharge {
 }
 
 export async function chargeForScoring(
-  input: { userId: string; mockSession: boolean; previousPaidWith: PaidWith | null | undefined; lesson8: boolean; lesson7Free?: boolean },
+  input: { userId: string; part: ExamPartId; mockSession: boolean; previousPaidWith: PaidWith | null | undefined; lesson8: boolean; lesson7Free?: boolean },
   now = new Date(),
 ): Promise<ScoringCharge> {
   if (input.mockSession) return { paidWith: "mock", retryPlan: null };
@@ -303,7 +323,7 @@ export async function chargeForScoring(
   // The Part 1.2 lesson 7 test: the caller found it free (once per account, lessons finished: server/access/lesson7.ts).
   // After that it is an ordinary practice answer, paid with the daily allowance.
   if (input.lesson7Free) return { paidWith: "lesson7", retryPlan: null };
-  await assertPracticeAllowance(input.userId, now);
+  await assertPracticeAllowance(input.userId, input.part, now);
   return { paidWith: "practice", retryPlan: null };
 }
 

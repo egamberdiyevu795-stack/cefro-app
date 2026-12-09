@@ -8,12 +8,18 @@ import {
   normaliseTelegram,
   parseAccessChange,
   parseAmount,
+  NO_PRACTICE_USED,
+  perPart,
+  practiceLeftForPart,
   practiceLeftToday,
+  practicePerDay,
   settingsFromRows,
   uzDayStart,
 } from "./access";
 
-const S = { freeMocks: 1, freePracticePerDay: 3, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" };
+const S = { freeMocks: 1, freePracticeByPart: perPart(() => 3), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" };
+/** `total` answers today, all of them Part 2. */
+const used = (total: number) => ({ total, byPart: { ...NO_PRACTICE_USED.byPart, "2": total } });
 
 describe("mocks and practice left", () => {
   it("mocks: free + given − started, never below zero; unlimited wins", () => {
@@ -23,12 +29,24 @@ describe("mocks and practice left", () => {
     expect(mocksLeft(S, { ...NO_EXTRA_ACCESS, mocksUnlimited: true }, 99)).toBe("unlimited");
   });
 
-  it("practice: the account's own number replaces the free one; unlimited wins", () => {
-    expect(practiceLeftToday(S, NO_EXTRA_ACCESS, 1)).toBe(2);
-    expect(practiceLeftToday(S, NO_EXTRA_ACCESS, 7)).toBe(0);
-    expect(practiceLeftToday(S, { ...NO_EXTRA_ACCESS, practicePerDay: 10 }, 7)).toBe(3);
-    expect(practiceLeftToday(S, { ...NO_EXTRA_ACCESS, practicePerDay: 0 }, 0)).toBe(0);
-    expect(practiceLeftToday(S, { ...NO_EXTRA_ACCESS, practiceUnlimited: true }, 50)).toBe("unlimited");
+  it("practice: the account's own number (one total for any part) replaces the free ones; unlimited wins", () => {
+    expect(practiceLeftForPart(S, NO_EXTRA_ACCESS, used(1), "2")).toBe(2);
+    expect(practiceLeftForPart(S, NO_EXTRA_ACCESS, used(7), "2")).toBe(0);
+    expect(practiceLeftForPart(S, { ...NO_EXTRA_ACCESS, practicePerDay: 10 }, used(7), "2")).toBe(3);
+    expect(practiceLeftForPart(S, { ...NO_EXTRA_ACCESS, practicePerDay: 10 }, used(7), "1.1")).toBe(3);
+    expect(practiceLeftForPart(S, { ...NO_EXTRA_ACCESS, practicePerDay: 0 }, NO_PRACTICE_USED, "3")).toBe(0);
+    expect(practiceLeftForPart(S, { ...NO_EXTRA_ACCESS, practiceUnlimited: true }, used(50), "2")).toBe("unlimited");
+  });
+
+  it("practice: the free numbers are per part, each counted on its own (Part 1.1 free, Part 1.2 not)", () => {
+    const s = { ...S, freePracticeByPart: { "1.1": 1, "1.2": 0, "2": 2, "3": 0 } };
+    expect(practiceLeftForPart(s, NO_EXTRA_ACCESS, NO_PRACTICE_USED, "1.1")).toBe(1);
+    expect(practiceLeftForPart(s, NO_EXTRA_ACCESS, NO_PRACTICE_USED, "1.2")).toBe(0);
+    // Two Part 2 answers today use up Part 2 only.
+    expect(practiceLeftForPart(s, NO_EXTRA_ACCESS, used(2), "2")).toBe(0);
+    expect(practiceLeftForPart(s, NO_EXTRA_ACCESS, used(2), "1.1")).toBe(1);
+    expect(practicePerDay(s, NO_EXTRA_ACCESS)).toBe(3);
+    expect(practiceLeftToday(s, NO_EXTRA_ACCESS, used(2))).toBe(1);
   });
 
   it("a day starts at midnight in Tashkent (UTC+5)", () => {
@@ -38,11 +56,15 @@ describe("mocks and practice left", () => {
 });
 
 describe("settings", () => {
+  it("a part not saved yet takes the old one-number setting; a saved part keeps its own", () => {
+    expect(settingsFromRows([{ key: "free_practice_per_day", value: "2" }, { key: "free_practice_1_2", value: "0" }]).freePracticeByPart).toEqual({ "1.1": 2, "1.2": 0, "2": 2, "3": 2 });
+  });
+
   it("missing or broken rows fall back to the defaults", () => {
     expect(settingsFromRows([])).toEqual(DEFAULT_ACCESS_SETTINGS);
     expect(settingsFromRows([{ key: "free_mocks", value: "2" }, { key: "free_practice_per_day", value: "-1" }, { key: "support_telegram", value: "@cefro_help" }])).toEqual({
       freeMocks: 2,
-      freePracticePerDay: DEFAULT_ACCESS_SETTINGS.freePracticePerDay,
+      freePracticeByPart: DEFAULT_ACCESS_SETTINGS.freePracticeByPart,
       freeRetries: DEFAULT_ACCESS_SETTINGS.freeRetries,
       inviteEvery: DEFAULT_ACCESS_SETTINGS.inviteEvery,
       supportTelegram: "cefro_help",

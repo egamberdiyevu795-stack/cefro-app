@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { DemoLabel } from "@/components/ds";
-import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
+import { FEATURE_FLAGS, PRICING_PAGE, allFlags, type FeatureFlags } from "@/config/features";
 import { PRICING } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
 import { defaultPackageId, offerActive, offerEndDate, packageViews, telegramHref, userCode } from "@/domain/pricing/offer";
@@ -28,6 +29,8 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
   const query = await props.searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const mock = isMockQuery(query);
+  // Prices hidden during the free test (PRICING_PAGE off): a real visit explains why CEFRO is free instead.
+  if (!mock && !PRICING_PAGE) redirect("/nega-bepul");
   const flags: FeatureFlags = one(query.flags) === "off" ? allFlags(false) : FEATURE_FLAGS;
 
   let now = new Date().getTime();

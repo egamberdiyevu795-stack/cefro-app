@@ -14,6 +14,7 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
+import { introNext } from "@/features/lesson-flow/intro-next";
 import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
 import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
 import { lesson7AiOn } from "@/server/access/access-store";
@@ -91,7 +92,8 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     // The one-time intro runs before the student's first lesson; once finished it never comes first again (the intro
     // page itself stays open: "How CEFRO works"). Mock mode shows every page directly.
     if (flow.step !== "intro") {
-      if (!userId || !(await hasSeenIntro(userId))) redirect("/learn/intro");
+      // ?next: the intro's last button then opens the lesson the student asked for (e.g. Part 1.2), not always Part 2.
+      if (!userId || !(await hasSeenIntro(userId))) redirect(`/learn/intro?next=${encodeURIComponent(`/learn/${flow.step}`)}`);
     }
   }
   const intro = await introContext(query, mock);
@@ -113,7 +115,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   const isLesson7 = flow.step === "part-1-1-lesson-7" || flow.step === "part-1-2-lesson-7";
   const lesson7State = flow.step === "part-1-2-lesson-7" && !mock ? await part12Lesson7State(userId, serverProgress) : undefined;
   const lesson7Ai = flow.step === "part-1-2-lesson-7" ? lesson7State === "ai" : isLesson7 && !mock && (await lesson7AiOn(userId));
-  const nextHref = lesson7Ai ? (flow.step === "part-1-1-lesson-7" ? PART11_LESSON7_START : PART12_LESSON7_START) : flow.next.href;
+  const nextHref = lesson7Ai ? (flow.step === "part-1-1-lesson-7" ? PART11_LESSON7_START : PART12_LESSON7_START) : flow.step === "intro" ? (introNext(one(query.next)) ?? flow.next.href) : flow.next.href;
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {

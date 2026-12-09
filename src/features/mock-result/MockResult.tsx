@@ -41,7 +41,8 @@ export function MockResult({
   demo?: boolean;
   practiceHref: string;
   /** The paywall ("Yana mock"). */
-  pricingHref: string;
+  /** Null: prices are hidden (PRICING_PAGE off), so no "Yana mock" button. */
+  pricingHref: string | null;
   /** Next to "Shu maqsad bilan qayta urinish": the retries left ("2 ta qayta urinish qoldi"); null: nothing shown. */
   retryNote?: string | null;
 }) {
@@ -100,9 +101,11 @@ export function MockResult({
           <PillButton href={practiceHref} variant={(hasRetry && !view.plan) || view.scoring ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
             Mashq sahifasiga qaytish
           </PillButton>
-          <PillButton href={pricingHref} variant="quiet" size="lg" className="w-full sm:w-auto">
-            {PRICING_COPY.anotherMock}
-          </PillButton>
+          {pricingHref && (
+            <PillButton href={pricingHref} variant="quiet" size="lg" className="w-full sm:w-auto">
+              {PRICING_COPY.anotherMock}
+            </PillButton>
+          )}
         </div>
         {!view.scoring && !demo && after}
       </div>

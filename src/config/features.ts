@@ -42,7 +42,7 @@ export const PART_LIVE: Record<ExamPartId, boolean> = {
  * default: ON for every part, 1.1, 1.2, 2 and 3 (owner decisions 2026-11-15 and, for Part 1.2, 2026-11-24: no manual Vercel
  * step; Part 3 passed its live anchor run, Part 1.2 its anchors 3 of 3), so the full mock is open too; OFF for teacher marking. Set a switch to `false` in Vercel to close a part again. A switch is read when the server starts, so a
  * change needs a Redeploy in Vercel (no commit). They are server-only on purpose (no NEXT_PUBLIC_ prefix): no client
- * component reads them. docs/pilot-runbook.md says when to turn each on.
+ * component reads them (PRICING_PAGE below is the one exception). docs/pilot-runbook.md says when to turn each on.
  */
 export function envSwitch(raw: string | undefined, fallback: boolean): boolean {
   const value = raw?.trim().toLowerCase();
@@ -96,3 +96,12 @@ export const TEACHER_LIVE = envSwitch(process.env.TEACHER_LIVE, true) || teacher
 function teacherLiveForTests(): boolean {
   return process.env.CEFRO_TEST_TEACHER_LIVE === "1" && process.env.NODE_ENV !== "production" && !process.env.VERCEL;
 }
+
+/**
+ * Release switch for prices (owner, 9 Dec 2026: the first organic test is free and prices are not final). OFF by default:
+ * no "Narxlar" link in the footer or on the profile, no "Yana mock" button to the paywall, and a real visit to /pricing
+ * goes to /nega-bepul (why CEFRO is free, and how invites earn a free mock). The paywall's code stays; set
+ * `NEXT_PUBLIC_PRICING_PAGE=true` in Vercel and Redeploy to show it again (NEXT_PUBLIC_: the footer and the locked screen
+ * read it in the browser too; it is built in, so only a Redeploy changes it). Mock mode (`?mock=1`) shows the paywall either way.
+ */
+export const PRICING_PAGE = envSwitch(process.env.NEXT_PUBLIC_PRICING_PAGE, false);

@@ -123,7 +123,7 @@ const envSchema = z.object({
   LIMIT_ATTEMPTS_PER_USER_DAY: z.coerce.number().int().positive().default(60),
   LIMIT_CONCURRENT_PROCESSING_PER_USER: z.coerce.number().int().positive().default(2),
   /** Backstop against many anonymous identities (clearing cookies): total new attempts per hour. */
-  LIMIT_ATTEMPTS_GLOBAL_HOUR: z.coerce.number().int().positive().default(60),
+  LIMIT_ATTEMPTS_GLOBAL_HOUR: z.coerce.number().int().positive().default(300), // 9 Dec: 60 an hour could turn away a crowd from one post; DAILY_SPEND_LIMIT_USD still caps the money
   /**
    * Cost control (server/cost/ai-cost.ts): once the AI calls of today (Tashkent day) cost this many US dollars, new
    * scoring is refused before any audio is stored, with a polite message. Costs come from the ai_calls table.

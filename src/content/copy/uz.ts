@@ -1,3 +1,4 @@
+import { PRICING_PAGE } from "@/config/features";
 /*
  * THE Uzbek UI copy file for the paywall (/pricing), credits, cost control, the admin panel's spend section and the
  * feedback labels (Latin script). PLACEHOLDER wording so the screens work; Umid replaces any string here and nothing else
@@ -88,7 +89,10 @@ export const COST_COPY = {
 /** Credits (domain/credits.ts): the mock balance and the retry balance. */
 export const CREDITS_COPY = {
   /** A new mock with 0 mock credits. */
-  noMocks: "Mock imtihon uchun mock qolmadi. Yangi mocklarni “Narxlar” sahifasida olishingiz mumkin.",
+  noMocks: PRICING_PAGE
+    ? "Mock imtihon uchun mock qolmadi. Yangi mocklarni “Narxlar” sahifasida olishingiz mumkin."
+    : /** DRAFT (Umid to approve): prices hidden during the free test (PRICING_PAGE off). */
+      "Mock imtihon uchun mock qolmadi. Do’stlaringizni taklif qilsangiz, bepul mock olishingiz mumkin: havolangiz bosh sahifada.",
   noMocksTitle: "Mock qolmadi",
   noRetriesTitle: "Qayta urinish qolmadi",
   /** The black button of the "no mocks" lock: opens /pricing. */
@@ -178,7 +182,7 @@ export const MISTAKE_FALLBACK = { grammar: "Grammatik xato", vocabulary: "So’z
  *  10. MISTAKE_TITLES and MISTAKE_FALLBACK: the fixed list of mistake titles (and the keywords that map old English names).
  *
  *  Numbers to confirm (environment, Vercel)
- *  11. DAILY_SPEND_LIMIT_USD (default 5), LIMIT_ATTEMPTS_GLOBAL_HOUR (now 60), ADMIN_EMAILS (who sees spend and the
+ *  11. DAILY_SPEND_LIMIT_USD (default 5), LIMIT_ATTEMPTS_GLOBAL_HOUR (now 300), ADMIN_EMAILS (who sees spend and the
  *      kill switch), AI_KILL_SWITCH (off).
  *  12. Model prices in src/server/evaluation/pricing.ts: gemini-3.8-flash and gpt-4o-transcribe are unverified;
  *      claude-opus-5-5 is the Anthropic list price.

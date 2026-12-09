@@ -244,7 +244,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await answer(true, true, "sabab");
   await answer(false, true, "tanlash");
   await answer(true, false, "ozim");
-  await expect(page.getByText("Uchta qolipni o’rgandingiz, lekin hali to’liq chiqmadi", { exact: false })).toBeVisible();
+  await expect(page.getByText("Uchta qolipni o’rgandingiz, lekin bu hali to’liq degani emas", { exact: false })).toBeVisible();
   await page.getByTestId("lesson-retry").click();
   await onScreen(page, "p12-3-5-1");
   await answer(true, true, "sabab");

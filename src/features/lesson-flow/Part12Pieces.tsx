@@ -52,6 +52,7 @@ import {
   plainText,
   said,
   type DrillQuestion,
+  segments,
   type Gloss,
   type StructureExample,
   type FollowQuestion,
@@ -159,7 +160,7 @@ export function Part12View({
     case "time-marks":
       return <TimeMarks />;
     case "rounds":
-      return <Rounds text={p.text} rounds={p.rounds} stop={p.stop} saved={saved} onDone={onDone} />;
+      return <Ladder text={p.text} rounds={p.rounds} stop={p.stop} saved={saved} onDone={onDone} />;
     case "timed-read":
       return <TimedRead saved={saved} onDone={onDone} />;
     case "picture-task":
@@ -486,7 +487,7 @@ const ARTICLE = /^(a|an|the)$/i;
  * article ("the", "a") stays outside the highlight (P1.1-U8). No space goes before , . ; : ! ? when the punctuation is its
  * own token (P1.1-B3).
  */
-function RoundLine({ tokens, open }: { tokens: Token[]; open: boolean }) {
+function RoundLine({ tokens, open, classic }: { tokens: Token[]; open: boolean; classic?: boolean }) {
   const gap = (next?: Token) => (/^[,.;:!?]/.test(next?.word ?? "") ? "" : " ");
   const nodes: React.ReactNode[] = [];
   for (let j = 0; j < tokens.length; ) {
@@ -507,7 +508,7 @@ function RoundLine({ tokens, open }: { tokens: Token[]; open: boolean }) {
     for (let k = j; k < lead; k++) nodes.push(<Fragment key={k}>{tokens[k].word} </Fragment>);
     nodes.push(
       <Fragment key={lead}>
-        <mark className={cx("px-0.5 font-medium", DETAIL_CHIP)} data-testid="p12-detail">
+        <mark className={classic ? "rounded-md bg-accent/10 px-0.5 font-medium text-fg" : cx("px-0.5 font-medium", DETAIL_CHIP)} data-testid="p12-detail">
           {tokens.slice(lead, end).map((t) => t.word).join(" ")}
         </mark>
         {gap(tokens[end])}
@@ -530,7 +531,7 @@ const runLabel = (level: 1 | 2 | 3, rep: number): string => `${level === 1 ? "O�
  * 3 tries “Davom etish” appears too. The speech check passes a sentence at ~80% of its words heard; where it cannot listen,
  * the student taps “Hammasini aytdim”. Details always stay visible; the Uzbek translation is never shown here.
  */
-export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; rounds: Array<1 | 2 | 3>; stop?: boolean; saved?: string; onDone: (result: string) => void }) {
+export function Ladder({ text, rounds, stop, saved, onDone }: { text: string; rounds: Array<1 | 2 | 3>; stop?: boolean; saved?: string; onDone: (result: string) => void }) {
   const speech = useSpeechCheck();
   const sentences = markedSentences(text);
   // Where each sentence starts in the text's word numbering (the level 2 hidden sets use it).
@@ -685,6 +686,178 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
               ) : (
                 <PillAction icon="mic" onClick={() => speech.start(check)} testId="p12-round-say">
                   {level === 1 ? "O’qish" : "Aytish"}
+                </PillAction>
+              )}
+              {failed && (
+                // After a failed try the student may go on (counted quietly, like a peek).
+                <PillAction variant="light" icon="chevronRight" onClick={() => finishRun(1)} testId="p12-round-skip">
+                  Davom etish
+                </PillAction>
+              )}
+            </div>
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+/* Part 1.1 keeps its own recall rounds: one run per level (the 9-step ladder above is Part 1.2 only). */
+/** A round's words: the skeleton (or pattern) words change by round; the details (slots) always stay visible. */
+function roundTokensClassic(sentence: string, round: 1 | 2 | 3): Token[] {
+  return segments(sentence).flatMap((s) =>
+    s.text
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((word): Token => (s.slot || round === 1 ? { word, shown: word, hidden: false, cue: s.slot } : round === 2 ? firstLetterToken(word) : hiddenToken(word))),
+  );
+}
+
+/**
+ * Rounds of one text, harder each time: 1 read aloud → 2 first letters → 3 hidden. A round is done after one run with no
+ * peek; a run with a peek ends with “Ko’rishsiz yana bir marta”, and after 3 tries “Davom etish” appears too. The speech
+ * check passes a sentence at ~80% of its words heard; where it cannot listen, the student taps “Hammasini aytdim”.
+ */
+export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; rounds: Array<1 | 2 | 3>; stop?: boolean; saved?: string; onDone: (result: string) => void }) {
+  const speech = useSpeechCheck();
+  const sentences = markedSentences(text);
+  const [at, setAt] = useState(0);
+  const [done, setDone] = useState(!!saved);
+  const [passed, setPassed] = useState<boolean[]>(() => sentences.map(() => false));
+  const [peeks, setPeeks] = useState(0);
+  const [allPeeks, setAllPeeks] = useState(0);
+  const [tries, setTries] = useState(0);
+  const [peeking, setPeeking] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [tapOnly, setTapOnly] = useState(false);
+  const [repeatOffer, setRepeatOffer] = useState(false);
+  const round = rounds[at];
+  const multi = rounds.length > 1;
+
+  const resetRun = () => {
+    setPassed(sentences.map(() => false));
+    setPeeks(0);
+    setTried(false);
+    setRepeatOffer(false);
+  };
+
+  const next = (total: number) => {
+    if (at + 1 < rounds.length) {
+      setAt(at + 1);
+      setTries(0);
+      resetRun();
+    } else {
+      setDone(true);
+      setPassed(sentences.map(() => true));
+      onDone(`peek-${total}`);
+    }
+  };
+
+  const finishRun = (extraPeeks = 0) => {
+    const runPeeks = peeks + extraPeeks;
+    const total = allPeeks + runPeeks;
+    setAllPeeks(total);
+    if (round > 1 && runPeeks > 0) {
+      setTries((t) => t + 1);
+      setPassed(sentences.map(() => true));
+      setRepeatOffer(true);
+      return;
+    }
+    next(total);
+  };
+
+  const check = (heard: string) => {
+    if (heard.trim() === "") {
+      setTapOnly(true);
+      return;
+    }
+    setTried(true);
+    const now = passed.map((p, i) => p || matchShare(plainText(sentences[i]), heard) >= PASS_SHARE);
+    setPassed(now);
+    if (now.every(Boolean)) finishRun();
+  };
+
+  const peek = () => {
+    if (peeking) return;
+    setPeeks((n) => n + 1);
+    setPeeking(true);
+    window.setTimeout(() => setPeeking(false), 3000);
+  };
+
+  const noCheck = speech.ready && (!speech.supported || tapOnly);
+  const failed = tried && !done && !repeatOffer && !speech.listening && !passed.every(Boolean);
+
+  return (
+    <div className="lesson-pop space-y-3" data-testid="p12-rounds" data-round={done ? "done" : round}>
+      {multi && !done && <p className="px-1 text-label font-semibold text-fg-muted">{round}-bosqich</p>}
+      <Card className="max-w-[95%] !p-4 sm:!p-4">
+        <p lang="en" className="text-body leading-7" aria-live="polite" data-testid="p12-round-text">
+          {sentences.map((sentence, i) => (
+            <span key={i}>
+              <RoundLine tokens={roundTokensClassic(sentence, done ? 1 : round)} open={peeking || passed[i] || done} classic />
+              {/* P1.1-U8: a sentence that was said gets a tick (neutral), not a green fill. */}
+              {passed[i] && !done && <Icon name="check" size={14} className="mr-1 inline align-text-bottom text-fg-muted" aria-label="Eshitildi" />}
+            </span>
+          ))}
+        </p>
+      </Card>
+      {done ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="flex items-center gap-1 px-1 text-label font-medium" data-testid="p12-round-passed">
+            <Icon name="check" size={14} /> {multi ? "3-bosqich" : `${rounds[0]}-bosqich`}
+          </p>
+          {stop && <StopLink />}
+        </div>
+      ) : repeatOffer ? (
+        <div className="space-y-2" data-testid="p12-round-repeat">
+          <p role="status" className="px-1 text-label text-fg-muted">
+            “Ko’rish” ishlatildi. Endi ko’rmasdan yana bir marta ayting.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <PillAction icon="retry" onClick={resetRun} testId="p12-round-again">
+              Ko’rishsiz yana bir marta
+            </PillAction>
+            {tries >= TRIES_BEFORE_CONTINUE && (
+              <PillAction variant="light" icon="chevronRight" onClick={() => next(allPeeks)} testId="p12-round-continue">
+                Davom etish
+              </PillAction>
+            )}
+          </div>
+        </div>
+      ) : (
+        speech.ready && (
+          <div className="space-y-2">
+            {noCheck && <HelpNotice>Har bir gapni ovoz chiqarib ayting, keyin “Hammasini aytdim” ni bosing.</HelpNotice>}
+            {failed && (
+              <p role="status" className="px-1 text-label text-fg-muted">
+                {PLACEHOLDER_COPY.missedSentences}
+              </p>
+            )}
+            {speech.listening && (
+              <p role="status" className="flex items-center gap-2 px-1 text-label font-medium">
+                <span className="size-2 animate-pulse rounded-full bg-mark" aria-hidden="true" />
+                Yozilmoqda… Tugatgach “To’xtatish” ni bosing.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {round === 1 ? (
+                <SpeakButton text={plainText(text)} />
+              ) : (
+                <PillAction variant="quiet" icon="eyeOff" onClick={peek} disabled={peeking} testId="p12-round-peek">
+                  Ko’rish
+                </PillAction>
+              )}
+              {noCheck ? (
+                <PillAction icon="check" onClick={() => finishRun()} testId="p12-round-tap">
+                  Hammasini aytdim
+                </PillAction>
+              ) : speech.listening ? (
+                <PillAction icon="stop" onClick={speech.stop} testId="p12-round-stop">
+                  To’xtatish
+                </PillAction>
+              ) : (
+                <PillAction icon="mic" onClick={() => speech.start(check)} testId="p12-round-say">
+                  {round === 1 ? "O’qish" : "Aytish"}
                 </PillAction>
               )}
               {failed && (

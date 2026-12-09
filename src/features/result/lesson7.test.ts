@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lesson7Line } from "./lesson-cards";
 import { examPartOf } from "@/domain/speaking/exam-part";
-import { lesson7FixLesson, lesson7Outcome, pickEarliestScored } from "./lesson7";
+import { lesson7FixLesson, lesson7Outcome, pickEarliestScored, pickLesson7Entry } from "./lesson7";
 
 describe("lesson 7 comparison", () => {
   it("first scored attempt: nothing to compare with", () => {
@@ -47,5 +47,18 @@ describe("the earliest scored attempt of the same part", () => {
   it("never picks the attempt itself, or one made after it; none gives undefined", () => {
     expect(pickEarliestScored(rows, "a2-first", "2026-12-01T10:00:00Z", same("1.1"))).toBeUndefined();
     expect(pickEarliestScored(rows.slice(0, 1), "now", "2026-12-04T10:00:00Z", same("1.1"))).toBeUndefined();
+  });
+});
+
+describe("lesson 7 entry order (Part 1.1 and 1.2)", () => {
+  const row = (id: string, createdAt: string, part: number, status = "completed") => ({ part, level: "B1", attempt: { id, status, createdAt } });
+  const rows = [row("late", "2026-03", 1), row("mock2", "2026-02", 1), row("practice", "2026-01", 1), row("mock1", "2026-02-01", 1), row("other", "2025-12", 2)]; // newest first
+  it("prefers the first scored mock answer, else the earliest scored attempt", () => {
+    const mocks = new Set(["mock1", "mock2"]);
+    const pick = (inMock: (r: (typeof rows)[number]) => boolean) => pickLesson7Entry(rows, "now", "2026-12", (r) => r.part === 1, inMock)?.attempt.id;
+    expect(pick((r) => mocks.has(r.attempt.id))).toBe("mock1");
+    expect(pick(() => false)).toBe("mock1");
+    expect(pickLesson7Entry(rows.slice(0, 3), "now", "2026-12", (r) => r.part === 1, () => false)?.attempt.id).toBe("practice");
+    expect(pickLesson7Entry([], "now", "2026-12", () => true, () => true)).toBeUndefined();
   });
 });

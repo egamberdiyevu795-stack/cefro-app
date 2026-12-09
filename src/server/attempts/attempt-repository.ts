@@ -408,3 +408,15 @@ export async function fullMockSessionIdOfAttempt(userId: string, attemptId: stri
     .get();
   return row?.id ?? null;
 }
+
+/** The ids of this caller's attempts that were recorded in one of their full mock exams (own attempts only). */
+export async function fullMockAttemptIds(userId: string): Promise<Set<string>> {
+  const db = await getDb();
+  const rows = await db
+    .select({ id: speakingAttempts.id })
+    .from(speakingAttempts)
+    .innerJoin(practiceSessions, eq(practiceSessions.id, speakingAttempts.sessionId))
+    .where(and(eq(speakingAttempts.userId, userId), eq(practiceSessions.kind, "full_mock")))
+    .all();
+  return new Set(rows.map((r) => r.id));
+}

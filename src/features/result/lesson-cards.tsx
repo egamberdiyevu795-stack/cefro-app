@@ -138,7 +138,7 @@ export function Lesson7Card({
         </p>
       )}
       <p className={p11 && p11.card ? "mt-2 text-body text-fg" : "text-body text-fg"} data-testid="lesson7-line">
-        {p11 ? p11.line : lesson7Line(outcome)}
+        {p11 ? p11.line : part === "1.2" && outcome.kind === "first" ? LESSON7_P12_LESSON4_LINE : lesson7Line(outcome)}
       </p>
       {p11 && (
         <p className="mt-2 text-caption text-fg-muted" data-testid="lesson7-mock-note">
@@ -155,6 +155,9 @@ export function Lesson7Card({
     </Card>
   );
 }
+
+/** Part 1.2: with no earlier scored Part 1.2 answer, the result is compared with the student's lesson 4 result. */
+export const LESSON7_P12_LESSON4_LINE = "Bu Part 1.2 dagi birinchi baholangan javobingiz. Shuning uchun uni 4-darsdagi natijangiz bilan solishtiramiz.";
 
 /** Part 1.1 lesson 7.3: the card line and the message of each outcome, as in the approved spec. */
 export function lesson7Part11(outcome: Lesson7Outcome, after: { band: number; max: number } | null): { card: string | null; line: string } {

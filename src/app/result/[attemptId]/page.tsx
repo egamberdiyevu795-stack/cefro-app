@@ -13,12 +13,12 @@ import { AttemptResult } from "@/features/result/AttemptResult";
 import { isMockRetry } from "@/domain/credits";
 import { lesson7AiOn, retryNoteFor } from "@/server/access/access-store";
 import { examPartOf } from "@/domain/speaking/exam-part";
-import { pickEarliestScored } from "@/features/result/lesson7";
+import { pickEarliestScored, pickLesson7Entry } from "@/features/result/lesson7";
 import { findAttempt } from "@/server/attempts/attempt-repository";
 import { resultBack } from "@/features/result/back-link";
 import { AppShell } from "@/features/shell/AppShell";
 import { ResultExtras } from "./ResultExtras";
-import { fullMockSessionIdOfAttempt, listAttemptsForUser } from "@/server/attempts/attempt-repository";
+import { fullMockAttemptIds, fullMockSessionIdOfAttempt, listAttemptsForUser } from "@/server/attempts/attempt-repository";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { explainV2For, quickWinsFor } from "@/server/explain/flag";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
@@ -93,7 +93,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
   const examPart = examPartOf(speakingTask);
   const lesson7 =
     query.lesson === "7" && (examPart === "1.1" || examPart === "1.2") && (await lesson7AiOn(userId))
-      ? { part: examPart, entry: await entryAttempt(userId, attempt.id, attempt.createdAt, (r) => examPartOf(r) === examPart) }
+      ? { part: examPart, entry: await lesson7Entry(userId, attempt.id, attempt.createdAt, examPart) }
       : null;
   const labels = bandLabelsOf(getSpeakingRubric(speakingTask).config.bands);
   const teacher = await teacherLevelOfOwnAttempt(attempt.id, labels);
@@ -124,5 +124,12 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
 /** The student's earliest scored attempt of the same part (`samePart`), other than `exceptId`; null when there is none. */
 async function entryAttempt(userId: string, exceptId: string, before: string, samePart: (row: { part: number; level: string }) => boolean): Promise<AttemptView | null> {
   const first = pickEarliestScored(await listAttemptsForUser(userId), exceptId, before, samePart); // rows newest first
+  return first ? ownAttempt(userId, first.attempt.id) : null;
+}
+
+/** Lesson 7: the first scored mock answer of the part, else the earliest scored attempt of it (shared by Part 1.1 and 1.2). */
+async function lesson7Entry(userId: string, exceptId: string, before: string, part: "1.1" | "1.2"): Promise<AttemptView | null> {
+  const mocks = await fullMockAttemptIds(userId);
+  const first = pickLesson7Entry(await listAttemptsForUser(userId), exceptId, before, (r) => examPartOf(r) === part, (r) => mocks.has(r.attempt.id));
   return first ? ownAttempt(userId, first.attempt.id) : null;
 }

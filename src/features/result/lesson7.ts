@@ -45,3 +45,18 @@ export function pickEarliestScored<R extends { part: number; level: string; atte
 ): R | undefined {
   return rowsNewestFirst.filter((r) => samePart(r) && r.attempt.status === "completed" && r.attempt.id !== exceptId && r.attempt.createdAt < before).at(-1);
 }
+
+/**
+ * The attempt a lesson 7 result is compared with, same order for Part 1.1 and 1.2 (`samePart` picks the part): the first
+ * scored attempt of the part inside a full mock, else the earliest scored attempt of the part; undefined when neither exists
+ * (Part 1.2 then compares with the student's lesson 4 result, see `lesson7Part12Line`).
+ */
+export function pickLesson7Entry<R extends { part: number; level: string; attempt: { id: string; status: string; createdAt: string } }>(
+  rowsNewestFirst: readonly R[],
+  exceptId: string,
+  before: string,
+  samePart: (row: R) => boolean,
+  inMock: (row: R) => boolean,
+): R | undefined {
+  return pickEarliestScored(rowsNewestFirst, exceptId, before, (r) => samePart(r) && inMock(r)) ?? pickEarliestScored(rowsNewestFirst, exceptId, before, samePart);
+}

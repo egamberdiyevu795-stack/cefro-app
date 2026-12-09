@@ -112,6 +112,8 @@ try {
   add(`UPDATE share_links SET created_by = 'deleted' WHERE created_by IN (${u})`, userIds);
   // AI costs stay counted (the daily budget, the month's spend) but no longer point at the person.
   add(`UPDATE ai_calls SET user_id = 'deleted', attempt_id = NULL WHERE user_id IN (${u})`, userIds);
+  // Telegram bot logins (migration 0025) that carry this person's Telegram id.
+  add(`DELETE FROM telegram_login_requests WHERE telegram_id IN (SELECT telegram_id FROM users WHERE id IN (${u}) AND telegram_id IS NOT NULL)`, userIds);
   add(`DELETE FROM auth_sessions WHERE user_id IN (${u})`, userIds);
   add(`DELETE FROM auth_accounts WHERE user_id IN (${u})`, userIds);
   add("DELETE FROM auth_verifications WHERE identifier = ?", [String(account.email)]);

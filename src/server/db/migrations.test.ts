@@ -117,6 +117,7 @@ describe("fresh database", () => {
       "speaking_tasks",
       "teacher_mock_ratings",
       "teacher_ratings",
+      "telegram_login_requests",
       "transcripts",
       "users",
     ]);

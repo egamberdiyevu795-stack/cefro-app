@@ -1,0 +1,68 @@
+import "server-only";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import type { Db } from "@/server/db/client";
+import { telegramLoginRequests } from "@/server/db/schema";
+import type { TelegramIdentity } from "@/server/auth/telegram-verify";
+
+/**
+ * "Telegram orqali kirish" through the bot (owner, 9 Dec: one tap opens Telegram, Start signs in; no phone number on a web
+ * page). The browser asks for a request and gets a cookie; the student opens t.me/<bot>?start=login_<id> and presses Start;
+ * the bot's webhook (only Telegram can call it: secret header) records who pressed it; the browser that holds the cookie
+ * claims the request once. Someone else's link cannot sign a student in as them: the confirm comes from Telegram, and the
+ * claim needs the cookie of the browser that made the request.
+ */
+
+export const LOGIN_PAYLOAD_PREFIX = "login_";
+export const LOGIN_COOKIE = "cefro_tg_login";
+export const LOGIN_TTL_SECONDS = 15 * 60;
+
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+
+/** A new request: its id (goes into the t.me link) and the browser secret (goes into an HttpOnly cookie only). */
+export async function createLoginRequest(db: Db, now = new Date()): Promise<{ id: string; browserSecret: string }> {
+  const id = randomBytes(16).toString("hex"); // 32 characters: the start payload allows 64 of [A-Za-z0-9_-]
+  const browserSecret = randomBytes(32).toString("base64url");
+  await db
+    .insert(telegramLoginRequests)
+    .values({ id, browserHash: sha256(browserSecret), createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + LOGIN_TTL_SECONDS * 1000).toISOString() })
+    .run();
+  return { id, browserSecret };
+}
+
+/** The request id in "/start login_<id>", or null. */
+export function loginRequestIdFromStart(text: string): string | null {
+  const match = /^\/start(?:@\w+)?\s+login_([0-9a-f]{32})\s*$/.exec(text.trim());
+  return match ? match[1] : null;
+}
+
+/** The bot saw Start from this Telegram account: record it once, while the request is fresh. True when it was recorded. */
+export async function confirmLoginRequest(db: Db, id: string, identity: TelegramIdentity, now = new Date()): Promise<boolean> {
+  const row = await db.select().from(telegramLoginRequests).where(eq(telegramLoginRequests.id, id)).get();
+  if (!row || row.confirmedAt || row.usedAt || row.expiresAt <= now.toISOString()) return false;
+  const result = await db
+    .update(telegramLoginRequests)
+    .set({ telegramId: identity.id, telegramUsername: identity.username, firstName: identity.firstName, confirmedAt: now.toISOString() })
+    .where(and(eq(telegramLoginRequests.id, id), isNull(telegramLoginRequests.confirmedAt)))
+    .run();
+  return result.rowsAffected === 1;
+}
+
+export type ClaimResult = { state: "pending" } | { state: "invalid" } | { state: "ok"; identity: TelegramIdentity };
+
+/** The browser asks "did they press Start?". Ok exactly once, and only with the cookie of the browser that made the request. */
+export async function claimLoginRequest(db: Db, id: string, browserSecret: string | null | undefined, now = new Date()): Promise<ClaimResult> {
+  if (!/^[0-9a-f]{32}$/.test(id) || !browserSecret) return { state: "invalid" };
+  const row = await db.select().from(telegramLoginRequests).where(eq(telegramLoginRequests.id, id)).get();
+  if (!row || row.usedAt || row.expiresAt <= now.toISOString()) return { state: "invalid" };
+  const given = Buffer.from(sha256(browserSecret));
+  if (given.length !== row.browserHash.length || !timingSafeEqual(given, Buffer.from(row.browserHash))) return { state: "invalid" };
+  if (!row.confirmedAt || !row.telegramId) return { state: "pending" };
+  const result = await db
+    .update(telegramLoginRequests)
+    .set({ usedAt: now.toISOString() })
+    .where(and(eq(telegramLoginRequests.id, id), isNull(telegramLoginRequests.usedAt)))
+    .run();
+  if (result.rowsAffected !== 1) return { state: "invalid" };
+  return { state: "ok", identity: { id: row.telegramId, username: row.telegramUsername, firstName: row.firstName } };
+}

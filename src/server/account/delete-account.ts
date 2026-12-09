@@ -23,6 +23,7 @@ import {
   speakingAttempts,
   teacherMockRatings,
   teacherRatings,
+  telegramLoginRequests,
   transcripts,
   users,
 } from "@/server/db/schema";
@@ -148,6 +149,9 @@ export async function deleteAccount(userId: string): Promise<DeletionSummary> {
     await tx.update(users).set({ referredByUserId: null }).where(inArray(users.referredByUserId, userIds)).run();
     // AI costs stay counted (today's budget, the month's spend) but no longer point at the person.
     await tx.update(aiCalls).set({ userId: DELETED_USER, attemptId: null }).where(inArray(aiCalls.userId, userIds)).run();
+    // Telegram bot logins (migration 0025) that carry this person's Telegram id.
+    const telegramIds = (await tx.select({ id: users.telegramId }).from(users).where(inArray(users.id, userIds)).all()).map((r) => r.id).filter((id): id is string => Boolean(id));
+    if (telegramIds.length) await tx.delete(telegramLoginRequests).where(inArray(telegramLoginRequests.telegramId, telegramIds)).run();
     await tx.delete(authSessions).where(inArray(authSessions.userId, userIds)).run();
     await tx.delete(authAccounts).where(inArray(authAccounts.userId, userIds)).run();
     if (account?.email) await tx.delete(authVerifications).where(eq(authVerifications.identifier, account.email)).run();

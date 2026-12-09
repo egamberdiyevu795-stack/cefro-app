@@ -150,11 +150,15 @@ test("Part 1.2 timed read: two drops send the student to the self-check with the
   await page.goto("/learn/part-1-2-lesson-2?mock=1");
   // The rounds go by tapping (no recognition); it comes back for the timed read.
   await page.evaluate(() => ((window as unknown as Record<string, unknown>).__recOn = false));
+  // 2.1: the better-words task (7 words), 2.2 the skeleton, 2.3 the model and its two examples (one tap each).
+  for (let i = 0; i < 7; i++) await page.getByTestId("p12-bw-option-right").click();
   await next();
   await next();
+  await page.getByTestId("p12-next-example").click();
+  await page.getByTestId("p12-next-example").click();
   await next();
-  // Rounds (tap or speech, whichever this lesson offers), then the timed read.
-  for (let guard = 0; guard < 12; guard++) {
+  // Rounds (tap or speech, whichever this lesson offers; 3 runs per level), then the timed read.
+  for (let guard = 0; guard < 40; guard++) {
     if ((await page.getByTestId("lesson-player").getAttribute("data-screen")) === "p12-2-5") break;
     const tap = page.getByTestId("p12-round-tap");
     if (await tap.count()) await tap.click();

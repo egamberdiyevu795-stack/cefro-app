@@ -135,13 +135,13 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
 
   // Lesson 6 · Mashq va yakuniy sinov: “Mavzu 1/3”, a 3-segment bar, less help each time.
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-6");
-  await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 1/3");
-  await expect(page.getByTestId("card-progress").locator("> span")).toHaveCount(3);
   await expect(page.getByText("3 · Yakuniy sinov — reading vs watching TV")).toBeVisible();
   await next(page);
 
   // Task 1 · Oson (pair D): picture-word chips and the question type named.
   await onScreen(page, "p12-6-oson");
+  await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 1/3");
+  await expect(page.getByTestId("card-progress").locator("> span")).toHaveCount(3);
   await expect(page.getByTestId("p12-pictures")).toHaveAttribute("data-pair", "D");
   await expect(task(page).getByTestId("p12-word-chips")).toBeVisible();
   await runTask(page, {

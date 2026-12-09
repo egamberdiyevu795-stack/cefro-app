@@ -1,0 +1,24 @@
+# TEMPORARY: signed-out read-only walk of the live site for the checklist audit. Deleted afterwards.
+name: QA audit walk
+on:
+  push:
+    branches: [claude/project-thread-p80y16]
+    paths: [qa-live/walk.mjs]
+permissions:
+  contents: write
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node qa-live/walk.mjs
+      - name: Save output to the branch
+        if: always()
+        run: |
+          git config user.name qa-bot && git config user.email qa-bot@users.noreply.github.com
+          git add -f qa-out && git commit -m "qa: audit walk output [skip ci]" && git push origin HEAD:${GITHUB_REF_NAME}

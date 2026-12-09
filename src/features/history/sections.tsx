@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, CardHeader, Icon, PillButton, ScoringLabel, Thumb, cx, styles } from "@/components/ds";
-import { FIRST_VISIT } from "@/features/dashboard/mock-data";
+import { FIRST_VISIT, minutesLabel } from "@/features/dashboard/mock-data";
 import { mockLink } from "@/features/demo/demo-mode";
 import { levelOfBand, type BandChart, type FilterOption, type HistoryRow, type HistoryView } from "./view-model";
 
@@ -322,7 +322,7 @@ export function EmptyHistory({ mock = false }: { mock?: boolean }) {
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <PillButton href={mockLink(FIRST_VISIT.href, mock)}>Birinchi mashqingizni boshlang</PillButton>
-          <span className="text-label text-fg-muted">About {FIRST_VISIT.minutes} min</span>
+          <span className="text-label text-fg-muted">{minutesLabel(FIRST_VISIT.minutes)}</span>
         </div>
       </Card>
     </div>

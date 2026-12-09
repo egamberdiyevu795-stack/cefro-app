@@ -17,7 +17,7 @@ import type { FeatureFlags } from "@/config/features";
 import { mockLink } from "@/features/demo/demo-mode";
 import { AttemptRow } from "@/features/history/sections";
 import { levelOfBand, type HistoryRow } from "@/features/history/view-model";
-import { FIRST_VISIT, FIRST_VISIT_FREE_MOCK, NOT_SCORED_YET } from "./mock-data";
+import { FIRST_VISIT, FIRST_VISIT_FREE_MOCK, NOT_SCORED_YET, minutesLabel } from "./mock-data";
 import { emptyRadarAxes, radarAxes, RADAR_RINGS, type DashboardFix, type PractiseNext, type Progress, type ProgressPreview } from "./progress";
 
 /*
@@ -111,8 +111,8 @@ export function FindYourLevelCard({
       </h2>
       <p className="mt-3 max-w-md text-body text-fg-muted">{freeMock ? FIRST_VISIT_FREE_MOCK.text : copy.text}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <PillButton href={mockLink(target.href, mock)} variant={quiet ? "quiet" : "primary"}>{hasAttempts ? "Mashqni boshlash" : "Birinchi mashqingizni boshlang"}</PillButton>
-        <span className="text-label text-fg-muted">About {target.minutes} min</span>
+        <PillButton href={mockLink(target.href, mock)} variant={quiet ? "quiet" : "primary"}>{freeMock ? FIRST_VISIT_FREE_MOCK.button : hasAttempts ? "Mashqni boshlash" : "Birinchi mashqingizni boshlang"}</PillButton>
+        <span className="text-label text-fg-muted">{minutesLabel(target.minutes)}</span>
       </div>
       {exam && <div className="mt-6 border-t border-line pt-4">{exam}</div>}
     </Card>

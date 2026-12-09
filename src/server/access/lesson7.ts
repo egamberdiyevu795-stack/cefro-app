@@ -12,7 +12,7 @@ import { assertCanSubmitAttempt } from "@/server/limits/usage-limits";
 /*
  * Part 1.2 lesson 7 (9 Dec): every student gets ONE free AI-scored attempt, unlocked once the Part 1.2 lessons are finished.
  * It counts in the per-student and the whole-app daily safety limits like any answer (they are checked on upload,
- * server/limits/usage-limits.ts and server/cost/ai-cost.ts). A second scored attempt uses the free single-part allowance set
+ * server/limits/usage-limits.ts and server/cost/ai-cost.ts). A second scored attempt uses the free Part 1.2 allowance set
  * in admin (the daily practice allowance); when none is left, the student gets the free self-check.
  *
  * Nothing new is stored: "used" is read from the attempts themselves (`paid_with = 'lesson7'`).
@@ -59,5 +59,5 @@ export async function part12Lesson7State(userId: string | null, progress: Lesson
   }
   if ((await accessSummary(userId)).telegramNeeded) return "off";
   if (!(await lesson7FreeUsed(userId))) return "ai";
-  return (await accessLockFor(userId, "practice")) ? "used" : "ai";
+  return (await accessLockFor(userId, { practice: "1.2" })) ? "used" : "ai";
 }

@@ -91,7 +91,7 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
   // Then access (domain/access.ts): today's practice answers.
   const lock = mock
     ? parseLockPreview(one(query.consent))
-    : await practiceLockFor(await findCurrentUserId(), "practice", {
+    : await practiceLockFor(await findCurrentUserId(), { practice: examPartOf(speakingTask) ?? "2" }, {
         retryOf: retry ?? null,
         lesson8: one(query.lesson) === "8",
         // Part 1.2 lesson 7: the free scored test is not held back by today's practice allowance.

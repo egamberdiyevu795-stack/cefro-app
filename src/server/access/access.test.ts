@@ -31,9 +31,12 @@ const owner: Admin = { userId: OWNER, email: "egamberdiyevu796@gmail.com", role:
 let db: Db;
 let n = 0;
 
-async function answer(userId: string, at: Date, sessionId: string | null = null) {
+/** Real tasks of each part (the daily allowance is counted per part). */
+const TASK = { "1.1": "a2-part1-1-questions", "1.2": "b1-part1-2-shopping", "2": "b2-part2-advice-from-someone", "3": "c1-part3-social-media-under-16" } as const;
+
+async function answer(userId: string, at: Date, sessionId: string | null = null, taskId: string = TASK["2"]) {
   n += 1;
-  await db.insert(speakingAttempts).values({ id: `a${n}`, userId, sessionId, taskId: "t", taskVersion: 1, attemptNumber: n, status: "completed", createdAt: at.toISOString(), updatedAt: at.toISOString() }).run();
+  await db.insert(speakingAttempts).values({ id: `a${n}`, userId, sessionId, taskId, taskVersion: 1, attemptNumber: n, status: "completed", createdAt: at.toISOString(), updatedAt: at.toISOString() }).run();
 }
 
 beforeEach(async () => {
@@ -46,7 +49,12 @@ beforeEach(async () => {
     { id: STUDENT, kind: "registered", email: "aziza@example.com", name: "Aziza Karimova" },
     { id: GUEST },
   ]).run();
-  await db.insert(speakingTasks).values({ id: "t", version: 1, level: "B2", part: 2, title: "T", content: {} }).run();
+  await db.insert(speakingTasks).values([
+    { id: TASK["1.1"], version: 1, level: "A2", part: 1, title: "T", content: {} },
+    { id: TASK["1.2"], version: 1, level: "B1", part: 1, title: "T", content: {} },
+    { id: TASK["2"], version: 1, level: "B2", part: 2, title: "T", content: {} },
+    { id: TASK["3"], version: 1, level: "C1", part: 3, title: "T", content: {} },
+  ]).run();
 });
 afterEach(() => {
   setDbForTesting(undefined);
@@ -73,28 +81,46 @@ describe("access limits", () => {
   });
 
   it("practice: the free amount a day (Tashkent days), mock parts not counted; the account's own number and unlimited", async () => {
-    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticePerDay: 2, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
+    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: { "1.1": 2, "1.2": 2, "2": 2, "3": 2 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
     await answer(STUDENT, new Date("2026-11-29T18:30:00Z")); // yesterday in Tashkent (23:30)
     await answer(STUDENT, new Date("2026-11-30T05:00:00Z"));
     await db.insert(practiceSessions).values({ id: "m1", userId: STUDENT, kind: "full_mock", status: "in_progress" }).run();
     await answer(STUDENT, new Date("2026-11-30T06:00:00Z"), "m1");
     expect((await accessSummary(STUDENT, NOW)).practiceToday).toBe(1);
-    await expect(assertPracticeAllowance(STUDENT, NOW)).resolves.toBeUndefined();
+    await expect(assertPracticeAllowance(STUDENT, "2", NOW)).resolves.toBeUndefined();
     await answer(STUDENT, new Date("2026-11-30T07:00:00Z"));
-    await expect(assertPracticeAllowance(STUDENT, NOW)).rejects.toMatchObject({ status: 429, code: "practice_allowance_reached" });
-    expect(await accessLockFor(STUDENT, "practice", NOW)).toBe("practice_limit");
+    await expect(assertPracticeAllowance(STUDENT, "2", NOW)).rejects.toMatchObject({ status: 429, code: "practice_allowance_reached" });
+    expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBe("practice_limit");
+    // Part 2 used up does not touch the other parts.
+    expect(await accessLockFor(STUDENT, { practice: "1.1" }, NOW)).toBeNull();
     await changeAccess(owner, STUDENT, { practicePerDay: 5 }, NOW);
     expect((await accessSummary(STUDENT, NOW)).practiceLeft).toBe(3);
+    expect((await accessSummary(STUDENT, NOW)).practiceLeftByPart["1.1"]).toBe(3);
     await changeAccess(owner, STUDENT, { practiceUnlimited: true }, NOW);
-    expect(await accessLockFor(STUDENT, "practice", NOW)).toBeNull();
+    expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBeNull();
     // A visitor gets the free amount too.
-    expect((await accessSummary(GUEST, NOW)).practiceLeft).toBe(2);
+    expect((await accessSummary(GUEST, NOW)).practiceLeftByPart["2"]).toBe(2);
+  });
+
+  it("practice per part: Part 1.1 free and Part 1.2 not; each part is counted on its own", async () => {
+    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: { "1.1": 1, "1.2": 0, "2": 0, "3": 2 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
+    expect(await accessLockFor(STUDENT, { practice: "1.1" }, NOW)).toBeNull();
+    expect(await accessLockFor(STUDENT, { practice: "1.2" }, NOW)).toBe("practice_limit");
+    expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBe("practice_limit");
+    await answer(STUDENT, new Date("2026-11-30T05:00:00Z"), null, TASK["1.1"]);
+    expect(await accessLockFor(STUDENT, { practice: "1.1" }, NOW)).toBe("practice_limit");
+    await answer(STUDENT, new Date("2026-11-30T05:10:00Z"), null, TASK["3"]);
+    expect(await accessLockFor(STUDENT, { practice: "3" }, NOW)).toBeNull();
+    const summary = await accessSummary(STUDENT, NOW);
+    expect(summary.practiceLeftByPart).toEqual({ "1.1": 0, "1.2": 0, "2": 0, "3": 1 });
+    expect([summary.practiceToday, summary.practicePerDay, summary.practiceLeft]).toEqual([2, 3, 1]);
   });
 
   it("the settings are saved and read back; the defaults until then", async () => {
-    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticePerDay: 1, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
-    await saveAccessSettings(OWNER, { freeMocks: 1, freePracticePerDay: 10, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" }, NOW);
-    expect(await readAccessSettings()).toEqual({ freeMocks: 1, freePracticePerDay: 10, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" });
+    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticeByPart: { "1.1": 1, "1.2": 1, "2": 1, "3": 1 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+    const next = { freeMocks: 1, freePracticeByPart: { "1.1": 10, "1.2": 0, "2": 3, "3": 1 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" };
+    await saveAccessSettings(OWNER, next, NOW);
+    expect(await readAccessSettings()).toEqual(next);
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBeNull();
   });
 });
@@ -186,14 +212,14 @@ describe("Telegram login (TELEGRAM_LOGIN on)", () => {
   });
 
   it("a new email-only account gets no free practice and is asked to sign in with Telegram; after it does, the free answer is back", async () => {
-    await saveAccessSettings(OWNER, { ...(await readAccessSettings()), freePracticePerDay: 1 }, NOW);
+    await saveAccessSettings(OWNER, { ...(await readAccessSettings()), freePracticeByPart: { "1.1": 1, "1.2": 1, "2": 1, "3": 1 } }, NOW);
     await db.insert(users).values({ id: "n3n3n3n3-n3n3-4n3n-8n3n-n3n3n3n3n3n3".replace(/n/g, "3"), kind: "registered", email: "new@example.com", createdAt: new Date("2026-12-11T00:00:00Z") }).run();
     const fresh = "33333333-3333-4333-8333-333333333333";
-    expect(await accessLockFor(fresh, "practice", NOW)).toBe("telegram_needed");
-    await expect(assertPracticeAllowance(fresh, NOW)).rejects.toMatchObject({ status: 403, code: "telegram_needed" });
+    expect(await accessLockFor(fresh, { practice: "2" }, NOW)).toBe("telegram_needed");
+    await expect(assertPracticeAllowance(fresh, "2", NOW)).rejects.toMatchObject({ status: 403, code: "telegram_needed" });
     await db.update(users).set({ telegramId: "777" }).where(eq(users.id, fresh)).run();
-    expect(await accessLockFor(fresh, "practice", NOW)).toBeNull();
+    expect(await accessLockFor(fresh, { practice: "2" }, NOW)).toBeNull();
     // An account made before the switch-over is not touched.
-    expect(await accessLockFor(STUDENT, "practice", NOW)).toBeNull();
+    expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBeNull();
   });
 });

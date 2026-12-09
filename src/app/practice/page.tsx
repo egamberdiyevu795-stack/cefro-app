@@ -165,6 +165,11 @@ export default async function PracticePage(props: PageProps<"/practice">) {
   if (access === null) mockLock = "mock_needs_account";
   else if (access && access.mocksLeft !== "unlimited") mockLock = !access.registered ? "mock_needs_account" : access.mocksLeft === 0 ? "no_mocks" : null;
   const practiceLeft = summary && summary.practiceLeft !== "unlimited" ? summary.practiceLeft : null;
+  // The free numbers are per part (domain/access.ts); an account's own number is one total for any part.
+  const leftByPart =
+    summary && practiceLeft !== null && summary.access.practicePerDay === null
+      ? EXAM_PART_IDS.map((part) => `Part ${part}: ${summary.practiceLeftByPart[part]} ta`).join(" · ")
+      : null;
   const mockState: MockCardState = mock
     ? { kind: "demo", href: mockLink("/practice/mock", true), soon: !live }
     : !live
@@ -184,7 +189,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
             <DemoLabel variant="mode" className="justify-self-start bg-card" />
           ) : practiceLeft !== null ? (
             <p className="text-label text-fg-muted" data-testid="practice-left">
-              Bugun qolgan bepul mashq javoblari: <span className="font-medium text-fg">{practiceLeft} ta</span>
+              Bugun qolgan bepul mashq javoblari: <span className="font-medium text-fg">{leftByPart ?? `${practiceLeft} ta`}</span>
               {practiceLeft === 0 && (
                 <>
                   {" · "}

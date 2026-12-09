@@ -49,7 +49,7 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
     await connection();
     assertServerConfigured();
     const userId = await findCurrentUserId();
-    const lock = await practiceLockFor(userId, "practice");
+    const lock = await practiceLockFor(userId, { practice: "3" });
 
     // A retry of the caller's own Part 3 attempt of this topic; anything else opens a first practice.
     const retryId = one(query.retry);

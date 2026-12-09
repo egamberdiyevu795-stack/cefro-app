@@ -217,7 +217,7 @@ test("Part 1.2 lessons 4–6 and the map: a whole task, the rules, practice and 
 
   // 6.4: the look at the skeleton is not better than lesson 4, so no “better than lesson 4” claim; a retry instead.
   await onScreen(page, "p12-6-done");
-  await expect(page.getByText("Part 1.2 darslari tugadi. Ba’zi joylar hali qiyin", { exact: false })).toBeVisible();
+  await expect(page.getByText("Part 1.2 darslari tugadi. Ammo ba’zi joylar sizga hali qiyinlik qiladi", { exact: false })).toBeVisible();
   await expect(page.locator('[data-tone="good"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Yana urinish" }).click();
   await onScreen(page, "p12-6-yakuniy");

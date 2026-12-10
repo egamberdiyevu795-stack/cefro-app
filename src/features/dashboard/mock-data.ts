@@ -48,6 +48,18 @@ export const FIRST_VISIT_FREE_MOCK = {
   href: "/practice/mock",
 };
 
+/**
+ * The same card for a new student with no free scoring at all (owner, 10 Dec: no free mock, no free daily answer): the
+ * button opens the first free lesson (Part 1.2, which uses no AI) instead of a practice page that would only show
+ * "Balans yetarli emas". DRAFT (Claude, 10 Dec), waiting for Umid's approval: `title`, `text`, `button`.
+ */
+export const FIRST_VISIT_LESSONS = {
+  title: "Darslardan boshlang",
+  text: "Darslar bepul. Part 1.2 dan boshlang: kuchli javob tuzishni qadamma-qadam o‘rganasiz.",
+  button: "Birinchi darsni boshlash",
+  href: "/learn/part-1-2-lesson-0",
+};
+
 /** The time next to the button, in Uzbek (approved by Umid 9 Dec; it was "About N min"). The free-mock card shows 15. */
 export const minutesLabel = (minutes: number) => `Taxminan ${minutes} daqiqa`;
 

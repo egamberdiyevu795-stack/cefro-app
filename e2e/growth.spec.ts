@@ -110,7 +110,7 @@ test("admin: New users (defaults as sentences) and Share links (create, copy, co
   for (const part of ["1-1", "1-2", "2", "3"]) await expect(page.getByTestId(`free-tests-${part}`)).toHaveValue("0");
   await expect(card).toContainText("friends who join.");
   await expect(page.getByTestId("invite-every")).toHaveValue("5");
-  await expect(page.getByTestId("free-mocks")).toHaveValue("1");
+  await expect(page.getByTestId("free-mocks")).toHaveValue("0");
   await expect(page.getByTestId("save-defaults")).toBeDisabled();
   await page.getByTestId("free-mocks").fill("2");
   await page.getByTestId("invite-every").fill("3");
@@ -124,7 +124,7 @@ test("admin: New users (defaults as sentences) and Share links (create, copy, co
   await expect(page.getByTestId("free-tests-1-1")).toHaveValue("1");
   await expect(page.getByTestId("free-tests-1-2")).toHaveValue("0");
   // Back to the defaults, so nothing else in this run depends on this test.
-  await page.getByTestId("free-mocks").fill("1");
+  await page.getByTestId("free-mocks").fill("0");
   await page.getByTestId("invite-every").fill("5");
   await page.getByTestId("free-tests-1-1").fill("0");
   await page.getByRole("button", { name: "Save defaults" }).click();

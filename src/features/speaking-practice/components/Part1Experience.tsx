@@ -96,10 +96,13 @@ export function Part1Experience({
         setAnalyticsSession(sessionId);
       })
       .catch(() => undefined);
-    trackEvent("practice_opened", { taskId: task.id });
+    // `locked`: the screen opened on a lock (no answer can be recorded), so "opened" is not read as "ready to record".
+    trackEvent("practice_opened", { taskId: task.id, properties: { locked: lock ?? "none" } });
     return () => {
       cancelled = true;
     };
+    // The lock is fixed for the page (from the server): reading it here does not re-run the visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sendsNothing, embedded, task.id]);
 
   return (

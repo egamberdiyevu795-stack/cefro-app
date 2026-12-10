@@ -6,7 +6,8 @@ import { KillSwitch } from "@/features/admin/KillSwitch";
 import { ADMIN_METADATA, adminOrNotFound } from "./guard";
 import { accessLimitsOn } from "@/server/access/access-store";
 import { spendStats, usageStats, type SpendStats, type UsageWindow } from "@/server/access/admin";
-import { overview } from "@/server/growth/overview";
+import { firstStepsStats, overview } from "@/server/growth/overview";
+import { share, type FirstStepsColumn } from "@/domain/growth/first-steps";
 
 export const metadata: Metadata = { title: "Admin · Overview", ...ADMIN_METADATA };
 
@@ -20,7 +21,12 @@ const copy = ADMIN_COPY.overview;
 export default async function AdminOverviewPage() {
   const admin = await adminOrNotFound();
   const isOwner = admin.role === "owner";
-  const [stats, spend, usage] = await Promise.all([overview(), isOwner ? spendStats() : Promise.resolve(null), isOwner ? usageStats() : Promise.resolve(null)]);
+  const [stats, spend, usage, steps] = await Promise.all([
+    overview(),
+    isOwner ? spendStats() : Promise.resolve(null),
+    isOwner ? usageStats() : Promise.resolve(null),
+    firstStepsStats(),
+  ]);
   const on = accessLimitsOn();
 
   return (
@@ -43,6 +49,8 @@ export default async function AdminOverviewPage() {
           <Tile label={copy.mocksToday} value={stats.mocksToday} testId="mocks-today" />
         </dl>
       </Card>
+
+      <FirstStepsCard before={steps.before} after={steps.after} />
 
       {isOwner && <SpendCard stats={stats.spend} />}
 
@@ -75,6 +83,37 @@ export default async function AdminOverviewPage() {
         </Card>
       )}
     </AdminFrame>
+  );
+}
+
+const FIRST_STEP_ROWS = ["signedUp", "telegram", "anyStep", "openedLesson", "finishedLesson", "startedMock", "sentAnswer"] as const;
+
+/** Of the last 30 days' sign-ups, how many took each first step, before and since the 9 Dec release (counts only). */
+function FirstStepsCard({ before, after }: { before: FirstStepsColumn; after: FirstStepsColumn }) {
+  const cell = (c: FirstStepsColumn, row: (typeof FIRST_STEP_ROWS)[number]) => (row === "signedUp" ? String(c.signedUp) : share(c[row], c.signedUp));
+  return (
+    <Card aria-labelledby="first-steps-title" data-testid="overview-first-steps">
+      <CardHeader id="first-steps-title" title={copy.firstStepsTitle} />
+      <table className="w-full text-label">
+        <thead>
+          <tr className="text-left text-fg-muted">
+            <th scope="col" className="py-1.5 font-normal" />
+            <th scope="col" className="py-1.5 pl-2 font-normal">{copy.firstStepsBefore}</th>
+            <th scope="col" className="py-1.5 pl-2 font-normal">{copy.firstStepsAfter}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {FIRST_STEP_ROWS.map((row) => (
+            <tr key={row}>
+              <th scope="row" className="py-1.5 text-left font-normal text-fg-muted">{copy.firstStepsRows[row]}</th>
+              <td className="py-1.5 pl-2 font-semibold tabular-nums text-fg">{cell(before, row)}</td>
+              <td className="py-1.5 pl-2 font-semibold tabular-nums text-fg" data-testid={`first-steps-after-${row}`}>{cell(after, row)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-caption text-fg-muted">{copy.firstStepsNote}</p>
+    </Card>
   );
 }
 

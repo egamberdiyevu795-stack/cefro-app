@@ -126,6 +126,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   ]);
   // The one free full mock is this student's free scoring (no free practice answer left): the first button opens it.
   const freeMock = access !== null && access.practiceLeft === 0 && access.mocksLeft !== 0;
+  // Nothing scorable is free (owner, 10 Dec: no free mock either): the first button opens the first free lesson.
+  const lessonsFirst = access !== null && access.practiceLeft === 0 && access.mocksLeft === 0;
   const guest = !signedIn;
   const isTeacher = demoTeacher || role === "teacher";
   const classes: ClassSummary[] | null = !isTeacher
@@ -258,6 +260,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                   exam={countdown ? null : examSlot("inline")}
                   hasAttempts={view !== "first_visit"}
                   freeMock={freeMock}
+                  lessonsFirst={lessonsFirst}
                   mock={mock}
                   quiet={quietNext}
                   className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")}

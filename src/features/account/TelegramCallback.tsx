@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Notice, PillButton } from "@/components/ds";
+import { telegramSignedIn } from "@/features/growth/events";
 import { TELEGRAM_STATE_KEY, readTelegramCallback } from "./telegram-callback";
 
 const FAILED = "Telegram orqali kirib bo’lmadi. Qayta urinib ko’ring.";
@@ -38,6 +39,7 @@ export function TelegramCallback() {
           const body = (await response.json().catch(() => null)) as { message?: string; error?: { message?: string } } | null;
           return fail(body?.error?.message ?? body?.message ?? FAILED);
         }
+        await telegramSignedIn(await response.json().catch(() => null));
         window.location.replace(callback.next); // the login data leaves the address bar and the history
       } catch {
         fail(OFFLINE);

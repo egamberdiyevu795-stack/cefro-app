@@ -4,7 +4,7 @@ import { GROWTH_EVENTS } from "./posthog-config";
 
 describe("growth analytics", () => {
   it("names exactly the events the owner asked for", () => {
-    expect([...GROWTH_EVENTS].sort()).toEqual(["feedback_sent", "first_scored_answer", "invite_copied", "lesson_finished", "lesson_started", "mock_finished", "sign_up"]);
+    expect([...GROWTH_EVENTS].sort()).toEqual(["feedback_sent", "first_scored_answer", "invite_copied", "lesson_finished", "lesson_started", "mock_finished", "mock_started", "sign_up"]);
   });
 
   it("sends PostHog through the same-origin proxy: no third-party host in the content security policy, a blob: worker for replay", () => {

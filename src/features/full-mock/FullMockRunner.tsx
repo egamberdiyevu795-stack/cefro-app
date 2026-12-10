@@ -92,8 +92,10 @@ export function FullMockRunner({
       return;
     }
     startMockExam()
-      .then(({ mock: session }) => {
+      .then(({ mock: session, resumed }) => {
         setSessionId(session.id);
+        // Growth: a new mock counts as the student's first real step, like opening a lesson (the funnel reads both).
+        if (!resumed) growthEvent("mock_started", { laptop: Boolean(laptop) });
         if (!laptop) setAnalyticsSession(session.id);
         dispatch({ type: "started", finished: session.parts.filter((p) => p.attemptId).map((p) => p.part) });
       })

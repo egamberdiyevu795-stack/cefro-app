@@ -168,6 +168,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Recent attempts: a mock is one row opening the mock result, like History (its parts still count in the numbers above).
   const demoMock = mock && !demoTeacher ? await demoMockHistory(now) : null;
   const mocks: HistoryMock[] = demoTeacher ? [] : demoMock ? demoMock.mocks : (realMocks ?? []);
+  // No mock yet: the Lessons card shows the Part 1.2 course with "Qayerdan boshlashni bilmasangiz…" (Umid, 9 Dec).
+  const startHere = !mock && mocks.length === 0;
   const recent = recentRows(demoMock ? [...attempts, ...demoMock.attempts] : attempts, mocks, RECENT_ATTEMPT_COUNT).map((row) => ({
     ...row,
     href: row.mock ? (mock ? DEMO_MOCK_HREF : row.href) : link(row.href),
@@ -233,7 +235,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               />
             )}
             {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
-            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} startHere={!mock && mocks.length === 0} className="order-first lg:col-span-2" />}
+            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} startHere={startHere} className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>
                 <PractiseNextCard next={next} quiet={quietNext} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />
@@ -263,7 +265,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 {countdown && examSlot("card", "order-2 lg:order-none lg:col-start-2 lg:row-start-1")}
                 <ProgressPreviewCard preview={progressPreview(attempts, { target, now })} className="order-3 lg:order-none lg:col-start-1 lg:row-start-2" />
                 <ExamPartsCard
-                  parts={tiles.map((t) => (t.part === "Part 2" ? { ...t, recommendation: "Part 2 dan boshlang · darajangizni eng tez ko’rsatadi" } : t))}
+                  // Before the first mock the Lessons card already says where to start (Part 1.2, Umid, 9 Dec): no second,
+                  // different "start here" on the Part 2 tile, so a new student sees one way in, not three.
+                  parts={startHere ? tiles : tiles.map((t) => (t.part === "Part 2" ? { ...t, recommendation: "Part 2 dan boshlang · darajangizni eng tez ko’rsatadi" } : t))}
                   className="order-7 lg:order-none lg:col-start-2 lg:row-start-2"
                 />
                 <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-6 lg:order-none lg:col-start-1 lg:row-start-3" />

@@ -2,13 +2,16 @@ import { PART11_BANK_ENTRY_ID } from "@/content/speaking/part1/part1-1-sets";
 import { piece } from "./part1-1-pieces";
 import { msgs } from "./shared";
 import type { LessonFlow } from "./types";
+import { LESSON7_UNAVAILABLE_TEXT, LESSON7_UNAVAILABLE_TITLE, lesson7StateOf } from "./part1-2-lesson-7";
 
 /**
  * Part 1.1, lesson 7 · Yakuniy sinov. The spec only has a “later” note for it (no screens), so the text below is CEFRO's own
- * minimal wording (listed in the pull request). Two ways, chosen by the owner's per-student switch ("AI baholi 7-dars", /admin):
- *  - off (the default): the same free self-check as lessons 4–6 (one set of 3 questions, ticks where the browser cannot listen), no AI;
- *  - on: the last screen opens one real Part 1.1 practice set (`?lesson=7`), scored by the existing evaluator; its result page
- *    compares with the student's earliest scored Part 1.1 attempt.
+ * minimal wording (listed in the pull request). Since 11 Dec (owner) every student gets one free scored test, like Part 1.2
+ * (server/access/lesson7.ts); the owner's per-student switch ("AI baholi 7-dars", /admin) still opens it as well.
+ *  - "ai": the last screen opens one real Part 1.1 practice set (`?lesson=7`), scored by the existing evaluator; its result page
+ *    compares with the student's earliest scored Part 1.1 attempt;
+ *  - otherwise: the same free self-check as lessons 4–6 (one set of 3 questions, ticks where the browser cannot listen), no AI,
+ *    and the last screen says why.
  */
 export const PART11_LESSON7_START = `/practice/speaking/${PART11_BANK_ENTRY_ID}?lesson=7`;
 export const LESSON7_SELF_ID = "p11-7-final";
@@ -29,18 +32,28 @@ export const PART11_LESSON_7: LessonFlow = {
     },
     {
       id: "p11-7-self",
-      skip: (ctx) => !!ctx.lesson7Ai,
+      skip: (ctx) => lesson7StateOf(ctx) === "ai",
       button: () => "Davom etish",
       items: () => [piece({ type: "set6", set: 3 }, LESSON7_SELF_ID)],
     },
     {
       id: "p11-7-done",
       finish: true,
-      button: (ctx) => (ctx.lesson7Ai ? "Sinovni boshlash" : "Bosh sahifaga"),
-      items: (ctx) =>
-        ctx.lesson7Ai
-          ? msgs("Endi sinovning o’zi: javobingizni AI baholaydi. Natijani birinchi baholangan javobingiz bilan solishtiramiz.")
-          : msgs("Bu safar sinovni o’zingiz tekshirdingiz. AI bilan baholash hozircha ochiq emas."),
+      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "Bosh sahifaga"),
+      items: (ctx) => {
+        switch (lesson7StateOf(ctx)) {
+          case "ai":
+            return msgs("Endi sinovning o’zi: javobingizni AI baholaydi. Natijani birinchi baholangan javobingiz bilan solishtiramiz.");
+          case "used":
+            return msgs("Bepul AI baholash allaqachon ishlatilgan. Bu safar sinovni o’zingiz tekshirdingiz.");
+          case "limit":
+            return msgs("Bugun AI baholash limiti tugadi. Ertaga qayta urinib ko’ring yoki hozir o’zingiz tekshiring.");
+          case "unavailable":
+            return [{ kind: "card", title: LESSON7_UNAVAILABLE_TITLE, lines: [{ text: LESSON7_UNAVAILABLE_TEXT }] }];
+          default:
+            return msgs("Bu safar sinovni o’zingiz tekshirdingiz. AI bilan baholash hozircha ochiq emas.");
+        }
+      },
     },
   ],
 };

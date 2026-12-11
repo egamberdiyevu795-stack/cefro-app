@@ -8,6 +8,7 @@ import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, t
 import { mockLink } from "@/features/demo/demo-mode";
 import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
 import { MyAnswersSheet } from "./Part11Answers";
+import type { StartPart } from "@/content/lesson-flow/speaking-intro";
 
 /** This browser's progress as a string (stable between renders, so `useSyncExternalStore` only updates on a change). */
 function useProgressRaw(owner: string): string {
@@ -22,20 +23,23 @@ function useProgressRaw(owner: string): string {
     },
     () => {
       const s = readStore(owner);
-      return JSON.stringify({ done: s.done, resume: Object.keys(s.resume) });
+      return JSON.stringify({ done: s.done, resume: Object.fromEntries(Object.entries(s.resume).map(([step, r]) => [step, r.at])), start: s.start?.part });
     },
     () => "",
   );
 }
 
 /** Lessons done (and which unfinished ones were started), from this browser; null while the page is not yet in the browser. */
-export function useLessonProgress(owner: string, server?: LessonProgress): { done: Record<string, number>; started: Set<string> } | null {
+export function useLessonProgress(
+  owner: string,
+  server?: LessonProgress,
+): { done: Record<string, number>; started: Set<string>; resumeAt: Record<string, number>; start?: StartPart } | null {
   // The server's copy (it follows the student to any device) joins this browser's once the page is here.
   useEffect(() => seedFromServer(owner, server), [owner, server]);
   const raw = useProgressRaw(owner);
   if (!raw) return null;
-  const v = JSON.parse(raw) as { done: Record<string, number>; resume: string[] };
-  return { done: v.done, started: new Set(v.resume) };
+  const v = JSON.parse(raw) as { done: Record<string, number>; resume: Record<string, number>; start?: StartPart };
+  return { done: v.done, started: new Set(Object.keys(v.resume)), resumeAt: v.resume, start: v.start };
 }
 
 const STATE_TEXT: Record<MapState, string> = { done: "Tugallangan", current: "Hozirgi dars", next: "Navbatda" };

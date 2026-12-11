@@ -12,12 +12,14 @@ import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
-import { findCurrentUserId } from "@/server/identity/current-user";
+import { findCurrentUserId, isSignedIn } from "@/server/identity/current-user";
 import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
 import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
 import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
 import { lesson7AiOn } from "@/server/access/access-store";
-import { part12Lesson7State } from "@/server/access/lesson7";
+import { lesson7State as lesson7StateFor } from "@/server/access/lesson7";
+import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
+import { startRecommendationFor } from "@/server/lesson-flow/start-recommendation";
 import { ALWAYS_OPEN_LESSONS } from "@/domain/plan";
 import { lessonsLocked } from "@/server/access/plan";
 
@@ -57,6 +59,13 @@ async function introContext(query: Query, mock: boolean): Promise<IntroContext> 
   return { exam: await introExamFor(await findCurrentUserId()) };
 }
 
+/** Where the one-time intro goes when it is finished: the lesson that sent the student to it (`?next=/learn/<step>`), else its own default. */
+function introNext(query: Query): string {
+  const next = one(query.next);
+  const step = next?.startsWith("/learn/") ? next.slice("/learn/".length) : undefined;
+  return step && step !== "intro" && getLessonFlow(step) && !step.startsWith("shortcut:") ? `/learn/${step}` : (getLessonFlow("intro")?.next.href ?? "/learn/part-2-lesson-0");
+}
+
 /** Mock mode keeps a made-up exam date (`?days=`) on the way to another lesson. */
 function withDays(href: string, query: Query, mock: boolean): string {
   const days = one(query.days);
@@ -92,8 +101,10 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     userId = await findCurrentUserId();
     // The one-time intro runs before the student's first lesson; once finished it never comes first again (the intro
     // page itself stays open: "How CEFRO works"). Mock mode shows every page directly.
-    if (flow.step !== "intro") {
-      if (!userId || !(await hasSeenIntro(userId))) redirect("/learn/intro");
+    // "Speakingga tanishtiruv" (how the exam is scored) is the first lesson and needs nothing before it. The intro comes
+    // back to the lesson that was opened (`?next=`), not always to Part 2.
+    if (flow.step !== "intro" && flow.step !== SPEAKING_INTRO_STEP) {
+      if (!userId || !(await hasSeenIntro(userId))) redirect(`/learn/intro?next=${encodeURIComponent(`/learn/${flow.step}`)}`);
     }
     // The 10 free days are over and no plan runs (owner, 11 Dec): the plan screen, with why. The intro lessons stay open.
     if (!ALWAYS_OPEN_LESSONS.has(flow.step) && (await lessonsLocked(userId))) redirect("/pricing?sabab=darslar");
@@ -115,9 +126,12 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   // Part 1.2 lesson 7 (9 Dec) is no longer a test-group switch: every student gets one free scored test once the Part 1.2
   // lessons are finished (server/access/lesson7.ts), and the page says why when it cannot be scored this time.
   const isLesson7 = flow.step === "part-1-1-lesson-7" || flow.step === "part-1-2-lesson-7";
-  const lesson7State = flow.step === "part-1-2-lesson-7" && !mock ? await part12Lesson7State(userId, serverProgress) : undefined;
-  const lesson7Ai = flow.step === "part-1-2-lesson-7" ? lesson7State === "ai" : isLesson7 && !mock && (await lesson7AiOn(userId));
-  const nextHref = lesson7Ai ? (flow.step === "part-1-1-lesson-7" ? PART11_LESSON7_START : PART12_LESSON7_START) : flow.next.href;
+  // 11 Dec (owner): Part 1.1 lesson 7 too gives every student one free scored test; the per-student switch still opens it.
+  const lesson7State = isLesson7 && !mock ? await lesson7StateFor(flow.step === "part-1-1-lesson-7" ? "1.1" : "1.2", userId, serverProgress) : undefined;
+  const lesson7Ai = lesson7State === "ai" || (flow.step === "part-1-1-lesson-7" && !mock && (await lesson7AiOn(userId)));
+  const nextHref = lesson7Ai ? (flow.step === "part-1-1-lesson-7" ? PART11_LESSON7_START : PART12_LESSON7_START) : flow.step === "intro" ? introNext(query) : flow.next.href;
+  // Speakingga tanishtiruv: the part the student's latest mock recommends (tagged on the last screen; never blocks the lesson).
+  const startRecommended = flow.step === SPEAKING_INTRO_STEP && userId ? await startRecommendationFor(userId) : undefined;
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {
@@ -141,8 +155,10 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       tasks={tasks}
       nextHref={mockLink(nextHref, mock)}
       lesson7Ai={lesson7Ai}
-      lesson7State={lesson7State === "off" ? undefined : lesson7State}
-      exitHref={mockLink(part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
+      lesson7State={lesson7Ai ? "ai" : lesson7State === "off" ? undefined : lesson7State}
+      startRecommended={startRecommended ?? undefined}
+      signedIn={mock || flow.step !== SPEAKING_INTRO_STEP ? true : await isSignedIn()}
+      exitHref={mockLink(flow.step === SPEAKING_INTRO_STEP ? "/lessons" : part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}
       recordDetails={!mock && PART2_SAVING.has(flow.step)}

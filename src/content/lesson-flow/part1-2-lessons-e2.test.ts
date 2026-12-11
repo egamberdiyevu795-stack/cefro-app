@@ -113,7 +113,7 @@ const finished4 = (r: FullResult) => ({ finished: { "part-1-2-lesson-4": { [LESS
 describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
   it("are registered after lesson 3, in order, and lead into each other", () => {
     const steps = LESSON_FLOWS.map((f) => f.step);
-    expect(steps.slice(0, 8)).toEqual(["intro", "part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2", "part-1-2-lesson-3", ...STEPS]);
+    expect(steps.slice(0, 9)).toEqual(["intro", "speaking-intro", "part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2", "part-1-2-lesson-3", ...STEPS]);
     expect(STEPS.map((s) => flow(s).title)).toEqual(["Part 1.2 · 4-dars", "Part 1.2 · 5-dars", "Part 1.2 · 6-dars"]);
     expect(STEPS.map((s) => flow(s).number)).toEqual([4, 5, 6]);
     expect(flow("part-1-2-lesson-3").next).toEqual({ href: "/learn/part-1-2-lesson-4", small: { label: "Keyinroq davom etaman", href: "/dashboard" } });

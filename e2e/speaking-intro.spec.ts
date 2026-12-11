@@ -1,0 +1,97 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/*
+ * "Speakingga tanishtiruv" (spec 11 Dec): a new account opens it right after sign-up, answers the question, picks Part 2,
+ * and Home's lessons card then shows the next Part 2 lesson. A lesson left halfway shows "Davom etish" on Home and reopens
+ * on the screen where it was left. Phone size.
+ */
+test.use({ viewport: { width: 390, height: 780 }, reducedMotion: "reduce" });
+
+const PASSWORD = "correct-horse-battery";
+const run = Date.now();
+const next = (page: Page) => page.getByTestId("lesson-next").click();
+const screen = (page: Page) => page.getByTestId("lesson-player");
+
+test("new student: sign-up → intro → question → picks Part 2 → Home shows the next Part 2 lesson; Continue reopens a half-done lesson", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.91.${run % 250}.9` });
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(`intro-${run}@example.com`);
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
+
+  // Straight into the first lesson, with a way out.
+  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-1");
+  await expect(page.getByText("Bilsangiz kerak, speakingda 3 ta part bor.")).toBeVisible();
+  await expect(page.getByTestId("lesson-leave")).toHaveAttribute("href", "/dashboard");
+
+  // Home before finishing: the lessons card says this is the first lesson (in progress now: "Davom etish").
+  for (const id of ["si-2", "si-3", "si-4", "si-5", "si-6"]) {
+    await next(page);
+    await expect(screen(page)).toHaveAttribute("data-screen", id);
+  }
+  await expect(page.getByText("Bu partga **5 ball**")).toHaveCount(0); // bold, not raw markdown
+
+  // Screen 6: a wrong pick shows the reply, and the black button moves on.
+  await page.getByTestId("option-si-6-easiest-p2").click();
+  await expect(page.getByText(/^Aslida Part 1\.1 dan ball olish osonroq/)).toBeVisible();
+  await next(page);
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-7");
+
+  // Leave halfway: Home shows "Davom etish", which reopens screen 7.
+  await page.goto("/dashboard");
+  const card = page.getByTestId("lessons-card");
+  await expect(card).toHaveAttribute("data-lesson", "continue");
+  await expect(card).toContainText("Tugallanmagan dars: Speakingga tanishtiruv");
+  await card.getByRole("link", { name: "Davom etish" }).click();
+  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-7");
+
+  await next(page);
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-8");
+  await expect(page.getByText(/Part 1\.1 va 1\.2 ning oxirgi darsida/)).toBeVisible();
+  await next(page);
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
+
+  // Screen 9: the button waits for a pick; the pick can be changed.
+  await expect(page.getByTestId("lesson-next")).toBeDisabled();
+  await page.getByTestId("option-si-9-part-1.1").click();
+  await page.getByTestId("option-si-9-part-2").click();
+  await expect(page.getByTestId("option-si-9-part-2")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("option-si-9-part-1.1")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("lesson-next")).toHaveText("Birinchi darsni boshlash");
+  await next(page);
+  // Part 2 lesson 0 (the one-time CEFRO intro comes first and then returns to it).
+  await expect(page).toHaveURL(/\/learn\/(part-2-lesson-0|intro\?next=%2Flearn%2Fpart-2-lesson-0)$/);
+
+  // Home: the next Part 2 lesson.
+  await page.goto("/dashboard");
+  await expect(card).toHaveAttribute("data-lesson", "next");
+  await expect(card).toContainText("Part 2 · 0 / 11 tugallandi · keyingisi: 0-dars");
+
+  // Darslar: the intro row is open and done.
+  await page.goto("/lessons");
+  await expect(page.getByTestId("intro-progress")).toContainText("1 / 1 tugallandi");
+});
+
+test("a visitor with no account does the intro first, signs up after picking a part, and lands on that part's lesson", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.92.${run % 250}.9` });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Birinchi darsni ko‘rish" }).click();
+  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  for (let i = 0; i < 5; i++) await next(page);
+  await page.getByTestId("option-si-6-easiest-p11").click();
+  await expect(page.getByText(/^To‘ppa-to‘g‘ri/)).toBeVisible();
+  for (let i = 0; i < 3; i++) await next(page);
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
+  await page.getByTestId("option-si-9-part-1.2").click();
+  await next(page);
+  await expect(page).toHaveURL(/\/register\?next=%2Flearn%2Fpart-1-2-lesson-0$/);
+  await page.getByLabel("Email").fill(`visitor-${run}@example.com`);
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
+  await expect(page).toHaveURL(/\/learn\/(part-1-2-lesson-0|intro\?next=%2Flearn%2Fpart-1-2-lesson-0)$/);
+  // The pick and the finished intro joined the new account.
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("lessons-card")).toContainText("Part 1.2");
+});

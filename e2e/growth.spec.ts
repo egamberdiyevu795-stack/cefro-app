@@ -28,6 +28,9 @@ async function register(page: Page, address: string) {
   await page.getByLabel("Email").fill(address);
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
+  // A new account opens the first lesson (Speakingga tanishtiruv); these tests go on from Home.
+  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  await page.goto("/dashboard");
   await expect(page.getByRole("navigation", { name: "Asosiy" }).first()).toBeVisible();
 }
 

@@ -140,8 +140,8 @@ export async function createAttempt(input: CreateAttemptInput, options: { isLive
     mockSession: mockSession !== null,
     previousPaidWith,
     lesson8: input.lesson === 8 && part === "2",
-    // The Part 1.2 lesson 7 test: free once per account once the lessons are finished (server/access/lesson7.ts).
-    lesson7Free: input.lesson === 7 && part === "1.2" ? await lesson7FreeAvailable(input.userId) : false,
+    // The Part 1.1 / 1.2 lesson 7 test: free once per account and part once the lessons are finished (server/access/lesson7.ts).
+    lesson7Free: input.lesson === 7 && (part === "1.2" || part === "1.1") ? await lesson7FreeAvailable(input.userId, part) : false,
   });
 
   // Part 1: offsets that don't fit the task (count, order, length) are dropped; the answer is still scored.

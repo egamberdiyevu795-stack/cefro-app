@@ -5,6 +5,7 @@
 
 import { PART11_STEPS } from "@/content/lesson-flow/part1-1-pieces";
 import { PART12_STEPS } from "@/content/lesson-flow/part1-2-pieces";
+import { isStartPart, type StartPart } from "@/content/lesson-flow/speaking-intro";
 
 /** Where an unfinished lesson was left: the screen and everything the student did on the way to it. */
 export interface Resume {
@@ -21,11 +22,19 @@ export interface Resume {
   at: number;
 }
 
+/** The part picked on the last screen of "Speakingga tanishtiruv": where Home starts. The newer pick wins. */
+export interface StartChoice {
+  part: StartPart;
+  at: number;
+}
+
 export interface LessonProgress {
   /** Finished lesson steps, with when they were first finished (ms). */
   done: Record<string, number>;
   /** Unfinished lessons: where each was left. */
   resume: Record<string, Resume>;
+  /** Speakingga tanishtiruv: the part the student chose to start with (absent until they choose). */
+  start?: StartChoice;
 }
 
 export const EMPTY_PROGRESS: LessonProgress = { done: {}, resume: {} };
@@ -105,6 +114,7 @@ export function clearLessonRetryResults(step: string, screenId: string, results:
 /** The lesson steps progress is kept for (the intro, Part 2 lessons 0–8 and Part 3 lessons 0–6). Anything else is refused. */
 export const PROGRESS_STEPS = [
   "intro",
+  "speaking-intro",
   "part-2-lesson-0",
   "part-2-lesson-1",
   "part-2-lesson-2",
@@ -163,6 +173,13 @@ export function parseResume(v: unknown): Resume | null {
   };
 }
 
+/** A start choice, checked; null when it is not one. */
+export function parseStart(v: unknown): StartChoice | null {
+  if (typeof v !== "object" || v === null) return null;
+  const r = v as Record<string, unknown>;
+  return isStartPart(r.part) && isTime(r.at) ? { part: r.part, at: r.at } : null;
+}
+
 /** Stored progress, read leniently: anything unknown or damaged is dropped, never an error. */
 export function parseProgress(raw: unknown): LessonProgress {
   let v: unknown = raw;
@@ -174,10 +191,11 @@ export function parseProgress(raw: unknown): LessonProgress {
     }
   }
   if (typeof v !== "object" || v === null) return { done: {}, resume: {} };
-  const p = v as { done?: unknown; resume?: unknown };
+  const p = v as { done?: unknown; resume?: unknown; start?: unknown };
   const done = Object.fromEntries(Object.entries(record(p.done, (x) => (isTime(x) ? x : null))).filter(([k]) => isProgressStep(k)));
   const resume = Object.fromEntries(Object.entries(record(p.resume, parseResume)).filter(([k]) => isProgressStep(k)));
-  return { done, resume };
+  const start = parseStart(p.start);
+  return start ? { done, resume, start } : { done, resume };
 }
 
 /**
@@ -196,5 +214,6 @@ export function mergeProgress(a: LessonProgress, b: LessonProgress): LessonProgr
     const finishedAt = Math.max(a.done[step] ?? 0, b.done[step] ?? 0);
     if (newer && newer.at > finishedAt) resume[step] = newer;
   }
-  return { done, resume };
+  const start = !a.start ? b.start : !b.start ? a.start : b.start.at > a.start.at ? b.start : a.start;
+  return start ? { done, resume, start } : { done, resume };
 }

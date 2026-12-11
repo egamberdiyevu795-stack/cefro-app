@@ -14,7 +14,13 @@ export const PART12_LESSON7_TASK = "b1-part1-2-car-or-public-transport";
 export const PART12_LESSON7_START = `/practice/speaking/${PART12_LESSON7_TASK}?lesson=7`;
 
 /** What lesson 7 can do for this student: the free scored test, or why it cannot. */
-export type Lesson7State = "ai" | "used" | "limit";
+export type Lesson7State = "ai" | "used" | "limit" | "unavailable";
+
+/** DRAFT (Umid to approve): AI scoring is paused by the admin or the whole app's daily budget is reached (spec 11 Dec). */
+export const LESSON7_UNAVAILABLE_TITLE = "Bepul baholash hozircha mavjud emas";
+// DRAFT (Umid to approve)
+export const LESSON7_UNAVAILABLE_TEXT =
+  "Ko‘p o‘quvchi bir vaqtda baholash so‘ragani uchun AI baholash vaqtincha to‘xtadi. Bepul urinishingiz saqlanib qoladi: keyinroq qaytib keling. Hozircha darsning qolgan qismini davom ettirishingiz mumkin.";
 
 /** The state this student is in (a Part 1.1 student, or where nothing was decided, has the plain on/off switch). */
 export const lesson7StateOf = (ctx: Pick<LessonContext, "lesson7Ai" | "lesson7State">): Lesson7State | "off" => ctx.lesson7State ?? (ctx.lesson7Ai ? "ai" : "off");
@@ -48,6 +54,8 @@ export const PART12_LESSON_7: LessonFlow = {
             return msgs("Bepul AI baholash allaqachon ishlatilgan. Bu safar sinovni o’zingiz tekshirdingiz.");
           case "limit":
             return msgs("Bugun AI baholash limiti tugadi. Ertaga qayta urinib ko’ring yoki hozir o’zingiz tekshiring.");
+          case "unavailable":
+            return [{ kind: "card", title: LESSON7_UNAVAILABLE_TITLE, lines: [{ text: LESSON7_UNAVAILABLE_TEXT }] }];
           default:
             return msgs("Bu safar sinovni o’zingiz tekshirdingiz. AI bilan baholash hozircha ochiq emas.");
         }

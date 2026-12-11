@@ -17,7 +17,7 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
  *
  * `{ practice: part }`: a practice answer of that part (each part has its own free number a day, domain/access.ts).
  * `retryOf`: the answer being retried. A retry of a mock answer is paid with the retry balance, not daily practice.
- * `lesson8`: the lesson 8 retest, free once per account. `lesson7`: the Part 1.2 lesson 7 test, free once per account.
+ * `lesson8`: the lesson 8 retest, free once per account. `lesson7`: the Part 1.1 / 1.2 lesson 7 test, free once per account and part.
  */
 export async function practiceLockFor(
   userId: string | null,
@@ -39,7 +39,7 @@ export async function practiceLockFor(
         if (isMockRetry(paid)) return planRetry(summary.retriesLeft, summary.mocksLeft) === "none" ? "no_retries" : null;
       }
     } else if (options.lesson8 && summary.lesson8Free) return null;
-    else if (options.lesson7 && (await lesson7FreeAvailable(userId))) return null;
+    else if (options.lesson7 && typeof what === "object" && (what.practice === "1.1" || what.practice === "1.2") && (await lesson7FreeAvailable(userId, what.practice))) return null;
   }
   return accessLockFor(userId, what);
 }

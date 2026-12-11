@@ -14,9 +14,10 @@ const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, numb
 });
 
 describe("lesson flows", () => {
-  it("has the intro and Part 2 lessons 0 to 8 (3 in two halves)", () => {
+  it("has the intro, Speakingga tanishtiruv and Part 2 lessons 0 to 8 (3 in two halves)", () => {
     expect(LESSON_FLOWS.filter((f) => !f.step.startsWith("part-1-1") && !f.step.startsWith("part-1-2") && !f.step.startsWith("part-3")).map((f) => f.step)).toEqual([
       "intro",
+      "speaking-intro",
       "part-2-lesson-0",
       "part-2-lesson-1",
       "part-2-lesson-2",

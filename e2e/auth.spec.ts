@@ -44,6 +44,11 @@ async function register(page: Page, email: string, next = "/") {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
+  // With no ?next=, a new account opens the first lesson (Speakingga tanishtiruv); these tests go on from the home page.
+  if (next === "/") {
+    await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+    await page.goto("/");
+  }
 }
 
 async function newUserContext(browser: Browser) {
@@ -272,7 +277,8 @@ for (const mode of ["login", "register"] as const) {
     if (mode === "login") {
       await expect(page.getByText("Email yoki parol noto’g’ri.")).toBeVisible(); // no such account: the app's own answer
     } else {
-      await expect(page).toHaveURL(/\/dashboard$/); // the home page sends a signed-in visitor to the dashboard
+      await expect(page).toHaveURL(/\/learn\/speaking-intro$/); // a new account opens the first lesson
+      await page.goto("/");
       await expect(header(page)).toHaveAttribute("data-state", "authenticated");
     }
     expect(slow.navigations.every((url) => !url.includes("password"))).toBe(true);

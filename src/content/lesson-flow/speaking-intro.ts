@@ -60,7 +60,6 @@ export const SPEAKING_INTRO: LessonFlow = {
       id: "si-1",
       title: "Speakingga tanishtiruv",
       button: () => "Davom etish",
-      leave: { label: "O‘tkazib yuborish", href: "/dashboard" },
       items: () => [
         ...msgs(
           "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",

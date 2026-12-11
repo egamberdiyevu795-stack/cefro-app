@@ -45,6 +45,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   // Lesson 1 · Ikki sir
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-1");
   await expect(page.getByText("Part 1.2 baholash mezoni (5 dan)")).toBeVisible();
+  await expect(page.getByTestId("score-ladder").locator("[data-goal=true]")).toContainText("5");
   await next(page);
   // 1.2: find 3 of the 6 above-B1 items in answer B; the button waits for the third.
   await expect(page.getByTestId("p12-question")).toHaveText("“What can you see in these pictures?”");

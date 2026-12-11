@@ -98,7 +98,7 @@ describe("Speakingga tanishtiruv", () => {
   });
 
   it("uses ‘ and ’ only, never a plain apostrophe", () => {
-    const text = JSON.stringify(SPEAKING_INTRO.screens.flatMap((s) => [s.title, s.button?.(ctx()), s.leave?.label, ...s.items(ctx({}, { startRecommended: "1.1" }))]));
+    const text = JSON.stringify(SPEAKING_INTRO.screens.flatMap((s) => [s.title, s.button?.(ctx()), ...s.items(ctx({}, { startRecommended: "1.1" }))]));
     expect(text).not.toContain("'");
   });
 });

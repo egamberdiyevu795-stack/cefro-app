@@ -19,11 +19,11 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
 
-  // Straight into the first lesson, with a way out.
+  // Straight into the first lesson; no skip link under the button, the ✕ leads Home.
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-1");
   await expect(page.getByText("Bilsangiz kerak, speakingda 3 ta part bor.")).toBeVisible();
-  await expect(page.getByTestId("lesson-leave")).toHaveAttribute("href", "/dashboard");
+  await expect(page.getByTestId("lesson-leave")).toHaveCount(0);
 
   // Home before finishing: the lessons card says this is the first lesson (in progress now: "Davom etish").
   for (const id of ["si-2", "si-3", "si-4", "si-5", "si-6"]) {
@@ -32,8 +32,11 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   }
   await expect(page.getByText("Bu partga **5 ball**")).toHaveCount(0); // bold, not raw markdown
 
-  // Screen 6: a wrong pick shows the reply, and the black button moves on.
+  // Screen 6: answer choices with a hint (gone after the pick); a wrong pick shows the reply, and the black button moves on.
+  await expect(page.getByTestId("choice-hint-si-6-easiest")).toHaveText("Javobni tanlang 👇");
+  await expect(page.getByTestId("option-radio-p2")).toBeVisible();
   await page.getByTestId("option-si-6-easiest-p2").click();
+  await expect(page.getByTestId("choice-hint-si-6-easiest")).toHaveCount(0);
   await expect(page.getByText(/^Aslida Part 1\.1 dan ball olish osonroq/)).toBeVisible();
   await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-7");
@@ -77,6 +80,11 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
 test("a visitor with no account does the intro first, signs up after picking a part, and lands on that part's lesson", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.92.${run % 250}.9` });
   await page.goto("/");
+  await page.getByRole("link", { name: "Birinchi darsni ko‘rish" }).click();
+  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  // ✕ on the first screen is never a dead end: a visitor goes back to the landing page.
+  await page.getByTestId("lesson-exit").click();
+  await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: "Birinchi darsni ko‘rish" }).click();
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
   for (let i = 0; i < 5; i++) await next(page);

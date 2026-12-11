@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { parseProgress } from "@/domain/lessons/progress";
 import { getEnv } from "@/server/config/env";
 import { getDb, type Db } from "@/server/db/client";
@@ -28,14 +29,20 @@ export const FIRST_UNTIL_MS = 7 * 24 * HOUR;
 export const SECOND_AFTER_MS = 68 * HOUR; // "3 days" for a daily job that runs at a fixed hour
 export const SECOND_GAP_MS = 44 * HOUR;
 export const SECOND_UNTIL_MS = 10 * 24 * HOUR;
-/** Where a student with no lesson opened starts (the new student's Home button, PR #87). */
-export const FIRST_LESSON = "part-1-2-lesson-0";
+/** The speaking intro every new student starts with; its last screen asks which part to begin. */
+export const INTRO_STEP = SPEAKING_INTRO_STEP;
+/** Each part's first lesson. A student who picked no part goes to Part 1.2 (the new student's Home button, PR #87). */
+export const PART_FIRST_LESSON = { "1.1": "part-1-1-lesson-0", "1.2": "part-1-2-lesson-0", "2": "part-2-lesson-0", "3": "part-3-lesson-0" } as const;
+export type ChosenPart = keyof typeof PART_FIRST_LESSON;
+export const DEFAULT_PART: ChosenPart = "1.2";
 
-// DRAFT (Claude, 11 Dec), waiting for the owner's approval word for word.
+// The owner's texts (11 Dec), word for word, except `intro` and `part` which are DRAFTS waiting for his approval.
+const HELLO = "Assalomu alaykum!";
 export const REMINDER_COPY = {
-  firstNew: "Salom! CEFRO’da hisob ochdingiz, lekin birinchi darsni hali boshlamadingiz. Birinchi dars atigi 1 daqiqa: Part 1.2 nima ekanini ko‘rasiz. Darslar bepul.",
-  firstResume: "Salom! CEFRO’dagi darsingiz yarmida qoldi. To‘xtagan joyingizdan davom eting, hammasi saqlangan.",
-  second: "Imtihongacha har bir kun muhim. Bugun 10 daqiqa ajrating: bitta dars, bitta kuchli javob. Bu oxirgi eslatma.",
+  intro: `${HELLO} CEFRO’da hisob ochdingiz, lekin birinchi darsni hali boshlamadingiz. Birinchi dars atigi 3 daqiqa: speakingda qaysi partdan ball olish osonligini bilib olasiz. Darslar bepul.`,
+  part: (part: ChosenPart) => `${HELLO} Tanishtiruv darsini tugatdingiz, zo‘r! Endi o‘zingiz tanlagan Part ${part} darsini boshlang: birinchi dars bir necha daqiqa xolos.`,
+  resume: `${HELLO} CEFRO’dagi darsingiz yarmida qolib ketibti😭 Imtihonga ham ko’p qolgani yo’q. Iltimos, to‘xtagan joyingizdan davom eting, hali raxmat aytasiz😁`,
+  second: "Imtihongacha ozgina qoldi😨 Bugun 10 daqiqa ajratib, hech bo’lmasa bitta dars ko’rib qo’ying oliy janoblari! Albatta foydali bo’ladi🤓\n\nBu oxirgi eslatma.",
   button: "Darsni ochish",
   stopLine: "Eslatmalarni to‘xtatish uchun /stop deb yozing.",
   stopped: "Eslatmalar to‘xtatildi. Bot sizga boshqa eslatma yubormaydi.",
@@ -54,20 +61,34 @@ export interface ReminderHistory {
   stopped: boolean;
 }
 
-export type ReminderPlan = { n: 1 | 2; step: string; resume: boolean } | null;
+export type ReminderPlan = { n: 1 | 2; next: NextStep } | null;
 
-/** The lesson to link: the unfinished one opened most recently, else the first lesson. */
-export function nextLesson(progressRaw: string | null): { step: string; resume: boolean } {
+export type NextStep =
+  | { kind: "resume"; step: string }
+  | { kind: "intro"; step: string }
+  | { kind: "part"; step: string; part: ChosenPart };
+
+/** The part the student picked on the intro's last screen, or null. */
+export function chosenPart(progressRaw: string | null): ChosenPart | null {
+  const part = parseProgress(progressRaw).start?.part;
+  return part && part !== "unknown" ? part : null; // "Bilmayman" = no choice
+}
+
+/** The student's real next step: an unfinished lesson (the one opened last), else the intro, else their part's first lesson. */
+export function nextLesson(progressRaw: string | null): NextStep {
   const progress = parseProgress(progressRaw);
   const open = Object.entries(progress.resume)
-    .filter(([step]) => step !== "intro" && !progress.done[step])
+    .filter(([step]) => step !== INTRO_STEP && step !== "intro" && !progress.done[step])
     .sort((a, b) => b[1].at - a[1].at);
-  return open.length ? { step: open[0][0], resume: true } : { step: FIRST_LESSON, resume: false };
+  if (open.length) return { kind: "resume", step: open[0][0] };
+  if (!progress.done[INTRO_STEP]) return { kind: "intro", step: INTRO_STEP };
+  const part = chosenPart(progressRaw) ?? DEFAULT_PART;
+  return { kind: "part", step: PART_FIRST_LESSON[part], part };
 }
 
 /** Whether a lesson (not the short CEFRO intro) is finished. */
 export function finishedALesson(progressRaw: string | null): boolean {
-  return Object.keys(parseProgress(progressRaw).done).some((step) => step !== "intro");
+  return Object.keys(parseProgress(progressRaw).done).some((step) => step !== "intro" && step !== INTRO_STEP);
 }
 
 /** Which reminder (if any) this student gets now. Pure. */
@@ -75,15 +96,16 @@ export function planReminder(c: ReminderCandidate, history: ReminderHistory, now
   if (history.stopped || history.sentAt.length >= 2) return null;
   if (c.firstScoredAt || finishedALesson(c.lessonProgress)) return null;
   const age = now.getTime() - c.createdAt.getTime();
-  const { step, resume } = nextLesson(c.lessonProgress);
-  if (history.sentAt.length === 0) return age >= FIRST_AFTER_MS && age <= FIRST_UNTIL_MS ? { n: 1, step, resume } : null;
+  const next = nextLesson(c.lessonProgress);
+  if (history.sentAt.length === 0) return age >= FIRST_AFTER_MS && age <= FIRST_UNTIL_MS ? { n: 1, next } : null;
   const last = Math.max(...history.sentAt.map((t) => new Date(t).getTime()));
-  if (age >= SECOND_AFTER_MS && age <= SECOND_UNTIL_MS && now.getTime() - last >= SECOND_GAP_MS) return { n: 2, step, resume };
+  if (age >= SECOND_AFTER_MS && age <= SECOND_UNTIL_MS && now.getTime() - last >= SECOND_GAP_MS) return { n: 2, next };
   return null;
 }
 
 export function reminderText(plan: NonNullable<ReminderPlan>): string {
-  const body = plan.n === 2 ? REMINDER_COPY.second : plan.resume ? REMINDER_COPY.firstResume : REMINDER_COPY.firstNew;
+  const { next } = plan;
+  const body = plan.n === 2 ? REMINDER_COPY.second : next.kind === "resume" ? REMINDER_COPY.resume : next.kind === "intro" ? REMINDER_COPY.intro : REMINDER_COPY.part(next.part);
   return `${body}\n\n${REMINDER_COPY.stopLine}`;
 }
 
@@ -152,10 +174,10 @@ export async function sendDueReminders(now = new Date(), db?: Db): Promise<Remin
     const history = { sentAt: mine.filter((e) => e.name === REMINDER_SENT).map((e) => e.occurredAt), stopped: mine.some((e) => e.name === REMINDERS_STOPPED) };
     const plan = planReminder({ ...c, telegramId: c.telegramId! }, history, now);
     if (!plan) continue;
-    const ok = await send(token, c.telegramId!, reminderText(plan), `${origin}/learn/${plan.step}`);
+    const ok = await send(token, c.telegramId!, reminderText(plan), `${origin}/learn/${plan.next.step}`);
     await database
       .insert(analyticsEvents)
-      .values({ id: newId(), name: REMINDER_SENT, source: "server", userId: c.userId, properties: { n: plan.n, step: plan.step, ok }, occurredAt: now.toISOString() })
+      .values({ id: newId(), name: REMINDER_SENT, source: "server", userId: c.userId, properties: { n: plan.n, step: plan.next.step, ok }, occurredAt: now.toISOString() })
       .run();
     if (ok) summary.sent += 1;
     else summary.failed += 1;

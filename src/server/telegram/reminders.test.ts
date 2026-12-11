@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
 import { analyticsEvents, users } from "@/server/db/schema";
 import { handleUpdate } from "./bot";
-import { REMINDER_COPY, REMINDER_SENT, nextLesson, planReminder, sendDueReminders } from "./reminders";
+import { REMINDER_COPY, REMINDER_SENT, nextLesson, planReminder, reminderText, sendDueReminders } from "./reminders";
 
 const HOUR = 3600_000;
 const NOW = new Date("2026-12-11T13:00:00.000Z");
@@ -51,11 +51,27 @@ afterEach(() => {
 });
 
 describe("which lesson a reminder links", () => {
-  it("is the first lesson when none was opened, else the unfinished one opened last", () => {
-    expect(nextLesson(null)).toEqual({ step: "part-1-2-lesson-0", resume: false });
-    const resume = (at: number) => ({ index: 2, completed: [], answers: {}, mistakes: {}, roundPeeks: {}, practice: {}, at });
+  const resume = (at: number) => ({ index: 2, completed: [], answers: {}, mistakes: {}, roundPeeks: {}, practice: {}, at });
+  it("is the intro until it is finished", () => {
+    expect(nextLesson(null)).toEqual({ kind: "intro", step: "speaking-intro" });
+    expect(nextLesson(JSON.stringify({ done: { intro: 1 }, resume: { "speaking-intro": resume(100) } }))).toEqual({ kind: "intro", step: "speaking-intro" });
+  });
+  it("after the intro, the chosen part's first lesson (Part 1.2 when none was chosen)", () => {
+    expect(nextLesson(JSON.stringify({ done: { "speaking-intro": 1 }, resume: {} }))).toEqual({ kind: "part", step: "part-1-2-lesson-0", part: "1.2" });
+    expect(nextLesson(JSON.stringify({ done: { "speaking-intro": 1 }, resume: {}, start: { part: "unknown", at: 5 } }))).toMatchObject({ step: "part-1-2-lesson-0" });
+    expect(nextLesson(JSON.stringify({ done: { "speaking-intro": 1 }, resume: {}, start: { part: "3", at: 5 } }))).toEqual({ kind: "part", step: "part-3-lesson-0", part: "3" });
+  });
+  it("an unfinished lesson wins: the one opened last", () => {
     const progress = JSON.stringify({ done: { intro: 1 }, resume: { "part-2-lesson-1": resume(100), "part-1-2-lesson-1": resume(200) } });
-    expect(nextLesson(progress)).toEqual({ step: "part-1-2-lesson-1", resume: true });
+    expect(nextLesson(progress)).toEqual({ kind: "resume", step: "part-1-2-lesson-1" });
+  });
+  it("each case gets its own text, the 2nd message the last one, and every one the /stop line", () => {
+    expect(reminderText({ n: 1, next: { kind: "intro", step: "intro" } })).toContain(REMINDER_COPY.intro);
+    expect(reminderText({ n: 1, next: { kind: "part", step: "part-3-lesson-0", part: "3" } })).toContain("Part 3 darsini");
+    expect(reminderText({ n: 1, next: { kind: "resume", step: "part-2-lesson-1" } })).toContain(REMINDER_COPY.resume);
+    const last = reminderText({ n: 2, next: { kind: "intro", step: "intro" } });
+    expect(last).toContain("Bu oxirgi eslatma.");
+    expect(last.endsWith(REMINDER_COPY.stopLine)).toBe(true);
   });
 });
 
@@ -72,7 +88,8 @@ describe("planReminder", () => {
     expect(planReminder(c(72), { sentAt: [ago(48).toISOString()], stopped: false }, NOW)?.n).toBe(2);
     expect(planReminder(c(120), { sentAt: [ago(96).toISOString(), ago(48).toISOString()], stopped: false }, NOW)).toBeNull();
   });
-  it("stops for /stop, a finished lesson (the intro does not count) or a scored answer", () => {
+  it("stops for /stop, a finished lesson (the intros do not count) or a scored answer", () => {
+    expect(planReminder(c(30, { done: { "speaking-intro": 1 }, resume: {} }), { sentAt: [], stopped: false }, NOW)?.n).toBe(1);
     expect(planReminder(c(30), { sentAt: [], stopped: true }, NOW)).toBeNull();
     expect(planReminder(c(30, { done: { "part-1-2-lesson-0": 1 }, resume: {} }), { sentAt: [], stopped: false }, NOW)).toBeNull();
     expect(planReminder(c(30, { done: { intro: 1 }, resume: {} }), { sentAt: [], stopped: false }, NOW)?.n).toBe(1);
@@ -91,9 +108,9 @@ describe("the daily job", () => {
     expect(summary).toMatchObject({ sent: 1, failed: 0 });
     expect(sent).toHaveLength(1);
     expect(sent[0].chat_id).toBe("tg-due");
-    expect(sent[0].text).toContain(REMINDER_COPY.firstNew);
+    expect(sent[0].text).toContain(REMINDER_COPY.intro);
     expect(sent[0].text).toContain("/stop");
-    expect(sent[0].reply_markup.inline_keyboard[0][0].url).toBe("https://cefro.test/learn/part-1-2-lesson-0");
+    expect(sent[0].reply_markup.inline_keyboard[0][0].url).toBe("https://cefro.test/learn/speaking-intro");
     await sendDueReminders(NOW);
     expect(sent).toHaveLength(1);
   });

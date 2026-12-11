@@ -12,6 +12,8 @@ export const HOME = {
   heading: "Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling",
   line: "Imtihondagidek savollarga ovoz chiqarib javob bering, o’z so’zlaringizni ko’ring, bitta narsani tuzatib, qayta urinib ko’ring.",
   start: "Hisob yaratish",
+  // DRAFT (Umid to approve): the grey button that opens the first lesson without an account.
+  firstLesson: "Birinchi darsni ko‘rish",
   demo: "Namuna natijani ko’rish",
   signIn: "Kirish",
   steps: [

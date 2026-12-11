@@ -49,10 +49,15 @@ export interface LessonContext {
   finished?: Record<string, Record<string, string>>;
   /** Part 1.1 / 1.2 lesson 7: the owner switched "AI baholi 7-dars" on for this student (read on the server). */
   lesson7Ai?: boolean;
-  /** Part 1.2 lesson 7: the free scored test is open ("ai"), already used ("used") or over today's limit ("limit"); decided on the server. */
-  lesson7State?: "ai" | "used" | "limit";
+  /**
+   * Part 1.2 lesson 7: the free scored test is open ("ai"), already used ("used"), over this student's limit ("limit"), or
+   * AI scoring is paused / the whole app's daily budget is reached ("unavailable"); decided on the server.
+   */
+  lesson7State?: "ai" | "used" | "limit" | "unavailable";
   /** Part 3 lesson 6: what lesson 4 kept in this browser (its `p3-4-result`), for the side-by-side result. */
   lesson4?: string;
+  /** Speakingga tanishtiruv: the part the student's latest mock result recommends (lesson rule), tagged on the last screen. */
+  startRecommended?: string;
 }
 
 /** The free checks of one whole answer (lessons 6 and 8): no AI, nothing sent. */
@@ -92,6 +97,8 @@ export interface ChoiceOption {
   right?: string[];
   /** Retry tasks: the amber messages shown when this wrong option is picked. */
   wrong?: string[];
+  /** A small grey tag next to the label ("Mock natijangiz bo‘yicha tavsiya"). */
+  tag?: string;
 }
 
 export type Item =
@@ -186,6 +193,10 @@ export type Item =
        * the question (`right` for the correct option, `wrong` for the others) and the black button moves on.
        */
       reveal?: boolean;
+      /** The options keep the order written here (no per-student shuffle). */
+      ordered?: boolean;
+      /** A plain pick with no gate and no feedback: the chosen card is highlighted and can be changed (Speakingga tanishtiruv, screen 9). */
+      free?: boolean;
       layout: "row" | "stack";
     };
 
@@ -285,6 +296,13 @@ export interface Screen {
   part12Map?: Part12MapState;
   /** Part 1.1: 1-SAVOL · 2-SAVOL · 3-SAVOL under the top bar. */
   part11Map?: Part11MapState;
+  /**
+   * The last screen's black button saves the pick of this choice (a `StartPart`) as where Home starts, then opens that
+   * part's lesson 0 (Speakingga tanishtiruv, screen 9).
+   */
+  startChoice?: string;
+  /** A small grey link under the button that leaves the lesson (Speakingga tanishtiruv: "O‘tkazib yuborish" → Home). */
+  leave?: { label: string; href: string };
 }
 
 export interface LessonFlow {

@@ -10,6 +10,7 @@ import { AccountTab } from "@/features/dashboard/AccountTab";
 import { ExamDate } from "@/features/dashboard/ExamDate";
 import { ContinueMockCard } from "@/features/full-mock/screens";
 import { LessonsCard } from "@/features/lesson-flow/LessonsCard";
+import { homeLesson } from "@/features/lesson-flow/home-lesson";
 import { FeedbackCard } from "@/features/growth/FeedbackCard";
 import { GrowthLinks } from "@/features/growth/GrowthLinks";
 import { InviteCard } from "@/features/growth/InviteCard";
@@ -170,8 +171,14 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Recent attempts: a mock is one row opening the mock result, like History (its parts still count in the numbers above).
   const demoMock = mock && !demoTeacher ? await demoMockHistory(now) : null;
   const mocks: HistoryMock[] = demoTeacher ? [] : demoMock ? demoMock.mocks : (realMocks ?? []);
-  // No mock yet: the Lessons card shows the Part 1.2 course with "Qayerdan boshlashni bilmasangiz…" (Umid, 9 Dec).
+  // No mock yet: no "Part 2 dan boshlang" on the Part 2 tile (the lessons card says where to start).
   const startHere = !mock && mocks.length === 0;
+  // Home's lesson (spec 11 Dec): Speakingga tanishtiruv for a new student, a lesson left halfway, or the chosen part's next one.
+  const lesson = homeLesson({
+    done: lessonProgress?.done ?? {},
+    resumeAt: Object.fromEntries(Object.entries(lessonProgress?.resume ?? {}).map(([step, r]) => [step, r.at])),
+    start: lessonProgress?.start?.part,
+  });
   const recent = recentRows(demoMock ? [...attempts, ...demoMock.attempts] : attempts, mocks, RECENT_ATTEMPT_COUNT).map((row) => ({
     ...row,
     href: row.mock ? (mock ? DEMO_MOCK_HREF : row.href) : link(row.href),
@@ -237,7 +244,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               />
             )}
             {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
-            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} startHere={startHere} className="order-first lg:col-span-2" />}
+            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>
                 <PractiseNextCard next={next} quiet={quietNext} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />
@@ -261,6 +268,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                   hasAttempts={view !== "first_visit"}
                   freeMock={freeMock}
                   lessonsFirst={lessonsFirst}
+                  lesson={lesson}
                   mock={mock}
                   quiet={quietNext}
                   className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")}

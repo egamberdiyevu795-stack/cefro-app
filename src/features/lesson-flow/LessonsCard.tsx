@@ -11,7 +11,7 @@ import { homeLesson, type HomeLesson } from "./home-lesson";
 /** Approved by Umid 9 Dec: the line under the card while the student has not chosen a part (today's default, Part 1.2). */
 export const START_HERE_LINE = "Qayerdan boshlashni bilmasangiz, Part 1.2 dan boshlang.";
 
-// DRAFT (Umid to approve): the lessons card's lines for a new student and for a lesson left halfway, and its button.
+// Approved by Umid 11 Dec: the lessons card's lines for a new student and for a lesson left halfway, and its button.
 export const LESSONS_CARD_COPY = {
   intro: "Birinchi dars: Speakingga tanishtiruv",
   continue: (name: string) => `Tugallanmagan dars: ${name}`,

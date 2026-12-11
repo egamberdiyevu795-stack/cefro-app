@@ -61,7 +61,7 @@ export const FIRST_VISIT_LESSONS = {
   href: "/learn/part-1-2-lesson-0",
 };
 
-// DRAFT (Umid to approve): the same card's lines for Speakingga tanishtiruv, another part, a lesson left halfway, and all done.
+// Approved by Umid 11 Dec: the same card's lines for Speakingga tanishtiruv, another part, a lesson left halfway, and all done.
 export const HOME_LESSON_COPY = {
   introText: "Darslar bepul. Avval speakingda har bir part necha ball berishini va qaysi partdan boshlashni bilib oling.",
   nextText: (name: string) => `Darslar bepul. Keyingi dars: ${name}.`,

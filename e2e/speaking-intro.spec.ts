@@ -73,3 +73,25 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await page.goto("/lessons");
   await expect(page.getByTestId("intro-progress")).toContainText("1 / 1 tugallandi");
 });
+
+test("a visitor with no account does the intro first, signs up after picking a part, and lands on that part's lesson", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.92.${run % 250}.9` });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Birinchi darsni ko‘rish" }).click();
+  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  for (let i = 0; i < 5; i++) await next(page);
+  await page.getByTestId("option-si-6-easiest-p11").click();
+  await expect(page.getByText(/^To‘ppa-to‘g‘ri/)).toBeVisible();
+  for (let i = 0; i < 3; i++) await next(page);
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
+  await page.getByTestId("option-si-9-part-1.2").click();
+  await next(page);
+  await expect(page).toHaveURL(/\/register\?next=%2Flearn%2Fpart-1-2-lesson-0$/);
+  await page.getByLabel("Email").fill(`visitor-${run}@example.com`);
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
+  await expect(page).toHaveURL(/\/learn\/(part-1-2-lesson-0|intro\?next=%2Flearn%2Fpart-1-2-lesson-0)$/);
+  // The pick and the finished intro joined the new account.
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("lessons-card")).toContainText("Part 1.2");
+});

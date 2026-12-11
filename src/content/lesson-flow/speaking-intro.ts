@@ -63,7 +63,7 @@ export const SPEAKING_INTRO: LessonFlow = {
       leave: { label: "O‘tkazib yuborish", href: "/dashboard" },
       items: () => [
         ...msgs(
-          "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR(Mulitlevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",
+          "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",
           "Demak, darsni boshlaymiz!",
           "Bilsangiz kerak, speakingda 3 ta part bor.",
         ),
@@ -71,13 +71,13 @@ export const SPEAKING_INTRO: LessonFlow = {
           kind: "card",
           lines: [
             { text: "Lekin har bir partga necha ball berilishini bilasizmi?" },
-            { text: "Qaysi partni ballarini olish onsonroq ekanliginichi?" },
-            { text: "Yaxshi ball olish uchun har bir Part o’quvchidan nima talab qilishinichi?" },
+            { text: "Qaysi partning ballarini olish osonroq ekanligini-chi?" },
+            { text: "Yaxshi ball olish uchun har bir Part o’quvchidan nima talab qilishini-chi?" },
           ],
         },
         ...msgs(
-          "Ko‘pchilik buni to‘liq tushunmasdan, speakingdan past natija oladi(xatto ingliz tilisi yaxshi bo’lganlar ham past ball olishlarining sababi shu).",
-          "Keling, avval sizga yaxshlab partlar ozi qanday va sizdan nima so’rayotganini tushuntirib beraman. Shunda ortiqcha so’z va gramatikasiz ham bor ingliz tilingizdan foydalanib ballingizni ko’tarishingiz mumkin. Faqat siz chalgimasdan darsni oxirgacha tugatishingiz kifoya😉",
+          "Ko‘pchilik buni to‘liq tushunmasdan, speakingdan past natija oladi (hatto ingliz tili yaxshi bo’lganlar ham past ball olishlarining sababi shu).",
+          "Keling, avval sizga yaxshilab partlar o‘zi qanday va sizdan nima so’rayotganini tushuntirib beraman. Shunda ortiqcha so’z va grammatikasiz ham bor ingliz tilingizdan foydalanib ballingizni ko’tarishingiz mumkin. Faqat siz chalg‘imasdan darsni oxirgacha tugatishingiz kifoya😉",
         ),
       ],
     },
@@ -97,7 +97,7 @@ export const SPEAKING_INTRO: LessonFlow = {
       button: () => "Davom etish",
       items: () =>
         msgs(
-          "Part 1.2 da ikkita rasm beriladi. Ular har doim bir-biriga qarama-qarshi bo‘ladi. 3 ta savolga javob beramiz: birinchisi ikkala rasm haqida, keyingi ikkitasi mavzuga doir qo‘shimcha savol(follow-up questions)",
+          "Part 1.2 da ikkita rasm beriladi. Ular har doim bir-biriga qarama-qarshi bo‘ladi. 3 ta savolga javob beramiz: birinchisi ikkala rasm haqida, keyingi ikkitasi mavzuga doir qo‘shimcha savol (follow-up questions)",
           "Bu partga ham **5 ball** beriladi. Lekin endi 5 ball olish uchun B1 darajada, ya’ni kuchli B1 da gapirishimiz kerak. Buni ham eplasa bo’ladi. (1.2 darsda batafsil tushuntiriladi)",
         ),
     },
@@ -108,7 +108,7 @@ export const SPEAKING_INTRO: LessonFlow = {
       items: () =>
         msgs(
           "Bilasiz, Part 2 da 1 daqiqa tayyorlanib, 2 daqiqa gapiramiz.",
-          "Bunga ham **5 ball** beriladi. Lekin endi B2 darajada gapirishimiz kerak. Ko‘rdingizmi, borgan sari qiyinlashib boryapti. (Part 2 darsda to’lliq taktika tushuntiriladi)",
+          "Bunga ham **5 ball** beriladi. Lekin endi B2 darajada gapirishimiz kerak. Ko‘rdingizmi, borgan sari qiyinlashib boryapti. (Part 2 darsda to‘liq taktika tushuntiriladi)",
         ),
     },
     {
@@ -148,7 +148,7 @@ export const SPEAKING_INTRO: LessonFlow = {
       button: () => "Davom etish",
       items: () =>
         msgs(
-          "Writingda ham shunaqa-ku, to‘g‘rimi? Part 1.1 va 1.2 dan ball oson olinadi, part 2 dan zo‘rg‘a.(writing darslar yaqinda ilovaga qo’shiladi)",
+          "Writingda ham shunaqa-ku, to‘g‘rimi? Part 1.1 va 1.2 dan ball oson olinadi, part 2 dan zo‘rg‘a. (writing darslar yaqinda ilovaga qo’shiladi)",
           "Shuning uchun aqlli odam oson partlarni zo‘r qiladi: 1.1 va 1.2 ni, kerak bo‘lsa Part 2 ni ham. Chunki B2 darajada gapirish oson, C1 da gapirish qiyin. Part 3 dan 6 dan 4 ball olsak ham zo‘r.",
           "Biz ham shunday reja qilamiz.",
         ),
@@ -159,8 +159,8 @@ export const SPEAKING_INTRO: LessonFlow = {
       button: () => "Davom etish",
       items: () => [
         ...msgs(
-          "Men o‘rgatadigan texnikalar bilan hammasi oson. Har bir partni bittalab onson yo’lda tushuntirib beraman. Siz faqat darslarni qilib, mashqlarni bajarib borishingiz kerak.",
-          "**Maqsad: iloji boricha kamroq dars qilib, ko‘proq natija olish.** Tushunaman, sizni ham vaqtingiz tig’iz, imtihonga oz vaqt qolgan. Lekin darslarni barchasini ko’rib chiqganingizda esa, butunlay boshqa odamga aylanasiz.",
+          "Men o‘rgatadigan texnikalar bilan hammasi oson. Har bir partni bittalab oson yo’l bilan tushuntirib beraman. Siz faqat darslarni qilib, mashqlarni bajarib borishingiz kerak.",
+          "**Maqsad: iloji boricha kamroq dars qilib, ko‘proq natija olish.** Tushunaman, sizni ham vaqtingiz tig’iz, imtihonga oz vaqt qolgan. Lekin darslarni barchasini ko’rib chiqqaningizda esa, butunlay boshqa odamga aylanasiz.",
         ),
         // Approved by Umid 11 Dec: the free check line. It names only the parts whose last lesson really has a free AI score
         // today (Part 1.1 and 1.2 lesson 7); Part 2's last lesson has free checks without AI, and Part 3 has no lesson 7 yet.

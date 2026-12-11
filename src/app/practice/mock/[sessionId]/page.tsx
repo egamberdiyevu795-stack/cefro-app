@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { FEATURE_FLAGS, PRICING_PAGE, allFlags, type FeatureFlags } from "@/config/features";
+import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { MockResult } from "@/features/mock-result/MockResult";
 import type { MockResultSource } from "@/features/mock-result/part-source";
@@ -68,7 +68,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
   );
   return (
     <AppShell flags={FEATURE_FLAGS} account="real">
-      <MockResult initial={result} explain={await explainV2For()} quickWins={await quickWinsFor()} practiceHref="/practice" pricingHref={PRICING_PAGE ? "/pricing" : null} retryNote={await retryNoteFor(userId!)} after={after} />
+      <MockResult initial={result} explain={await explainV2For()} quickWins={await quickWinsFor()} practiceHref="/practice" pricingHref="/pricing" retryNote={await retryNoteFor(userId!)} after={after} />
     </AppShell>
   );
 }

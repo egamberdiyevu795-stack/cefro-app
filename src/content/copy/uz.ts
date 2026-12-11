@@ -1,4 +1,3 @@
-import { PRICING_PAGE } from "@/config/features";
 /*
  * THE Uzbek UI copy file for the paywall (/pricing), credits, cost control, the admin panel's spend section and the
  * feedback labels (Latin script). PLACEHOLDER wording so the screens work; Umid replaces any string here and nothing else
@@ -89,10 +88,7 @@ export const COST_COPY = {
 /** Credits (domain/credits.ts): the mock balance and the retry balance. */
 export const CREDITS_COPY = {
   /** A new mock with 0 mock credits. */
-  noMocks: PRICING_PAGE
-    ? "Mock imtihon uchun mock qolmadi. Yangi mocklarni “Narxlar” sahifasida olishingiz mumkin."
-    : /** DRAFT (Umid to approve): prices hidden during the free test (PRICING_PAGE off). */
-      "Mock imtihon uchun mock qolmadi. Do’stlaringizni taklif qilsangiz, bepul mock olishingiz mumkin: havolangiz bosh sahifada.",
+  noMocks: "Mock imtihon uchun mock qolmadi. Yangi mocklarni “Narxlar” sahifasida olishingiz mumkin.",
   noMocksTitle: "Mock qolmadi",
   noRetriesTitle: "Qayta urinish qolmadi",
   /** The black button of the "no mocks" lock: opens /pricing. */

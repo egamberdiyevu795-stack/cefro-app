@@ -16,8 +16,7 @@ export function CreditsCard({
   userCode: string;
   mocksLeft: Left | null;
   retriesLeft: Left | null;
-  /** Null: prices are hidden (PRICING_PAGE off), so no "Narxlar" button. */
-  pricingHref: string | null;
+  pricingHref: string;
 }) {
   return (
     <Card aria-labelledby="credits-title" data-testid="credits-card">
@@ -33,13 +32,11 @@ export function CreditsCard({
           <StatRow label={copy.retriesLabel} value={leftLabel(retriesLeft)} />
         </dl>
       )}
-      {pricingHref && (
-        <div className="mt-4">
-          <PillButton href={pricingHref} variant="quiet">
-            {PRICING_COPY.pricingLink}
-          </PillButton>
-        </div>
-      )}
+      <div className="mt-4">
+        <PillButton href={pricingHref} variant="quiet">
+          {PRICING_COPY.pricingLink}
+        </PillButton>
+      </div>
     </Card>
   );
 }

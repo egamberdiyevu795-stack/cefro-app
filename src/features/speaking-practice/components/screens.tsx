@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Card, CardHeader, Icon, PillAction, PillButton, ProgressBar, ScoringLabel, cx, styles } from "@/components/ds";
 import { introBody } from "@/content/speaking/part-intro-audio";
-import { PRICING_PAGE } from "@/config/features";
 import { COST_COPY, CREDITS_COPY } from "@/content/copy/uz";
 import { RECORDING_LOCKED_MESSAGE, type RecordingLock } from "@/domain/consent";
 import { SUPPORT_HREF } from "@/domain/access";
@@ -254,7 +253,7 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
             : "Kutayotganingizda topshiriqni va qisqa darsni o’qishingiz mumkin. Kattalar sifatida sinayapsizmi? Sizni taklif qilgan odamdan so’rang."}
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        {(lock === "no_mocks" || lock === "no_retries") && (PRICING_PAGE || mock) ? (
+        {lock === "no_mocks" || lock === "no_retries" ? (
           <>
             <PillButton href={keep("/pricing")} size="lg" className="w-full sm:w-auto">
               {CREDITS_COPY.seePrices}
@@ -263,8 +262,7 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
               Dars o’qish
             </PillButton>
           </>
-        ) : WAIT_LOCKS.includes(lock) || lock === "no_mocks" || lock === "no_retries" ? (
-          // Prices hidden (PRICING_PAGE off): no paywall button, the lessons are the one way on.
+        ) : WAIT_LOCKS.includes(lock) ? (
           <PillButton href={keep(lessonsHref)} size="lg" icon="book" className="w-full sm:w-auto">
             Dars o’qish
           </PillButton>

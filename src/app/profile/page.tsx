@@ -8,7 +8,7 @@ import type { Left } from "@/domain/access";
 import { userCode } from "@/domain/pricing/offer";
 import { CreditsCard } from "@/features/profile/CreditsCard";
 import { deletedItems } from "@/domain/account";
-import { FEATURE_FLAGS, PRICING_PAGE } from "@/config/features";
+import { FEATURE_FLAGS } from "@/config/features";
 import { addDays, examDateState, MAX_DAYS_AHEAD, todayIn, type ExamDateState } from "@/domain/exam-date";
 import { ExamDate } from "@/features/dashboard/ExamDate";
 import { isMockQuery } from "@/features/demo/demo-mode";
@@ -132,7 +132,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           mock={mock}
           showLevel={classes?.role !== "teacher"}
         />
-        {credits && classes?.role !== "teacher" && <CreditsCard {...credits} pricingHref={mock ? "/pricing?mock=1" : PRICING_PAGE ? "/pricing" : null} />}
+        {credits && classes?.role !== "teacher" && <CreditsCard {...credits} pricingHref={mock ? "/pricing?mock=1" : "/pricing"} />}
         {invite && classes?.role !== "teacher" && <InviteCard invite={invite} where="profile" />}
         {!mock && <GrowthLinks />}
         {adminRole && (

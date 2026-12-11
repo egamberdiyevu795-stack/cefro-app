@@ -17,7 +17,7 @@ vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<obj
 
 import EntryLayout from "@/app/(entry)/layout";
 import LoginPage from "@/app/(entry)/login/page";
-import HomePage from "@/app/(entry)/page";
+import HomePage from "@/app/(entry)/landing/page";
 import RegisterPage from "@/app/(entry)/register/page";
 import { partTiles } from "@/features/dashboard/progress";
 import { ALL_PARTS_OPEN, DEMO_HREF, HOME, REGISTER, SIGN_IN, entryHref, examStatus } from "./content";

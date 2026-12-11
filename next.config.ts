@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { buildSecurityHeaders } from "./src/security-headers";
+import { SESSION_COOKIE_NAMES } from "./src/server/identity/user-cookie";
 
 // Proxy PostHog through /ingest, to the region in NEXT_PUBLIC_POSTHOG_HOST: us.i.posthog.com or eu.i.posthog.com
 const posthogApiHost = new URL(process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim() || "https://us.i.posthog.com").hostname;
@@ -17,12 +18,32 @@ const nextConfig: NextConfig = {
     "/api/speaking/attempts": ["./node_modules/ffmpeg-static/ffmpeg"],
     "/api/speaking/attempts/\\[attemptId\\]/process": ["./node_modules/ffmpeg-static/ffmpeg"],
   },
+  // The home page `/` is static, served from the CDN next to the visitor (src/app/(home)/page.tsx). What used to need the
+  // server there is decided here, at the CDN, before the page: a signed-in browser (a login cookie, either name: see
+  // SESSION_COOKIE_NAMES in src/server/identity/user-cookie.ts) goes to the dashboard; the demo never does.
+  async redirects() {
+    return SESSION_COOKIE_NAMES.map((key) => ({
+      source: "/",
+      has: [{ type: "cookie" as const, key }],
+      missing: [{ type: "query" as const, key: "mock", value: "1" }],
+      destination: "/dashboard",
+      permanent: false,
+    }));
+  },
   async rewrites() {
-    return [
+    return {
+      // The two home-page variants that need the address are server-rendered (src/app/(entry)/landing/page.tsx).
+      beforeFiles: [
+        { source: "/", has: [{ type: "query", key: "mock", value: "1" }], destination: "/landing" },
+        { source: "/", has: [{ type: "query", key: "deleted", value: "1" }], destination: "/landing" },
+      ],
+      afterFiles: [
       { source: "/ingest/static/:path*", destination: `https://${posthogAssetHost}/static/:path*` },
       { source: "/ingest/array/:path*", destination: `https://${posthogAssetHost}/array/:path*` },
       { source: "/ingest/:path*", destination: `https://${posthogApiHost}/:path*` },
-    ];
+      ],
+      fallback: [],
+    };
   },
   // Required to support PostHog's trailing-slash API requests
   skipTrailingSlashRedirect: true,

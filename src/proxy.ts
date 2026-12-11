@@ -67,11 +67,16 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|ingest/).*)",
+    // Every page but the home page `/` (`.+`, not `.*`): `/` is static, served from the CDN with no function in front of it
+    // (src/app/(home)/page.tsx), and uses no anonymous id. It still comes here in the two cases that need this proxy:
+    // the demo (`?mock=1`, for the mock header) and the exam laptop's device session (which may not see it).
+    "/((?!api|_next/static|_next/image|favicon.ico|ingest/).+)",
     // The APIs a device session may NOT use (everything but the exam laptop's own routes, the mock's start and finish and the
     // recording upload), only for a browser that carries the device cookie. The excluded routes never pass through here, so
     // audio uploads are not buffered. The cookie name is a literal on purpose: Next reads `config` statically
     // (it is EXAM_DEVICE_COOKIE; proxy.test.ts checks they agree).
     { source: "/api/((?!exam-laptop/|mock-exams$|mock-exams/[^/]+/finish$|speaking/attempts$).*)", has: [{ type: "cookie", key: "cefro_exam_device" }] },
+    { source: "/", has: [{ type: "query", key: "mock", value: "1" }] },
+    { source: "/", has: [{ type: "cookie", key: "cefro_exam_device" }] },
   ],
 };

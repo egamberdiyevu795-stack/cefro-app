@@ -42,7 +42,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
  *
  * Demo mode (`?mock=1`) shows a made-up date: `?days=7|1|0|none|past` (default: not set, the 14-day plan; any other whole number of days works).
  */
-async function introContext(query: Query, mock: boolean): Promise<IntroContext> {
+async function introContext(query: Query, mock: boolean, userId: string | null): Promise<IntroContext> {
   if (mock) {
     const days = one(query.days);
     // No `?days=`: the exam date is not set (the 14-day plan). Every other case only through `?days=`.
@@ -56,7 +56,7 @@ async function introContext(query: Query, mock: boolean): Promise<IntroContext> 
             : { kind: "none" };
     return { exam };
   }
-  return { exam: await introExamFor(await findCurrentUserId()) };
+  return { exam: await introExamFor(userId) };
 }
 
 /** Where the one-time intro goes when it is finished: the lesson that sent the student to it (`?next=/learn/<step>`), else its own default. */
@@ -73,8 +73,7 @@ function withDays(href: string, query: Query, mock: boolean): string {
 }
 
 /** What lessons 2–4 saved for the student: the five START details and grade/hours/university. */
-async function savedPart2() {
-  const userId = await findCurrentUserId();
+async function savedPart2(userId: string | null) {
   if (!userId) return undefined;
   const saved = await readPart2Start(userId);
   return { details: saved.details ?? undefined, extras: saved.extras };
@@ -109,11 +108,19 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     // The 10 free days are over and no plan runs (owner, 11 Dec): the plan screen, with why. The intro lessons stay open.
     if (!ALWAYS_OPEN_LESSONS.has(flow.step) && (await lessonsLocked(userId))) redirect("/pricing?sabab=darslar");
   }
-  const intro = await introContext(query, mock);
+  // The reads below depend only on who is asking, not on each other: start them together (each is a round trip to the
+  // database, and one after another they kept a phone on mobile data waiting before the lesson could show).
+  const [intro, serverProgress, startRecommended, signedIn] = await Promise.all([
+    introContext(query, mock, userId),
+    userId ? readLessonProgress(userId) : undefined,
+    // Speakingga tanishtiruv: the part the student's latest mock recommends (tagged on the last screen; never blocks the lesson).
+    flow.step === SPEAKING_INTRO_STEP && userId ? startRecommendationFor(userId) : undefined,
+    // Only the intro asks (visitors may do it without an account); its ✕ goes Home, or to the landing page for a visitor.
+    mock || flow.step !== SPEAKING_INTRO_STEP ? true : isSignedIn(),
+  ]);
   // Part 3 lesson 0 (the welcome) is for the student with time to spare: the 1-day plan goes straight to lesson 1.
   const oneDay = intro.exam.kind === "tomorrow" || intro.exam.kind === "today";
   if (flow.step === "part-3-lesson-0" && oneDay) redirect(mockLink(withDays("/learn/part-3-lesson-1", query, mock), mock));
-  const serverProgress = userId ? await readLessonProgress(userId) : undefined;
   // Part 1.2 lesson 0 is shown once: skipped for 1-day plans and returning students (and then no ‹ back to it).
   const part12 = flow.step.startsWith("part-1-2-");
   const skipIntro = part12 && skipsPart12Intro(intro.exam, serverProgress);
@@ -130,8 +137,6 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   const lesson7State = isLesson7 && !mock ? await lesson7StateFor(flow.step === "part-1-1-lesson-7" ? "1.1" : "1.2", userId, serverProgress) : undefined;
   const lesson7Ai = lesson7State === "ai" || (flow.step === "part-1-1-lesson-7" && !mock && (await lesson7AiOn(userId)));
   const nextHref = lesson7Ai ? (flow.step === "part-1-1-lesson-7" ? PART11_LESSON7_START : PART12_LESSON7_START) : flow.step === "intro" ? introNext(query) : flow.next.href;
-  // Speakingga tanishtiruv: the part the student's latest mock recommends (tagged on the last screen; never blocks the lesson).
-  const startRecommended = flow.step === SPEAKING_INTRO_STEP && userId ? await startRecommendationFor(userId) : undefined;
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {
@@ -144,10 +149,8 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   }
 
   // Lessons 2–5 open with what the student saved earlier (real mode); the demo starts empty.
-  const saved = !mock && PART2_SAVING.has(flow.step) ? await savedPart2() : undefined;
+  const saved = !mock && PART2_SAVING.has(flow.step) ? await savedPart2(userId) : undefined;
 
-  // Only the intro asks (visitors may do it without an account); its ✕ goes Home, or to the landing page for a visitor.
-  const signedIn = mock || flow.step !== SPEAKING_INTRO_STEP ? true : await isSignedIn();
 
   return (
     <LessonPlayer

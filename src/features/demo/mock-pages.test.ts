@@ -35,7 +35,7 @@ vi.mock("@/server/account/account-store", () => ({ readAccount: forbidden("db"),
 
 import EntryLayout from "@/app/(entry)/layout";
 import LoginPage from "@/app/(entry)/login/page";
-import HomePage from "@/app/(entry)/page";
+import HomePage from "@/app/(entry)/landing/page";
 import RegisterPage from "@/app/(entry)/register/page";
 import TaskListPage from "@/app/practice/page";
 import DashboardPage from "@/app/dashboard/page";

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 // After deletion the browser is signed out, so the home page shows itself (a signed-in visitor goes to the dashboard).
 vi.mock("@/server/identity/current-user", () => ({ isSignedIn: async () => false }));
 
-import HomePage from "@/app/(entry)/page";
+import HomePage from "@/app/(entry)/landing/page";
 import { ACCOUNT_DELETED, ACCOUNT_DELETED_HREF, isAccountDeletedQuery } from "./deleted";
 
 const home = async (query: Record<string, string>) =>

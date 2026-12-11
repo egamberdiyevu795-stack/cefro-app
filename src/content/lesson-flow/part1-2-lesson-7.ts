@@ -16,9 +16,9 @@ export const PART12_LESSON7_START = `/practice/speaking/${PART12_LESSON7_TASK}?l
 /** What lesson 7 can do for this student: the free scored test, or why it cannot. */
 export type Lesson7State = "ai" | "used" | "limit" | "unavailable";
 
-/** DRAFT (Umid to approve): AI scoring is paused by the admin or the whole app's daily budget is reached (spec 11 Dec). */
+/** Approved by Umid 11 Dec: AI scoring is paused by the admin or the whole app's daily budget is reached (spec 11 Dec). */
 export const LESSON7_UNAVAILABLE_TITLE = "Bepul baholash hozircha mavjud emas";
-// DRAFT (Umid to approve)
+// Approved by Umid 11 Dec
 export const LESSON7_UNAVAILABLE_TEXT =
   "Ko‘p o‘quvchi bir vaqtda baholash so‘ragani uchun AI baholash vaqtincha to‘xtadi. Bepul urinishingiz saqlanib qoladi: keyinroq qaytib keling. Hozircha darsning qolgan qismini davom ettirishingiz mumkin.";
 

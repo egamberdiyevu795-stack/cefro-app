@@ -127,6 +127,7 @@ export function LessonPlayer({
   lesson7Ai = false,
   lesson7State,
   startRecommended,
+  signedIn = true,
   embedded,
 }: {
   /**
@@ -141,6 +142,8 @@ export function LessonPlayer({
   lesson7State?: "ai" | "used" | "limit" | "unavailable";
   /** Speakingga tanishtiruv: the part the student's latest mock recommends (tagged on the last screen). */
   startRecommended?: string;
+  /** Speakingga tanishtiruv: false for a visitor with no account, who signs up (Telegram first) before the chosen lesson opens. */
+  signedIn?: boolean;
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
   step: string;
   /** Whose progress this is (the account id; "demo" in mock mode): progress is kept per student in this browser. */
@@ -473,6 +476,7 @@ export function LessonPlayer({
             recordDetails={recordDetails}
             demo={demo}
             onStartPart={(part) => saveStartPart(owner, part)}
+            signedIn={signedIn}
             onDetails={(patch) => setDetails((d) => ({ ...d, ...patch }))}
             onExtras={(patch) => setExtras((e) => ({ ...e, ...patch }))}
             onRoundDone={onRoundDone}
@@ -732,6 +736,7 @@ function ScreenView({
   demo,
   rateStep,
   onStartPart,
+  signedIn,
   onDetails,
   onExtras,
   onRoundDone,
@@ -767,6 +772,7 @@ function ScreenView({
   rateStep?: string;
   /** Speakingga tanishtiruv, last screen: keep the part chosen to start with (resolves once saved or queued). */
   onStartPart: (part: StartPart) => Promise<unknown>;
+  signedIn: boolean;
   onDetails: (patch: StartDetails) => void;
   onExtras: (patch: ExtraDetails) => void;
   onRoundDone: (stats: RoundStats) => void;
@@ -804,7 +810,9 @@ function ScreenView({
     if (!isStartPart(part)) return;
     setLeaving(true);
     await onStartPart(part);
-    router.push(mockLink(START_HREF[part], demo));
+    // A visitor with no account signs up first (owner, 11 Dec: so lesson reminders can reach them), then the lesson opens.
+    // The pick is kept for this browser's identity and joins the new account with the rest of its progress.
+    router.push(signedIn || demo ? mockLink(START_HREF[part], demo) : `/register?next=${encodeURIComponent(START_HREF[part])}`);
   };
   const finishIntro = async () => {
     setLeaving(true);

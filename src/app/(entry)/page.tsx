@@ -1,3 +1,4 @@
+import { mockLink } from "@/features/demo/demo-mode";
 import { redirect } from "next/navigation";
 import { Card, Icon, Notice, PillButton, StatRow } from "@/components/ds";
 import { isMockQuery } from "@/features/demo/demo-mode";
@@ -48,6 +49,10 @@ export default async function HomePage(props: PageProps<"/">) {
           <Card className="flex flex-col gap-3">
             <PillButton href={entryHref("/register", { mock })} size="lg" className="w-full">
               {HOME.start}
+            </PillButton>
+            {/* Owner, 11 Dec: a visitor can do the first lesson before signing up; sign-up comes after its last screen. */}
+            <PillButton href={mockLink("/learn/speaking-intro", mock)} variant="quiet" size="lg" className="w-full">
+              {HOME.firstLesson}
             </PillButton>
             {mock && (
               <PillButton href={DEMO_HREF} variant="quiet" size="lg" className="w-full">

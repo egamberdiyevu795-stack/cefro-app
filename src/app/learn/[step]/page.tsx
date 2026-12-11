@@ -12,7 +12,7 @@ import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPlayer";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
-import { findCurrentUserId } from "@/server/identity/current-user";
+import { findCurrentUserId, isSignedIn } from "@/server/identity/current-user";
 import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
 import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
 import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
@@ -153,6 +153,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       lesson7Ai={lesson7Ai}
       lesson7State={lesson7Ai ? "ai" : lesson7State === "off" ? undefined : lesson7State}
       startRecommended={startRecommended ?? undefined}
+      signedIn={mock || flow.step !== SPEAKING_INTRO_STEP ? true : await isSignedIn()}
       exitHref={mockLink(flow.step === SPEAKING_INTRO_STEP ? "/lessons" : part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}

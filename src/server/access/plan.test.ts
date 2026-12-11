@@ -7,10 +7,11 @@ import { grantPlanByUserCode, lessonAccessFor, lessonsLocked } from "./plan";
 import { getEnv } from "@/server/config/env";
 import { handleUpdate } from "@/server/telegram/bot";
 import { PART_LESSONS } from "@/domain/plan";
+import { TRIAL } from "@/config/pricing";
 
 const STUDENT = "s1s1s1s1-s1s1-4s1s-8s1s-s1s1s1s1s1s1".replace(/s/g, "1");
 const NEWBIE = "n3n3n3n3-n3n3-4n3n-8n3n-n3n3n3n3n3n3".replace(/n/g, "3");
-const LAUNCH = new Date("2026-12-12T00:00:00+05:00");
+const LAUNCH = new Date(TRIAL.startsAt);
 const DAY = 24 * 60 * 60 * 1000;
 const at = (base: Date, days: number) => new Date(base.getTime() + days * DAY);
 let db: Db;

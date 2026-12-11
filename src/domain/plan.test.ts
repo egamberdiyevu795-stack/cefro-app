@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { TRIAL } from "@/config/pricing";
 import { ALWAYS_OPEN_LESSONS, PART_LESSONS, daysLeft, earnedMocks, extendPlan, finishedPart, lessonAccess, trialEndsAt } from "./plan";
 import { getLessonFlow } from "@/content/lesson-flow";
 
-const LAUNCH = new Date("2026-12-12T00:00:00+05:00");
+const LAUNCH = new Date(TRIAL.startsAt);
 const DAY = 24 * 60 * 60 * 1000;
 const at = (base: Date, days: number) => new Date(base.getTime() + days * DAY);
 

@@ -31,7 +31,7 @@ export const TRIAL = {
    * The day the trial went live, with the Asia/Tashkent offset (+05:00). An account made before it gets its 10 days from
    * here, not from its sign-up. Set to the release day when this ships.
    */
-  startsAt: "2026-12-12T00:00:00+05:00",
+  startsAt: "2026-12-11T15:00:00+05:00",
 } as const;
 
 export const PRICING = {

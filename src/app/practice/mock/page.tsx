@@ -60,7 +60,7 @@ export default async function FullMockPage(props: PageProps<"/practice/mock">) {
   // A mock in progress is resumed without using another one (access), but consent still applies.
   const lock = await practiceLockFor(userId, inProgress ? "resume_mock" : "mock");
   // A student with 0 mocks left goes to the paywall (a mock already started is always finished). `mocksLeft` is null until a balance exists.
-  if (!inProgress && (await getMockAccess(userId)).mocksLeft === 0) redirect("/pricing");
+  if (!inProgress && (await getMockAccess(userId)).mocksLeft === 0) redirect("/pricing?sabab=mock");
   const finished = inProgress?.parts.filter((p) => p.attemptId).map((p) => p.part) ?? [];
   const todo = remainingParts(finished.map((part) => ({ part })));
   const plans = buildMockPlan(todo, await planMockTasks(userId, todo));

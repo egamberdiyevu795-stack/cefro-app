@@ -4,7 +4,6 @@ import { Card, CardHeader, Icon, PillAction, PillButton, ProgressBar, ScoringLab
 import { introBody } from "@/content/speaking/part-intro-audio";
 import { COST_COPY, CREDITS_COPY } from "@/content/copy/uz";
 import { RECORDING_LOCKED_MESSAGE, type RecordingLock } from "@/domain/consent";
-import { SUPPORT_HREF } from "@/domain/access";
 import type { AttemptSummary } from "@/domain/speaking/attempt";
 import type { PublicSpeakingTask } from "@/domain/speaking/task";
 import type { RecorderErrorKind } from "../hooks/useAudioRecorder";
@@ -218,8 +217,6 @@ const WAIT_LOCKS: readonly RecordingLock[] = ["ai_paused", "budget_reached"];
 
 /** The demo result of mock mode (always mock data; the mock home page's "Namuna natijani ko’rish"). */
 export const LOCKED_DEMO_HREF = "/result?demo=demo-5&mock=1";
-/** Mock mode reads no settings: /support?mock=1 opens the default support Telegram. */
-const SUPPORT_DEMO_HREF = `${SUPPORT_HREF}?mock=1`;
 
 /**
  * Pilot consent (docs/consent-design.md, "Pilot route"): shown in the brief instead of Check microphone and Start
@@ -255,7 +252,7 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {lock === "no_mocks" || lock === "no_retries" ? (
           <>
-            <PillButton href={keep("/pricing")} size="lg" className="w-full sm:w-auto">
+            <PillButton href={keep("/pricing?sabab=mock")} size="lg" className="w-full sm:w-auto">
               {CREDITS_COPY.seePrices}
             </PillButton>
             <PillButton href={keep(lessonsHref)} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
@@ -276,14 +273,14 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
             </PillButton>
           </>
         ) : ACCESS_LOCKS.includes(lock) ? (
-          // No answer left: the free lessons are the black button (owner, 10 Dec: lessons are the free way in, no free
-          // mock); asking the admin for more stays as the second button.
+          // No answer left (owner, 11 Dec): the plan screen WITH the price is the black button, never a bare jump to the
+          // bot; the lessons stay as the second button.
           <>
-            <PillButton href={keep(lessonsHref)} size="lg" icon="book" className="w-full sm:w-auto">
-              Dars o’qish
+            <PillButton href={keep("/pricing?sabab=balans")} size="lg" className="w-full sm:w-auto">
+              {CREDITS_COPY.seePrices}
             </PillButton>
-            <PillButton href={mock ? SUPPORT_DEMO_HREF : SUPPORT_HREF} variant="quiet" size="lg" className="w-full sm:w-auto">
-              Admin bilan bog’lanish
+            <PillButton href={keep(lessonsHref)} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+              Dars o’qish
             </PillButton>
           </>
         ) : ACCOUNT_LOCKS.includes(lock) ? (

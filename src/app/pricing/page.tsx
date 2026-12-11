@@ -2,68 +2,70 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { DemoLabel } from "@/components/ds";
 import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
-import { PRICING } from "@/config/pricing";
+import { PLAN, PRICING } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
-import { defaultPackageId, offerActive, offerEndDate, packageViews, telegramHref, userCode } from "@/domain/pricing/offer";
+import { tashkentDay, telegramHref, userCode } from "@/domain/pricing/offer";
 import { isMockQuery } from "@/features/demo/demo-mode";
-import { PricingView } from "@/features/pricing/PricingView";
+import { PricingView, type PricingReason, type PricingStatus } from "@/features/pricing/PricingView";
 import { AppShell } from "@/features/shell/AppShell";
+import { accessSummary } from "@/server/access/access-store";
+import { lessonAccessFor } from "@/server/access/plan";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { findCurrentUserId } from "@/server/identity/current-user";
-import { getMockAccess } from "@/server/pricing/mock-access";
 
-export const metadata: Metadata = { title: "Narxlar" };
+export const metadata: Metadata = { title: "Obuna" };
+
+const REASONS: readonly PricingReason[] = ["darslar", "mock", "balans"];
 
 /*
- * The paywall (`/pricing`). Prices, names and the offer end date live only in src/config/pricing.ts and all wording only in
- * src/content/copy/uz.ts; the rules (which packages show, what is crossed out, the Telegram link) are the
- * pure functions in src/domain/pricing/offer.ts. Never rendered inside a lesson: it is reached from a mock start (a student
- * with 0 mocks), the result page's "Yana mock", and the footer's "Narxlar".
+ * The plan screen (`/pricing`, owner decisions 11 Dec 2026). The price and what the plan includes live only in
+ * src/config/pricing.ts, the wording in src/content/copy/uz.ts. Reached from a locked lesson (`?sabab=darslar`, the 10 free
+ * days are over), a mock start with no mock left (`?sabab=mock`), a locked practice answer (`?sabab=balans`), the result
+ * page's "Yana mock" and the footer's "Narxlar". The buy button opens the CEFRO bot with the plan and the student's code;
+ * the owner approves the payment in the bot, which opens the plan (server/telegram/bot.ts).
  *
- * Real page: asks who the student is (for the code in the Telegram link and the first-purchase rule).
- * `?mock=1` (mock mode): no account or database, the demo label, a demo user code. Mock mode only, to look at every state
- * on a Preview: `&purchased=1` (the first-purchase-only package hidden) and `&now=YYYY-MM-DD` (pretend it is that day, e.g. after the offer ends).
+ * `?mock=1` (mock mode): no account or database, the demo label. To look at every state on a Preview: `&sabab=darslar|mock|balans`,
+ * `&holat=trial|plan` (the grey status line) and `&mehmon=1` (not signed in: "Hisob ochish").
  */
 export default async function PricingPage(props: PageProps<"/pricing">) {
   const query = await props.searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const mock = isMockQuery(query);
   const flags: FeatureFlags = one(query.flags) === "off" ? allFlags(false) : FEATURE_FLAGS;
+  const rawReason = one(query.sabab);
+  const reason = REASONS.find((r) => r === rawReason) ?? null;
+  const backTo = reason === "darslar" ? "/lessons" : "/practice";
 
-  let now = new Date().getTime();
-  let purchased = false;
+  let status: PricingStatus = null;
   let code = "demo";
+  let registered = true;
   if (mock) {
-    const day = one(query.now);
-    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day))) now = Date.parse(`${day}T12:00:00+05:00`);
-    purchased = one(query.purchased) === "1";
+    const holat = one(query.holat);
+    if (holat === "trial") status = { kind: "trial", daysLeft: 7 };
+    if (holat === "plan") status = { kind: "plan", until: { day: 10, month: 1 } };
+    registered = one(query.mehmon) !== "1";
   } else {
     await connection();
     assertServerConfigured();
     const userId = await findCurrentUserId();
-    purchased = (await getMockAccess(userId)).hasPurchased;
     code = userCode(userId);
+    registered = userId ? (await accessSummary(userId)).registered : false;
+    const access = await lessonAccessFor(userId);
+    if (access.kind === "trial") status = { kind: "trial", daysLeft: access.daysLeft };
+    if (access.kind === "plan") status = { kind: "plan", until: tashkentDay(access.until) };
   }
 
-  const packages = packageViews({ now, purchased });
-  const end = offerEndDate();
-  const offerPill = offerActive(now) && end ? PRICING_COPY.offerPill(end) : null;
-  const hrefs = Object.fromEntries(packages.map((p) => [p.id, telegramHref(PRICING.botUsername, p.id, code)] as const));
-  const configured = packages.every((p) => hrefs[p.id]);
+  const here = `/pricing${reason ? `?sabab=${reason}` : ""}`;
+  const signUpHref = registered ? null : mock ? "/register?mock=1" : `/register?next=${encodeURIComponent(here)}`;
 
   return (
-    <AppShell flags={flags} account={mock ? "mock" : "real"} back={{ href: mock ? "/practice?mock=1" : "/practice", label: PRICING_COPY.back }}>
+    <AppShell flags={flags} account={mock ? "mock" : "real"} back={{ href: mock ? `${backTo}?mock=1` : backTo, label: PRICING_COPY.back }}>
       {mock && (
-        <div className="mx-auto mb-3 w-full max-w-2xl lg:max-w-4xl">
+        <div className="mx-auto mb-3 w-full max-w-2xl">
           <DemoLabel variant="lesson" className="bg-card" />
         </div>
       )}
-      <PricingView
-        packages={packages}
-        offerPill={offerPill}
-        hrefs={configured ? (hrefs as Record<string, string>) : null}
-        initialId={defaultPackageId(packages) ?? ""}
-      />
+      <PricingView plan={PLAN} reason={reason} status={status} href={telegramHref(PRICING.botUsername, PLAN.id, code)} signUpHref={signUpHref} />
     </AppShell>
   );
 }

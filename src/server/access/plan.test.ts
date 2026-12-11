@@ -1,0 +1,145 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
+import { accessGrants, practiceSessions, users } from "@/server/db/schema";
+import { accessSummary, setAccessLimitsForTesting } from "./access-store";
+import { grantPlanByUserCode, lessonAccessFor, lessonsLocked } from "./plan";
+import { getEnv } from "@/server/config/env";
+import { handleUpdate } from "@/server/telegram/bot";
+import { PART_LESSONS } from "@/domain/plan";
+
+const STUDENT = "s1s1s1s1-s1s1-4s1s-8s1s-s1s1s1s1s1s1".replace(/s/g, "1");
+const NEWBIE = "n3n3n3n3-n3n3-4n3n-8n3n-n3n3n3n3n3n3".replace(/n/g, "3");
+const LAUNCH = new Date("2026-12-12T00:00:00+05:00");
+const DAY = 24 * 60 * 60 * 1000;
+const at = (base: Date, days: number) => new Date(base.getTime() + days * DAY);
+let db: Db;
+
+beforeEach(async () => {
+  db = await openDatabase(":memory:");
+  setDbForTesting(db);
+  setAccessLimitsForTesting(true);
+  await db.insert(users).values([
+    { id: STUDENT, kind: "registered", email: "aziza@example.com", createdAt: new Date("2026-11-01T00:00:00Z") },
+    { id: NEWBIE, kind: "registered", email: "new@example.com", createdAt: at(LAUNCH, 5) },
+  ]).run();
+});
+afterEach(() => {
+  setAccessLimitsForTesting(undefined);
+  vi.unstubAllGlobals();
+});
+
+describe("the 10-day trial on the server", () => {
+  it("gives an old account 10 days from launch and a new one 10 days from sign-up", async () => {
+    expect(await lessonAccessFor(STUDENT, at(LAUNCH, 9))).toMatchObject({ kind: "trial", daysLeft: 1 });
+    expect(await lessonsLocked(STUDENT, at(LAUNCH, 10))).toBe(true);
+    expect(await lessonsLocked(NEWBIE, at(LAUNCH, 14))).toBe(false);
+    expect(await lessonsLocked(NEWBIE, at(LAUNCH, 15))).toBe(true);
+  });
+  it("locks nobody while the limits are off (Preview, dev), and no visitor without an account row", async () => {
+    setAccessLimitsForTesting(false);
+    expect(await lessonsLocked(STUDENT, at(LAUNCH, 100))).toBe(false);
+    setAccessLimitsForTesting(true);
+    expect(await lessonsLocked(null, at(LAUNCH, 100))).toBe(false);
+  });
+  it("never locks an account the owner gave unlimited mocks", async () => {
+    await db.update(users).set({ mocksUnlimited: true }).where(eq(users.id, STUDENT)).run();
+    expect(await lessonsLocked(STUDENT, at(LAUNCH, 100))).toBe(false);
+  });
+});
+
+describe("grantPlanByUserCode (the bot's approve button)", () => {
+  it("opens 30 days of lessons and adds 2 mocks, logged, and a second tap on the same button does nothing", async () => {
+    const now = at(LAUNCH, 20);
+    const first = await grantPlanByUserCode("11111111", "chat:1", now);
+    expect(first).toMatchObject({ ok: true, userId: STUDENT, mocks: 2, until: at(now, 30) });
+    expect(await grantPlanByUserCode("11111111", "chat:1", now)).toEqual({ ok: false, reason: "already_done" });
+    const row = await db.select({ planUntil: users.planUntil, mocks: users.mocksGranted }).from(users).where(eq(users.id, STUDENT)).get();
+    expect(row).toEqual({ planUntil: at(now, 30).toISOString(), mocks: 2 });
+    expect(await db.select().from(accessGrants).all()).toHaveLength(1);
+    expect(await lessonAccessFor(STUDENT, at(now, 29))).toMatchObject({ kind: "plan" });
+    expect(await lessonsLocked(STUDENT, at(now, 31))).toBe(true);
+  });
+  it("adds a second payment to the end of the running plan", async () => {
+    const now = at(LAUNCH, 20);
+    await grantPlanByUserCode("11111111", "chat:1", now);
+    const second = await grantPlanByUserCode("11111111", "chat:2", at(now, 10));
+    expect(second).toMatchObject({ ok: true, until: at(now, 60) });
+  });
+  it("refuses an unknown code and a browser without an account", async () => {
+    expect(await grantPlanByUserCode("99999999", "k", LAUNCH)).toEqual({ ok: false, reason: "no_account" });
+    expect(await grantPlanByUserCode("bad", "k", LAUNCH)).toEqual({ ok: false, reason: "no_account" });
+  });
+});
+
+describe("the free mock for finishing a part", () => {
+  it("adds one mock once every lesson of a part is finished, and is used up by one started mock", async () => {
+    const done = Object.fromEntries(PART_LESSONS["1.2"].map((s) => [s, 1]));
+    expect((await accessSummary(STUDENT)).mocksLeft).toBe(0);
+    await db.update(users).set({ lessonProgress: JSON.stringify({ done, resume: {} }) }).where(eq(users.id, STUDENT)).run();
+    expect((await accessSummary(STUDENT)).mocksLeft).toBe(1);
+    await db.insert(practiceSessions).values({ id: "m1", userId: STUDENT, kind: "full_mock", taskIds: [], createdAt: LAUNCH.toISOString(), updatedAt: LAUNCH.toISOString() } as never).run();
+    expect((await accessSummary(STUDENT)).mocksLeft).toBe(0);
+  });
+});
+
+describe("the bot: request with an approve button, the admin's tap, the admin's reply", () => {
+  const ADMIN = "777";
+  type Sent = { method: string; body: Record<string, unknown> };
+  let sent: Sent[];
+
+  beforeEach(() => {
+    const env = getEnv() as { TELEGRAM_BOT_TOKEN?: string; TELEGRAM_ADMIN_CHAT_ID?: string };
+    env.TELEGRAM_BOT_TOKEN = "123:test";
+    env.TELEGRAM_ADMIN_CHAT_ID = ADMIN;
+    sent = [];
+    vi.stubGlobal("fetch", async (url: string, init: { body: string }) => {
+      const method = url.split("/").pop()!;
+      sent.push({ method, body: JSON.parse(init.body) });
+      const result = method === "getWebhookInfo" ? { url: "https://cefro.example/api/telegram/webhook", allowed_updates: ["message"] } : true;
+      return new Response(JSON.stringify({ ok: true, result }), { status: 200 });
+    });
+  });
+  afterEach(() => {
+    const env = getEnv() as { TELEGRAM_BOT_TOKEN?: string; TELEGRAM_ADMIN_CHAT_ID?: string };
+    env.TELEGRAM_BOT_TOKEN = undefined;
+    env.TELEGRAM_ADMIN_CHAT_ID = undefined;
+  });
+
+  it("goes from the plan link to an open plan and a message to the student", async () => {
+    await handleUpdate({ message: { message_id: 1, chat: { id: 4242, type: "private" }, from: { id: 4242, username: "aziza" }, text: "/start oylik-11111111" } });
+    // An old webhook (messages only) is re-registered once with button taps added.
+    expect(sent.find((s) => s.method === "setWebhook")?.body.allowed_updates).toEqual(["message", "callback_query"]);
+    const toStudent = sent.find((s) => s.method === "sendMessage" && s.body.chat_id === 4242)!;
+    expect(String(toStudent.body.text)).toContain("19\u00a0000 so‘m");
+    const toAdmin = sent.find((s) => s.method === "sendMessage" && s.body.chat_id === ADMIN)!;
+    expect(String(toAdmin.body.text)).toContain("Chat: 4242");
+    const button = (toAdmin.body.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard[0][0];
+    expect(button.callback_data).toBe("plan:11111111:4242");
+
+    sent = [];
+    const adminMessage = { message_id: 50, chat: { id: Number(ADMIN), type: "private" }, text: String(toAdmin.body.text) };
+    await handleUpdate({ callback_query: { id: "cb1", from: { id: Number(ADMIN) }, message: adminMessage, data: button.callback_data } });
+    expect((await db.select({ p: users.planUntil }).from(users).where(eq(users.id, STUDENT)).get())?.p).toBeTruthy();
+    expect(sent.map((s) => s.method)).toEqual(["answerCallbackQuery", "editMessageText", "sendMessage"]);
+    expect(sent[2].body.chat_id).toBe("4242");
+    expect(String(sent[2].body.text)).toContain("2 ta mock");
+
+    // The same button again: nothing more is granted.
+    sent = [];
+    await handleUpdate({ callback_query: { id: "cb2", from: { id: Number(ADMIN) }, message: adminMessage, data: button.callback_data } });
+    expect(sent.map((s) => s.method)).toEqual(["answerCallbackQuery"]);
+    expect((await db.select({ m: users.mocksGranted }).from(users).where(eq(users.id, STUDENT)).get())?.m).toBe(2);
+
+    // The admin replies to the request with the payment details: the student gets them.
+    sent = [];
+    await handleUpdate({ message: { message_id: 51, chat: { id: Number(ADMIN), type: "private" }, text: "Karta: 8600 …", reply_to_message: adminMessage } });
+    expect(sent[0]).toMatchObject({ method: "sendMessage", body: { chat_id: "4242", text: "Admin: Karta: 8600 …" } });
+  });
+
+  it("refuses a tap from any chat but the admin chat", async () => {
+    await handleUpdate({ callback_query: { id: "cb", from: { id: 1 }, message: { message_id: 9, chat: { id: 1, type: "private" } }, data: "plan:11111111:1" } });
+    expect((await db.select({ p: users.planUntil }).from(users).where(eq(users.id, STUDENT)).get())?.p).toBeNull();
+    expect(sent.filter((s) => s.method === "answerCallbackQuery")).toHaveLength(1);
+  });
+});

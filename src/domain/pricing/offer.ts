@@ -1,72 +1,10 @@
-import { PRICING, type PricingConfig } from "@/config/pricing";
 import { userCodeOf } from "@/domain/credits";
 
-/**
- * The paywall's pure rules (browser- and server-safe): what each package costs right now, which packages are shown, and the
- * Telegram link. Config is passed in so the tests can use their own; the default is src/config/pricing.ts.
- */
+/** The paywall's pure helpers (browser- and server-safe): how a price is written and the Telegram link. */
 
-export interface PackageView {
-  id: string;
-  name: string;
-  group: "trial" | "package";
-  mocks: number;
-  /** What it costs now: the offer price while the offer runs, the later price after. */
-  price: number;
-  perMock: number;
-  /** Crossed out in muted grey: only while the offer runs, and then it is really the price afterwards. Null otherwise. */
-  laterPrice: number | null;
-  recommended: boolean;
-}
-
-/** An unreadable end date counts as "the offer is over": the later (real) prices show, nothing is crossed out. */
-export function offerActive(now: number, config: Pick<PricingConfig, "offerEndsAt"> = PRICING): boolean {
-  const ends = Date.parse(config.offerEndsAt);
-  return Number.isFinite(ends) && now <= ends;
-}
-
-/** The end date as written in the config (Tashkent calendar day), for the offer line. Null when it cannot be read. */
-export function offerEndDate(config: Pick<PricingConfig, "offerEndsAt"> = PRICING): { year: number; month: number; day: number } | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(config.offerEndsAt);
-  if (!match) return null;
-  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
-}
-
-/** The packages to show, in config order. `purchased`: the student already bought once, so first-purchase-only ones are hidden. */
-export function packageViews(options: { now: number; purchased: boolean; config?: PricingConfig }): PackageView[] {
-  const config = options.config ?? PRICING;
-  const offer = offerActive(options.now, config);
-  return config.packages
-    .filter((p) => !(p.firstPurchaseOnly && options.purchased))
-    .map((p) => {
-      const price = offer || p.laterPrice === null ? p.price : p.laterPrice;
-      return {
-        id: p.id,
-        name: p.name,
-        group: p.group,
-        mocks: p.mocks,
-        price,
-        perMock: Math.round(price / p.mocks),
-        laterPrice: offer ? p.laterPrice : null,
-        recommended: p.recommended,
-      };
-    });
-}
-
-/** The "Paketlar" group's price per mock goes down as the package grows (strictly). */
-export function perMockGoesDown(views: readonly PackageView[]): boolean {
-  const group = views.filter((v) => v.group === "package").sort((a, b) => a.mocks - b.mocks);
-  return group.every((v, i) => i === 0 || v.perMock < group[i - 1].perMock);
-}
-
-/** The package selected on arrival: the recommended one, else the first shown. */
-export function defaultPackageId(views: readonly PackageView[]): string | undefined {
-  return (views.find((v) => v.recommended) ?? views[0])?.id;
-}
-
-/** "39 900": groups of three digits with a no-break space, so a price never wraps in the middle. */
+/** "19 000": groups of three digits with a no-break space, so a price never wraps in the middle. */
 export function formatSom(amount: number): string {
-  return String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
 }
 
 /**
@@ -83,9 +21,15 @@ export function cleanBotUsername(raw: string): string | null {
   return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(name) ? name : null;
 }
 
-/** `https://t.me/<bot>?start=<packageId>-<userCode>`, or null while the bot is not configured (the button is then disabled). */
-export function telegramHref(botUsername: string, packageId: string, code: string): string | null {
+/** `https://t.me/<bot>?start=<planId>-<userCode>`, or null while the bot is not configured (the button is then disabled). */
+export function telegramHref(botUsername: string, planId: string, code: string): string | null {
   const bot = cleanBotUsername(botUsername);
-  if (!bot || !/^[A-Za-z0-9]+$/.test(packageId) || !/^[A-Za-z0-9]+$/.test(code)) return null;
-  return `https://t.me/${bot}?start=${packageId}-${code}`;
+  if (!bot || !/^[A-Za-z0-9]+$/.test(planId) || !/^[A-Za-z0-9]+$/.test(code)) return null;
+  return `https://t.me/${bot}?start=${planId}-${code}`;
+}
+
+/** The Tashkent calendar day of an instant (UTC+5 all year, no daylight saving). */
+export function tashkentDay(date: Date): { day: number; month: number } {
+  const local = new Date(date.getTime() + 5 * 60 * 60 * 1000);
+  return { day: local.getUTCDate(), month: local.getUTCMonth() + 1 };
 }

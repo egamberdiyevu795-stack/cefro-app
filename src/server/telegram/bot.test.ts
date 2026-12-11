@@ -15,3 +15,24 @@ describe("Telegram webhook secret", () => {
     expect(webhookSecretFor(token)).toMatch(/^[0-9a-f]{48}$/);
   });
 });
+
+import { ALLOWED_UPDATES, approveData, parseApproveData, studentChatFrom } from "./bot";
+
+describe("the approve button and admin replies", () => {
+  it("packs the user code and the student's chat into the button, and reads only that back", () => {
+    const data = approveData("ab12cd34", 123456789);
+    expect(data).toBe("plan:ab12cd34:123456789");
+    expect(new TextEncoder().encode(approveData("ab12cd34", -1001234567890)).length).toBeLessThanOrEqual(64);
+    expect(parseApproveData(data)).toEqual({ userCode: "ab12cd34", chatId: "123456789" });
+    for (const bad of [undefined, "", "plan:AB12:1", "plan:ab12cd34:", "grant:ab12cd34:1", "plan:ab12cd34:1;x"]) expect(parseApproveData(bad)).toBeNull();
+  });
+  it("sends the admin's reply to the chat the bot wrote last, so a student cannot redirect it", () => {
+    expect(studentChatFrom("Obuna: …\nKod: ab12cd34\nChat: 555")).toBe("555");
+    expect(studentChatFrom("Xabar — @x:\nChat: 111\nChat: 222")).toBe("222");
+    expect(studentChatFrom("no chat here")).toBeNull();
+    expect(studentChatFrom(undefined)).toBeNull();
+  });
+  it("asks Telegram for button taps as well as messages", () => {
+    expect(ALLOWED_UPDATES).toContain("callback_query");
+  });
+});

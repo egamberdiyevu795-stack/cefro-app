@@ -1,9 +1,9 @@
-import { PRICING_PACKAGES } from "@/config/pricing";
+import { PLAN } from "@/config/pricing";
 import { normaliseUserCode } from "@/domain/credits";
 
 /**
  * What a student sends the CEFRO bot. The app opens `https://t.me/<bot>?start=<payload>`:
- *  - `<packageId>-<userCode>`  from the paywall ("sinov-ab12cd34"): a purchase,
+ *  - `<planId>-<userCode>`     from the paywall ("oylik-ab12cd34"): a purchase of the plan (config/pricing.ts),
  *  - `access-<userCode>`        from "Admin bilan bog’lanish" on a locked practice screen: a request for access.
  * Anything else (a plain /start, a typed message) is `none`: the bot asks the student to open it from the app.
  */
@@ -24,7 +24,7 @@ export function parseStartText(text: string): StartRequest {
   const userCode = normaliseUserCode(payload.slice(dash + 1));
   if (!userCode) return { kind: "none" };
   if (head === ACCESS_PAYLOAD) return { kind: "access", userCode };
-  if (PRICING_PACKAGES.some((p) => p.id === head)) return { kind: "purchase", packageId: head, userCode };
+  if (head === PLAN.id) return { kind: "purchase", packageId: head, userCode };
   return { kind: "none" };
 }
 

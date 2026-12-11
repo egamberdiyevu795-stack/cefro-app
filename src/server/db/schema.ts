@@ -136,6 +136,11 @@ export const users = sqliteTable("users", {
    * logged in `access_grants`). Off (the default) = lesson 7 ends with the free self-check and no AI score.
    */
   lesson7Ai: integer("lesson7_ai", { mode: "boolean" }).notNull().default(false),
+  /**
+   * The plan (migration 0027, domain/plan.ts): every lesson is open until this time (ISO) once the free trial has ended.
+   * Set when the owner approves a payment in the Telegram bot (server/access/plan.ts). Null: never bought.
+   */
+  planUntil: text("plan_until"),
   /*
    * Growth (migration 0022, domain/growth/*). Where the account came from, and the invite programme.
    * Set once, at sign-up, from the visitor's own cookie after the server checked it (server/growth/attribution.ts).

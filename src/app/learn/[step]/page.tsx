@@ -18,6 +18,8 @@ import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
 import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
 import { lesson7AiOn } from "@/server/access/access-store";
 import { part12Lesson7State } from "@/server/access/lesson7";
+import { ALWAYS_OPEN_LESSONS } from "@/domain/plan";
+import { lessonsLocked } from "@/server/access/plan";
 
 export function generateStaticParams() {
   return LESSON_FLOWS.map((flow) => ({ step: flow.step }));
@@ -93,6 +95,8 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     if (flow.step !== "intro") {
       if (!userId || !(await hasSeenIntro(userId))) redirect("/learn/intro");
     }
+    // The 10 free days are over and no plan runs (owner, 11 Dec): the plan screen, with why. The intro lessons stay open.
+    if (!ALWAYS_OPEN_LESSONS.has(flow.step) && (await lessonsLocked(userId))) redirect("/pricing?sabab=darslar");
   }
   const intro = await introContext(query, mock);
   // Part 3 lesson 0 (the welcome) is for the student with time to spare: the 1-day plan goes straight to lesson 1.

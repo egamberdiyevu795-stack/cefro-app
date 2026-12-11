@@ -54,7 +54,8 @@ export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
   no_mocks: CREDITS_COPY.noMocks,
   no_retries: CREDITS_COPY.noRetries,
   mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
-  practice_limit: "Javobingizni yozib olish uchun balansingiz yetarli emas. Davom etish uchun admin bilan Telegram orqali bog’laning.",
+  // DRAFT (Claude, 11 Dec): points to the plan screen instead of "contact the admin".
+  practice_limit: "Javobingizni yozib olish uchun balansingiz yetarli emas. Obunani ko‘ring: unda to‘liq mock imtihonlar bor.",
   telegram_needed: COST_COPY.telegramNeeded,
   scoring_needs_account: COST_COPY.accountRequired,
   ai_paused: COST_COPY.paused,

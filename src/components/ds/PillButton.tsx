@@ -33,6 +33,7 @@ export function PillButton({
   label,
   className,
   onClick,
+  prefetch,
   children,
 }: {
   href: string;
@@ -44,12 +45,15 @@ export function PillButton({
   className?: string;
   /** Runs as the link is followed (e.g. to show that the next page is loading). */
   onClick?: () => void;
+  /** `true`: the whole next page (with its server data) is fetched as soon as the pill is on screen, so a tap opens it at once. */
+  prefetch?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
       onClick={onClick}
+      prefetch={prefetch}
       aria-label={label}
       className={cx(
         "inline-flex items-center justify-center rounded-full font-medium transition-colors",

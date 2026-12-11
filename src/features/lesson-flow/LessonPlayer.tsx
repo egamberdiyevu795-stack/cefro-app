@@ -824,6 +824,13 @@ function ScreenView({
     await saveReliably("/api/account/lesson-intro", {});
     router.push(nextHref);
   };
+  // Speakingga tanishtiruv, last screen: once a part is picked, where its button goes (sign-up for a visitor, else the
+  // part's first lesson) is fetched ahead, so the tap opens it at once instead of waiting for the server on mobile data.
+  const pickedPart = screen.startChoice ? ctx.answers[screen.startChoice] : undefined;
+  const pickedHref = isStartPart(pickedPart) ? (signedIn || demo ? mockLink(START_HREF[pickedPart], demo) : `/register?next=${encodeURIComponent(START_HREF[pickedPart])}`) : null;
+  useEffect(() => {
+    if (pickedHref) router.prefetch(pickedHref);
+  }, [pickedHref, router]);
   // The last screen: the next lesson is fetched ahead, so its button opens it at once even on a slow connection.
   useEffect(() => {
     if (last && !recordIntro) router.prefetch(nextHref);

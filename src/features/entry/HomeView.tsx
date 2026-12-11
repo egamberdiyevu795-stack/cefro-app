@@ -24,7 +24,7 @@ import { ACCOUNT_DELETED } from "@/features/settings/deleted";
 export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean }) {
   const status = examStatus();
   return (
-    <EntryFrame mock={mock} width="wide" headerEnd={<EntryHeaderLink href={entryHref("/login", { mock })}>{HOME.signIn}</EntryHeaderLink>}>
+    <EntryFrame mock={mock} width="wide" headerEnd={<EntryHeaderLink href={entryHref("/login", { mock })} prefetch>{HOME.signIn}</EntryHeaderLink>}>
       {deleted && (
         <Notice data-testid="account-deleted" className="bg-card font-medium shadow-card">
           {ACCOUNT_DELETED}
@@ -39,11 +39,16 @@ export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean })
           </section>
 
           <Card className="flex flex-col gap-3">
-            <PillButton href={entryHref("/register", { mock })} size="lg" className="w-full">
+            {/*
+              The three ways on (Hisob yaratish, Birinchi darsni ko‘rish, Kirish) fetch their page as soon as the home page is up,
+              so a tap opens it at once instead of waiting for the server (Stockholm, via Hong Kong) on mobile data; it also
+              wakes the server before the visitor taps.
+            */}
+            <PillButton href={entryHref("/register", { mock })} size="lg" className="w-full" prefetch>
               {HOME.start}
             </PillButton>
             {/* Owner, 11 Dec: a visitor can do the first lesson before signing up; sign-up comes after its last screen. */}
-            <PillButton href={mockLink("/learn/speaking-intro", mock)} variant="quiet" size="lg" className="w-full">
+            <PillButton href={mockLink("/learn/speaking-intro", mock)} variant="quiet" size="lg" className="w-full" prefetch>
               {HOME.firstLesson}
             </PillButton>
             {mock && (

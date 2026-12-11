@@ -1,5 +1,6 @@
 import { growthEvent } from "@/features/growth/events";
-import { mergeProgress, parseProgress, type LessonProgress, type Resume } from "@/domain/lessons/progress";
+import { mergeProgress, parseProgress, type LessonProgress, type Resume, type StartChoice } from "@/domain/lessons/progress";
+import type { StartPart } from "@/content/lesson-flow/speaking-intro";
 import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
 import type { AnswerCheck, Lesson6Record } from "@/content/lesson-flow/types";
 
@@ -23,6 +24,8 @@ interface Store {
   /** Finished lesson steps, with when they were finished. */
   done: Record<string, number>;
   resume: Record<string, Resume>;
+  /** The part chosen at the end of "Speakingga tanishtiruv" (where Home starts). */
+  start?: StartChoice;
   details?: StartDetails;
   extras?: ExtraDetails;
   lesson6?: Lesson6Record;
@@ -61,7 +64,7 @@ export function readStore(owner: string): Store {
     const raw = window.localStorage.getItem(key(owner));
     if (!raw) return { ...EMPTY, done: {}, resume: {} };
     const v = JSON.parse(raw) as Partial<Store>;
-    return { done: v.done ?? {}, resume: v.resume ?? {}, details: v.details, extras: v.extras, lesson6: v.lesson6, finishedAnswers: v.finishedAnswers ?? {}, finishedResults: v.finishedResults ?? {} };
+    return { done: v.done ?? {}, resume: v.resume ?? {}, start: v.start, details: v.details, extras: v.extras, lesson6: v.lesson6, finishedAnswers: v.finishedAnswers ?? {}, finishedResults: v.finishedResults ?? {} };
   } catch {
     return { ...EMPTY, done: {}, resume: {} };
   }
@@ -82,7 +85,14 @@ export const PROGRESS_EVENT = "cefro-lesson-progress";
 /** The server's copy (passed by the page) merged into this browser's: done lessons from both, the newer place wins. */
 export function seedFromServer(owner: string, server: LessonProgress | undefined): void {
   if (!server) return;
-  writeStore(owner, (s) => ({ ...s, ...mergeProgress(parseProgress({ done: s.done, resume: s.resume }), server) }));
+  writeStore(owner, (s) => ({ ...s, ...mergeProgress(parseProgress({ done: s.done, resume: s.resume, start: s.start }), server) }));
+}
+
+/** "Speakingga tanishtiruv", last screen: the part the student starts with. Kept in this browser and for the student on the server. */
+export function saveStartPart(owner: string, part: StartPart): Promise<boolean> {
+  writeStore(owner, (s) => ({ ...s, start: { part, at: Date.now() } }));
+  if (!syncs(owner)) return Promise.resolve(true);
+  return saveReliably(PROGRESS_URL, { start: part });
 }
 
 const PROGRESS_URL = "/api/account/lesson-progress";

@@ -102,7 +102,8 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
           return;
         }
       }
-      window.location.href = next; // full reload: every part of the page now reflects the signed-in account
+      // A new student's first lesson (the register page's default) is a student lesson: a teacher goes to Home instead.
+      window.location.href = isRegister && role === "teacher" && next.startsWith("/learn/") ? "/" : next; // full reload: every part of the page now reflects the signed-in account
     } catch {
       setError("CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
     } finally {

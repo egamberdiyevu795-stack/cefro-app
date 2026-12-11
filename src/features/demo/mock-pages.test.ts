@@ -358,7 +358,7 @@ describe("Darslar in mock mode", () => {
     }
   });
 
-  it("/lessons: Speakingga tanishtiruv, Part 1 (1.1 · 1.2), Part 2, Part 3; Part 1 (a page with 1.1 and 1.2), Part 2 and Part 3 open their lessons maps, only the introduction is grey “Tez kunda”", async () => {
+  it("/lessons: Speakingga tanishtiruv, Part 1 (1.1 · 1.2), Part 2, Part 3; Part 1 (a page with 1.1 and 1.2), Part 2 and Part 3 open their lessons maps, and Speakingga tanishtiruv opens its lesson", async () => {
     const markup = await html(LessonsPage(props({ mock: "1" })));
     const main = mainOf(markup);
     expect(main).toContain("Darslar");
@@ -369,9 +369,9 @@ describe("Darslar in mock mode", () => {
     expect(main).not.toContain("Part 1.2");
     expect(main).toContain("0 / 16 tugallandi");
     expect(main).not.toMatch(/ta (qisqa )?dars/);
-    expect((main.match(/Tez kunda/g) ?? []).length).toBe(1);
+    expect(main).not.toContain("Tez kunda");
     const links = [...main.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map((m) => m[1].replaceAll("&amp;", "&"));
-    expect(links).toEqual(["/learn?part=1&mock=1", "/learn?mock=1", "/learn/part-3?mock=1"]);
+    expect(links).toEqual(["/learn/speaking-intro?mock=1", "/learn?part=1&mock=1", "/learn?mock=1", "/learn/part-3?mock=1"]);
     expect(main.match(BLACK)).toBeNull();
     expect(markup).not.toMatch(SMALL);
     expectMockLinksOnly(markup);

@@ -246,6 +246,9 @@ test("a signed-in visitor who opens home goes to the dashboard; the account star
   await page.getByLabel("Email").fill(`entry-${run}@example.com`);
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
+  // A new account opens the first lesson (Speakingga tanishtiruv); home then sends the signed-in visitor to the dashboard.
+  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  await page.goto("/");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("account-status")).toHaveAttribute("data-state", "authenticated");
   expect((await (await page.request.get("/api/account/me")).json()).name).toBeNull();

@@ -50,14 +50,29 @@ export const FIRST_VISIT_FREE_MOCK = {
 
 /**
  * The same card for a new student with no free scoring at all (owner, 10 Dec: no free mock, no free daily answer): the
- * button opens the first free lesson (Part 1.2, which uses no AI) instead of a practice page that would only show
- * "Balans yetarli emas". DRAFT (Claude, 10 Dec), waiting for Umid's approval: `title`, `text`, `button`.
+ * button opens Home's lesson (features/lesson-flow/home-lesson.ts; spec 11 Dec: Speakingga tanishtiruv first) instead of a
+ * practice page that would only show "Balans yetarli emas". `title`, `text` and `button` approved by Umid 11 Dec; `text`
+ * names Part 1.2, so it is shown only when the next lesson is Part 1.2's.
  */
 export const FIRST_VISIT_LESSONS = {
   title: "Darslardan boshlang",
   text: "Darslar bepul. Part 1.2 dan boshlang: kuchli javob tuzishni qadamma-qadam o‘rganasiz.",
   button: "Birinchi darsni boshlash",
   href: "/learn/part-1-2-lesson-0",
+};
+
+// DRAFT (Umid to approve): the same card's lines for Speakingga tanishtiruv, another part, a lesson left halfway, and all done.
+export const HOME_LESSON_COPY = {
+  introText: "Darslar bepul. Avval speakingda har bir part necha ball berishini va qaysi partdan boshlashni bilib oling.",
+  nextText: (name: string) => `Darslar bepul. Keyingi dars: ${name}.`,
+  nextTitle: "Keyingi dars",
+  nextButton: "Darsni boshlash",
+  continueTitle: "Darsni davom ettiring",
+  continueText: (name: string) => `${name}. To‘xtagan joyingizdan davom etasiz.`,
+  continueButton: "Davom etish",
+  allDoneTitle: "Darslar tugallandi",
+  allDoneText: (part: string) => `${part} darslarining hammasini tugatdingiz. Boshqa partni tanlang.`,
+  allDoneButton: "Darslarni ochish",
 };
 
 /** The time next to the button, in Uzbek (approved by Umid 9 Dec; it was "About N min"). The free-mock card shows 15. */

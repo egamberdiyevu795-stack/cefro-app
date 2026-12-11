@@ -1,0 +1,187 @@
+import "server-only";
+import { and, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
+import { parseProgress } from "@/domain/lessons/progress";
+import { getEnv } from "@/server/config/env";
+import { getDb, type Db } from "@/server/db/client";
+import { analyticsEvents, users } from "@/server/db/schema";
+import { newId } from "@/server/ids";
+import { logger } from "@/server/logging/logger";
+
+/*
+ * Lesson reminders through the CEFRO bot (11 Dec: 71% of new accounts never opened a lesson). Once a day (vercel.json cron,
+ * 13:00 UTC = 18:00 Tashkent) the bot writes to a student who signed in with Telegram and has not finished a lesson yet:
+ *   1st message: at least 20 hours after sign-up (an account up to 7 days old);
+ *   2nd and last: at least 3 days after sign-up and 44 hours after the 1st, if still no lesson is finished.
+ * Never more than 2 messages to one account, ever. "/stop" to the bot ends them for good. Nothing is stored in a new table:
+ * each message and each "/stop" is a row in `analytics_events` (deleted with the account). A failed send (the student never
+ * pressed Start in the bot, or blocked it) counts as sent, so nobody is tried again and again.
+ */
+
+export const REMINDER_SENT = "telegram_reminder_sent";
+export const REMINDERS_STOPPED = "telegram_reminders_stopped";
+/** Server bookkeeping, not a student's activity: left out of "active today" (server/growth/overview.ts). */
+export const REMINDER_EVENTS = [REMINDER_SENT, REMINDERS_STOPPED] as const;
+
+const HOUR = 60 * 60 * 1000;
+export const FIRST_AFTER_MS = 20 * HOUR;
+export const FIRST_UNTIL_MS = 7 * 24 * HOUR;
+export const SECOND_AFTER_MS = 68 * HOUR; // "3 days" for a daily job that runs at a fixed hour
+export const SECOND_GAP_MS = 44 * HOUR;
+export const SECOND_UNTIL_MS = 10 * 24 * HOUR;
+/** The speaking intro every new student starts with; its last screen asks which part to begin. */
+export const INTRO_STEP = SPEAKING_INTRO_STEP;
+/** Each part's first lesson. A student who picked no part goes to Part 1.2 (the new student's Home button, PR #87). */
+export const PART_FIRST_LESSON = { "1.1": "part-1-1-lesson-0", "1.2": "part-1-2-lesson-0", "2": "part-2-lesson-0", "3": "part-3-lesson-0" } as const;
+export type ChosenPart = keyof typeof PART_FIRST_LESSON;
+export const DEFAULT_PART: ChosenPart = "1.2";
+
+// The owner's texts (11 Dec), word for word, except `intro` and `part` which are DRAFTS waiting for his approval.
+const HELLO = "Assalomu alaykum!";
+export const REMINDER_COPY = {
+  intro: `${HELLO} CEFRO’da hisob ochdingiz, lekin birinchi darsni hali boshlamadingiz. Birinchi dars atigi 3 daqiqa: speakingda qaysi partdan ball olish osonligini bilib olasiz. Darslar bepul.`,
+  part: (part: ChosenPart) => `${HELLO} Tanishtiruv darsini tugatdingiz, zo‘r! Endi o‘zingiz tanlagan Part ${part} darsini boshlang: birinchi dars bir necha daqiqa xolos.`,
+  resume: `${HELLO} CEFRO’dagi darsingiz yarmida qolib ketibti😭 Imtihonga ham ko’p qolgani yo’q. Iltimos, to‘xtagan joyingizdan davom eting, hali raxmat aytasiz😁`,
+  second: "Imtihongacha ozgina qoldi😨 Bugun 10 daqiqa ajratib, hech bo’lmasa bitta dars ko’rib qo’ying oliy janoblari! Albatta foydali bo’ladi🤓\n\nBu oxirgi eslatma.",
+  button: "Darsni ochish",
+  stopLine: "Eslatmalarni to‘xtatish uchun /stop deb yozing.",
+  stopped: "Eslatmalar to‘xtatildi. Bot sizga boshqa eslatma yubormaydi.",
+} as const;
+
+export interface ReminderCandidate {
+  userId: string;
+  telegramId: string;
+  createdAt: Date;
+  lessonProgress: string | null;
+  firstScoredAt: string | null;
+}
+
+export interface ReminderHistory {
+  sentAt: string[]; // ISO times of earlier reminders, any order
+  stopped: boolean;
+}
+
+export type ReminderPlan = { n: 1 | 2; next: NextStep } | null;
+
+export type NextStep =
+  | { kind: "resume"; step: string }
+  | { kind: "intro"; step: string }
+  | { kind: "part"; step: string; part: ChosenPart };
+
+/** The part the student picked on the intro's last screen, or null. */
+export function chosenPart(progressRaw: string | null): ChosenPart | null {
+  const part = parseProgress(progressRaw).start?.part;
+  return part && part !== "unknown" ? part : null; // "Bilmayman" = no choice
+}
+
+/** The student's real next step: an unfinished lesson (the one opened last), else the intro, else their part's first lesson. */
+export function nextLesson(progressRaw: string | null): NextStep {
+  const progress = parseProgress(progressRaw);
+  const open = Object.entries(progress.resume)
+    .filter(([step]) => step !== INTRO_STEP && step !== "intro" && !progress.done[step])
+    .sort((a, b) => b[1].at - a[1].at);
+  if (open.length) return { kind: "resume", step: open[0][0] };
+  if (!progress.done[INTRO_STEP]) return { kind: "intro", step: INTRO_STEP };
+  const part = chosenPart(progressRaw) ?? DEFAULT_PART;
+  return { kind: "part", step: PART_FIRST_LESSON[part], part };
+}
+
+/** Whether a lesson (not the short CEFRO intro) is finished. */
+export function finishedALesson(progressRaw: string | null): boolean {
+  return Object.keys(parseProgress(progressRaw).done).some((step) => step !== "intro" && step !== INTRO_STEP);
+}
+
+/** Which reminder (if any) this student gets now. Pure. */
+export function planReminder(c: ReminderCandidate, history: ReminderHistory, now: Date): ReminderPlan {
+  if (history.stopped || history.sentAt.length >= 2) return null;
+  if (c.firstScoredAt || finishedALesson(c.lessonProgress)) return null;
+  const age = now.getTime() - c.createdAt.getTime();
+  const next = nextLesson(c.lessonProgress);
+  if (history.sentAt.length === 0) return age >= FIRST_AFTER_MS && age <= FIRST_UNTIL_MS ? { n: 1, next } : null;
+  const last = Math.max(...history.sentAt.map((t) => new Date(t).getTime()));
+  if (age >= SECOND_AFTER_MS && age <= SECOND_UNTIL_MS && now.getTime() - last >= SECOND_GAP_MS) return { n: 2, next };
+  return null;
+}
+
+export function reminderText(plan: NonNullable<ReminderPlan>): string {
+  const { next } = plan;
+  const body = plan.n === 2 ? REMINDER_COPY.second : next.kind === "resume" ? REMINDER_COPY.resume : next.kind === "intro" ? REMINDER_COPY.intro : REMINDER_COPY.part(next.part);
+  return `${body}\n\n${REMINDER_COPY.stopLine}`;
+}
+
+async function send(token: string, chatId: string, text: string, url: string): Promise<boolean> {
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text, reply_markup: { inline_keyboard: [[{ text: REMINDER_COPY.button, url }]] } }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** "/stop" in the bot: no more reminders for the account with this Telegram id. True when an account was found. */
+export async function stopReminders(db: Db, telegramId: string, now = new Date()): Promise<boolean> {
+  const user = await db.select({ id: users.id }).from(users).where(and(eq(users.telegramId, telegramId), isNull(users.mergedIntoUserId))).get();
+  if (!user) return false;
+  await db.insert(analyticsEvents).values({ id: newId(), name: REMINDERS_STOPPED, source: "server", userId: user.id, occurredAt: now.toISOString() }).run();
+  return true;
+}
+
+export interface ReminderSummary {
+  checked: number;
+  sent: number;
+  failed: number;
+  skipped: "off" | "no-bot" | null;
+}
+
+/** The daily job. Safe to call twice: each account gets each message at most once. */
+export async function sendDueReminders(now = new Date(), db?: Db): Promise<ReminderSummary> {
+  const env = getEnv();
+  if (env.TELEGRAM_REMINDERS === "off") return { checked: 0, sent: 0, failed: 0, skipped: "off" };
+  const token = env.TELEGRAM_BOT_TOKEN;
+  const origin = env.APP_URL;
+  if (!token || !origin) return { checked: 0, sent: 0, failed: 0, skipped: "no-bot" };
+  const database = db ?? (await getDb());
+  const candidates = await database
+    .select({ userId: users.id, telegramId: users.telegramId, createdAt: users.createdAt, lessonProgress: users.lessonProgress, firstScoredAt: users.firstScoredAt })
+    .from(users)
+    .where(
+      and(
+        eq(users.kind, "registered"),
+        eq(users.role, "student"),
+        isNotNull(users.telegramId),
+        isNull(users.mergedIntoUserId),
+        isNull(users.firstScoredAt),
+        gte(users.createdAt, new Date(now.getTime() - SECOND_UNTIL_MS)),
+        lte(users.createdAt, new Date(now.getTime() - FIRST_AFTER_MS)),
+      ),
+    )
+    .all();
+  const summary: ReminderSummary = { checked: candidates.length, sent: 0, failed: 0, skipped: null };
+  if (candidates.length === 0) return summary;
+  const ids = candidates.map((c) => c.userId);
+  const events = await database
+    .select({ userId: analyticsEvents.userId, name: analyticsEvents.name, occurredAt: analyticsEvents.occurredAt })
+    .from(analyticsEvents)
+    .where(and(inArray(analyticsEvents.name, [...REMINDER_EVENTS]), inArray(analyticsEvents.userId, ids)))
+    .all();
+  for (const c of candidates) {
+    const mine = events.filter((e) => e.userId === c.userId);
+    const history = { sentAt: mine.filter((e) => e.name === REMINDER_SENT).map((e) => e.occurredAt), stopped: mine.some((e) => e.name === REMINDERS_STOPPED) };
+    const plan = planReminder({ ...c, telegramId: c.telegramId! }, history, now);
+    if (!plan) continue;
+    const ok = await send(token, c.telegramId!, reminderText(plan), `${origin}/learn/${plan.next.step}`);
+    await database
+      .insert(analyticsEvents)
+      .values({ id: newId(), name: REMINDER_SENT, source: "server", userId: c.userId, properties: { n: plan.n, step: plan.next.step, ok }, occurredAt: now.toISOString() })
+      .run();
+    if (ok) summary.sent += 1;
+    else summary.failed += 1;
+  }
+  logger.info("Telegram reminders", { ...summary });
+  return summary;
+}

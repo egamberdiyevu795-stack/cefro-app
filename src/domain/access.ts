@@ -6,17 +6,27 @@
  *  - Mocks: free + given, minus the mocks this account has started (home or exam laptop). A started mock counts once,
  *    however many times it is resumed.
  *  - Practice: scored answers a day outside a mock, counted per calendar day in Uzbekistan (resets at midnight in
- *    Tashkent). The account's own number replaces the free one when set.
+ *    Tashkent). The free amount is set PER PART (owner, 9 Dec: "free Part 1.1 but not Part 1.2"): each of Part 1.1, 1.2,
+ *    2 and 3 has its own number a day, counted on its own. The account's own number (given on /admin) replaces the free
+ *    ones when set, and is one total a day for any part.
  *
  * Pure: the numbers come from the database in server/access/access-store.ts.
  */
 import { DEFAULT_INVITE_EVERY, parseInviteEvery } from "@/domain/growth/invites";
+import { EXAM_PART_IDS, type ExamPartId } from "@/domain/speaking/exam-part";
+
+/** A number for each exam part. */
+export type PerPart<T> = Record<ExamPartId, T>;
+
+export function perPart<T>(make: (part: ExamPartId) => T): PerPart<T> {
+  return Object.fromEntries(EXAM_PART_IDS.map((part) => [part, make(part)])) as PerPart<T>;
+}
 
 export interface AccessSettings {
   /** Mocks every account may start without being given any. */
   freeMocks: number;
-  /** Scored practice answers a day every account (and every visitor) gets. */
-  freePracticePerDay: number;
+  /** Scored practice answers a day every account gets, for each part on its own (0: that part is not free). */
+  freePracticeByPart: PerPart<number>;
   /** Retries ("Shu maqsad bilan qayta urinish" on a mock answer) every account gets on top of the one free retry per mock. */
   freeRetries: number;
   /** Friends who must sign up AND have a first answer scored for 1 full mock (domain/growth/invites.ts). */
@@ -26,12 +36,21 @@ export interface AccessSettings {
 }
 
 /** Owner, 9 Dec 2026: every account gets ONE free full mock, one time only, and no free practice answers a day (migration 0024 stores the same). */
-export const DEFAULT_ACCESS_SETTINGS: AccessSettings = { freeMocks: 1, freePracticePerDay: 0, freeRetries: 0, inviteEvery: DEFAULT_INVITE_EVERY, supportTelegram: "eu_o5" };
+export const DEFAULT_ACCESS_SETTINGS: AccessSettings = {
+  // Owner, 10 Dec: no free full mock (cost); lessons are the free way in. Migration 0026 sets the stored value too.
+  freeMocks: 0,
+  freePracticeByPart: perPart(() => 0),
+  freeRetries: 0,
+  inviteEvery: DEFAULT_INVITE_EVERY,
+  supportTelegram: "eu_o5",
+};
 
 /** The keys of `app_settings` rows. */
 export const SETTING_KEYS = {
   freeMocks: "free_mocks",
+  /** Before the per-part numbers (9 Dec): one number for every part. Read only, as the fallback for a part not saved yet. */
   freePracticePerDay: "free_practice_per_day",
+  freePracticeByPart: { "1.1": "free_practice_1_1", "1.2": "free_practice_1_2", "2": "free_practice_2", "3": "free_practice_3" } as PerPart<string>,
   freeRetries: "free_retries",
   inviteEvery: "invite_every",
   supportTelegram: "support_telegram",
@@ -70,14 +89,48 @@ export function mocksLeft(settings: AccessSettings, access: UserAccess, started:
   return Math.max(0, settings.freeMocks + access.mocksGranted - started - converted);
 }
 
-export function practicePerDay(settings: AccessSettings, access: UserAccess): Left {
-  if (access.practiceUnlimited) return "unlimited";
-  return access.practicePerDay ?? settings.freePracticePerDay;
+/** Today's practice answers outside a mock: all of them, and those of each part (an unknown task counts in `total` only). */
+export interface PracticeUsed {
+  total: number;
+  byPart: PerPart<number>;
 }
 
-export function practiceLeftToday(settings: AccessSettings, access: UserAccess, usedToday: number): Left {
-  const perDay = practicePerDay(settings, access);
-  return perDay === "unlimited" ? perDay : Math.max(0, perDay - usedToday);
+export const NO_PRACTICE_USED: PracticeUsed = { total: 0, byPart: perPart(() => 0) };
+
+/**
+ * The daily practice allowance: "unlimited", the account's own number (one total for any part), or the free numbers,
+ * one per part.
+ */
+export type PracticeAllowance = { kind: "unlimited" } | { kind: "total"; perDay: number } | { kind: "per_part"; perDay: PerPart<number> };
+
+export function practiceAllowance(settings: AccessSettings, access: UserAccess): PracticeAllowance {
+  if (access.practiceUnlimited) return { kind: "unlimited" };
+  if (access.practicePerDay !== null) return { kind: "total", perDay: access.practicePerDay };
+  return { kind: "per_part", perDay: settings.freePracticeByPart };
+}
+
+/** How many answers of `part` this account may still send today. */
+export function practiceLeftForPart(settings: AccessSettings, access: UserAccess, used: PracticeUsed, part: ExamPartId): Left {
+  const a = practiceAllowance(settings, access);
+  if (a.kind === "unlimited") return "unlimited";
+  if (a.kind === "total") return Math.max(0, a.perDay - used.total);
+  return Math.max(0, a.perDay[part] - used.byPart[part]);
+}
+
+/** A day's answers for any part together (the free numbers added up): what the admin panel and the task list show. */
+export function practicePerDay(settings: AccessSettings, access: UserAccess): Left {
+  const a = practiceAllowance(settings, access);
+  if (a.kind === "unlimited") return "unlimited";
+  if (a.kind === "total") return a.perDay;
+  return EXAM_PART_IDS.reduce((sum, part) => sum + a.perDay[part], 0);
+}
+
+/** What is left today for any part together. */
+export function practiceLeftToday(settings: AccessSettings, access: UserAccess, used: PracticeUsed): Left {
+  const a = practiceAllowance(settings, access);
+  if (a.kind === "unlimited") return "unlimited";
+  if (a.kind === "total") return Math.max(0, a.perDay - used.total);
+  return EXAM_PART_IDS.reduce((sum, part) => sum + Math.max(0, a.perDay[part] - used.byPart[part]), 0);
 }
 
 const UZ_OFFSET_MS = 5 * 60 * 60 * 1000; // Uzbekistan is UTC+5 all year (no daylight saving time).
@@ -110,7 +163,12 @@ export function settingsFromRows(rows: readonly { key: string; value: string }[]
   const get = (key: string) => rows.find((r) => r.key === key)?.value;
   return {
     freeMocks: parseAmount(get(SETTING_KEYS.freeMocks)) ?? DEFAULT_ACCESS_SETTINGS.freeMocks,
-    freePracticePerDay: parseAmount(get(SETTING_KEYS.freePracticePerDay)) ?? DEFAULT_ACCESS_SETTINGS.freePracticePerDay,
+    freePracticeByPart: perPart(
+      (part) =>
+        parseAmount(get(SETTING_KEYS.freePracticeByPart[part])) ??
+        parseAmount(get(SETTING_KEYS.freePracticePerDay)) ??
+        DEFAULT_ACCESS_SETTINGS.freePracticeByPart[part],
+    ),
     freeRetries: parseAmount(get(SETTING_KEYS.freeRetries)) ?? DEFAULT_ACCESS_SETTINGS.freeRetries,
     inviteEvery: parseInviteEvery(get(SETTING_KEYS.inviteEvery)) ?? DEFAULT_ACCESS_SETTINGS.inviteEvery,
     supportTelegram: normaliseTelegram(get(SETTING_KEYS.supportTelegram)) ?? DEFAULT_ACCESS_SETTINGS.supportTelegram,

@@ -17,7 +17,8 @@ import type { FeatureFlags } from "@/config/features";
 import { mockLink } from "@/features/demo/demo-mode";
 import { AttemptRow } from "@/features/history/sections";
 import { levelOfBand, type HistoryRow } from "@/features/history/view-model";
-import { FIRST_VISIT, FIRST_VISIT_FREE_MOCK, NOT_SCORED_YET, minutesLabel } from "./mock-data";
+import { FIRST_VISIT, FIRST_VISIT_FREE_MOCK, FIRST_VISIT_LESSONS, HOME_LESSON_COPY, NOT_SCORED_YET, minutesLabel } from "./mock-data";
+import { homeLesson, type HomeLesson } from "@/features/lesson-flow/home-lesson";
 import { emptyRadarAxes, radarAxes, RADAR_RINGS, type DashboardFix, type PractiseNext, type Progress, type ProgressPreview } from "./progress";
 
 /*
@@ -86,10 +87,16 @@ export function FindYourLevelCard({
   exam,
   hasAttempts = false,
   freeMock = false,
+  lessonsFirst = false,
+  lesson = homeLesson({ done: {}, resumeAt: {} }),
   mock = false,
   quiet = false,
   className,
 }: {
+  /** Home's lesson (lessonsFirst): Speakingga tanishtiruv, the lesson left halfway, or the chosen part's next one. */
+  lesson?: HomeLesson;
+  /** No free scoring at all (no practice answer, no mock left): the button opens the first free lesson (FIRST_VISIT_LESSONS). */
+  lessonsFirst?: boolean;
   exam: React.ReactNode;
   /** A teacher's Home: the page's black button is "Sinf ochish", so this one is grey. */
   quiet?: boolean;
@@ -103,6 +110,22 @@ export function FindYourLevelCard({
 }) {
   const copy = hasAttempts ? NOT_SCORED_YET : FIRST_VISIT;
   const target = freeMock ? FIRST_VISIT_FREE_MOCK : FIRST_VISIT;
+  if (lessonsFirst) {
+    const c = lessonCardCopy(lesson);
+    return (
+      <Card aria-labelledby="find-title" className={cx("flex flex-col justify-center", className)}>
+        <p className="text-label text-fg-muted">{copy.welcome}</p>
+        <h2 id="find-title" className="mt-2 text-stat font-light tracking-[-0.03em] text-fg">
+          {c.title}
+        </h2>
+        <p className="mt-3 max-w-md text-body text-fg-muted">{c.text}</p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <PillButton href={mockLink(c.href, mock)} variant={quiet ? "quiet" : "primary"}>{c.button}</PillButton>
+        </div>
+        {exam && <div className="mt-6 border-t border-line pt-4">{exam}</div>}
+      </Card>
+    );
+  }
   return (
     <Card aria-labelledby="find-title" className={cx("flex flex-col justify-center", className)}>
       <p className="text-label text-fg-muted">{copy.welcome}</p>
@@ -117,6 +140,22 @@ export function FindYourLevelCard({
       {exam && <div className="mt-6 border-t border-line pt-4">{exam}</div>}
     </Card>
   );
+}
+
+/** The first card's words for Home's lesson (spec 11 Dec). */
+function lessonCardCopy(lesson: HomeLesson): { title: string; text: string; button: string; href: string } {
+  switch (lesson.kind) {
+    case "intro":
+      return { title: FIRST_VISIT_LESSONS.title, text: HOME_LESSON_COPY.introText, button: FIRST_VISIT_LESSONS.button, href: lesson.href };
+    case "continue":
+      return { title: HOME_LESSON_COPY.continueTitle, text: HOME_LESSON_COPY.continueText(lesson.name), button: HOME_LESSON_COPY.continueButton, href: lesson.href };
+    case "next":
+      return lesson.doneInPart === 0
+        ? { title: FIRST_VISIT_LESSONS.title, text: lesson.part === "1.2" ? FIRST_VISIT_LESSONS.text : HOME_LESSON_COPY.nextText(lesson.name), button: FIRST_VISIT_LESSONS.button, href: lesson.href }
+        : { title: HOME_LESSON_COPY.nextTitle, text: HOME_LESSON_COPY.nextText(lesson.name), button: HOME_LESSON_COPY.nextButton, href: lesson.href };
+    case "all-done":
+      return { title: HOME_LESSON_COPY.allDoneTitle, text: HOME_LESSON_COPY.allDoneText(lesson.partLabel), button: HOME_LESSON_COPY.allDoneButton, href: "/lessons" };
+  }
 }
 
 /** Blocks that are their own card on phones and plain halves inside the progress card on desktop. */

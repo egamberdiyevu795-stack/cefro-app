@@ -7,6 +7,7 @@ import { consentRequired, recordingLockFor } from "@/server/consent/consent";
 import { isFullMockSession } from "@/server/sessions/mock-service";
 import { planRetry } from "@/domain/credits";
 import { lesson7FreeAvailable } from "@/server/access/lesson7";
+import type { ExamPartId } from "@/domain/speaking/exam-part";
 
 /**
  * The locked screen before a student starts (the brief): pilot consent first (CONSENT_REQUIRED), then cost control (an
@@ -14,18 +15,19 @@ import { lesson7FreeAvailable } from "@/server/access/lesson7";
  * The upload and mock routes refuse again on the server; this only saves the student from recording an answer that
  * would be refused.
  *
+ * `{ practice: part }`: a practice answer of that part (each part has its own free number a day, domain/access.ts).
  * `retryOf`: the answer being retried. A retry of a mock answer is paid with the retry balance, not daily practice.
- * `lesson8`: the lesson 8 retest, free once per account. `lesson7`: the Part 1.2 lesson 7 test, free once per account.
+ * `lesson8`: the lesson 8 retest, free once per account. `lesson7`: the Part 1.1 / 1.2 lesson 7 test, free once per account and part.
  */
 export async function practiceLockFor(
   userId: string | null,
-  what: "mock" | "practice" | "resume_mock",
+  what: "mock" | { practice: ExamPartId } | "resume_mock",
   options: { retryOf?: string | null; lesson8?: boolean; lesson7?: boolean } = {},
 ): Promise<RecordingLock | null> {
   const consent = consentRequired() ? await recordingLockFor(userId) : null;
   if (consent) return consent;
   if (what === "resume_mock") return costLockFor(userId);
-  if (what === "practice" && userId && (options.retryOf || options.lesson8 || options.lesson7)) {
+  if (what !== "mock" && userId && (options.retryOf || options.lesson8 || options.lesson7)) {
     const cost = await costLockFor(userId);
     if (cost) return cost;
     if (!accessLimitsOn()) return null;
@@ -37,7 +39,7 @@ export async function practiceLockFor(
         if (isMockRetry(paid)) return planRetry(summary.retriesLeft, summary.mocksLeft) === "none" ? "no_retries" : null;
       }
     } else if (options.lesson8 && summary.lesson8Free) return null;
-    else if (options.lesson7 && (await lesson7FreeAvailable(userId))) return null;
+    else if (options.lesson7 && typeof what === "object" && (what.practice === "1.1" || what.practice === "1.2") && (await lesson7FreeAvailable(userId, what.practice))) return null;
   }
   return accessLockFor(userId, what);
 }

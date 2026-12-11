@@ -7,6 +7,8 @@ import { accessGrants, analyticsEvents, practiceSessions, speakingAttempts, user
 import { spendSince } from "@/server/cost/ai-cost";
 import { readStoredKillSwitch } from "@/server/cost/ai-cost";
 import { INVITE_REWARD_ACTOR } from "./invites";
+import { FIRST_STEPS_DAYS, firstSteps, type FirstStepsColumn } from "@/domain/growth/first-steps";
+import { parseProgress } from "@/domain/lessons/progress";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -75,3 +77,44 @@ export async function overview(now = new Date()): Promise<Overview> {
   };
 }
 
+
+/**
+ * Admin → Overview, "First steps" (owner): accounts that signed up in the last 30 days, before and since the 9 Dec release.
+ * Test accounts (@example.com) and merged cookie identities are left out. Counts only.
+ */
+export async function firstStepsStats(now = new Date()): Promise<{ before: FirstStepsColumn; after: FirstStepsColumn }> {
+  const db = await getDb();
+  const since = new Date(now.getTime() - FIRST_STEPS_DAYS * DAY_MS).toISOString();
+  const rows = await db
+    .select({ id: users.id, email: users.email, createdAt: users.createdAt, telegramId: users.telegramId, intro: users.lessonIntroSeenAt, progress: users.lessonProgress })
+    .from(users)
+    .where(and(eq(users.kind, "registered"), sql`${users.mergedIntoUserId} is null`, gte(users.createdAt, new Date(since))))
+    .all();
+  const real = rows.filter((r) => !/@example\.com$/i.test(r.email ?? ""));
+  const ids = real.map((r) => r.id);
+  const mockers = new Set<string>();
+  const answerers = new Set<string>();
+  for (let i = 0; i < ids.length; i += 500) {
+    const chunk = ids.slice(i, i + 500);
+    const [m, a] = await Promise.all([
+      db.selectDistinct({ id: practiceSessions.userId }).from(practiceSessions).where(and(eq(practiceSessions.kind, "full_mock"), inArray(practiceSessions.userId, chunk))).all(),
+      db.selectDistinct({ id: speakingAttempts.userId }).from(speakingAttempts).where(inArray(speakingAttempts.userId, chunk)).all(),
+    ]);
+    m.forEach((r) => mockers.add(r.id));
+    a.forEach((r) => answerers.add(r.id));
+  }
+  return firstSteps(
+    real.map((r) => {
+      const progress = parseProgress(r.progress);
+      const finished = Object.keys(progress.done).length > 0;
+      return {
+        createdAt: r.createdAt.toISOString(),
+        telegram: Boolean(r.telegramId),
+        openedLesson: Boolean(r.intro) || finished || Object.keys(progress.resume).length > 0,
+        finishedLesson: finished,
+        startedMock: mockers.has(r.id),
+        sentAnswer: answerers.has(r.id),
+      };
+    }),
+  );
+}

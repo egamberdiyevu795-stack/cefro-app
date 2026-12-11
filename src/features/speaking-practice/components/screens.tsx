@@ -278,12 +278,14 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
             </PillButton>
           </>
         ) : ACCESS_LOCKS.includes(lock) ? (
+          // No answer left: the free lessons are the black button (owner, 10 Dec: lessons are the free way in, no free
+          // mock); asking the admin for more stays as the second button.
           <>
-            <PillButton href={mock ? SUPPORT_DEMO_HREF : SUPPORT_HREF} size="lg" className="w-full sm:w-auto">
-              Admin bilan bog’lanish
-            </PillButton>
-            <PillButton href={keep(lessonsHref)} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+            <PillButton href={keep(lessonsHref)} size="lg" icon="book" className="w-full sm:w-auto">
               Dars o’qish
+            </PillButton>
+            <PillButton href={mock ? SUPPORT_DEMO_HREF : SUPPORT_HREF} variant="quiet" size="lg" className="w-full sm:w-auto">
+              Admin bilan bog’lanish
             </PillButton>
           </>
         ) : ACCOUNT_LOCKS.includes(lock) ? (

@@ -43,3 +43,21 @@ export function identifyAccount(userId: string): void {
 export function registerSource(properties: Record<string, string>): void {
   void loadPostHog().then((posthog) => posthog?.register(properties)).catch(() => undefined);
 }
+
+/**
+ * After a Telegram sign-in (bot or widget): the same as the email form does, so Telegram accounts are counted as sign-ups
+ * and their lessons belong to the account. No email (a Telegram account's email is a made-up placeholder).
+ */
+export function telegramSignedIn(body: unknown): Promise<void> {
+  const { user, newUser } = (body ?? {}) as { user?: { id?: unknown }; newUser?: unknown };
+  if (typeof user?.id !== "string" || !user.id) return Promise.resolve();
+  const userId = user.id;
+  // Resolves once the event is queued (PostHog sends it with a beacon as the page leaves), or after 1 s at most.
+  const sent = loadPostHog()
+    .then((posthog) => {
+      posthog?.identify(userId);
+      posthog?.capture(newUser === true ? "user_signed_up" : "user_signed_in", { method: "telegram" });
+    })
+    .catch(() => undefined);
+  return Promise.race([sent, new Promise<void>((resolve) => window.setTimeout(resolve, 1000))]);
+}

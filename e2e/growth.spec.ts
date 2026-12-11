@@ -28,6 +28,9 @@ async function register(page: Page, address: string) {
   await page.getByLabel("Email").fill(address);
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
+  // A new account opens the first lesson (Speakingga tanishtiruv); these tests go on from Home.
+  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  await page.goto("/dashboard");
   await expect(page.getByRole("navigation", { name: "Asosiy" }).first()).toBeVisible();
 }
 
@@ -80,10 +83,10 @@ test("admin: Overview, then Students (one-click gifts with a confirmation senten
   await page.getByRole("button", { name: "Search" }).click();
   const card = page.getByTestId("student-card").filter({ hasText: email("student-a") });
   await expect(card).toHaveCount(1);
-  await expect(card.getByTestId("balance-mocks")).toHaveText("1"); // the one free full mock (owner, 9 Dec)
+  await expect(card.getByTestId("balance-mocks")).toHaveText("0"); // no free full mock (owner, 10 Dec)
   await card.getByRole("button", { name: "Give 1 full mock" }).click();
-  await expect(card.getByTestId("student-confirmation")).toHaveText(`Gave 1 full mock to ${email("student-a")}. They now have 2 full mocks left.`);
-  await expect(card.getByTestId("balance-mocks")).toHaveText("2");
+  await expect(card.getByTestId("student-confirmation")).toHaveText(`Gave 1 full mock to ${email("student-a")}. They now have 1 full mock left.`);
+  await expect(card.getByTestId("balance-mocks")).toHaveText("1");
   await card.getByRole("button", { name: "Give 1 retry" }).click();
   await expect(card.getByTestId("student-confirmation")).toHaveText(`Gave 1 retry to ${email("student-a")}. They now have 1 retry left.`);
   await expect(card.getByTestId("balance-retries")).toHaveText("1");
@@ -106,21 +109,27 @@ test("admin: New users (defaults as sentences) and Share links (create, copy, co
   await page.goto("/admin/new-users");
   const card = page.getByTestId("admin-new-users");
   await expect(card).toContainText("Every new account gets");
-  await expect(card).toContainText("free single-part tests a day.");
+  await expect(card).toContainText("Free single-part tests a day, for each part");
+  for (const part of ["1-1", "1-2", "2", "3"]) await expect(page.getByTestId(`free-tests-${part}`)).toHaveValue("0");
   await expect(card).toContainText("friends who join.");
   await expect(page.getByTestId("invite-every")).toHaveValue("5");
-  await expect(page.getByTestId("free-mocks")).toHaveValue("1");
+  await expect(page.getByTestId("free-mocks")).toHaveValue("0");
   await expect(page.getByTestId("save-defaults")).toBeDisabled();
   await page.getByTestId("free-mocks").fill("2");
   await page.getByTestId("invite-every").fill("3");
+  // Part 1.1 free, Part 1.2 not: each part has its own number.
+  await page.getByTestId("free-tests-1-1").fill("1");
   await page.getByRole("button", { name: "Save defaults" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toHaveText("Saved. The new defaults apply to everyone now.");
   await page.reload();
   await expect(page.getByTestId("free-mocks")).toHaveValue("2");
   await expect(page.getByTestId("invite-every")).toHaveValue("3");
+  await expect(page.getByTestId("free-tests-1-1")).toHaveValue("1");
+  await expect(page.getByTestId("free-tests-1-2")).toHaveValue("0");
   // Back to the defaults, so nothing else in this run depends on this test.
-  await page.getByTestId("free-mocks").fill("1");
+  await page.getByTestId("free-mocks").fill("0");
   await page.getByTestId("invite-every").fill("5");
+  await page.getByTestId("free-tests-1-1").fill("0");
   await page.getByRole("button", { name: "Save defaults" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 

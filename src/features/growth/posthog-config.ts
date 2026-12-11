@@ -7,6 +7,7 @@ export const GROWTH_EVENTS = [
   "lesson_started",
   "lesson_finished",
   "first_scored_answer",
+  "mock_started",
   "mock_finished",
   "invite_copied",
   "feedback_sent",

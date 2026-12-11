@@ -32,7 +32,8 @@ import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } fro
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { growthEvent } from "@/features/growth/events";
 import { LessonRating } from "@/features/growth/LessonRating";
-import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveTyped, seedFromServer, watchPending } from "./progress";
+import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveStartPart, saveTyped, seedFromServer, watchPending } from "./progress";
+import { START_HREF, isStartPart, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import { coverageText } from "./coverage";
 import { MUTE_KEY, playSound } from "./sounds";
 import { PART11_MAP_PARTS, Part11View } from "./Part11Pieces";
@@ -125,6 +126,8 @@ export function LessonPlayer({
   demo = false,
   lesson7Ai = false,
   lesson7State,
+  startRecommended,
+  signedIn = true,
   embedded,
 }: {
   /**
@@ -136,7 +139,11 @@ export function LessonPlayer({
   /** Part 1.1 / 1.2 lesson 7: the owner switched "AI baholi 7-dars" on for this student. */
   lesson7Ai?: boolean;
   /** Part 1.2 lesson 7: the free scored test is open, used or over today's limit (decided on the server). */
-  lesson7State?: "ai" | "used" | "limit";
+  lesson7State?: "ai" | "used" | "limit" | "unavailable";
+  /** Speakingga tanishtiruv: the part the student's latest mock recommends (tagged on the last screen). */
+  startRecommended?: string;
+  /** Speakingga tanishtiruv: false for a visitor with no account, who signs up (Telegram first) before the chosen lesson opens. */
+  signedIn?: boolean;
   /** The lesson's URL step; the lesson itself (it holds functions) is read in the browser, not sent from the server. */
   step: string;
   /** Whose progress this is (the account id; "demo" in mock mode): progress is kept per student in this browser. */
@@ -208,8 +215,8 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(
-    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finished: finishedAnswers, lesson7Ai, lesson7State }),
-    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finishedAnswers, lesson7Ai, lesson7State],
+    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finished: finishedAnswers, lesson7Ai, lesson7State, startRecommended }),
+    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finishedAnswers, lesson7Ai, lesson7State, startRecommended],
   );
   const screens = flow.screens;
   // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.
@@ -468,6 +475,8 @@ export function LessonPlayer({
             recordIntro={recordIntro}
             recordDetails={recordDetails}
             demo={demo}
+            onStartPart={(part) => saveStartPart(owner, part)}
+            signedIn={signedIn}
             onDetails={(patch) => setDetails((d) => ({ ...d, ...patch }))}
             onExtras={(patch) => setExtras((e) => ({ ...e, ...patch }))}
             onRoundDone={onRoundDone}
@@ -726,6 +735,8 @@ function ScreenView({
   recordDetails,
   demo,
   rateStep,
+  onStartPart,
+  signedIn,
   onDetails,
   onExtras,
   onRoundDone,
@@ -759,6 +770,9 @@ function ScreenView({
   demo: boolean;
   /** The lesson to rate with stars on its last screen (Umid, 8 Dec); undefined in a sheet, the demo and the intro. */
   rateStep?: string;
+  /** Speakingga tanishtiruv, last screen: keep the part chosen to start with (resolves once saved or queued). */
+  onStartPart: (part: StartPart) => Promise<unknown>;
+  signedIn: boolean;
   onDetails: (patch: StartDetails) => void;
   onExtras: (patch: ExtraDetails) => void;
   onRoundDone: (stats: RoundStats) => void;
@@ -790,6 +804,16 @@ function ScreenView({
   const reduce = useReducedMotion();
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
+  // Speakingga tanishtiruv, last screen: the chosen part is kept (where Home starts from now on), then its lesson 0 opens.
+  const startChosen = async () => {
+    const part = screen.startChoice ? ctx.answers[screen.startChoice] : undefined;
+    if (!isStartPart(part)) return;
+    setLeaving(true);
+    await onStartPart(part);
+    // A visitor with no account signs up first (owner, 11 Dec: so lesson reminders can reach them), then the lesson opens.
+    // The pick is kept for this browser's identity and joins the new account with the rest of its progress.
+    router.push(signedIn || demo ? mockLink(START_HREF[part], demo) : `/register?next=${encodeURIComponent(START_HREF[part])}`);
+  };
   const finishIntro = async () => {
     setLeaving(true);
     // Tried for up to 8 s and kept for later if the network is bad: the student always goes on.
@@ -867,6 +891,11 @@ function ScreenView({
         setPicked(option.id);
         onAnswer(item.id, option.id, false);
         window.setTimeout(onNext, reduce ? 0 : 350);
+        return;
+      }
+      if (item.free) {
+        setPicked(option.id);
+        onAnswer(item.id, option.id, false);
         return;
       }
       if (item.reveal) {
@@ -1029,7 +1058,7 @@ function ScreenView({
       {myOpen && <MyAnswersSheet onClose={() => setMyOpen(false)} />}
       {fullOpen && <FullAnswerSheet includeQ3={screen.savol3 === "done"} details={ctx.details} extras={ctx.extras} onClose={() => setFullOpen(false)} />}
       {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
-      {(buttonLabel || (screen.finish && smallHref) || screen.later) && (
+      {(buttonLabel || (screen.finish && smallHref) || screen.later || screen.leave) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
           {last && rateStep && showButton && <LessonRating step={rateStep} />}
           {buttonLabel && !showButton && (
@@ -1037,7 +1066,11 @@ function ScreenView({
           )}
           {showButton &&
             withBack(
-              last && recordIntro ? (
+              last && screen.startChoice ? (
+                <PillAction size="lg" className="w-full" onClick={startChosen} disabled={!hydrated || notReady || leaving} testId="lesson-next">
+                  {leaving ? "Yuklanmoqda…" : buttonLabel}
+                </PillAction>
+              ) : last && recordIntro ? (
                 <PillAction size="lg" className="w-full" onClick={finishIntro} disabled={!hydrated || leaving} testId="lesson-next">
                   {leaving ? "Yuklanmoqda…" : buttonLabel}
                 </PillAction>
@@ -1088,6 +1121,11 @@ function ScreenView({
           {screen.finish && delivered && smallHref && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               {smallLabel ?? "Keyinroq davom etaman"}
+            </Link>
+          )}
+          {screen.leave && delivered && (
+            <Link href={mockLink(screen.leave.href, demo)} data-testid="lesson-leave" className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
+              {screen.leave.label}
             </Link>
           )}
           {screen.later && delivered && (
@@ -1483,10 +1521,10 @@ function ItemView({
       return (
         <div className="lesson-pop space-y-2" role="group" aria-label="Javob variantlari">
           {/* Rule 2: options are shuffled per student (not before hydration, so the server and the browser agree). */}
-          {(hydrated ? shuffleFor(studentSeed(), item.id, item.options) : item.options).map((option) => {
+          {(hydrated && !item.ordered ? shuffleFor(studentSeed(), item.id, item.options) : item.options).map((option) => {
             const faded = wrong.includes(option.id);
             const chosen = picked === option.id;
-            const locked = !hydrated || faded || (item.retry ? solved : picked !== null);
+            const locked = !hydrated || faded || (item.free ? false : item.retry ? solved : picked !== null);
             const marked = chosen && (item.retry || item.reveal);
             return (
               <button
@@ -1508,7 +1546,10 @@ function ItemView({
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  {option.label}
+                  <span className="min-w-0">
+                    {option.label}
+                    {option.tag && <span className="mt-1 block w-fit rounded-full border border-line bg-card px-2.5 py-0.5 text-caption font-medium text-fg-muted" data-testid={`option-tag-${option.id}`}>{option.tag}</span>}
+                  </span>
                   {marked && (item.reveal ? option.correct : true) && <Icon name="check" size={16} className="shrink-0" />}
                 </span>
               </button>

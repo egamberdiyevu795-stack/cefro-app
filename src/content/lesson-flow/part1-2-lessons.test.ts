@@ -68,7 +68,7 @@ const PIECE_TEXT = [
 describe("Part 1.2 lessons 0–3 (E1)", () => {
   it("are registered before Part 2, in order, and lead into each other", () => {
     const steps = LESSON_FLOWS.map((f) => f.step);
-    expect(steps.slice(0, 5)).toEqual(["intro", ...STEPS]);
+    expect(steps.slice(0, 6)).toEqual(["intro", "speaking-intro", ...STEPS]);
     expect(STEPS.map((s) => flow(s).title)).toEqual(["Part 1.2 · 0-dars", "Part 1.2 · 1-dars", "Part 1.2 · 2-dars", "Part 1.2 · 3-dars"]);
     expect(STEPS.map((s) => flow(s).number)).toEqual([0, 1, 2, 3]);
     expect(STEPS.map((s) => flow(s).next.href)).toEqual(["/learn/part-1-2-lesson-1", "/learn/part-1-2-lesson-2", "/learn/part-1-2-lesson-3", "/learn/part-1-2-lesson-4"]);

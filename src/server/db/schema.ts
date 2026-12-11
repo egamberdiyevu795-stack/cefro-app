@@ -716,3 +716,25 @@ export const feedback = sqliteTable(
   },
   (table) => [uniqueIndex("feedback_user_kind_uq").on(table.userId, table.kind), index("feedback_created_idx").on(table.createdAt)],
 );
+
+/**
+ * "Telegram orqali kirish" through the bot (migration 0025, 9 Dec): the sign-in page asks for a request, the student opens
+ * t.me/Cefrobot?start=login_<id> and presses Start, the bot's webhook writes who they are, and the same browser (proved by
+ * a cookie whose SHA-256 is `browserHash`) claims it once. Valid for 15 minutes. No student data before a confirm; after it,
+ * only the Telegram id and names Telegram sends with every message.
+ */
+export const telegramLoginRequests = sqliteTable(
+  "telegram_login_requests",
+  {
+    id: text("id").primaryKey(),
+    browserHash: text("browser_hash").notNull(),
+    telegramId: text("telegram_id"),
+    telegramUsername: text("telegram_username"),
+    firstName: text("first_name"),
+    createdAt: text("created_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+    confirmedAt: text("confirmed_at"),
+    usedAt: text("used_at"),
+  },
+  (table) => [index("telegram_login_requests_created_idx").on(table.createdAt)],
+);

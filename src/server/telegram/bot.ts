@@ -4,7 +4,9 @@ import { PRICING_PACKAGES } from "@/config/pricing";
 import { parseStartText, type StartRequest } from "@/domain/telegram";
 import { searchStudents } from "@/server/access/admin";
 import { getEnv } from "@/server/config/env";
+import { getDb } from "@/server/db/client";
 import { logger } from "@/server/logging/logger";
+import { confirmLoginRequest, loginRequestIdFromStart } from "./bot-login";
 
 /*
  * The CEFRO bot (@Cefrobot). Students open it from the app with their account code (domain/telegram.ts); the bot answers
@@ -20,6 +22,9 @@ export const TELEGRAM_COPY = {
   purchaseReceived: (name: string) => `“${name}” paketi uchun so’rovingiz qabul qilindi. Admin to’lov tafsilotlarini shu yerda yuboradi.`,
   messageForwarded: "Xabaringiz adminga yuborildi.",
   adminNobody: "Hisob kodi topilmadi. Ilovadagi tugma orqali qayta urinib ko’ring.",
+  // DRAFT (Claude, 9 Dec), waiting for Umid's approval: the bot's answers to "Telegram orqali kirish".
+  loginDone: "✅ Kirdingiz! CEFRO sahifasiga qayting, u o‘zi ochiladi.",
+  loginExpired: "Bu havola eskirgan. CEFRO’da «Telegram orqali kirish» tugmasini qayta bosing.",
 } as const;
 
 interface TelegramUser {
@@ -106,6 +111,16 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
 
   if (/^\/myid(@\w+)?$/i.test(text)) {
     await reply(`Chat id: ${chatId}`);
+    return;
+  }
+  // "Telegram orqali kirish" (bot-login.ts): Start pressed on t.me/<bot>?start=login_<id>. Before the admin check, so the owner
+  // can sign in from his own chat too.
+  const loginId = loginRequestIdFromStart(text);
+  if (loginId) {
+    const from = message.from;
+    const identity = from ? { id: String(from.id), username: from.username?.trim().slice(0, 64) || null, firstName: from.first_name?.trim().slice(0, 64) || null } : null;
+    const done = identity ? await confirmLoginRequest(await getDb(), loginId, identity).catch(() => false) : false;
+    await reply(done ? TELEGRAM_COPY.loginDone : TELEGRAM_COPY.loginExpired);
     return;
   }
   if (String(chatId) === adminChat) return; // the admin's own messages are not requests

@@ -15,7 +15,7 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { parseLockPreview } from "@/domain/consent";
 import { practiceLockFor } from "@/server/access/practice-lock";
 import { lesson7AiOn } from "@/server/access/access-store";
-import { part12Lesson7State } from "@/server/access/lesson7";
+import { lesson7State } from "@/server/access/lesson7";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { examPartOf } from "@/domain/speaking/exam-part";
 import { findCurrentUserId } from "@/server/identity/current-user";
@@ -91,11 +91,11 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
   // Then access (domain/access.ts): today's practice answers.
   const lock = mock
     ? parseLockPreview(one(query.consent))
-    : await practiceLockFor(await findCurrentUserId(), "practice", {
+    : await practiceLockFor(await findCurrentUserId(), { practice: examPartOf(speakingTask) ?? "2" }, {
         retryOf: retry ?? null,
         lesson8: one(query.lesson) === "8",
         // Part 1.2 lesson 7: the free scored test is not held back by today's practice allowance.
-        lesson7: one(query.lesson) === "7" && examPartOf(speakingTask) === "1.2",
+        lesson7: one(query.lesson) === "7" && (examPartOf(speakingTask) === "1.2" || examPartOf(speakingTask) === "1.1"),
       });
 
   // `?lesson=7` counts for Part 1.2 when its free scored test is open to this student (lesson 7 says so on the server:
@@ -136,9 +136,10 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
   );
 }
 
-/** Is the scored lesson 7 open for this task: Part 1.2 by its free test (or allowance), Part 1.1 by the owner's switch. */
+/** Is the scored lesson 7 open for this task: by the part's free test (or allowance); for Part 1.1 the owner's switch still opens it too. */
 async function lesson7OpenFor(task: NonNullable<ReturnType<typeof getSpeakingTask>>): Promise<boolean> {
   const userId = await findCurrentUserId();
-  if (examPartOf(task) === "1.2") return (await part12Lesson7State(userId, userId ? await readLessonProgress(userId) : undefined)) === "ai";
-  return lesson7AiOn(userId);
+  const part = examPartOf(task) === "1.1" ? "1.1" : "1.2";
+  if ((await lesson7State(part, userId, userId ? await readLessonProgress(userId) : undefined)) === "ai") return true;
+  return part === "1.1" && lesson7AiOn(userId);
 }

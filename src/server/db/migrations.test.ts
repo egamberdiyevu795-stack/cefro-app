@@ -117,6 +117,7 @@ describe("fresh database", () => {
       "speaking_tasks",
       "teacher_mock_ratings",
       "teacher_ratings",
+      "telegram_login_requests",
       "transcripts",
       "users",
     ]);
@@ -400,21 +401,21 @@ describe("access migration (0016)", () => {
     expect(await query(old.client, "SELECT id, mocks_granted, mocks_unlimited, practice_per_day, practice_unlimited, access_manager FROM users")).toEqual([
       { id: "u1", mocks_granted: 0, mocks_unlimited: 0, practice_per_day: null, practice_unlimited: 0, access_manager: 0 },
     ]);
-    // The only stored settings are 0024's (owner, 9 Dec: one free full mock, no free practice answers a day).
+    // The only stored settings are 0024's and 0026's (owner, 10 Dec: no free full mock, no free practice answers a day).
     expect(await query(old.client, "SELECT key, value, updated_by FROM app_settings ORDER BY key")).toEqual([
-      { key: "free_mocks", value: "1", updated_by: null },
+      { key: "free_mocks", value: "0", updated_by: null },
       { key: "free_practice_per_day", value: "0", updated_by: null },
     ]);
     old.client.close();
   });
 
-  it("0024 sets one free full mock and no free daily practice, over whatever the admin saved before", async () => {
+  it("0024 and 0026 set no free full mock and no free daily practice, over whatever the admin saved before", async () => {
     const old = await openRaw(path.join(tempDir(), "settings.db"));
     await migrateDatabase(old.db, migrationsUpTo(24));
-    await old.client.execute("INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('free_mocks', '0', 'owner', 'x'), ('free_practice_per_day', '3', 'owner', 'x'), ('invite_every', '7', 'owner', 'x')");
+    await old.client.execute("INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('free_mocks', '2', 'owner', 'x'), ('free_practice_per_day', '3', 'owner', 'x'), ('invite_every', '7', 'owner', 'x')");
     await migrateDatabase(old.db, MIGRATIONS_DIR);
     expect(await query(old.client, "SELECT key, value FROM app_settings ORDER BY key")).toEqual([
-      { key: "free_mocks", value: "1" },
+      { key: "free_mocks", value: "0" },
       { key: "free_practice_per_day", value: "0" },
       { key: "invite_every", value: "7" },
     ]);

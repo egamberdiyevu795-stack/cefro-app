@@ -1,4 +1,5 @@
 import { INTRO_FLOW } from "./intro";
+import { SPEAKING_INTRO } from "./speaking-intro";
 import { PART11_LESSON_0 } from "./part1-1-lesson-0";
 import { PART11_LESSON_1 } from "./part1-1-lesson-1";
 import { PART11_LESSON_2 } from "./part1-1-lesson-2";
@@ -39,6 +40,7 @@ import type { LessonFlow } from "./types";
 
 export const LESSON_FLOWS: readonly LessonFlow[] = [
   INTRO_FLOW,
+  SPEAKING_INTRO,
   PART12_LESSON_0,
   PART12_LESSON_1,
   PART12_LESSON_2,

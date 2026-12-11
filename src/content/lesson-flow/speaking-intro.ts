@@ -1,0 +1,184 @@
+import { msgs } from "./shared";
+import type { ChoiceOption, LessonContext, LessonFlow } from "./types";
+
+/*
+ * "Speakingga tanishtiruv" (spec 11 Dec 2026): the first lesson every new student sees. How many points each part gives,
+ * which part is easiest to score in, what each part needs, and the student picks the part to start with.
+ * Text approved by Umid word for word (screens 1–8 rewritten by him 11 Dec). Free, no AI, no API call.
+ */
+
+export const SPEAKING_INTRO_STEP = "speaking-intro";
+
+/** The part the student picks on the last screen ("Bilmayman" = not sure). */
+export type StartPart = "1.1" | "1.2" | "2" | "3" | "unknown";
+export const START_PARTS: readonly StartPart[] = ["1.1", "1.2", "2", "3", "unknown"];
+export const isStartPart = (v: unknown): v is StartPart => typeof v === "string" && (START_PARTS as readonly string[]).includes(v);
+
+/** Lesson 0 of each part; "Bilmayman" opens Part 1.2 lesson 0, today's default start. */
+export const START_HREF: Record<StartPart, string> = {
+  "1.1": "/learn/part-1-1-lesson-0",
+  "1.2": "/learn/part-1-2-lesson-0",
+  "2": "/learn/part-2-lesson-0",
+  "3": "/learn/part-3-lesson-0",
+  unknown: "/learn/part-1-2-lesson-0",
+};
+
+/** The id of the last screen's pick (kept in the lesson's answers). */
+export const START_CHOICE_ID = "si-9-part";
+
+// Approved by Umid 11 Dec: the small tag on the part the mock result recommends.
+export const START_RECOMMENDED_TAG = "Mock natijangiz bo‘yicha tavsiya";
+
+// Approved by Umid 11 Dec: screen 9's options.
+const START_OPTIONS: ChoiceOption[] = [
+  { id: "1.1", label: "Part 1.1: savollarga qisqa javob" },
+  { id: "1.2", label: "Part 1.2: ikki rasmni solishtirish" },
+  { id: "2", label: "Part 2: 2 daqiqalik hikoya" },
+  { id: "3", label: "Part 3: fikrni himoya qilish" },
+  { id: "unknown", label: "Bilmayman" },
+];
+
+// Umid's line (11 Dec); "To‘Ppa-To‘g‘ri" in his message read as a typo for "To‘ppa-to‘g‘ri".
+const RIGHT = "To‘ppa-to‘g‘ri, Part 1.1 dan ball olish osonroq. Hamma partga deyarli bir xil ball beriladi, lekin darajalari har xil.";
+// Approved by Umid 11 Dec: the reply to a wrong pick on screen 6.
+const WRONG = "Aslida Part 1.1 dan ball olish osonroq. Hamma partga deyarli bir xil ball beriladi, lekin mashaqqati har xil.";
+
+// Approved by Umid 11 Dec
+export const FREE_CHECK_LINE = "🎁 Part 1.1 va 1.2 ning oxirgi darsida javobingizni sun’iy intellekt **bepul** baholaydi va birinchi natijangiz bilan solishtiradi.";
+
+const startOptions = (ctx: LessonContext): ChoiceOption[] =>
+  START_OPTIONS.map((o) => (o.id === ctx.startRecommended ? { ...o, tag: START_RECOMMENDED_TAG } : o));
+
+export const SPEAKING_INTRO: LessonFlow = {
+  step: SPEAKING_INTRO_STEP,
+  title: "Speakingga tanishtiruv",
+  number: null,
+  // Only used if the last screen's pick is somehow missing: today's default start.
+  next: { href: START_HREF.unknown },
+  screens: [
+    {
+      id: "si-1",
+      title: "Speakingga tanishtiruv",
+      button: () => "Davom etish",
+      leave: { label: "O‘tkazib yuborish", href: "/dashboard" },
+      items: () => [
+        ...msgs(
+          "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",
+          "Demak, darsni boshlaymiz!",
+          "Bilsangiz kerak, speakingda 3 ta part bor.",
+        ),
+        {
+          kind: "card",
+          lines: [
+            { text: "Lekin har bir partga necha ball berilishini bilasizmi?" },
+            { text: "Qaysi partning ballarini olish osonroq ekanligini-chi?" },
+            { text: "Yaxshi ball olish uchun har bir Part o’quvchidan nima talab qilishini-chi?" },
+          ],
+        },
+        ...msgs(
+          "Ko‘pchilik buni to‘liq tushunmasdan, speakingdan past natija oladi (hatto ingliz tili yaxshi bo’lganlar ham past ball olishlarining sababi shu).",
+          "Keling, avval sizga yaxshilab partlar o‘zi qanday va sizdan nima so’rayotganini tushuntirib beraman. Shunda ortiqcha so’z va grammatikasiz ham bor ingliz tilingizdan foydalanib ballingizni ko’tarishingiz mumkin. Faqat siz chalg‘imasdan darsni oxirgacha tugatishingiz kifoya😉",
+        ),
+      ],
+    },
+    {
+      id: "si-2",
+      title: "Part 1.1",
+      button: () => "Davom etish",
+      items: () =>
+        msgs(
+          "Part 1.1 da 3 ta savolga javob beramiz. Har biriga 5 soniya tayyorlanish va 30 soniya gapirish vaqti beriladi. (Buni ko’pchilik biladi)",
+          "Bu partga **5 ball** beriladi. 5 dan 5 olish uchun A2 (elementary) darajadan balandroq gapirsak yetarli. O’ylashimcha siz bemalol buni qila olasiz!",
+        ),
+    },
+    {
+      id: "si-3",
+      title: "Part 1.2",
+      button: () => "Davom etish",
+      items: () =>
+        msgs(
+          "Part 1.2 da ikkita rasm beriladi. Ular har doim bir-biriga qarama-qarshi bo‘ladi. 3 ta savolga javob beramiz: birinchisi ikkala rasm haqida, keyingi ikkitasi mavzuga doir qo‘shimcha savol (follow-up questions)",
+          "Bu partga ham **5 ball** beriladi. Lekin endi 5 ball olish uchun B1 darajada, ya’ni kuchli B1 da gapirishimiz kerak. Buni ham eplasa bo’ladi. (1.2 darsda batafsil tushuntiriladi)",
+        ),
+    },
+    {
+      id: "si-4",
+      title: "Part 2",
+      button: () => "Davom etish",
+      items: () =>
+        msgs(
+          "Bilasiz, Part 2 da 1 daqiqa tayyorlanib, 2 daqiqa gapiramiz.",
+          "Bunga ham **5 ball** beriladi. Lekin endi B2 darajada gapirishimiz kerak. Ko‘rdingizmi, borgan sari qiyinlashib boryapti. (Part 2 darsda to‘liq taktika tushuntiriladi)",
+        ),
+    },
+    {
+      id: "si-5",
+      title: "Part 3",
+      button: () => "Davom etish",
+      items: () =>
+        msgs(
+          "Part 3 ni ham bilasiz, sharti oson: ideyalarni o‘zi berib qo‘yadi. 1 daqiqa tayyorlanib, 2 daqiqa gapiramiz.",
+          "Bu partga **6 ball** beriladi. Lekin uni olish qiyinroq: C1 darajada gapirishimiz va ichida bog‘lovchilar ishlatishimiz kerak.",
+          "Part qiyin demayapman, ball olish qiyinroq. (Part 3 darsida hamma qiladigan xatoni nimaligini va qanday oldini olishni o’rgatiladi.)",
+        ),
+    },
+    {
+      id: "si-6",
+      title: "Savol",
+      button: () => "Davom etish",
+      items: () => [
+        ...msgs("Qaysi biridan 5 ball olish osonroq deb o’ylaysiz?"),
+        {
+          kind: "choice",
+          id: "si-6-easiest",
+          reveal: true,
+          ordered: true,
+          layout: "stack",
+          options: [
+            { id: "p11", label: "Part 1.1: 3 ta savolga 30 soniyadan, A2 darajada gapirib", correct: true, right: [RIGHT] },
+            { id: "p2", label: "Part 2: 2 daqiqa, B2 darajada gapirib", wrong: [WRONG] },
+            { id: "p3", label: "Part 3: 2 daqiqa, C1 darajada, bog‘lovchilar bilan", wrong: [WRONG] },
+          ],
+        },
+      ],
+    },
+    {
+      id: "si-7",
+      title: "Aqlli reja",
+      button: () => "Davom etish",
+      items: () =>
+        msgs(
+          "Writingda ham shunaqa-ku, to‘g‘rimi? Part 1.1 va 1.2 dan ball oson olinadi, part 2 dan zo‘rg‘a. (writing darslar yaqinda ilovaga qo’shiladi)",
+          "Shuning uchun aqlli odam oson partlarni zo‘r qiladi: 1.1 va 1.2 ni, kerak bo‘lsa Part 2 ni ham. Chunki B2 darajada gapirish oson, C1 da gapirish qiyin. Part 3 dan 6 dan 4 ball olsak ham zo‘r.",
+          "Biz ham shunday reja qilamiz.",
+        ),
+    },
+    {
+      id: "si-8",
+      title: "Endi nima qilamiz",
+      button: () => "Davom etish",
+      items: () => [
+        ...msgs(
+          "Men o‘rgatadigan texnikalar bilan hammasi oson. Har bir partni bittalab oson yo’l bilan tushuntirib beraman. Siz faqat darslarni qilib, mashqlarni bajarib borishingiz kerak.",
+          "**Maqsad: iloji boricha kamroq dars qilib, ko‘proq natija olish.** Tushunaman, sizni ham vaqtingiz tig’iz, imtihonga oz vaqt qolgan. Lekin darslarni barchasini ko’rib chiqqaningizda esa, butunlay boshqa odamga aylanasiz.",
+        ),
+        // Approved by Umid 11 Dec: the free check line. It names only the parts whose last lesson really has a free AI score
+        // today (Part 1.1 and 1.2 lesson 7); Part 2's last lesson has free checks without AI, and Part 3 has no lesson 7 yet.
+        { kind: "card", lines: [{ text: FREE_CHECK_LINE }] },
+      ],
+    },
+    {
+      id: "si-9",
+      title: "Qaysi partdan boshlaymiz?",
+      finish: true,
+      startChoice: START_CHOICE_ID,
+      button: () => "Birinchi darsni boshlash",
+      ready: (ctx) => isStartPart(ctx.answers[START_CHOICE_ID]),
+      items: (ctx) => [
+        // Approved by Umid 11 Dec: screen 9's question.
+        ...msgs("Qaysi partda ko‘proq qiynalasiz? Shu partdan boshlaymiz."),
+        { kind: "choice", id: START_CHOICE_ID, free: true, ordered: true, layout: "stack", options: startOptions(ctx) },
+      ],
+    },
+  ],
+};

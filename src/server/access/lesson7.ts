@@ -1,7 +1,9 @@
 import "server-only";
-import { and, count, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { Lesson7State } from "@/content/lesson-flow/part1-2-lesson-7";
+import { getAnySpeakingTask } from "@/content/speaking";
 import type { LessonProgress } from "@/domain/lessons/progress";
+import { examPartOf } from "@/domain/speaking/exam-part";
 import { accessLockFor, accessSummary, costLockFor } from "@/server/access/access-store";
 import { getDb } from "@/server/db/client";
 import { speakingAttempts } from "@/server/db/schema";
@@ -10,46 +12,61 @@ import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { assertCanSubmitAttempt } from "@/server/limits/usage-limits";
 
 /*
- * Part 1.2 lesson 7 (9 Dec): every student gets ONE free AI-scored attempt, unlocked once the Part 1.2 lessons are finished.
+ * Lesson 7 of Part 1.1 and Part 1.2 (Part 1.2 since 9 Dec; Part 1.1 since 11 Dec, owner: "free evaluation in the last lesson
+ * of each part"): every student gets ONE free AI-scored attempt per part, unlocked once that part's lessons are finished.
  * It counts in the per-student and the whole-app daily safety limits like any answer (they are checked on upload,
- * server/limits/usage-limits.ts and server/cost/ai-cost.ts). A second scored attempt uses the free single-part allowance set
+ * server/limits/usage-limits.ts and server/cost/ai-cost.ts). A second scored attempt uses the free allowance of that part set
  * in admin (the daily practice allowance); when none is left, the student gets the free self-check.
  *
- * Nothing new is stored: "used" is read from the attempts themselves (`paid_with = 'lesson7'`).
+ * Nothing new is stored: "used" is read from the attempts themselves (`paid_with = 'lesson7'`, by the task's part).
  */
 
-/** Part 1.2 lessons 1–6 finished. (Lesson 0 is an intro that is skipped for 1-day plans and returning students, so the later lessons decide.) */
-export const part12LessonsFinished = (progress: Pick<LessonProgress, "done">): boolean =>
-  [1, 2, 3, 4, 5, 6].every((n) => !!progress.done[`part-1-2-lesson-${n}`]);
+export type Lesson7Part = "1.1" | "1.2";
 
-/** Has this account already used its free scored lesson 7 attempt? */
-export async function lesson7FreeUsed(userId: string): Promise<boolean> {
-  const row = await (await getDb())
-    .select({ n: count() })
+/** That part's lessons 1–6 finished. (Lesson 0 is an intro that is skipped for 1-day plans and returning students, so the later lessons decide.) */
+export const lesson7LessonsFinished = (part: Lesson7Part, progress: Pick<LessonProgress, "done">): boolean =>
+  [1, 2, 3, 4, 5, 6].every((n) => !!progress.done[`part-${part === "1.1" ? "1-1" : "1-2"}-lesson-${n}`]);
+
+/** Part 1.2 lessons 1–6 finished. */
+export const part12LessonsFinished = (progress: Pick<LessonProgress, "done">): boolean => lesson7LessonsFinished("1.2", progress);
+
+/**
+ * Has this account already used its free scored lesson 7 attempt? An attempt that failed (the AI provider's quota, billing
+ * or an outage) does not count: the free attempt is given back (spec 11 Dec).
+ */
+export async function lesson7FreeUsed(userId: string, part: Lesson7Part = "1.2"): Promise<boolean> {
+  const rows = await (await getDb())
+    .select({ taskId: speakingAttempts.taskId })
     .from(speakingAttempts)
-    .where(and(eq(speakingAttempts.userId, userId), eq(speakingAttempts.paidWith, "lesson7")))
-    .get();
-  return (row?.n ?? 0) > 0;
+    .where(and(eq(speakingAttempts.userId, userId), eq(speakingAttempts.paidWith, "lesson7"), ne(speakingAttempts.status, "failed")))
+    .all();
+  return rows.some(({ taskId }) => {
+    const task = getAnySpeakingTask(taskId);
+    // An attempt whose task is no longer known counts for Part 1.2 (the only lesson 7 test before 11 Dec).
+    return (task ? examPartOf(task) : "1.2") === part;
+  });
 }
 
 /** Is the free scored attempt open to this account right now: lessons finished, not used, and (Telegram login on) a Telegram account? */
-export async function lesson7FreeAvailable(userId: string, progress?: LessonProgress): Promise<boolean> {
-  if (!part12LessonsFinished(progress ?? (await readLessonProgress(userId)))) return false;
+export async function lesson7FreeAvailable(userId: string, part: Lesson7Part = "1.2", progress?: LessonProgress): Promise<boolean> {
+  if (!lesson7LessonsFinished(part, progress ?? (await readLessonProgress(userId)))) return false;
   if ((await accessSummary(userId)).telegramNeeded) return false;
-  return !(await lesson7FreeUsed(userId));
+  return !(await lesson7FreeUsed(userId, part));
 }
 
 const LIMIT_CODES = new Set(["daily_limit_reached", "hourly_limit_reached", "capacity_reached", "too_many_in_progress"]);
 
 /**
  * What lesson 7 shows this student: "ai" (the scored test is open: the free one, or one the free single-part allowance pays
- * for), "used" (free test used and no allowance left), "limit" (today's limit is reached: the whole-app AI budget, the AI
- * paused, or this student's own daily limit), or "off" (not signed in, lessons not finished, Telegram sign-in missing).
+ * for), "used" (free test used and no allowance left), "unavailable" (the AI paused in admin or the whole-app daily budget
+ * reached), "limit" (this student's own daily or hourly limit), or "off" (not signed in, lessons not finished, Telegram sign-in missing).
  */
-export async function part12Lesson7State(userId: string | null, progress: LessonProgress | undefined): Promise<Lesson7State | "off"> {
-  if (!userId || !progress || !part12LessonsFinished(progress)) return "off";
+export async function lesson7State(part: Lesson7Part, userId: string | null, progress: LessonProgress | undefined): Promise<Lesson7State | "off"> {
+  if (!userId || !progress || !lesson7LessonsFinished(part, progress)) return "off";
   const cost = await costLockFor(userId);
   if (cost === "scoring_needs_account") return "off";
+  // Paused by the admin or the whole app's budget reached: not the student's fault, and the free attempt stays theirs.
+  if (cost === "ai_paused" || cost === "budget_reached") return "unavailable";
   if (cost) return "limit";
   try {
     await assertCanSubmitAttempt(userId);
@@ -58,6 +75,9 @@ export async function part12Lesson7State(userId: string | null, progress: Lesson
     throw error;
   }
   if ((await accessSummary(userId)).telegramNeeded) return "off";
-  if (!(await lesson7FreeUsed(userId))) return "ai";
-  return (await accessLockFor(userId, "practice")) ? "used" : "ai";
+  if (!(await lesson7FreeUsed(userId, part))) return "ai";
+  return (await accessLockFor(userId, { practice: part })) ? "used" : "ai";
 }
+
+/** Part 1.2's lesson 7 state (kept for the callers written before Part 1.1 had its free test). */
+export const part12Lesson7State = (userId: string | null, progress: LessonProgress | undefined) => lesson7State("1.2", userId, progress);

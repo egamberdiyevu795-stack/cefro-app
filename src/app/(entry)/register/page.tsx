@@ -40,7 +40,7 @@ export default async function Page(props: PageProps<"/register">) {
         )}
         <AuthForm mode="register" next={next} mock={mock} />
       </Card>
-      <EntrySwitch text={REGISTER.switchText} link={REGISTER.switchLink} href={entryHref("/login", { next, mock })} />
+      <EntrySwitch text={REGISTER.switchText} link={REGISTER.switchLink} href={entryHref("/login", { next: query.next === undefined ? "/" : next, mock })} />
     </EntryFrame>
   );
 }

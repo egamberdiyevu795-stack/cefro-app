@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Notice, styles } from "@/components/ds";
 import { cx } from "@/components/ds/cx";
 import { COST_COPY } from "@/content/copy/uz";
+import { telegramSignedIn } from "@/features/growth/events";
 
 /**
  * "Telegram orqali kirish" through @Cefrobot (owner, 9 Dec: one tap opens the Telegram app, Start signs in; no phone number on
@@ -50,6 +51,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
       const response = await fetch("/api/auth/telegram-bot/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: request.id }), credentials: "same-origin" });
       if (response.status === 202) return;
       if (response.ok) {
+        await telegramSignedIn(await response.json().catch(() => null));
         window.location.href = next;
         return;
       }

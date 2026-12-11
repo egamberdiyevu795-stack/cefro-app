@@ -252,8 +252,8 @@ describe("defaults for new accounts", () => {
     expect((await accessSummary(me, NOW)).retriesLeft).toBe(2);
   });
 
-  it("the settings keep the new keys and their defaults (9 Dec: 1 full mock once, 0 practice answers a day, 0 retries)", async () => {
-    expect(DEFAULT_ACCESS_SETTINGS).toEqual({ freeMocks: 1, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+  it("the settings keep the new keys and their defaults (10 Dec: no free full mock, 0 practice answers a day, 0 retries)", async () => {
+    expect(DEFAULT_ACCESS_SETTINGS).toEqual({ freeMocks: 0, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
     expect((await readAccessSettings()).inviteEvery).toBe(5);
   });
 

@@ -183,6 +183,13 @@
       "when": 1796842877804,
       "tag": "0025_telegram_bot_login",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1796898409186,
+      "tag": "0026_no_free_mock",
+      "breakpoints": true
     }
   ]
 }

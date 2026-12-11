@@ -157,7 +157,8 @@ export function PracticeExperience({
   }, [taskId, sendsNothing, embedded]);
 
   useEffect(() => {
-    track("practice_opened", { taskId });
+    // `locked`: the screen opened on a lock (no answer can be recorded), so "opened" is not read as "ready to record".
+    track("practice_opened", { taskId, properties: { locked: lock ?? "none" } });
     if (sendsNothing || embedded) return;
     let cancelled = false;
     fetchTaskAttempts(taskId)
@@ -167,6 +168,8 @@ export function PracticeExperience({
     return () => {
       cancelled = true;
     };
+    // The lock is fixed for the page (from the server): reading it here does not re-run the visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId, sendsNothing, embedded, track]);
 
   // Opened from "Shu maqsad bilan qayta urinish" (?retry=<id>): load that attempt, then show the brief with its goal. Each

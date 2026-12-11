@@ -37,7 +37,8 @@ export interface AccessSettings {
 
 /** Owner, 9 Dec 2026: every account gets ONE free full mock, one time only, and no free practice answers a day (migration 0024 stores the same). */
 export const DEFAULT_ACCESS_SETTINGS: AccessSettings = {
-  freeMocks: 1,
+  // Owner, 10 Dec: no free full mock (cost); lessons are the free way in. Migration 0026 sets the stored value too.
+  freeMocks: 0,
   freePracticeByPart: perPart(() => 0),
   freeRetries: 0,
   inviteEvery: DEFAULT_INVITE_EVERY,

@@ -17,7 +17,7 @@ import type { FeatureFlags } from "@/config/features";
 import { mockLink } from "@/features/demo/demo-mode";
 import { AttemptRow } from "@/features/history/sections";
 import { levelOfBand, type HistoryRow } from "@/features/history/view-model";
-import { FIRST_VISIT, FIRST_VISIT_FREE_MOCK, NOT_SCORED_YET, minutesLabel } from "./mock-data";
+import { FIRST_VISIT, FIRST_VISIT_FREE_MOCK, FIRST_VISIT_LESSONS, NOT_SCORED_YET, minutesLabel } from "./mock-data";
 import { emptyRadarAxes, radarAxes, RADAR_RINGS, type DashboardFix, type PractiseNext, type Progress, type ProgressPreview } from "./progress";
 
 /*
@@ -86,10 +86,13 @@ export function FindYourLevelCard({
   exam,
   hasAttempts = false,
   freeMock = false,
+  lessonsFirst = false,
   mock = false,
   quiet = false,
   className,
 }: {
+  /** No free scoring at all (no practice answer, no mock left): the button opens the first free lesson (FIRST_VISIT_LESSONS). */
+  lessonsFirst?: boolean;
   exam: React.ReactNode;
   /** A teacher's Home: the page's black button is "Sinf ochish", so this one is grey. */
   quiet?: boolean;
@@ -103,6 +106,21 @@ export function FindYourLevelCard({
 }) {
   const copy = hasAttempts ? NOT_SCORED_YET : FIRST_VISIT;
   const target = freeMock ? FIRST_VISIT_FREE_MOCK : FIRST_VISIT;
+  if (lessonsFirst) {
+    return (
+      <Card aria-labelledby="find-title" className={cx("flex flex-col justify-center", className)}>
+        <p className="text-label text-fg-muted">{copy.welcome}</p>
+        <h2 id="find-title" className="mt-2 text-stat font-light tracking-[-0.03em] text-fg">
+          {FIRST_VISIT_LESSONS.title}
+        </h2>
+        <p className="mt-3 max-w-md text-body text-fg-muted">{FIRST_VISIT_LESSONS.text}</p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <PillButton href={mockLink(FIRST_VISIT_LESSONS.href, mock)} variant={quiet ? "quiet" : "primary"}>{FIRST_VISIT_LESSONS.button}</PillButton>
+        </div>
+        {exam && <div className="mt-6 border-t border-line pt-4">{exam}</div>}
+      </Card>
+    );
+  }
   return (
     <Card aria-labelledby="find-title" className={cx("flex flex-col justify-center", className)}>
       <p className="text-label text-fg-muted">{copy.welcome}</p>

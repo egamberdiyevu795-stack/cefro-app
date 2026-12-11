@@ -47,7 +47,8 @@ beforeEach(async () => {
   setAccessLimitsForTesting(true);
   await db.insert(users).values([
     { id: OWNER, kind: "registered", email: "egamberdiyevu796@gmail.com", name: "Umid" },
-    { id: STUDENT, kind: "registered", email: "aziza@example.com", name: "Aziza Karimova" },
+    // Made before 10 Dec, when new email-only accounts started to need a Telegram sign-in for free allowances.
+    { id: STUDENT, kind: "registered", email: "aziza@example.com", name: "Aziza Karimova", createdAt: new Date("2026-11-01T00:00:00Z") },
     { id: GUEST },
   ]).run();
   await db.insert(speakingTasks).values([
@@ -69,9 +70,11 @@ describe("access limits", () => {
     await expect(assertCanStartMock(STUDENT, NOW)).resolves.toBeUndefined();
   });
 
-  it("mocks: one free by default (owner, 9 Dec), used once; with none free, a given one can be started once, then the next is refused; a visitor needs an account", async () => {
-    expect(await accessLockFor(STUDENT, "mock", NOW)).toBeNull();
+  it("mocks: none free by default (owner, 10 Dec), a free one set by the owner is open; with none free, a given one can be started once, then the next is refused; a visitor needs an account", async () => {
+    expect(await accessLockFor(STUDENT, "mock", NOW)).toBe("no_mocks");
     expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBe("practice_limit"); // no free practice answers a day
+    await saveAccessSettings(OWNER, { freeMocks: 1, freePracticeByPart: perPart(() => 0), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
+    expect(await accessLockFor(STUDENT, "mock", NOW)).toBeNull();
     await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: perPart(() => 0), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBe("no_mocks");
     await expect(startOrResumeMock(STUDENT, NOW.getTime())).rejects.toMatchObject({ status: 403, code: "mock_access_needed" });
@@ -121,7 +124,7 @@ describe("access limits", () => {
   });
 
   it("the settings are saved and read back; the defaults until then", async () => {
-    expect(await readAccessSettings()).toEqual({ freeMocks: 1, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
     const next = { freeMocks: 1, freePracticeByPart: { "1.1": 10, "1.2": 0, "2": 3, "3": 1 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" };
     await saveAccessSettings(OWNER, next, NOW);
     expect(await readAccessSettings()).toEqual(next);
@@ -143,7 +146,7 @@ describe("the admin panel", () => {
     const manager: Admin = { userId: STUDENT, email: "aziza@example.com", role: "manager" };
     await expect(changeAccess(manager, OWNER, { accessManager: true }, NOW)).rejects.toMatchObject({ status: 403 });
     const row = await changeAccess(manager, STUDENT, { addMocks: 3 }, NOW);
-    expect(row.summary.mocksLeft).toBe(4); // 3 given + the 1 free
+    expect(row.summary.mocksLeft).toBe(3); // 3 given, none free
     await expect(changeAccess(owner, GUEST, { addMocks: 1 }, NOW)).rejects.toMatchObject({ status: 404 });
     const [line] = await recentGrants();
     expect(line).toMatchObject({ to: "aziza@example.com", by: "aziza@example.com", change: { addMocks: 3 } });

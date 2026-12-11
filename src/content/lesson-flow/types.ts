@@ -105,6 +105,8 @@ export type Item =
   /** `**bold**` parts are bold; `[[gap:yil]]` is a detail gap (dashed box with its label) and `[[topic:happy days]]` the topic chip, as in the START card. */
   | { kind: "msg"; text: string; tone?: "good" | "mistake" }
   | { kind: "card"; title?: string; lines: CardLine[] }
+  /** A score ladder: each row's score big on the left; the `goal` row is highlighted. */
+  | { kind: "score-ladder"; title?: string; rows: { score: string; text: string; goal?: boolean }[] }
   /** `**bold**` parts of `text` are the formula words. `listen` adds a "Tinglash" button (the browser's voice). */
   | { kind: "audio"; speaker?: string; text: string; seconds?: number; listen?: boolean; listenPhrases?: string[] }
   /** The START (lesson 2): `empty` = the structure with gaps; `example` = Sherbek's filled START; `personal` = the student's own. */
@@ -301,8 +303,6 @@ export interface Screen {
    * part's lesson 0 (Speakingga tanishtiruv, screen 9).
    */
   startChoice?: string;
-  /** A small grey link under the button that leaves the lesson (Speakingga tanishtiruv: "O‘tkazib yuborish" → Home). */
-  leave?: { label: string; href: string };
 }
 
 export interface LessonFlow {

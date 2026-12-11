@@ -146,6 +146,9 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   // Lessons 2–5 open with what the student saved earlier (real mode); the demo starts empty.
   const saved = !mock && PART2_SAVING.has(flow.step) ? await savedPart2() : undefined;
 
+  // Only the intro asks (visitors may do it without an account); its ✕ goes Home, or to the landing page for a visitor.
+  const signedIn = mock || flow.step !== SPEAKING_INTRO_STEP ? true : await isSignedIn();
+
   return (
     <LessonPlayer
       step={flow.step}
@@ -157,8 +160,8 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       lesson7Ai={lesson7Ai}
       lesson7State={lesson7Ai ? "ai" : lesson7State === "off" ? undefined : lesson7State}
       startRecommended={startRecommended ?? undefined}
-      signedIn={mock || flow.step !== SPEAKING_INTRO_STEP ? true : await isSignedIn()}
-      exitHref={mockLink(flow.step === SPEAKING_INTRO_STEP ? "/lessons" : part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
+      signedIn={signedIn}
+      exitHref={mockLink(flow.step === SPEAKING_INTRO_STEP ? (signedIn ? "/dashboard" : "/") : part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}
       recordDetails={!mock && PART2_SAVING.has(flow.step)}

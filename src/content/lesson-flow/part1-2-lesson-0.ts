@@ -14,11 +14,11 @@ export const PART12_LESSON_0: LessonFlow = {
       button: () => "Usul qanday?",
       items: () => [
         ...msgs(
-          "Part 1.2 nisbatan oson qism, ayniqsa darajangiz B1 bo’lsa bu yaxshi imkoniyat. Bu partda ham 1.1 kabi jami 5 ballni qo’lga kiritishingiz mumkin. Lekin ko’pchilik shu partda ball yo’qotadi. Men sizga (har doimgidek) faqat ballingizni ko’tarish uchun kerakli narsalarni o’rgataman. Shunda o'ylagan ballingizni ortiqcha vaqt sarflashlarsiz, faqat kerakli narsalarni amalga oshirib olishingiz mumkin.",
+          "Part 1.2 nisbatan oson qism, ayniqsa darajangiz B1 bo’lsa bu yaxshi imkoniyat. Bu partda ham 1.1 kabi jami 5 ballni qo’lga kiritishingiz mumkin. Lekin ko’pchilik shu partda ball yo’qotadi. Men sizga (har doimgidek) faqat ballingizni ko’tarish uchun kerakli narsalarni o’rgataman. Shunda o’ylagan ballingizni ortiqcha vaqt sarflashlarsiz, faqat kerakli narsalarni amalga oshirib olishingiz mumkin.",
           "Xabaringiz bordir, bu partda ekranda ikkita rasm chiqadi va sizga 3 ta savol beriladi. Har bir savoldan oldin bir necha soniya tayyorlanasiz.",
         ),
         piece({ type: "misol" }),
-        ...msgs("Bundan keyin ikki nomni ishlatamiz: RASM SAVOLI (4-savol) va QO’SHIMCHA SAVOLLAR, ya'ni rasmga bog’liq bo’lgan savollar (5 va 6-savollar)."),
+        ...msgs("Bundan keyin ikki nomni ishlatamiz: RASM SAVOLI (4-savol) va QO’SHIMCHA SAVOLLAR, ya’ni rasmga bog’liq bo’lgan savollar (5 va 6-savollar)."),
       ],
     },
     {
@@ -26,7 +26,7 @@ export const PART12_LESSON_0: LessonFlow = {
       button: () => "Davom etish",
       items: () =>
         msgs(
-          "Part 1.2 da aytib o’tganimdek ikkita rasm beriladi, ularni har safar deyarli bir xil usul bilan tasvirlaganimiz uchun, yodlab olish bizga ustunlik beradi. Masalan, bu partda vaqt juda qisqa bo'lgani uchun, hozir sizga 2 ta tayyor narsa beraman.",
+          "Part 1.2 da aytib o’tganimdek ikkita rasm beriladi, ularni har safar deyarli bir xil usul bilan tasvirlaganimiz uchun, yodlab olish bizga ustunlik beradi. Masalan, bu partda vaqt juda qisqa bo’lgani uchun, hozir sizga 2 ta tayyor narsa beraman.",
           "1 · Rasm skeleti — rasm savoli (4-savol) uchun. Har qanday ikki rasmni 45 soniyada tasvirlab berishingizga yordam beradigan struktura.",
           "2 · Uchta javob qolipi — qo’shimcha savollar (5 va 6) uchun. Savol turiga qarab, unga mos qolipni ishlatasiz.",
         ),
@@ -37,7 +37,7 @@ export const PART12_LESSON_0: LessonFlow = {
       // One message per lesson, arriving one by one; the title in bold.
       items: () =>
         msgs(
-          "Avval oldinda bizni nimalar kutayotganini ko'rib olaylik:",
+          "Avval oldinda bizni nimalar kutayotganini ko’rib olaylik:",
           "1-dars (4 daqiqa) — **Ikki sir**. 4 ball bilan 5 ball orasidagi farqni shu yerda ko’rasiz.",
           "2-dars (20 daqiqa) — **Rasm skeleti**. Har qanday ikki rasmni 45 soniyada tasvirlashga ulgurasiz.",
           "3-dars (20 daqiqa) — **Uchta savol turi**. Qo’shimcha savollarga 30 soniyada qanday javob berishni o’rganasiz.",

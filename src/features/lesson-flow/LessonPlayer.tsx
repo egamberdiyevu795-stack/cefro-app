@@ -100,6 +100,10 @@ const TRACKER = [
 ] as const;
 /** The answer bar is shown from lesson 2 (where the answer starts being built). */
 const ANSWER_BAR_FROM = 2;
+/** Above every choice question until the first pick (phone check 11 Dec: the options did not look tappable). */
+const CHOICE_HINT = "Javobni tanlang 👇"; // DRAFT (Umid to approve)
+/** The chip on a score ladder's goal row. */
+const LADDER_GOAL = "Maqsad"; // DRAFT (Umid to approve)
 
 /*
  * The lesson player. Lessons arrive as a chat: each line is a message bubble that appears one by one while the screen
@@ -1058,7 +1062,7 @@ function ScreenView({
       {myOpen && <MyAnswersSheet onClose={() => setMyOpen(false)} />}
       {fullOpen && <FullAnswerSheet includeQ3={screen.savol3 === "done"} details={ctx.details} extras={ctx.extras} onClose={() => setFullOpen(false)} />}
       {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
-      {(buttonLabel || (screen.finish && smallHref) || screen.later || screen.leave) && (
+      {(buttonLabel || (screen.finish && smallHref) || screen.later) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
           {last && rateStep && showButton && <LessonRating step={rateStep} />}
           {buttonLabel && !showButton && (
@@ -1121,11 +1125,6 @@ function ScreenView({
           {screen.finish && delivered && smallHref && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               {smallLabel ?? "Keyinroq davom etaman"}
-            </Link>
-          )}
-          {screen.leave && delivered && (
-            <Link href={mockLink(screen.leave.href, demo)} data-testid="lesson-leave" className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
-              {screen.leave.label}
             </Link>
           )}
           {screen.later && delivered && (
@@ -1376,6 +1375,33 @@ function ItemView({
           </ul>
         </Card>
       );
+    case "score-ladder":
+      return (
+        <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4" data-testid="score-ladder">
+          {item.title && <h2 className="mb-3 text-body font-semibold">{item.title}</h2>}
+          <ol className="space-y-2">
+            {item.rows.map((row) => {
+              const [num, ...unit] = row.score.split(" ");
+              return (
+                <li
+                  key={row.score}
+                  data-goal={row.goal ? "true" : undefined}
+                  className={cx("flex items-center gap-3 rounded-tile border-2 px-3 py-2.5", row.goal ? "border-fg bg-well" : "border-line bg-card")}
+                >
+                  <span className="flex w-12 shrink-0 flex-col items-center leading-none">
+                    <span className="text-heading font-bold">{num}</span>
+                    {unit.length > 0 && <span className="mt-1 text-caption font-medium text-fg-muted">{unit.join(" ")}</span>}
+                  </span>
+                  <span className="min-w-0 flex-1 text-body">
+                    {row.goal && <span className="mb-1 block w-fit rounded-full bg-primary px-2.5 py-0.5 text-caption font-medium text-on-primary">{LADDER_GOAL}</span>}
+                    {row.text}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      );
     case "audio":
       return (
         <Card className="lesson-pop max-w-[90%] border border-line !p-4 sm:!p-4" data-testid="audio-card">
@@ -1520,6 +1546,12 @@ function ItemView({
     case "choice":
       return (
         <div className="lesson-pop space-y-2" role="group" aria-label="Javob variantlari">
+          {/* Phone check 11 Dec: say that these are to tap, until the first pick. */}
+          {picked === null && !solved && (
+            <p className="text-label font-medium text-fg-muted" data-testid={`choice-hint-${item.id}`}>
+              {CHOICE_HINT}
+            </p>
+          )}
           {/* Rule 2: options are shuffled per student (not before hydration, so the server and the browser agree). */}
           {(hydrated && !item.ordered ? shuffleFor(studentSeed(), item.id, item.options) : item.options).map((option) => {
             const faded = wrong.includes(option.id);
@@ -1536,17 +1568,27 @@ function ItemView({
                 data-testid={`option-${item.id}-${option.id}`}
                 onClick={() => onPick(item, option)}
                 className={cx(
-                  "rounded-tile border px-4 py-3 text-left text-lead font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "rounded-tile border-2 px-4 py-3 text-left text-lead font-medium shadow-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  // Pressed: the card sinks a little, so a tap is felt.
+                  "enabled:active:scale-[0.98] enabled:active:bg-well",
                   // One choice style (P1.1-U2): full-width, bordered, the whole card is the target; a row layout looks the same.
                   "w-full",
                   // Right answer: the soft green fill. A pick that only moves on: a grey well. A wrong pick: faded, with the thin amber line.
-                  chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-line bg-card hover:bg-well",
+                  chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-fg-subtle bg-card hover:bg-well",
                   faded && "opacity-50",
                   "disabled:cursor-not-allowed",
                 )}
               >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="min-w-0">
+                <span className="flex items-center justify-between gap-3">
+                  {/* An answer choice, not a text box: the empty circle fills when picked. */}
+                  <span
+                    aria-hidden="true"
+                    data-testid={`option-radio-${option.id}`}
+                    className={cx("flex size-5 shrink-0 items-center justify-center rounded-full border-2", chosen ? "border-fg" : "border-fg-subtle")}
+                  >
+                    {chosen && <span className="size-2.5 rounded-full bg-fg" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
                     {option.label}
                     {option.tag && <span className="mt-1 block w-fit rounded-full border border-line bg-card px-2.5 py-0.5 text-caption font-medium text-fg-muted" data-testid={`option-tag-${option.id}`}>{option.tag}</span>}
                   </span>

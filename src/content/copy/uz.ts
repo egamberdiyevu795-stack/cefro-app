@@ -195,7 +195,7 @@ export const MISTAKE_FALLBACK = { grammar: "Grammatik xato", vocabulary: "So’z
  *  10. MISTAKE_TITLES and MISTAKE_FALLBACK: the fixed list of mistake titles (and the keywords that map old English names).
  *
  *  Numbers to confirm (environment, Vercel)
- *  11. DAILY_SPEND_LIMIT_USD (default 5), LIMIT_ATTEMPTS_GLOBAL_HOUR (now 60), ADMIN_EMAILS (who sees spend and the
+ *  11. DAILY_SPEND_LIMIT_USD (default 5), LIMIT_ATTEMPTS_GLOBAL_HOUR (now 300), ADMIN_EMAILS (who sees spend and the
  *      kill switch), AI_KILL_SWITCH (off).
  *  12. Model prices in src/server/evaluation/pricing.ts: gemini-3.8-flash and gpt-4o-transcribe are unverified;
  *      claude-opus-5-5 is the Anthropic list price.

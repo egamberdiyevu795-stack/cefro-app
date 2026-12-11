@@ -85,8 +85,8 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
       const signedIn = (await response.json().catch(() => null)) as { userId?: unknown } | null;
       if (typeof signedIn?.userId === "string" && signedIn.userId) {
         posthog.identify(signedIn.userId, { email, role: isRegister ? role : undefined });
-        if (isRegister) posthog.capture("user_signed_up", { role });
-        else posthog.capture("user_signed_in");
+        if (isRegister) posthog.capture("user_signed_up", { role, method: "email" });
+        else posthog.capture("user_signed_in", { method: "email" });
       }
       // The account exists and is signed in; now its role. A failure here leaves a working student account, and the
       // Account page can still switch it, so it never costs the person their sign-up.

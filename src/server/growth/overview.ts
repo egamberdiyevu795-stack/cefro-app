@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNotNull, notInArray, sql } from "drizzle-orm";
 import { uzDayStart } from "@/domain/access";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
@@ -7,6 +7,7 @@ import { accessGrants, analyticsEvents, practiceSessions, speakingAttempts, user
 import { spendSince } from "@/server/cost/ai-cost";
 import { readStoredKillSwitch } from "@/server/cost/ai-cost";
 import { INVITE_REWARD_ACTOR } from "./invites";
+import { REMINDER_EVENTS } from "@/server/telegram/reminders";
 import { FIRST_STEPS_DAYS, firstSteps, type FirstStepsColumn } from "@/domain/growth/first-steps";
 import { parseProgress } from "@/domain/lessons/progress";
 
@@ -44,7 +45,8 @@ export async function overview(now = new Date()): Promise<Overview> {
   const todayIso = today.toISOString();
   const [answered, evented, mocks, spent, stored, invited, invitedScored, rewards] = await Promise.all([
     db.selectDistinct({ id: speakingAttempts.userId }).from(speakingAttempts).where(gte(speakingAttempts.createdAt, todayIso)).all(),
-    db.selectDistinct({ id: analyticsEvents.userId }).from(analyticsEvents).where(and(isNotNull(analyticsEvents.userId), gte(analyticsEvents.occurredAt, todayIso))).all(),
+    // The bot's reminder bookkeeping is not the student being active.
+    db.selectDistinct({ id: analyticsEvents.userId }).from(analyticsEvents).where(and(isNotNull(analyticsEvents.userId), gte(analyticsEvents.occurredAt, todayIso), notInArray(analyticsEvents.name, [...REMINDER_EVENTS]))).all(),
     db.select({ n: count() }).from(practiceSessions).where(and(eq(practiceSessions.kind, "full_mock"), gte(practiceSessions.createdAt, todayIso))).get(),
     spendSince(today),
     readStoredKillSwitch(),

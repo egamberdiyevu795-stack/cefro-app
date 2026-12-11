@@ -31,12 +31,13 @@ export const PART12_LESSON_1: LessonFlow = {
           "Part 1.2 ni ko’pchilik oson deb o’ylaydi va yaxshi tayyorlanmasdan, part o’quvchidan nimani talab qilayotganini o’rganmasdan imtihonga kirib ketadi. Natijada 5 ball o’rniga 3 yoki 4 ball oladi. Bu esa bunday oson part uchun kam hisoblanadi. Shuning uchun keling ishni baholash mezonini o’rganishdan boshlaymiz.",
         ),
         {
-          kind: "card",
+          // Phone check 11 Dec: the arrow lines were hard to read, so a ladder (DRAFT rows, Umid to approve).
+          kind: "score-ladder",
           title: "Part 1.2 baholash mezoni (5 dan)",
-          lines: [
-            { text: "B1 darajadagi til + 3 tadan 2 ta savolga javob → 3 oladi" },
-            { text: "B1 darajadagi til + 3 tadan 3 ta savolga javob → 4 oladi" },
-            { text: "B1 dan yuqori grammatika va lug’at + 3 ta savolga javob → 5 oladi" },
+          rows: [
+            { score: "3 ball", text: "B1 darajada gapirasiz, 2 ta savolga javob berasiz" }, // DRAFT (Umid to approve)
+            { score: "4 ball", text: "B1 darajada gapirasiz, 3 ta savolga ham javob berasiz" }, // DRAFT (Umid to approve)
+            { score: "5 ball", text: "3 ta savolga javob + B1 dan yuqori grammatika va so‘zlar", goal: true }, // DRAFT (Umid to approve)
           ],
         },
         ...msgs("Qanday qilib 5 ballni qo’lga kiritishni o’rganib oldik, endi esa darsda ikkita sirni o’rganamiz: birinchisi rasmni to’g’ri tasvirlash haqida, ikkinchisi qo’shimcha savollar haqida."),

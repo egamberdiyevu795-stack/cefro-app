@@ -1,6 +1,6 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { deleteExpiredAudio } from "@/server/audio-retention/delete-expired-audio";
 import { getEnv } from "@/server/config/env";
+import { isAuthorisedCron } from "@/server/cron-auth";
 import { errorResponse, withErrorHandling } from "@/server/http";
 
 // Each run handles every recording that is due; a run that stops early leaves the rest for the next day.
@@ -14,16 +14,9 @@ export const dynamic = "force-dynamic";
  * Safe to call twice (server/audio-retention/delete-expired-audio.ts).
  */
 export const GET = withErrorHandling(async (request: Request) => {
-  if (!authorised(request.headers.get("authorization"), getEnv().CRON_SECRET)) {
+  if (!isAuthorisedCron(request.headers.get("authorization"), getEnv().CRON_SECRET)) {
     return errorResponse(401, "unauthorised", "Ruxsat yo’q.");
   }
   const summary = await deleteExpiredAudio();
   return Response.json(summary, { headers: { "Cache-Control": "no-store" } });
 });
-
-function authorised(header: string | null, secret: string | undefined): boolean {
-  if (!secret || secret.length < 16 || !header) return false;
-  // Compare digests, so the comparison takes the same time whatever the lengths.
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
-}

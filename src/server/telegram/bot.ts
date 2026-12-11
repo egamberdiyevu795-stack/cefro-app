@@ -7,6 +7,7 @@ import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { logger } from "@/server/logging/logger";
 import { confirmLoginRequest, loginRequestIdFromStart } from "./bot-login";
+import { REMINDER_COPY, stopReminders } from "./reminders";
 
 /*
  * The CEFRO bot (@Cefrobot). Students open it from the app with their account code (domain/telegram.ts); the bot answers
@@ -121,6 +122,12 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
     const identity = from ? { id: String(from.id), username: from.username?.trim().slice(0, 64) || null, firstName: from.first_name?.trim().slice(0, 64) || null } : null;
     const done = identity ? await confirmLoginRequest(await getDb(), loginId, identity).catch(() => false) : false;
     await reply(done ? TELEGRAM_COPY.loginDone : TELEGRAM_COPY.loginExpired);
+    return;
+  }
+  // "/stop": no more lesson reminders (reminders.ts). Answered even when no account matches, so it always looks done.
+  if (/^\/stop(@\w+)?$/i.test(text)) {
+    if (message.from) await stopReminders(await getDb(), String(message.from.id)).catch(() => false);
+    await reply(REMINDER_COPY.stopped);
     return;
   }
   if (String(chatId) === adminChat) return; // the admin's own messages are not requests

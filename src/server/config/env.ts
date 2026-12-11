@@ -223,6 +223,11 @@ const envSchema = z.object({
    * TELEGRAM_BOT_TOKEN and the bot's domain set in BotFather (/setdomain → cefro-app.vercel.app); "off" until then.
    */
   TELEGRAM_LOGIN: z.enum(["on", "off"]).default("off"),
+  /**
+   * Lesson reminders from the bot (server/telegram/reminders.ts, daily cron /api/cron/telegram-reminders): at most 2 messages
+   * to a Telegram-signed-in student who has not finished a lesson. "off" stops them all at once (then Redeploy).
+   */
+  TELEGRAM_REMINDERS: z.enum(["on", "off"]).default("on"),
 
   /**
    * Email (only the "Parolni unutdingizmi" link today): server/email/email.ts and docs/password-reset.md. "auto" = SMTP

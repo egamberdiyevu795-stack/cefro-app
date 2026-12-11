@@ -18,7 +18,7 @@ import {
 } from "@/domain/access";
 import { getAnySpeakingTask } from "@/content/speaking";
 import { EXAM_PART_IDS, examPartOf, type ExamPartId } from "@/domain/speaking/exam-part";
-import type { AccessLock } from "@/domain/consent";
+import { RECORDING_LOCKED_MESSAGE, type AccessLock } from "@/domain/consent";
 import { COST_COPY, CREDITS_COPY } from "@/content/copy/uz";
 import { isMockRetry, planRetry, retriesLeft, retryNote, type PaidWith, type RetryPlan } from "@/domain/credits";
 import { assertAiAvailable, assertSignedInForScoring, killSwitchOn, scoringNeedsAccount, spendToday } from "@/server/cost/ai-cost";
@@ -26,6 +26,8 @@ import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { appSettings, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
 import { HttpError } from "@/server/errors";
+import { earnedMocks } from "@/domain/plan";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 
 /*
  * Access limits (domain/access.ts): the free amounts from `app_settings`, each account's own access from `users`, and the
@@ -168,6 +170,8 @@ export interface AccessSummary {
   lesson8Free: boolean;
   /** Telegram login is on and this account has not signed in with Telegram: no free allowances until it does. */
   telegramNeeded: boolean;
+  /** The free mock for finishing every lesson of a part, counted in `mocksLeft` (0 or 1). */
+  earnedMocks: number;
   access: UserAccess;
 }
 
@@ -191,16 +195,21 @@ export async function accessSummary(userId: string, now = new Date(), settings?:
   const { kind, mocksConverted, lesson8FreeUsedAt, telegramId, createdAt, ...access } = await readUserAccess(userId);
   const telegramNeeded = kind === "registered" && needsTelegram({ telegramId, createdAt });
   const s: AccessSettings = telegramNeeded ? { ...base, ...NO_FREE } : base;
-  const [mocksStarted, allMocks, retriesUsed, practiceToday] = await Promise.all([
+  const [mocksStarted, allMocks, retriesUsed, practiceToday, progress] = await Promise.all([
     countStartedMocks(userId, "own"),
     countStartedMocks(userId, "all"),
     countRetriesUsed(userId),
     countPracticeToday(userId, now),
+    readLessonProgress(userId),
   ]);
+  // The free mock for finishing every lesson of one part (owner, 11 Dec): a free allowance, so like the others it needs
+  // the Telegram sign-in while that rule is on, and only a registered account gets it.
+  const earned = kind === "registered" && !telegramNeeded ? earnedMocks(progress.done) : 0;
   return {
     limited: accessLimitsOn(),
     registered: kind === "registered",
-    mocksLeft: mocksLeft(s, access, mocksStarted, mocksConverted),
+    mocksLeft: mocksLeft(s, access, mocksStarted, mocksConverted, earned),
+    earnedMocks: earned,
     mocksStarted,
     practicePerDay: practicePerDay(s, access),
     practiceToday: practiceToday.total,
@@ -277,7 +286,7 @@ export async function assertPracticeAllowance(userId: string, part: ExamPartId, 
     throw new HttpError(
       429,
       "practice_allowance_reached",
-      "Javobingizni yozib olish uchun balansingiz yetarli emas. Davom etish uchun admin bilan Telegram orqali bog’laning.",
+      RECORDING_LOCKED_MESSAGE.practice_limit,
       secondsToTomorrow(now),
     );
   }

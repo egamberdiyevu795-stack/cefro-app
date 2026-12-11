@@ -83,10 +83,13 @@ export const NO_EXTRA_ACCESS: UserAccess = {
 /** "unlimited", or how many are left (never below zero). */
 export type Left = number | "unlimited";
 
-/** `converted`: mock credits turned into retries (domain/credits.ts); `started`: own mocks, not teacher class mocks. */
-export function mocksLeft(settings: AccessSettings, access: UserAccess, started: number, converted = 0): Left {
+/**
+ * `converted`: mock credits turned into retries (domain/credits.ts); `started`: own mocks, not teacher class mocks;
+ * `earned`: the free mock for finishing every lesson of a part (domain/plan.ts, 0 or 1).
+ */
+export function mocksLeft(settings: AccessSettings, access: UserAccess, started: number, converted = 0, earned = 0): Left {
   if (access.mocksUnlimited) return "unlimited";
-  return Math.max(0, settings.freeMocks + access.mocksGranted - started - converted);
+  return Math.max(0, settings.freeMocks + access.mocksGranted + earned - started - converted);
 }
 
 /** Today's practice answers outside a mock: all of them, and those of each part (an unknown task counts in `total` only). */

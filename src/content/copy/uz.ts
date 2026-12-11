@@ -6,35 +6,63 @@
  */
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"] as const;
 
+/**
+ * The plan screen (`/pricing`, owner decisions 11 Dec 2026). Numbers come from src/config/pricing.ts.
+ * DRAFT (Claude, 11 Dec), waiting for Umid's approval: every string below except `resultImages`, `pricingLink`,
+ * `anotherMock` and `back`, which were approved before.
+ */
 export const PRICING_COPY = {
-  /** The page's small grey first line. */
-  eyebrow: "Part 2 darslari — bepul.",
-  title: "Mock imtihon paketlari",
-  subtitle: "Imtihondagidek to’liq mock. Natijani bir necha daqiqada olasiz.",
-  /** The grey pill: "<offer> · <date>gacha". The date is written from offerEndsAt in src/config/pricing.ts. */
-  offerPill: (date: { day: number; month: number }) => `Ilk foydalanuvchilar narxi · ${date.day} ${MONTHS[date.month - 1] ?? ""}gacha`,
-  listLabel: "Paketni tanlang",
-  /** The one-time top block (shown only before the first purchase). */
-  trialTitle: "Birinchi marta? Sinab ko’ring",
-  trialOnce: "Faqat bir marta",
-  /** The group below it. */
-  packagesTitle: "Paketlar",
-  recommended: "Tavsiya",
-  mocksCount: (n: number) => `${n} ta mock`,
-  somAmount: (amount: string) => `${amount} so’m`,
-  perMock: (amount: string) => `Har bir mock ${amount} so’m`,
-  /** Screen-reader text after the crossed-out later price (a screen reader skips strikethrough). */
-  laterPriceSr: (amount: string) => `keyinchalik ${amount} so’m`,
-
-  eachMockTitle: "Har bir mockda",
-  eachMockItems: [
-    "Imtihondagidek 4 qism, taxminan 15 daqiqa",
-    "Javobingizning ovozi va matni tekshiriladi",
-    "Qaysi darsni takrorlash kerakligi ko’rsatiladi",
-    "Natija bir necha daqiqada tayyor",
+  title: "CEFRO obunasi",
+  subtitle: "Barcha darslar va to‘liq mock imtihonlar bitta obunada.",
+  /** "19 000 so’m" and "30 kun" next to it. */
+  somAmount: (amount: string) => `${amount} so‘m`,
+  forDays: (days: number) => `${days} kun`,
+  includesTitle: "Obunada nima bor",
+  includes: (plan: { days: number; mocks: number }) => [
+    `Barcha darslar ${plan.days} kun ochiq: Part 1.1, 1.2, 2 va 3`,
+    `${plan.mocks} ta to‘liq mock imtihon: imtihondagidek 4 qism, AI ball va xatolarni ko‘rsatadi`,
+    "Har mockdan keyin qaysi darsni takrorlash kerakligi ko‘rsatiladi",
   ],
+  /** Why the student is here (`?sabab=`): the 10 free days ended, no mock left, or no single answer left. */
+  reasons: {
+    darslar: {
+      title: "10 kunlik bepul kirish tugadi",
+      text: "Darslarni davom ettirish uchun obunani oling. Natijalaringiz va darsdagi joyingiz saqlanib qoladi.",
+    },
+    mock: {
+      title: "Mock qolmadi",
+      text: "Yangi mock uchun obunani oling.",
+    },
+    balans: {
+      title: "Balans yetarli emas",
+      text: "Javobingizni AI tekshirishi uchun obunani oling: unda to‘liq mock imtihonlar bor, har biri hamma partni tekshiradi.",
+    },
+  },
+  /** The grey line under the title: where the student stands now. */
+  trialLeft: (days: number) => `Bepul kirish: yana ${days} kun`,
+  /** "10-yanvar". */
+  dayMonth: (date: { day: number; month: number }) => `${date.day}-${MONTHS[date.month - 1] ?? ""}`,
+  planActive: (date: { day: number; month: number }) => `Obunangiz ${date.day}-${MONTHS[date.month - 1] ?? ""}gacha faol`,
+  /** The Darslar tab's line about the trial or the plan, and the free mock for finishing a part. */
+  bannerLocked: "10 kunlik bepul kirish tugadi. Darslarni davom ettirish uchun obuna kerak.",
+  bannerSeePlan: "Obunani ko‘rish",
+  freeMockTitle: "🎁 Bepul mock ochildi",
+  freeMockText: "Bitta partning barcha darslarini tugatdingiz. Endi imtihondagidek to‘liq mockni bepul topshiring.",
+  freeMockButton: "Mockni boshlash",
+  stepsTitle: "Qanday sotib olinadi",
+  steps: [
+    "Pastdagi tugmani bosing: Telegram’da CEFRO boti ochiladi.",
+    "Botda «Start» tugmasini bosing. Admin sizga to‘lov ma’lumotini yuboradi.",
+    "To‘lovdan keyin admin tasdiqlaydi va obuna darhol ochiladi.",
+  ],
+  buy: "Telegram orqali sotib olish",
+  /** Not signed in: the plan is given to an account, so sign-up comes first. */
+  signUp: "Hisob ochish",
+  signUpNote: "Obuna hisobingizga beriladi. Avval hisob oching, keyin shu sahifaga qaytasiz.",
+  /** The grey note under the disabled button while the bot username is empty. */
+  buyUnavailable: "Sotib olish hozircha ochilmagan. Tez orada.",
 
-  resultTitle: "Natija qanday ko’rinadi",
+  resultTitle: "Mock natijasi qanday ko’rinadi",
   /** Real example result screens (anonymised, with the student's permission), in swipe order. Files: public/paywall/. */
   resultImages: [
     { src: "/paywall/result-overview.webp", alt: "Namuna natija: umumiy daraja B1, speaking 49 / 75 va to’rtta qism bahosi" },
@@ -44,20 +72,6 @@ export const PRICING_COPY = {
   resultCaption: "Namuna natija",
   /** Screen-reader label of each dot: "1-rasm" … */
   resultDot: (n: number) => `${n}-rasm`,
-
-  compareTitle: "Offline mock bilan solishtiring",
-  compareColumns: { label: "", cefro: "CEFRO", offline: "Offline mock" },
-  /** {cefroPrice} = the cheapest price per mock in "Paketlar" now; {offlinePrice} = PRICING.offlineMockPrice. */
-  compareRows: [
-    // Same shape in both columns, each value short enough for one line on a phone.
-    { label: "Bitta mock narxi", cefro: "{cefroPrice} so’mdan", offline: "{offlinePrice} so’m" },
-    { label: "Natija qachon tayyor", cefro: "2–3 daqiqada", offline: "Bir necha kunda" },
-    { label: "Nimani olasiz", cefro: "Ball, xatolar, keyingi dars", offline: "Asosan faqat ball" },
-  ],
-
-  buy: "Telegram orqali sotib olish",
-  /** The grey note under the disabled button while the bot username is empty. */
-  buyUnavailable: "Sotib olish hozircha ochilmagan. Tez orada.",
 
   /** Footer link ("Narxlar") and the result page's link ("Yana mock"). */
   pricingLink: "Narxlar",
@@ -82,17 +96,20 @@ export const COST_COPY = {
   telegramNeeded: "Bepul baholash Telegram orqali kirgan hisoblarga beriladi. Bir marta Telegram orqali kiring va davom eting.",
   telegramButton: "Telegram orqali kirish",
   /** The grey line under them. */
-  waitHint: "Darslar bepul va cheklovsiz: kutayotganingizda ularni o’qishingiz mumkin.",
+  // DRAFT (Claude, 11 Dec): lessons are free for 10 days, then with the plan (no longer "cheklovsiz").
+  waitHint: "Kutayotganingizda darslarni o‘qishingiz mumkin: ular 10 kun bepul, keyin obunada ochiq.",
 } as const;
 
 /** Credits (domain/credits.ts): the mock balance and the retry balance. */
 export const CREDITS_COPY = {
   /** A new mock with 0 mock credits. */
-  noMocks: "Mock imtihon uchun mock qolmadi. Yangi mocklarni “Narxlar” sahifasida olishingiz mumkin.",
+  // DRAFT (Claude, 11 Dec): the one plan replaces the packages.
+  noMocks: "Mock imtihon uchun mock qolmadi. Obunada 2 ta to‘liq mock bor.",
   noMocksTitle: "Mock qolmadi",
   noRetriesTitle: "Qayta urinish qolmadi",
   /** The black button of the "no mocks" lock: opens /pricing. */
-  seePrices: "Narxlarni ko’rish",
+  // DRAFT (Claude, 11 Dec).
+  seePrices: "Obunani ko‘rish",
   /** A retry of a mock answer with 0 retries and 0 mock credits to turn into retries. */
   noRetries: "Qayta urinishlar tugadi. Yangi mock olsangiz, 1 mock o’rniga 4 ta qayta urinish olasiz.",
   /** Next to "Shu maqsad bilan qayta urinish": the retries left. */

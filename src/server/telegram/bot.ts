@@ -1,8 +1,11 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { PRICING_PACKAGES } from "@/config/pricing";
+import { PLAN } from "@/config/pricing";
+import { PRICING_COPY } from "@/content/copy/uz";
+import { formatSom, tashkentDay } from "@/domain/pricing/offer";
 import { parseStartText, type StartRequest } from "@/domain/telegram";
 import { searchStudents } from "@/server/access/admin";
+import { grantPlanByUserCode } from "@/server/access/plan";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { logger } from "@/server/logging/logger";
@@ -11,8 +14,9 @@ import { REMINDER_COPY, stopReminders } from "./reminders";
 
 /*
  * The CEFRO bot (@Cefrobot). Students open it from the app with their account code (domain/telegram.ts); the bot answers
- * them and tells the admin chat who asked and for what. The admin then gives access on /admin (search by the code).
- * It never grants anything itself: access and payments stay a person's decision.
+ * them and tells the admin chat who asked and for what, with a "✅ To‘lovni tasdiqlash" button (owner, 11 Dec). The bot
+ * grants the plan only when the admin taps that button in the admin chat (server/access/plan.ts): access and payments stay
+ * a person's decision. The admin can answer a student by replying to the bot's message about them (payment details).
  */
 
 const API = "https://api.telegram.org";
@@ -20,7 +24,11 @@ const API = "https://api.telegram.org";
 export const TELEGRAM_COPY = {
   askedFromApp: "Salom! Ruxsat so’rash uchun CEFRO ilovasidagi “Admin bilan bog’lanish” tugmasini bosing, shunda hisobingiz avtomatik yuboriladi.",
   accessReceived: "So’rovingiz qabul qilindi. Admin ko’rib chiqib, sizga shu yerda yozadi.",
-  purchaseReceived: (name: string) => `“${name}” paketi uchun so’rovingiz qabul qilindi. Admin to’lov tafsilotlarini shu yerda yuboradi.`,
+  // DRAFT (Claude, 11 Dec), waiting for Umid's approval: the plan request and approval.
+  purchaseReceived: (name: string, price: number) =>
+    `«${name}» obunasi (${formatSom(price)} so‘m) uchun so‘rovingiz qabul qilindi. Admin to‘lov ma’lumotini shu yerda yuboradi. To‘lovdan keyin obuna darhol ochiladi.`,
+  planApproved: (until: string, mocks: number) =>
+    `✅ To‘lovingiz tasdiqlandi! Barcha darslar ${until}gacha ochiq va hisobingizga ${mocks} ta mock qo‘shildi. CEFRO sahifasiga qayting.`,
   messageForwarded: "Xabaringiz adminga yuborildi.",
   adminNobody: "Hisob kodi topilmadi. Ilovadagi tugma orqali qayta urinib ko’ring.",
   // DRAFT (Claude, 9 Dec), waiting for Umid's approval: the bot's answers to "Telegram orqali kirish".
@@ -28,13 +36,35 @@ export const TELEGRAM_COPY = {
   loginExpired: "Bu havola eskirgan. CEFRO’da «Telegram orqali kirish» tugmasini qayta bosing.",
 } as const;
 
+/** What only the admin chat sees (the owner's own words can be plain). */
+export const ADMIN_COPY = {
+  approveButton: "✅ To‘lovni tasdiqlash",
+  replyHint: "Talabaga yozish uchun shu xabarga javob (Reply) qiling.",
+  approved: (until: string, mocks: number) => `✅ Tasdiqlandi: darslar ${until}gacha, +${mocks} mock.`,
+  alreadyDone: "Bu so‘rov allaqachon tasdiqlangan.",
+  noAccount: "Hisob topilmadi (ro‘yxatdan o‘tmagan bo‘lishi mumkin). Talabadan emailini so‘rang va /admin da bering.",
+  manyAccounts: "Bu kod bilan bir nechta hisob bor. /admin da email bo‘yicha bering.",
+  sent: "Yuborildi ✅",
+  notSent: "Yuborilmadi: talaba botni to‘xtatgan bo‘lishi mumkin.",
+  replyNoChat: "Bu xabarda talaba chati yo‘q. Bot yuborgan so‘rovga javob (Reply) qiling.",
+  fromAdmin: "Admin",
+} as const;
+
 interface TelegramUser {
   id: number;
   username?: string;
   first_name?: string;
 }
+interface TelegramMessage {
+  message_id: number;
+  chat: { id: number; type: string };
+  from?: TelegramUser;
+  text?: string;
+  reply_to_message?: { message_id: number; text?: string };
+}
 export interface TelegramUpdate {
-  message?: { message_id: number; chat: { id: number; type: string }; from?: TelegramUser; text?: string };
+  message?: TelegramMessage;
+  callback_query?: { id: string; from: TelegramUser; message?: TelegramMessage; data?: string };
 }
 
 /** The header Telegram sends back on every webhook call: derived from the token, so nothing else has to be stored. */
@@ -48,7 +78,7 @@ export function isAuthorisedWebhook(header: string | null, token: string | undef
   return timingSafeEqual(digest(header), digest(webhookSecretFor(token)));
 }
 
-async function call(token: string, method: string, body: Record<string, unknown>): Promise<boolean> {
+async function callJson(token: string, method: string, body: Record<string, unknown>): Promise<{ ok: boolean; result?: unknown }> {
   try {
     const response = await fetch(`${API}/bot${token}/${method}`, {
       method: "POST",
@@ -57,21 +87,66 @@ async function call(token: string, method: string, body: Record<string, unknown>
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) logger.warn("Telegram call failed", { method, status: response.status });
-    return response.ok;
+    const json = (await response.json().catch(() => null)) as { ok?: boolean; result?: unknown } | null;
+    return { ok: response.ok && json?.ok !== false, result: json?.result };
   } catch (error) {
     logger.warn("Telegram call error", { method, error: String(error) });
-    return false;
+    return { ok: false };
   }
 }
+
+async function call(token: string, method: string, body: Record<string, unknown>): Promise<boolean> {
+  return (await callJson(token, method, body)).ok;
+}
+
+/** The updates the bot needs: messages, and the admin's taps on "✅ To‘lovni tasdiqlash". */
+export const ALLOWED_UPDATES = ["message", "callback_query"] as const;
 
 /** Connect Telegram to this site: every update goes to `${origin}/api/telegram/webhook` with the derived secret. */
 export async function registerWebhook(token: string, origin: string): Promise<boolean> {
   return call(token, "setWebhook", {
     url: `${origin}/api/telegram/webhook`,
     secret_token: webhookSecretFor(token),
-    allowed_updates: ["message"],
+    allowed_updates: ALLOWED_UPDATES,
     drop_pending_updates: false,
   });
+}
+
+let updatesChecked = false;
+
+/**
+ * A webhook registered before 11 Dec gets messages only, so the approve button would never arrive. Once per server
+ * instance, the first update re-registers the same address with button taps added. No manual step for the owner.
+ */
+async function ensureAllowedUpdates(token: string): Promise<void> {
+  if (updatesChecked) return;
+  updatesChecked = true;
+  const info = await callJson(token, "getWebhookInfo", {});
+  const result = info.result as { url?: string; allowed_updates?: string[] } | undefined;
+  if (!info.ok || !result?.url) return;
+  if (ALLOWED_UPDATES.every((u) => result.allowed_updates?.includes(u))) return;
+  await call(token, "setWebhook", { url: result.url, secret_token: webhookSecretFor(token), allowed_updates: ALLOWED_UPDATES, drop_pending_updates: false });
+}
+
+/**
+ * "Chat: 12345" in the bot's own admin messages: where the admin's reply goes. The LAST such line counts: the bot writes it
+ * after the student's own text, so a student cannot point the admin's reply at someone else by typing one.
+ */
+const CHAT_LINE = /^Chat: (-?\d{1,20})$/gm;
+
+export function studentChatFrom(text: string | undefined): string | null {
+  const all = text ? [...text.matchAll(CHAT_LINE)] : [];
+  return all.length ? all[all.length - 1][1] : null;
+}
+
+/** The approve button's data: `plan:<userCode>:<studentChatId>` (under Telegram's 64-byte limit). */
+export function approveData(userCode: string, chatId: number | string): string {
+  return `plan:${userCode}:${chatId}`;
+}
+
+export function parseApproveData(data: string | undefined): { userCode: string; chatId: string } | null {
+  const match = /^plan:([a-z0-9]{8}):(-?\d{1,20})$/.exec(data ?? "");
+  return match ? { userCode: match[1], chatId: match[2] } : null;
 }
 
 function who(from: TelegramUser | undefined): string {
@@ -80,10 +155,7 @@ function who(from: TelegramUser | undefined): string {
 }
 
 function requestLine(request: StartRequest): string {
-  if (request.kind === "purchase") {
-    const pack = PRICING_PACKAGES.find((p) => p.id === request.packageId);
-    return pack ? `Paket: ${pack.name} (${pack.mocks} ta mock, ${pack.price.toLocaleString("en-US").replace(/,/g, " ")} so’m)` : `Paket: ${request.packageId}`;
-  }
+  if (request.kind === "purchase") return `Obuna: ${PLAN.name} (${PLAN.price} so‘m, ${PLAN.days} kun, ${PLAN.mocks} ta mock)`;
   return "Ruxsat so’rayapti (mashq limiti tugagan)";
 }
 
@@ -98,17 +170,82 @@ async function studentLine(userCode: string): Promise<string> {
   return `Kod: ${userCode} (hisob topilmadi)`;
 }
 
+/** The admin tapped "✅ To‘lovni tasdiqlash": open the plan, mark the message, tell the student. */
+async function handleApprove(token: string, adminChat: string | undefined, query: NonNullable<TelegramUpdate["callback_query"]>): Promise<void> {
+  const answer = (text: string) => call(token, "answerCallbackQuery", { callback_query_id: query.id, text, show_alert: true });
+  const message = query.message;
+  const request = parseApproveData(query.data);
+  // Only a tap inside the admin chat counts: the button is never shown anywhere else, and a forged one is refused.
+  if (!adminChat || !message || String(message.chat.id) !== adminChat || !request) {
+    await answer("Ruxsat yo‘q.");
+    return;
+  }
+  const result = await grantPlanByUserCode(request.userCode, `${message.chat.id}:${message.message_id}`).catch((error) => {
+    logger.warn("Telegram bot: plan grant failed", { error: String(error) });
+    return null;
+  });
+  if (!result) {
+    await answer("Xatolik. Qayta urinib ko‘ring.");
+    return;
+  }
+  if (!result.ok) {
+    await answer(result.reason === "already_done" ? ADMIN_COPY.alreadyDone : result.reason === "many_accounts" ? ADMIN_COPY.manyAccounts : ADMIN_COPY.noAccount);
+    return;
+  }
+  const until = PRICING_COPY.dayMonth(tashkentDay(result.until));
+  await answer(ADMIN_COPY.approved(until, result.mocks));
+  await call(token, "editMessageText", {
+    chat_id: message.chat.id,
+    message_id: message.message_id,
+    text: `${message.text ?? ""}\n\n${ADMIN_COPY.approved(until, result.mocks)}`.slice(0, 4000),
+  });
+  await call(token, "sendMessage", { chat_id: request.chatId, text: TELEGRAM_COPY.planApproved(until, result.mocks) });
+}
+
+/** The admin replied to the bot's message about a student: send the reply to that student. */
+async function handleAdminReply(token: string, message: TelegramMessage): Promise<void> {
+  const text = (message.text ?? "").trim();
+  if (!message.reply_to_message || !text) return;
+  const chat = studentChatFrom(message.reply_to_message.text);
+  const reply = (body: string) => call(token, "sendMessage", { chat_id: message.chat.id, text: body, reply_to_message_id: message.message_id });
+  if (!chat) {
+    await reply(ADMIN_COPY.replyNoChat);
+    return;
+  }
+  const sent = await call(token, "sendMessage", { chat_id: chat, text: `${ADMIN_COPY.fromAdmin}: ${text.slice(0, 3500)}` });
+  await reply(sent ? ADMIN_COPY.sent : ADMIN_COPY.notSent);
+}
+
 /** Handle one update. Never throws: Telegram retries a failing webhook, and a retry storm helps nobody. */
 export async function handleUpdate(update: TelegramUpdate): Promise<void> {
   const env = getEnv();
   const token = env.TELEGRAM_BOT_TOKEN;
+  if (!token) return;
+  await ensureAllowedUpdates(token).catch(() => undefined);
+  const adminChat = env.TELEGRAM_ADMIN_CHAT_ID;
+  if (update.callback_query) {
+    await handleApprove(token, adminChat, update.callback_query);
+    return;
+  }
   const message = update.message;
-  if (!token || !message || message.chat.type !== "private") return;
+  if (!message) return;
   const chatId = message.chat.id;
   const text = (message.text ?? "").trim();
-  const adminChat = env.TELEGRAM_ADMIN_CHAT_ID;
+  // The admin chat (a private chat with the owner, or a group): its replies go to the student, nothing else is a request.
+  if (adminChat && String(chatId) === adminChat && !/^\/myid(@\w+)?$/i.test(text) && !loginRequestIdFromStart(text)) {
+    await handleAdminReply(token, message);
+    return;
+  }
+  if (message.chat.type !== "private") return;
   const reply = (body: string) => call(token, "sendMessage", { chat_id: chatId, text: body });
-  const tellAdmin = (body: string) => (adminChat ? call(token, "sendMessage", { chat_id: adminChat, text: body }) : Promise.resolve(false));
+  const tellAdmin = (body: string, approve?: string) =>
+    adminChat
+      ? call(token, "sendMessage", {
+          chat_id: adminChat,
+          text: body,
+          ...(approve ? { reply_markup: { inline_keyboard: [[{ text: ADMIN_COPY.approveButton, callback_data: approve }]] } } : {}),
+        })
+      : Promise.resolve(false);
 
   if (/^\/myid(@\w+)?$/i.test(text)) {
     await reply(`Chat id: ${chatId}`);
@@ -130,7 +267,6 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
     await reply(REMINDER_COPY.stopped);
     return;
   }
-  if (String(chatId) === adminChat) return; // the admin's own messages are not requests
 
   if (text.startsWith("/start")) {
     const request = parseStartText(text);
@@ -138,13 +274,16 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
       await reply(TELEGRAM_COPY.askedFromApp);
       return;
     }
-    const pack = request.kind === "purchase" ? PRICING_PACKAGES.find((p) => p.id === request.packageId) : undefined;
-    await reply(request.kind === "purchase" && pack ? TELEGRAM_COPY.purchaseReceived(pack.name) : TELEGRAM_COPY.accessReceived);
-    await tellAdmin(`${requestLine(request)}\n${await studentLine(request.userCode)}\nTelegram: ${who(message.from)}`);
+    await reply(request.kind === "purchase" ? TELEGRAM_COPY.purchaseReceived(PLAN.name, PLAN.price) : TELEGRAM_COPY.accessReceived);
+    // Both kinds can be paid for with the plan, so both carry the approve button.
+    await tellAdmin(
+      `${requestLine(request)}\n${await studentLine(request.userCode)}\nTelegram: ${who(message.from)}\nChat: ${chatId}\n\n${ADMIN_COPY.replyHint}`,
+      approveData(request.userCode, chatId),
+    );
     return;
   }
   if (text) {
     await reply(TELEGRAM_COPY.messageForwarded);
-    await tellAdmin(`Xabar — ${who(message.from)}:\n${text.slice(0, 1500)}`);
+    await tellAdmin(`Xabar — ${who(message.from)}:\n${text.slice(0, 1500)}\nChat: ${chatId}`);
   }
 }

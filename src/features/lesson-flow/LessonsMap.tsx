@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { LessonProgress } from "@/domain/lessons/progress";
+import { mergeProgress, parseProgress, type LessonProgress } from "@/domain/lessons/progress";
 import { DemoLabel, Icon, ProgressBar, cx } from "@/components/ds";
 import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, timeLeftText, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
@@ -10,8 +10,19 @@ import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
 import { MyAnswersSheet } from "./Part11Answers";
 import type { StartPart } from "@/content/lesson-flow/speaking-intro";
 
-/** This browser's progress as a string (stable between renders, so `useSyncExternalStore` only updates on a change). */
-function useProgressRaw(owner: string): string {
+/** The shape `useProgressRaw` compares: finished lessons, when each unfinished one was left, and the chosen start part. */
+function serialize(s: { done: Record<string, number>; resume: Record<string, { at?: number }>; start?: { part: StartPart } }): string {
+  return JSON.stringify({ done: s.done, resume: Object.fromEntries(Object.entries(s.resume).map(([step, r]) => [step, r.at])), start: s.start?.part });
+}
+
+/**
+ * This browser's progress as a string (stable between renders, so `useSyncExternalStore` only updates on a change).
+ * Before the page is interactive (the server's render and the first one in the browser) it is the server's copy, so the
+ * card or map is drawn at its real size from the first paint and does not grow and push the page down once the
+ * browser's copy is read (that jump was most of the layout shift phones measured on Home and "Darslar").
+ */
+function useProgressRaw(owner: string, server?: LessonProgress): string {
+  const serverRaw = serialize(server ?? { done: {}, resume: {} });
   return useSyncExternalStore(
     (on) => {
       window.addEventListener(PROGRESS_EVENT, on);
@@ -21,22 +32,22 @@ function useProgressRaw(owner: string): string {
         window.removeEventListener("storage", on);
       };
     },
+    // With the server's copy merged in, as `seedFromServer` is about to store it: no step back to an emptier map on a new device.
     () => {
-      const s = readStore(owner);
-      return JSON.stringify({ done: s.done, resume: Object.fromEntries(Object.entries(s.resume).map(([step, r]) => [step, r.at])), start: s.start?.part });
+      const local = readStore(owner);
+      return serialize(server ? mergeProgress(parseProgress({ done: local.done, resume: local.resume, start: local.start }), server) : local);
     },
-    () => "",
+    () => serverRaw,
   );
 }
 
-/** Lessons done (and which unfinished ones were started), from this browser; null while the page is not yet in the browser. */
 export function useLessonProgress(
   owner: string,
   server?: LessonProgress,
 ): { done: Record<string, number>; started: Set<string>; resumeAt: Record<string, number>; start?: StartPart } | null {
   // The server's copy (it follows the student to any device) joins this browser's once the page is here.
   useEffect(() => seedFromServer(owner, server), [owner, server]);
-  const raw = useProgressRaw(owner);
+  const raw = useProgressRaw(owner, server);
   if (!raw) return null;
   const v = JSON.parse(raw) as { done: Record<string, number>; resume: Record<string, number>; start?: StartPart };
   return { done: v.done, started: new Set(Object.keys(v.resume)), resumeAt: v.resume, start: v.start };

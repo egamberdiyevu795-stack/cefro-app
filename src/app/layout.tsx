@@ -21,6 +21,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* The weight the first screen is mostly set in: fetched with the page, not after the stylesheet parses. */}
         <link rel="preload" href="/fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {/* Headings (the largest text, usually the page's Largest Contentful Paint) are set in 500: fetched early too. */}
+        <link rel="preload" href="/fonts/inter-latin-500.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <NavProgress />

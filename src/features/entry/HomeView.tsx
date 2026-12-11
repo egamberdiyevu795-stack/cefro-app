@@ -1,22 +1,19 @@
-import { mockLink } from "@/features/demo/demo-mode";
-import { redirect } from "next/navigation";
 import { Card, Icon, Notice, PillButton, StatRow } from "@/components/ds";
-import { isMockQuery } from "@/features/demo/demo-mode";
+import { mockLink } from "@/features/demo/demo-mode";
 import { DEMO_HREF, HOME, entryHref, examStatus } from "@/features/entry/content";
 import { EntryFrame, EntryHeaderLink, EntryHeading } from "@/features/entry/EntryFrame";
-import { ACCOUNT_DELETED, isAccountDeletedQuery } from "@/features/settings/deleted";
-import { isSignedIn } from "@/server/identity/current-user";
+import { ACCOUNT_DELETED } from "@/features/settings/deleted";
 
 /**
- * The signed-out home page. A signed-in visitor goes straight to the dashboard. The task list is at `/practice`.
+ * The signed-out home page's content (see src/app/(home)/page.tsx and src/app/(entry)/landing/page.tsx).
  *
  * - Top row: the CEFRO wordmark, and a small grey "Kirish" on the right.
  * - What it is, the black "Hisob yaratish" (Create account), three steps, and which exam parts are open (`examStatus`, from `PART_LIVE`).
- * - `?deleted=1` (after "Hisobimni o’chirish", which signs the browser out): "Your account and all your data were
+ * - `deleted` (after "Hisobimni o’chirish", which signs the browser out): "Your account and all your data were
  *   deleted." on top.
- * - `?mock=1`: the same page for a Preview with no variables; nobody is looked up, Start practising / Sign in
- *   keep `?mock=1`, and a grey "Namuna natijani ko’rish" (a demo result page, `?mock=1`) sits under Start practising. Normal
- *   use has no demo link: a new visitor sees only their own work.
+ * - `mock`: the same page for a Preview with no variables; Start practising / Sign in keep `?mock=1`, and a grey
+ *   "Namuna natijani ko’rish" (a demo result page, `?mock=1`) sits under Start practising. Normal use has no demo link: a
+ *   new visitor sees only their own work.
  *
  * One black control: "Hisob yaratish". The two actions sit on a card because the grey pill would vanish on the grey page.
  *
@@ -24,12 +21,7 @@ import { isSignedIn } from "@/server/identity/current-user";
  * like a desktop landing page: left, the pitch and "Hisob yaratish" (the larger `text-display` heading); right, the
  * three steps and the exam parts. The "Built by" line stays last, under both.
  */
-export default async function HomePage(props: PageProps<"/">) {
-  const query = await props.searchParams;
-  const mock = isMockQuery(query);
-  if (!mock && (await isSignedIn())) redirect("/dashboard");
-  // After "Hisobimni o’chirish" (never in mock mode, where nothing is deleted).
-  const deleted = !mock && isAccountDeletedQuery(query);
+export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean }) {
   const status = examStatus();
   return (
     <EntryFrame mock={mock} width="wide" headerEnd={<EntryHeaderLink href={entryHref("/login", { mock })}>{HOME.signIn}</EntryHeaderLink>}>

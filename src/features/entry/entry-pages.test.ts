@@ -51,7 +51,7 @@ describe("signed-out home", () => {
       ["O’z so’zlaringizni ko’ring", "Nima yaxshi chiqdi va nimani yaxshilash kerak."],
       ["Bitta narsani tuzating, keyin qayta urining", "Natija berdimi, ko’ring."],
     ]);
-    for (const words of ["CEFRO", "Kirish", HOME.eyebrow, HOME.heading, HOME.line, "Hisob yaratish", ...HOME.steps.flatMap((s) => [s.title, s.detail])]) {
+    for (const words of ["CEFRO", "Kirish", HOME.eyebrow, HOME.heading, HOME.line, "Birinchi darsni boshlash", ...HOME.steps.flatMap((s) => [s.title, s.detail])]) {
       expect(page).toContain(words);
     }
     // One icon per step.
@@ -68,12 +68,14 @@ describe("signed-out home", () => {
     expect(page).not.toMatch(/Passed|Failed|under 18|under-18|18 or older|\bfree\b|rating|review|testimonial|students|★/i);
   });
 
-  it("one black button (Hisob yaratish, to Hisob ochish); no demo link in normal use", async () => {
+  it("one black button (Birinchi darsni boshlash, to the intro lesson, no account needed); no Hisob yaratish, no demo link in normal use", async () => {
     const markup = await render(HomePage(props()));
     expect(markup.match(BLACK) ?? []).toHaveLength(1);
     const tag = (label: string) => new RegExp(`<a\\b[^>]*>${label}</a>`).exec(markup)?.[0] ?? "";
-    expect(tag("Hisob yaratish")).toMatch(/href="\/register"/);
-    expect(tag("Hisob yaratish")).toContain("bg-primary");
+    expect(tag("Birinchi darsni boshlash")).toMatch(/href="\/learn\/speaking-intro"/);
+    expect(tag("Birinchi darsni boshlash")).toContain("bg-primary");
+    expect(markup).not.toContain("Hisob yaratish");
+    expect(markup).not.toContain('href="/register"');
     // Normal use shows only the visitor's own work: no demo result link (mock mode keeps it, below).
     expect(markup).not.toContain(HOME.demo);
     expect(markup).not.toContain("demo=");
@@ -86,9 +88,9 @@ describe("signed-out home", () => {
     expect(signIn).not.toContain("bg-primary");
   });
 
-  it("mock mode: Hisob yaratish and Sign in keep ?mock=1; a grey Namuna natijani ko’rish opens a demo result with ?mock=1", async () => {
+  it("mock mode: the first lesson and Sign in keep ?mock=1; a grey Namuna natijani ko’rish opens a demo result with ?mock=1", async () => {
     const markup = await render(HomePage(props({ mock: "1" })));
-    expect(markup).toContain('href="/register?mock=1"');
+    expect(markup).toContain('href="/learn/speaking-intro?mock=1"');
     expect(markup).toContain('href="/login?mock=1"');
     expect(markup.match(BLACK) ?? []).toHaveLength(1);
     expect(DEMO_HREF).toBe("/result?demo=demo-5&mock=1");

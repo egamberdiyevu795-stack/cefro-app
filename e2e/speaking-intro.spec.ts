@@ -85,12 +85,12 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
 test("a visitor with no account does the intro first, signs up after picking a part, and lands on that part's lesson", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.92.${run % 250}.9` });
   await page.goto("/");
-  await page.getByRole("link", { name: "Birinchi darsni ko‘rish" }).click();
+  await page.getByRole("link", { name: "Birinchi darsni boshlash" }).click();
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
   // ✕ on the first screen is never a dead end: a visitor goes back to the landing page.
   await page.getByTestId("lesson-exit").click();
   await expect(page).toHaveURL(/\/$/);
-  await page.getByRole("link", { name: "Birinchi darsni ko‘rish" }).click();
+  await page.getByRole("link", { name: "Birinchi darsni boshlash" }).click();
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
   for (let i = 0; i < 5; i++) await next(page);
   await page.getByTestId("option-si-6-easiest-p11").click();

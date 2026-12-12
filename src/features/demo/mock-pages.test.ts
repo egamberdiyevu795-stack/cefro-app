@@ -101,7 +101,7 @@ describe("mock pages on a Preview with no configuration", () => {
     const markup = await html(EntryLayout({ children: await HomePage(props({ mock: "1" })) }));
     expect(mainOf(markup).match(BLACK)).toHaveLength(1);
     expect(markup).toContain('href="/result?demo=demo-5&amp;mock=1"');
-    expect(markup).toContain('href="/register?mock=1"');
+    expect(markup).toContain('href="/learn/speaking-intro?mock=1"');
     expect(markup).toContain('href="/login?mock=1"');
     expect(markup).not.toMatch(SMALL);
     expect(markup).not.toContain('aria-label="Asosiy"'); // no navigation tabs signed out

@@ -11,9 +11,9 @@ export const HOME = {
   eyebrow: "UZBMB multilevel speaking",
   heading: "Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling",
   line: "Imtihondagidek savollarga ovoz chiqarib javob bering, o’z so’zlaringizni ko’ring, bitta narsani tuzatib, qayta urinib ko’ring.",
-  start: "Hisob yaratish",
-  // DRAFT (Umid to approve): the grey button that opens the first lesson without an account.
-  firstLesson: "Birinchi darsni ko‘rish",
+  // 12 Dec: the one black button opens the first lesson without an account (value before sign-up); sign-up comes after the
+  // intro's last screen. Same words as the new student's Home button (PR #87, owner's text).
+  start: "Birinchi darsni boshlash",
   demo: "Namuna natijani ko’rish",
   signIn: "Kirish",
   steps: [

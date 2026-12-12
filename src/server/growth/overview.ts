@@ -7,7 +7,7 @@ import { accessGrants, analyticsEvents, practiceSessions, speakingAttempts, user
 import { spendSince } from "@/server/cost/ai-cost";
 import { readStoredKillSwitch } from "@/server/cost/ai-cost";
 import { INVITE_REWARD_ACTOR } from "./invites";
-import { REMINDER_EVENTS } from "@/server/telegram/reminders";
+import { REMINDER_EVENTS, REMINDER_SENT, REMINDERS_STOPPED, finishedALesson } from "@/server/telegram/reminders";
 import { FIRST_STEPS_DAYS, firstSteps, type FirstStepsColumn } from "@/domain/growth/first-steps";
 import { parseProgress } from "@/domain/lessons/progress";
 
@@ -119,4 +119,63 @@ export async function firstStepsStats(now = new Date()): Promise<{ before: First
       };
     }),
   );
+}
+
+
+export interface ReminderStats {
+  /** Reminders the bot delivered in the last 7 days. */
+  delivered: number;
+  /** Reminders Telegram refused (the student never pressed Start in the bot, or blocked it). */
+  notDelivered: number;
+  /** Students who got at least one delivered reminder in the last 7 days. */
+  students: number;
+  /** Of them, students who finished a lesson after their first reminder. */
+  finishedAfter: number;
+  /** Students who sent /stop in the last 7 days. */
+  stopped: number;
+  /** When the bot last sent a reminder (ISO), or null. A day with nobody due sends nothing and leaves no trace. */
+  lastSentAt: string | null;
+}
+
+/**
+ * Admin → Overview, "Telegram reminders" (owner, 12 Dec): did the 18:00 job send anything, and did students come back to
+ * a lesson after it. Read from the reminder rows the job already writes (server/telegram/reminders.ts).
+ */
+export async function reminderStats(now = new Date()): Promise<ReminderStats> {
+  const db = await getDb();
+  const since = new Date(now.getTime() - 7 * DAY_MS).toISOString();
+  const rows = await db
+    .select({ userId: analyticsEvents.userId, name: analyticsEvents.name, properties: analyticsEvents.properties, occurredAt: analyticsEvents.occurredAt })
+    .from(analyticsEvents)
+    .where(and(inArray(analyticsEvents.name, [REMINDER_SENT, REMINDERS_STOPPED]), gte(analyticsEvents.occurredAt, since)))
+    .all();
+  const sent = rows.filter((r) => r.name === REMINDER_SENT);
+  const ok = (r: (typeof rows)[number]) => (r.properties as { ok?: boolean } | null)?.ok !== false;
+  const firstDelivered = new Map<string, number>();
+  for (const r of sent) {
+    if (!r.userId || !ok(r)) continue;
+    const at = new Date(r.occurredAt).getTime();
+    const seen = firstDelivered.get(r.userId);
+    if (seen === undefined || at < seen) firstDelivered.set(r.userId, at);
+  }
+  let finishedAfter = 0;
+  const ids = [...firstDelivered.keys()];
+  for (let i = 0; i < ids.length; i += 500) {
+    const people = await db.select({ id: users.id, progress: users.lessonProgress }).from(users).where(inArray(users.id, ids.slice(i, i + 500))).all();
+    for (const p of people) {
+      const at = firstDelivered.get(p.id) ?? Infinity;
+      if (!finishedALesson(p.progress)) continue;
+      const done = parseProgress(p.progress).done;
+      if (Object.values(done).some((t) => t >= at)) finishedAfter += 1;
+    }
+  }
+  const lastSentAt = sent.reduce<string | null>((latest, r) => (latest === null || r.occurredAt > latest ? r.occurredAt : latest), null);
+  return {
+    delivered: sent.filter(ok).length,
+    notDelivered: sent.filter((r) => !ok(r)).length,
+    students: firstDelivered.size,
+    finishedAfter,
+    stopped: new Set(rows.filter((r) => r.name === REMINDERS_STOPPED).map((r) => r.userId)).size,
+    lastSentAt,
+  };
 }

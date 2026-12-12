@@ -5,6 +5,7 @@ import { parseProgress } from "@/domain/lessons/progress";
 import { getEnv } from "@/server/config/env";
 import { getDb, type Db } from "@/server/db/client";
 import { analyticsEvents, users } from "@/server/db/schema";
+import { capturePostHogEvent } from "@/server/analytics/track";
 import { newId } from "@/server/ids";
 import { logger } from "@/server/logging/logger";
 
@@ -22,6 +23,13 @@ export const REMINDER_SENT = "telegram_reminder_sent";
 export const REMINDERS_STOPPED = "telegram_reminders_stopped";
 /** Server bookkeeping, not a student's activity: left out of "active today" (server/growth/overview.ts). */
 export const REMINDER_EVENTS = [REMINDER_SENT, REMINDERS_STOPPED] as const;
+/** Added to the reminder's button link, so PostHog page views show which lesson opens came from a reminder. */
+export const REMINDER_SOURCE = "telegram-eslatma";
+
+/** The lesson the reminder's button opens, marked as coming from a reminder. */
+export function reminderUrl(origin: string, step: string): string {
+  return `${origin}/learn/${step}?manba=${REMINDER_SOURCE}`;
+}
 
 const HOUR = 60 * 60 * 1000;
 export const FIRST_AFTER_MS = 20 * HOUR;
@@ -174,11 +182,13 @@ export async function sendDueReminders(now = new Date(), db?: Db): Promise<Remin
     const history = { sentAt: mine.filter((e) => e.name === REMINDER_SENT).map((e) => e.occurredAt), stopped: mine.some((e) => e.name === REMINDERS_STOPPED) };
     const plan = planReminder({ ...c, telegramId: c.telegramId! }, history, now);
     if (!plan) continue;
-    const ok = await send(token, c.telegramId!, reminderText(plan), `${origin}/learn/${plan.next.step}`);
+    const ok = await send(token, c.telegramId!, reminderText(plan), reminderUrl(origin, plan.next.step));
     await database
       .insert(analyticsEvents)
       .values({ id: newId(), name: REMINDER_SENT, source: "server", userId: c.userId, properties: { n: plan.n, step: plan.next.step, ok }, occurredAt: now.toISOString() })
       .run();
+    // Also in PostHog (owner, 12 Dec): reminder sent → lesson opened from it (?manba=) → lesson finished, per student.
+    await capturePostHogEvent(c.userId, REMINDER_SENT, { n: plan.n, step: plan.next.step, kind: plan.next.kind, ok });
     if (ok) summary.sent += 1;
     else summary.failed += 1;
   }

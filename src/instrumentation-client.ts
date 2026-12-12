@@ -16,6 +16,9 @@ if (token) {
     // (src/instrumentation.ts) belong to the same person and session replay as the browser.
     tracing_headers: [window.location.hostname],
     debug: process.env.NODE_ENV === "development",
+    // Owner, 12 Dec: Web vitals showed ~10 s first paint on students' phones. CEFRO runs no PostHog surveys, but the SDK
+    // downloaded surveys.js (51 KB) on every page; on slow mobile data and old Android phones every unused byte counts.
+    disable_surveys: true,
   });
 } else if (process.env.NODE_ENV === "development") {
   console.warn(

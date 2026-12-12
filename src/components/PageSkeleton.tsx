@@ -1,5 +1,7 @@
 /**
- * The instant placeholder while a signed-in page loads on the server (dashboard, profile, lessons: `loading.tsx`). On mobile
+ * The instant placeholder while /profile loads on the server (`loading.tsx`). Not on /dashboard or /lessons: those are built
+ * to work as plain HTML before scripts arrive on a slow connection (e2e: dashboard "slow connection"), and a streamed
+ * placeholder would hide that HTML until React swaps it in. On mobile
  * data the server's answer can take a few seconds; without this the tap did nothing visible until then (owner, 12 Dec:
  * /dashboard 6.5 s, /profile 11.7 s in PostHog). Grey cards in the page's own colours, a gentle pulse only when the
  * student allows motion, and a screen-reader line. No text that could be read as content.

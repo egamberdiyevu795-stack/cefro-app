@@ -18,18 +18,18 @@ export function partsList(parts: readonly ExamPartId[]): string {
 
 export const OFFER_COPY = {
   // 1. The "Sizga bepul" card on Mashq (above the mock card).
-  freeTitle: (parts: readonly ExamPartId[]) => `Sizga bepul: ${partsList(parts)} tekshiruvi`,
-  freeBody: (left: number) => `Bugun ${left} ta urinishingiz bor. Javobingizni sun’iy intellekt baholaydi va darajangizni ko‘rsatadi.`,
+  freeTitle: (parts: readonly ExamPartId[]) => `Sizga bepul: ${partsList(parts)} mock`,
+  freeBody: (left: number) => `Bugun ${left} ta urinishingiz bor. Javobingizni sun’iy intellekt baholaydi va darajangizni ko‘rsatadi. Eng asosiysi, ballingizni qanday qilib tezda ko‘tarishni ham o‘rgatadi.`,
   freeHow: (timing: string) => `${timing}. Boshlaganingizda telefon mikrofonga ruxsat so‘raydi: «Ruxsat berish»ni bosing.`,
   freeButton: (part: ExamPartId) => `Bepul ${examPartLabel(part)}ni boshlash`,
-  usedTitle: (parts: readonly ExamPartId[]) => `Bugungi bepul ${partsList(parts)} ishlatildi`,
+  usedTitle: (parts: readonly ExamPartId[]) => `Bugungi bepul ${partsList(parts)} mock ishlatildi`,
   usedBody: (perDay: number) => `Ertaga yana ${perDay} ta bepul urinish ochiladi. Shu orada darslarni davom ettiring: ular doim bepul.`,
   usedButton: "Darslarga o‘tish",
   telegramBody: "Ochish uchun Telegram orqali kiring. Bu bir daqiqa oladi.",
   telegramButton: (part: ExamPartId) => `${examPartLabel(part)}ni boshlash`,
   noneTitle: "Hozir bepul: barcha darslar",
   noneBody: "Javobni sun’iy intellekt baholashi paketlarda ochiladi.",
-  paidLine: (parts: readonly ExamPartId[]) => `${partsList(parts)}: paketda ochiladi.`,
+  paidLine: (parts: readonly ExamPartId[]) => `${partsList(parts)}: pullik paketda ochiladi.`,
   pricingLink: "Paketlarni ko‘rish",
 
   // 1. The small label on each part card (Mashq) and each part tile (Home).
@@ -38,18 +38,21 @@ export const OFFER_COPY = {
   badgeTelegram: "Bepul · Telegram orqali",
   badgePaid: "Paketda",
   tileFreeLine: (left: number) => `Bugun ${left} ta bepul urinish`,
-  tilePaidLine: "Paketda ochiladi",
+  tilePaidLine: "Pullik paketda ochiladi",
 
   // 2. The invite under a finished lesson. {every} = friends per free full mock (Admin → New users).
-  lessonInviteTitle: "Darslar foydali bo‘lyaptimi? Do‘stingizga ham yuboring.",
+  lessonInviteTitle: "Darslar foydali bo‘lyaptimi? Do‘stingizga ham yuboring😉",
   lessonInviteRule: (every: number) => `Har ${every} ta do‘stingiz qo‘shilib, birinchi javobini yuborsa, sizga 1 ta to‘liq mock sovg‘a.`,
 
   // 3. The share button and the message it sends (the link is added after it).
   shareButton: "Do‘stga yuborish",
   shareSent: "Yuborildi",
   shareTitle: "CEFRO",
-  shareText: "Men CEFRO’da Multilevel speaking’ga tayyorlanyapman. Darslari bepul, sen ham sinab ko‘r:",
+  shareText: "Men CEFRO’da Multilevel speaking’ga tayyorlanyapman. Juda foydali ekan:",
 } as const;
 
-/** Every key above is still Claude's draft, waiting for the owner. */
-export const DRAFT_KEYS: readonly (keyof typeof OFFER_COPY)[] = Object.keys(OFFER_COPY) as (keyof typeof OFFER_COPY)[];
+/** Approved by the owner on 12 Dec (his words; "balingizni" written "ballingizni", apostrophes as ‘ and ’). */
+const APPROVED: readonly (keyof typeof OFFER_COPY)[] = ["freeTitle", "freeBody", "freeHow", "paidLine", "lessonInviteTitle", "shareText"];
+
+/** Every other key above is still Claude's draft, waiting for the owner. */
+export const DRAFT_KEYS: readonly (keyof typeof OFFER_COPY)[] = (Object.keys(OFFER_COPY) as (keyof typeof OFFER_COPY)[]).filter((k) => !APPROVED.includes(k));

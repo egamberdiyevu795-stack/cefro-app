@@ -1,4 +1,5 @@
 import posthog from "posthog-js";
+import { identifyOnLoad } from "@/features/growth/identify-on-load";
 
 // Leave a missing token unset and the client uninitialized rather than passing an empty or placeholder key.
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
@@ -19,6 +20,10 @@ if (token) {
     // Owner, 12 Dec: Web vitals showed ~10 s first paint on students' phones. CEFRO runs no PostHog surveys, but the SDK
     // downloaded surveys.js (51 KB) on every page; on slow mobile data and old Android phones every unused byte counts.
     disable_surveys: true,
+    // A browser that is signed in but still anonymous for PostHog becomes the account (features/growth/identify-on-load.ts).
+    loaded: (ph) => {
+      if (!/[?&]mock=1(&|$)/.test(window.location.search)) identifyOnLoad(ph);
+    },
   });
 } else if (process.env.NODE_ENV === "development") {
   console.warn(

@@ -21,7 +21,7 @@ function Links({ mock, pricing }: { mock: boolean; pricing: boolean }) {
   return (
     <>
       {pricing && (
-        <Link href={mock ? "/pricing?mock=1" : "/pricing"} className={CLASSES}>
+        <Link href={mock ? "/pricing?manba=footer&mock=1" : "/pricing?manba=footer"} className={CLASSES}>
           {PRICING_COPY.pricingLink}
         </Link>
       )}

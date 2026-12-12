@@ -2,10 +2,11 @@ import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { PLAN } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
-import { formatSom, tashkentDay } from "@/domain/pricing/offer";
+import { formatSom, planEventProperties, tashkentDay } from "@/domain/pricing/offer";
 import { parseStartText, type StartRequest } from "@/domain/telegram";
 import { searchStudents } from "@/server/access/admin";
 import { grantPlanByUserCode } from "@/server/access/plan";
+import { capturePostHogEvent } from "@/server/analytics/track";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { logger } from "@/server/logging/logger";
@@ -192,6 +193,9 @@ async function handleApprove(token: string, adminChat: string | undefined, query
     await answer(result.reason === "already_done" ? ADMIN_COPY.alreadyDone : result.reason === "many_accounts" ? ADMIN_COPY.manyAccounts : ADMIN_COPY.noAccount);
     return;
   }
+  // The payment is real only here (the owner's tap), so the purchase is recorded on the server, on the student's own
+  // PostHog person (their account id, which the browser also identifies as), next to their "package_purchase_clicked".
+  await capturePostHogEvent(result.userId, "purchase_completed", { ...planEventProperties(PLAN), plan_until: result.until.toISOString(), approved_via: "telegram_bot" });
   const until = PRICING_COPY.dayMonth(tashkentDay(result.until));
   await answer(ADMIN_COPY.approved(until, result.mocks));
   await call(token, "editMessageText", {

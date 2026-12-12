@@ -4,7 +4,7 @@ import { DemoLabel } from "@/components/ds";
 import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
 import { PLAN, PRICING } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
-import { tashkentDay, telegramHref, userCode } from "@/domain/pricing/offer";
+import { pricingSource, tashkentDay, telegramHref, userCode } from "@/domain/pricing/offer";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { PricingView, type PricingReason, type PricingStatus } from "@/features/pricing/PricingView";
 import { AppShell } from "@/features/shell/AppShell";
@@ -21,7 +21,8 @@ const REASONS: readonly PricingReason[] = ["darslar", "mock", "balans"];
  * The plan screen (`/pricing`, owner decisions 11 Dec 2026). The price and what the plan includes live only in
  * src/config/pricing.ts, the wording in src/content/copy/uz.ts. Reached from a locked lesson (`?sabab=darslar`, the 10 free
  * days are over), a mock start with no mock left (`?sabab=mock`), a locked practice answer (`?sabab=balans`), the result
- * page's "Yana mock" and the footer's "Narxlar". The buy button opens the CEFRO bot with the plan and the student's code;
+ * page's "Yana mock" (`?manba=mock-natija`), the lessons banner (`?manba=darslar-banner`), the profile (`?manba=profil`) and the
+ * footer's "Narxlar" (`?manba=footer`); the buy button's analytics event carries that source. The buy button opens the CEFRO bot with the plan and the student's code;
  * the owner approves the payment in the bot, which opens the plan (server/telegram/bot.ts).
  *
  * `?mock=1` (mock mode): no account or database, the demo label. To look at every state on a Preview: `&sabab=darslar|mock|balans`,
@@ -34,6 +35,8 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
   const flags: FeatureFlags = one(query.flags) === "off" ? allFlags(false) : FEATURE_FLAGS;
   const rawReason = one(query.sabab);
   const reason = REASONS.find((r) => r === rawReason) ?? null;
+  const manba = one(query.manba);
+  const source = pricingSource(reason, manba);
   const backTo = reason === "darslar" ? "/lessons" : "/practice";
 
   let status: PricingStatus = null;
@@ -55,7 +58,11 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
     if (access.kind === "plan") status = { kind: "plan", until: tashkentDay(access.until) };
   }
 
-  const here = `/pricing${reason ? `?sabab=${reason}` : ""}`;
+  // Sign-up comes back here with the same reason and source, so the buy click after it is still attributed.
+  const back = new URLSearchParams();
+  if (reason) back.set("sabab", reason);
+  else if (source !== "direct" && manba) back.set("manba", manba);
+  const here = `/pricing${back.toString() ? `?${back}` : ""}`;
   const signUpHref = registered ? null : mock ? "/register?mock=1" : `/register?next=${encodeURIComponent(here)}`;
 
   return (
@@ -65,7 +72,7 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
           <DemoLabel variant="lesson" className="bg-card" />
         </div>
       )}
-      <PricingView plan={PLAN} reason={reason} status={status} href={telegramHref(PRICING.botUsername, PLAN.id, code)} signUpHref={signUpHref} />
+      <PricingView plan={PLAN} reason={reason} source={source} status={status} href={telegramHref(PRICING.botUsername, PLAN.id, code)} signUpHref={signUpHref} />
     </AppShell>
   );
 }

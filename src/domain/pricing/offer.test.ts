@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PLAN, PRICING, TRIAL } from "@/config/pricing";
-import { cleanBotUsername, formatSom, telegramHref, userCode } from "./offer";
+import { cleanBotUsername, formatSom, planEventProperties, pricingSource, telegramHref, userCode } from "./offer";
 
 describe("the plan", () => {
   it("is one plan: 19 000 so’m, 30 days of lessons and 2 full mocks; 10 free days; the Cefrobot bot", () => {
@@ -37,5 +37,23 @@ describe("userCode / formatSom", () => {
     expect(formatSom(39900)).toBe("39 900");
     expect(formatSom(4900)).toBe("4 900");
     expect(formatSom(500)).toBe("500");
+  });
+});
+
+describe("purchase analytics", () => {
+  it("names where the plan screen was opened from: the reason first, then the link, else direct", () => {
+    expect(pricingSource("darslar", null)).toBe("lesson_locked");
+    expect(pricingSource("mock", "footer")).toBe("mock_locked");
+    expect(pricingSource("balans", undefined)).toBe("answer_locked");
+    expect(pricingSource(null, "profil")).toBe("profile");
+    expect(pricingSource(null, "darslar-banner")).toBe("lessons_banner");
+    expect(pricingSource(null, "mock-natija")).toBe("mock_result");
+    expect(pricingSource(null, "footer")).toBe("footer");
+    expect(pricingSource(null, null)).toBe("direct");
+    expect(pricingSource("toString", "constructor")).toBe("direct");
+  });
+
+  it("puts the real plan, price and currency on both purchase events", () => {
+    expect(planEventProperties(PLAN)).toEqual({ package_id: "oylik", plan_name: PLAN.name, price: 19_000, currency: "UZS", days: 30, mocks: 2 });
   });
 });

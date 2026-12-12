@@ -4,7 +4,7 @@ import posthog from "posthog-js";
 import { Card, Icon, PillAction, PillButton } from "@/components/ds";
 import type { PricingPlan } from "@/config/pricing";
 import { PRICING_COPY as copy } from "@/content/copy/uz";
-import { formatSom } from "@/domain/pricing/offer";
+import { formatSom, planEventProperties, type PricingSource } from "@/domain/pricing/offer";
 import { ResultCarousel } from "./ResultCarousel";
 
 export type PricingReason = keyof typeof copy.reasons;
@@ -19,12 +19,15 @@ export type PricingStatus = { kind: "trial"; daysLeft: number } | { kind: "plan"
 export function PricingView({
   plan,
   reason,
+  source,
   status,
   href,
   signUpHref,
 }: {
   plan: PricingPlan;
   reason: PricingReason | null;
+  /** Which screen or link brought the student here (analytics only). */
+  source: PricingSource;
   status: PricingStatus;
   /** The Telegram link with the plan and the user code, or null while the bot is not configured. */
   href: string | null;
@@ -82,7 +85,7 @@ export function PricingView({
               href={href}
               size="lg"
               className="w-full"
-              onClick={() => posthog.capture("package_purchase_clicked", { package_id: plan.id, mocks: plan.mocks, price: plan.price, reason })}
+              onClick={() => posthog.capture("package_purchase_clicked", { ...planEventProperties(plan), reason, source })}
             >
               {copy.buy}
             </PillButton>

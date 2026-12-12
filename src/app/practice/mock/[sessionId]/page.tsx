@@ -47,7 +47,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
     const flags: FeatureFlags = query.flags === "off" ? allFlags(false) : FEATURE_FLAGS;
     return (
       <AppShell flags={flags} account="mock">
-        <MockResult initial={await demoMockResult(demoMockOptions(query))} demo explain quickWins practiceHref="/practice?mock=1" pricingHref="/pricing?mock=1" />
+        <MockResult initial={await demoMockResult(demoMockOptions(query))} demo explain quickWins practiceHref="/practice?mock=1" pricingHref="/pricing?manba=mock-natija&mock=1" />
       </AppShell>
     );
   }
@@ -68,7 +68,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
   );
   return (
     <AppShell flags={FEATURE_FLAGS} account="real">
-      <MockResult initial={result} explain={await explainV2For()} quickWins={await quickWinsFor()} practiceHref="/practice" pricingHref="/pricing" retryNote={await retryNoteFor(userId!)} after={after} />
+      <MockResult initial={result} explain={await explainV2For()} quickWins={await quickWinsFor()} practiceHref="/practice" pricingHref="/pricing?manba=mock-natija" retryNote={await retryNoteFor(userId!)} after={after} />
     </AppShell>
   );
 }

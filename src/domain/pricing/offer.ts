@@ -33,3 +33,33 @@ export function tashkentDay(date: Date): { day: number; month: number } {
   const local = new Date(date.getTime() + 5 * 60 * 60 * 1000);
   return { day: local.getUTCDate(), month: local.getUTCMonth() + 1 };
 }
+
+/**
+ * Where the student opened the plan screen from, for the analytics of the buy button. `?sabab=` (why they were sent there)
+ * wins; otherwise `?manba=` (which link they tapped). Anything else, or nothing, is "direct" (typed or shared address).
+ */
+export const PRICING_SOURCES = {
+  darslar: "lesson_locked",
+  mock: "mock_locked",
+  balans: "answer_locked",
+  "darslar-banner": "lessons_banner",
+  profil: "profile",
+  "mock-natija": "mock_result",
+  footer: "footer",
+} as const;
+export type PricingSource = (typeof PRICING_SOURCES)[keyof typeof PRICING_SOURCES] | "direct";
+
+export function pricingSource(sabab: string | null | undefined, manba: string | null | undefined): PricingSource {
+  for (const key of [sabab, manba]) {
+    if (key && Object.hasOwn(PRICING_SOURCES, key)) return PRICING_SOURCES[key as keyof typeof PRICING_SOURCES];
+  }
+  return "direct";
+}
+
+/**
+ * The plan's properties on both purchase events, so the click (browser) and the approved payment (server, the owner's tap
+ * in the bot) can be compared one to one. Prices are whole so’m.
+ */
+export function planEventProperties(plan: { id: string; name: string; price: number; days: number; mocks: number }) {
+  return { package_id: plan.id, plan_name: plan.name, price: plan.price, currency: "UZS", days: plan.days, mocks: plan.mocks } as const;
+}

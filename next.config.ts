@@ -45,6 +45,12 @@ const nextConfig: NextConfig = {
       fallback: [],
     };
   },
+  // Owner, 12 Dec (PostHog web vitals, last 4 days): first paint is fine on iPhones (median 0.4-0.9 s) but slow for some
+  // Android phones on mobile data (Chrome Android: 1 in 8 page loads over 5 s). The stylesheet (~12 KB, Tailwind) is a
+  // separate, render-blocking request: one more round trip on a high-latency line before anything shows. Inlined into the
+  // HTML instead. Trade-off: returning visitors re-download those 12 KB with each page instead of reading them from cache.
+  // The CSP already allows inline styles (style-src 'unsafe-inline', src/security-headers.ts).
+  experimental: { inlineCss: true },
   // Required to support PostHog's trailing-slash API requests
   skipTrailingSlashRedirect: true,
   async headers() {

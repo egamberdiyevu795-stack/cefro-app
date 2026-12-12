@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Card, DemoLabel } from "@/components/ds";
+import { Card, DemoLabel, styles } from "@/components/ds";
+import { cx } from "@/components/ds/cx";
 import { AuthForm } from "@/features/account/AuthForm";
 import { TelegramLoginButton } from "@/features/account/TelegramLoginButton";
 import { telegramBotName } from "@/server/auth/telegram-plugin";
@@ -12,7 +13,10 @@ import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFra
 export const metadata: Metadata = { title: "Hisob ochish" };
 
 /**
- * Create account ("Natijalaringizni saqlang"): email and password ("Kamida 8 ta belgi."), the black "Hisob ochish". No
+ * Create account ("Natijalaringizni saqlang"). Owner, 12 Dec: Telegram first. While Telegram login is on, the big blue
+ * "Telegram orqali kirish" is the one main action and the email form waits behind a small link (REGISTER.emailLink), so a
+ * new student signs up the way reminders and results can reach them. With Telegram login off (or in mock mode) the email
+ * form shows straight away. Email form: email and password ("Kamida 8 ta belgi."), the black "Hisob ochish". No
  * name here: it is set later on the Account page (the account starts with none). What the browser practised before
  * signing up is kept (the anonymous identity is merged into the account by the server).
  */
@@ -31,13 +35,27 @@ export default async function Page(props: PageProps<"/register">) {
         <p className="text-lead text-fg-muted">{REGISTER.line}</p>
       </section>
       <Card>
-        {bot && (
-          <div className="mb-5 space-y-4">
+        {bot ? (
+          <div className="space-y-4">
             <TelegramLoginButton bot={bot} next={next} />
-            <p className="text-center text-label text-fg-muted">yoki email bilan</p>
+            {/* A plain <details>: opens without scripts on a slow connection; keyboard and screen readers get it for free. */}
+            <details className="group" data-testid="register-email">
+              <summary
+                className={cx(
+                  "mx-auto block w-fit cursor-pointer list-none rounded-full px-3 py-2 text-center text-label text-fg-muted underline underline-offset-4 hover:text-fg [&::-webkit-details-marker]:hidden group-open:hidden",
+                  styles.FOCUS_RING,
+                )}
+              >
+                {REGISTER.emailLink}
+              </summary>
+              <div className="pt-2">
+                <AuthForm mode="register" next={next} mock={mock} />
+              </div>
+            </details>
           </div>
+        ) : (
+          <AuthForm mode="register" next={next} mock={mock} />
         )}
-        <AuthForm mode="register" next={next} mock={mock} />
       </Card>
       <EntrySwitch text={REGISTER.switchText} link={REGISTER.switchLink} href={entryHref("/login", { next: query.next === undefined ? "/" : next, mock })} />
     </EntryFrame>

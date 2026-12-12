@@ -88,11 +88,14 @@ export function timingText(task: Timed): string {
 export function TaskList({
   parts,
   top,
+  offerCard,
   mockCard,
 }: {
   parts: TaskListPart[];
   /** Above the heading: the demo label in mock mode. */
   top?: React.ReactNode;
+  /** Above the mock card: "Sizga bepul", what is free today and what is not (features/access/FreeOfferCard). */
+  offerCard?: React.ReactNode;
   /** Between the heading and the parts: the "To’liq mock imtihon" card, the page's one black button (features/full-mock). */
   mockCard?: React.ReactNode;
 }) {
@@ -103,6 +106,7 @@ export function TaskList({
         <h1 className="text-title font-medium tracking-[-0.01em] text-fg">Mashq</h1>
         <p className="mt-1 text-body text-fg-muted">Imtihondagidek tasodifiy mavzu oling yoki ustida ishlash uchun birini tanlang. O’z so’zlaringizni ko’ring, bitta narsani tuzating va qayta urining.</p>
       </div>
+      {offerCard}
       {mockCard}
       {parts.map(({ part, name, level, note, timing, status, sample, random, practisedCount = 0, tasks, offer }) => {
         const anchor = examPartAnchor(part);

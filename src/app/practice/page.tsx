@@ -207,19 +207,17 @@ export default async function PracticePage(props: PageProps<"/practice">) {
             </p>
           ) : undefined
         }
-        mockCard={
-          <>
-            {offers && (
-              <FreeOfferCard
-                offers={offers}
-                startHref={(part) => parts.find((p) => p.part === part)?.random?.href ?? "/practice"}
-                timing={(part) => parts.find((p) => p.part === part)?.timing ?? ""}
-                primary={mockState.kind !== "start" && mockState.kind !== "continue"}
-              />
-            )}
-            <MockExamCard state={mockState} quietLock={offers !== null && mockState.kind === "locked"} />
-          </>
+        offerCard={
+          offers ? (
+            <FreeOfferCard
+              offers={offers}
+              startHref={(part) => parts.find((p) => p.part === part)?.random?.href ?? "/practice"}
+              timing={(part) => parts.find((p) => p.part === part)?.timing ?? ""}
+              primary={mockState.kind !== "start" && mockState.kind !== "continue"}
+            />
+          ) : undefined
         }
+        mockCard={<MockExamCard state={mockState} quietLock={offers !== null && mockState.kind === "locked"} />}
       />
     </AppShell>
   );

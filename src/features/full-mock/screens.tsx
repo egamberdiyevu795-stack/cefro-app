@@ -198,7 +198,7 @@ export type MockCardState =
  * Continue (a mock is in progress), Try the demo (mock mode), or no button at all, just "Tez kunda.", until the real mock
  * is open. The dashboard's Continue card says the same thing in its own layout.
  */
-export function MockExamCard({ state }: { state: MockCardState }) {
+export function MockExamCard({ state, quietLock = false }: { state: MockCardState; /** The "Sizga bepul" card above holds the page's black button: the locked card's ask is grey. */ quietLock?: boolean }) {
   const next = state.kind === "continue" ? MOCK_PARTS.find((p) => !state.done.includes(p)) : undefined;
   return (
     <Card aria-labelledby="mock-card-title" data-testid="mock-card" data-state={state.kind}>
@@ -232,11 +232,11 @@ export function MockExamCard({ state }: { state: MockCardState }) {
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             {state.lock === "no_mocks" ? (
-              <PillButton href={SUPPORT_HREF} size="lg" className="w-full sm:w-auto">
+              <PillButton href={SUPPORT_HREF} size="lg" variant={quietLock ? "quiet" : "primary"} className="w-full sm:w-auto">
                 Telegram orqali ruxsat so’rash
               </PillButton>
             ) : (
-              <PillButton href="/register?next=%2Fpractice" size="lg" className="w-full sm:w-auto">
+              <PillButton href="/register?next=%2Fpractice" size="lg" variant={quietLock ? "quiet" : "primary"} className="w-full sm:w-auto">
                 Hisob ochish
               </PillButton>
             )}

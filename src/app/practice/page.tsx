@@ -23,6 +23,8 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { demoAttempts } from "@/server/demo/demo-data";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { findInProgressMock } from "@/server/sessions/mock-service";
+import { partOffers } from "@/domain/part-offer";
+import { FreeOfferCard } from "@/features/access/FreeOfferCard";
 
 export const metadata: Metadata = { title: "Mashq" };
 
@@ -111,6 +113,10 @@ export default async function PracticePage(props: PageProps<"/practice">) {
     return { href: randomTopicHref(part, { mock }), title: "Tasodifiy mavzu", detail: "Siz uchun tanlandi, imtihondagidek. Avval yangi mavzular." };
   };
 
+  // What each part offers today, said before the student taps one (domain/part-offer.ts; owner, 12 Dec). Read first: every card shows it.
+  const summary = !mock && accessLimitsOn() && userId ? await accessSummary(userId) : null;
+  const offers = summary && summary.registered ? partOffers(summary) : null;
+
   const parts: TaskListPart[] = EXAM_PART_IDS.map((part) => {
     const live = PART_LIVE[part];
     const status = live ? "open" : mock ? "demo" : "soon";
@@ -154,12 +160,12 @@ export default async function PracticePage(props: PageProps<"/practice">) {
       // Part 1.1 has no list: its one row is the random one.
       tasks: part === "1.1" ? [] : shown,
       practisedCount: live ? shown.filter((r) => practisedIds.has(r.id)).length : 0,
+      offer: offers?.[part],
     };
   });
   const live = fullMockLive();
   const inProgress = !mock && live && userId ? await findInProgressMock(userId) : null;
   // Access (domain/access.ts): how many mocks are left, or the lock (only while the limits are on).
-  const summary = !mock && accessLimitsOn() && userId ? await accessSummary(userId) : null;
   const access = !mock && live && !inProgress && accessLimitsOn() ? summary : undefined;
   let mockLock: "no_mocks" | "mock_needs_account" | null = null;
   if (access === null) mockLock = "mock_needs_account";
@@ -187,7 +193,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
         top={
           mock ? (
             <DemoLabel variant="mode" className="justify-self-start bg-card" />
-          ) : practiceLeft !== null ? (
+          ) : offers ? undefined : practiceLeft !== null ? (
             <p className="text-label text-fg-muted" data-testid="practice-left">
               Bugun qolgan bepul mashq javoblari: <span className="font-medium text-fg">{leftByPart ?? `${practiceLeft} ta`}</span>
               {practiceLeft === 0 && (
@@ -201,7 +207,17 @@ export default async function PracticePage(props: PageProps<"/practice">) {
             </p>
           ) : undefined
         }
-        mockCard={<MockExamCard state={mockState} />}
+        offerCard={
+          offers ? (
+            <FreeOfferCard
+              offers={offers}
+              startHref={(part) => parts.find((p) => p.part === part)?.random?.href ?? "/practice"}
+              timing={(part) => parts.find((p) => p.part === part)?.timing ?? ""}
+              primary={mockState.kind !== "start" && mockState.kind !== "continue"}
+            />
+          ) : undefined
+        }
+        mockCard={<MockExamCard state={mockState} quietLock={offers !== null && mockState.kind === "locked"} />}
       />
     </AppShell>
   );

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Card, CardHeader, Icon, cx, styles } from "@/components/ds";
 import { examPartAnchor, examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
+import type { PartOffer } from "@/domain/part-offer";
+import { OfferBadge } from "@/features/access/FreeOfferCard";
 import { TopicFold } from "./TopicFold";
 
 /** A row's small grey tag: one row at most, from the student's own history (never a claim about the exam). */
@@ -49,6 +51,8 @@ export type TaskListPart = {
   /** How many of the listed topics the student has practised (shown as "2 of 7 practised"). */
   practisedCount?: number;
   tasks: TaskListRow[];
+  /** What this part offers today (free, used, Telegram first, paid), shown as a label before the student taps (domain/part-offer.ts). */
+  offer?: PartOffer;
 };
 
 type Timed = { preparationSeconds: number; speakingSeconds: number; delivery?: { questions: readonly { speakingSeconds: number }[] } };
@@ -84,11 +88,14 @@ export function timingText(task: Timed): string {
 export function TaskList({
   parts,
   top,
+  offerCard,
   mockCard,
 }: {
   parts: TaskListPart[];
   /** Above the heading: the demo label in mock mode. */
   top?: React.ReactNode;
+  /** Above the mock card: "Sizga bepul", what is free today and what is not (features/access/FreeOfferCard). */
+  offerCard?: React.ReactNode;
   /** Between the heading and the parts: the "To’liq mock imtihon" card, the page's one black button (features/full-mock). */
   mockCard?: React.ReactNode;
 }) {
@@ -99,15 +106,22 @@ export function TaskList({
         <h1 className="text-title font-medium tracking-[-0.01em] text-fg">Mashq</h1>
         <p className="mt-1 text-body text-fg-muted">Imtihondagidek tasodifiy mavzu oling yoki ustida ishlash uchun birini tanlang. O’z so’zlaringizni ko’ring, bitta narsani tuzating va qayta urining.</p>
       </div>
+      {offerCard}
       {mockCard}
-      {parts.map(({ part, name, level, note, timing, status, sample, random, practisedCount = 0, tasks }) => {
+      {parts.map(({ part, name, level, note, timing, status, sample, random, practisedCount = 0, tasks, offer }) => {
         const anchor = examPartAnchor(part);
+        const locked = offer?.kind === "paid";
         return (
           <Card key={part} id={anchor} aria-labelledby={`${anchor}-heading`} className="scroll-mt-4" data-status={status}>
             <CardHeader
               id={`${anchor}-heading`}
               title={`${examPartLabel(part)} · ${name}`}
-              action={<span className="shrink-0 rounded-full bg-well px-2.5 py-1 text-label font-medium text-fg">{level}</span>}
+              action={
+                <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                  {status === "open" && <OfferBadge offer={offer} />}
+                  <span className="shrink-0 rounded-full bg-well px-2.5 py-1 text-label font-medium text-fg">{level}</span>
+                </span>
+              }
               className="mb-3"
             />
             <p className="text-label text-fg-muted">{note}</p>
@@ -126,7 +140,7 @@ export function TaskList({
                 <span className="font-medium">Namuna belgilar.</span> G’oyani ko’rsatish uchun o’ylab topilgan, haqiqiy imtihon ma’lumoti emas. Ko’p so’raladigandan kam so’raladiganga qarab tartiblangan.
               </p>
             )}
-            {random && <RandomRow random={random} />}
+            {random && <RandomRow random={random} locked={locked} />}
             {tasks.length > 0 && (
               <MaybeFold
                 anchor={anchor}
@@ -138,7 +152,7 @@ export function TaskList({
                     <li key={task.id}>
                       <Link href={task.href} className={cx("flex min-h-14 items-center gap-3 py-2.5 hover:text-fg", styles.FOCUS_RING)} data-testid="task-link">
                         <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-well text-fg">
-                          <Icon name={task.detail ? "check" : "mic"} size={16} />
+                          <Icon name={task.detail ? "check" : locked ? "lock" : "mic"} size={16} />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-body font-semibold text-fg">{task.title}</span>
@@ -190,7 +204,7 @@ function Tag({ children, onWell = false }: { children: React.ReactNode; onWell?:
  * does. A link, not a black button: the page keeps one black button (the mock exam card). Not prefetched, so each tap
  * is a fresh pick.
  */
-function RandomRow({ random }: { random: TaskListRandom }) {
+function RandomRow({ random, locked = false }: { random: TaskListRandom; locked?: boolean }) {
   return (
     <Link
       href={random.href}
@@ -199,7 +213,7 @@ function RandomRow({ random }: { random: TaskListRandom }) {
       data-testid="random-link"
     >
       <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-fg">
-        <Icon name="shuffle" size={18} />
+        <Icon name={locked ? "lock" : "shuffle"} size={18} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-body font-semibold text-fg">{random.title}</span>

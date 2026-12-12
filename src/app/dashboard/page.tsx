@@ -1,3 +1,4 @@
+import { partOffers } from "@/domain/part-offer";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { DemoLabel, Sidebar, TopBar, TopBarLink, cx } from "@/components/ds";
@@ -166,7 +167,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const fix = builtFix && { ...builtFix, retryHref: link(builtFix.retryHref) };
   const builtNext = practiseNext(attempts, tasks);
   const next = builtNext && { ...builtNext, href: link(builtNext.href) };
-  const tiles: ExamPartTileView[] = partTiles(attempts).map((t) => ({ ...t, part: t.partLabel, href: t.href && link(t.href) }));
+  // Each tile says what the part offers today, so a student knows which part is free before tapping (owner, 12 Dec).
+  const offers = !isTeacher && access && access.registered ? partOffers(access) : null;
+  const tiles: ExamPartTileView[] = partTiles(attempts).map((t) => ({ ...t, part: t.partLabel, href: t.href && link(t.href), offer: offers?.[t.part] }));
   const view = dashboardView(attempts);
   // Recent attempts: a mock is one row opening the mock result, like History (its parts still count in the numbers above).
   const demoMock = mock && !demoTeacher ? await demoMockHistory(now) : null;
@@ -194,6 +197,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Growth: the Part 2 feedback question appears once, after the last Part 2 lesson is finished, until it is answered.
   const part2Finished = Boolean(lessonProgress?.done[PART2_MAP[PART2_MAP.length - 1].step]);
   const invite = !mock && signedIn && !isTeacher && userId ? await readInviteCard(userId) : null;
+  const lessonsDone = Object.values(lessonProgress?.done ?? {}).filter(Boolean).length;
   const askPart2Feedback = !mock && signedIn && !isTeacher && part2Finished && !part2FeedbackGiven;
 
   return (
@@ -286,7 +290,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               </>
             ) : null /* A teacher's Home is their classes: no student "Imtihon qismlari" card ("Tavsiya etiladi", "shows your level fastest"). */}
             {askPart2Feedback && <FeedbackCard kind="part2_lessons" className="order-last lg:col-span-2" />}
-            {invite && <InviteCard invite={invite} where="dashboard" className="order-last lg:col-span-2" />}
+            {/* After a first finished lesson the invite sits high on phones, right under the first card (owner, 12 Dec: at the
+                bottom nobody saw it); before that it waits at the bottom: there is nothing to recommend yet. */}
+            {invite && <InviteCard invite={invite} where="dashboard" className={cx(lessonsDone > 0 ? "order-2" : "order-last", "lg:order-last lg:col-span-2")} />}
             {!mock && <GrowthLinks className="order-last lg:col-span-2" />}
           </main>
         </div>

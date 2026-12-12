@@ -7,6 +7,7 @@ import { Card, DemoLabel, Icon, PillAction, PillButton, cx } from "@/components/
 import { useHydrated } from "@/components/ds/useHydrated";
 import { shuffleFor, studentSeed } from "./shuffle";
 import {
+  LESSON_FLOWS,
   SHERBEK,
   getLessonFlow,
   type AnswerCheck,
@@ -32,6 +33,8 @@ import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } fro
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { growthEvent } from "@/features/growth/events";
 import { LessonRating } from "@/features/growth/LessonRating";
+import { LessonInvite } from "@/features/growth/LessonInvite";
+import { invitesAfter } from "@/features/growth/lesson-invite";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveStartPart, saveTyped, seedFromServer, watchPending } from "./progress";
 import { START_HREF, isStartPart, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import { coverageText } from "./coverage";
@@ -44,6 +47,9 @@ import { speaksOn } from "@/content/lesson-flow/shared";
 import { Part12AnswerMap, Part12View, PreloadPairs } from "./Part12Pieces";
 import { part11Open } from "@/content/lesson-flow/part1-1-pieces";
 import { part12Open } from "@/content/lesson-flow/part1-2-pieces";
+
+/** Every lesson's step, for "is this the part's last lesson" (the invite under a finished lesson). */
+const LESSON_STEPS = LESSON_FLOWS.map((f) => f.step);
 
 /** The questions of a pinned card, passed from the server (the speaking tasks are not loaded in the browser). */
 export type PinnedTasks = Record<string, { title: string; prompts: string[] }>;
@@ -481,6 +487,7 @@ export function LessonPlayer({
             demo={demo}
             onStartPart={(part) => saveStartPart(owner, part)}
             signedIn={signedIn}
+            invite={!demo && !embedded && signedIn && invitesAfter(flow.step, LESSON_STEPS)}
             onDetails={(patch) => setDetails((d) => ({ ...d, ...patch }))}
             onExtras={(patch) => setExtras((e) => ({ ...e, ...patch }))}
             onRoundDone={onRoundDone}
@@ -741,6 +748,7 @@ function ScreenView({
   rateStep,
   onStartPart,
   signedIn,
+  invite,
   onDetails,
   onExtras,
   onRoundDone,
@@ -777,6 +785,8 @@ function ScreenView({
   /** Speakingga tanishtiruv, last screen: keep the part chosen to start with (resolves once saved or queued). */
   onStartPart: (part: StartPart) => Promise<unknown>;
   signedIn: boolean;
+  /** Show the invite under this lesson's finish (lessons 2, 4 and each part's last; signed-in students only, never the demo). */
+  invite: boolean;
   onDetails: (patch: StartDetails) => void;
   onExtras: (patch: ExtraDetails) => void;
   onRoundDone: (stats: RoundStats) => void;
@@ -1099,6 +1109,7 @@ function ScreenView({
                 </PillAction>
               ),
             )}
+          {screen.finish && delivered && invite && <LessonInvite />}
           {showButton && screen.fullAnswer && (
             <PillAction size="lg" variant="light" className="w-full" onClick={() => setFullOpen(true)} testId="lesson-full-answer">
               To’liq javobimni ko’rish

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { PartOffer } from "@/domain/part-offer";
+import { OFFER_COPY } from "@/content/copy/offer";
 import {
   Card,
   CardHeader,
@@ -287,6 +289,8 @@ export type ExamPartTileView = {
   href: string | null;
   /** Set on the one recommended part (first visit): shown on the tile with a "Tavsiya etiladi" label. */
   recommendation?: string;
+  /** What this part offers today (free, used, paid…), as a label on the tile (domain/part-offer.ts; owner, 12 Dec). */
+  offer?: PartOffer;
 };
 
 /** Exam part tiles. `wide` lays the four tiles in one row on larger screens (first visit, full-width card). */
@@ -310,14 +314,19 @@ export function ExamPartsCard({ parts, wide = false, className }: { parts: reado
             <li key={p.part} className="flex flex-col rounded-tile bg-well p-3" data-testid="part-tile">
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <h3 className="whitespace-nowrap text-caption font-semibold text-fg">{p.part}</h3>
-                {p.recommendation && (
-                  <span className="rounded-full bg-card px-2 text-caption font-medium text-fg-muted">Tavsiya etiladi</span>
-                )}
+                {p.recommendation && <span className="rounded-full bg-card px-2 text-caption font-medium text-fg-muted">Tavsiya etiladi</span>}
               </div>
               <p className="truncate text-caption text-fg-muted">{p.name}</p>
               {/* The level leads (as on Home and History); the exam band is the smaller line under it. */}
               <p className="mt-3 text-title font-medium tracking-[-0.01em] text-fg">{tried && p.bandLabel ? levelOfBand(p.bandLabel) : "Daraja yo’q"}</p>
-              <p className="text-label text-fg-muted">{p.recommendation ?? (tried ? `Ball ${p.band} · ${p.bandLabel}` : "Hali sinab ko’rilmagan")}</p>
+              <p className="text-label text-fg-muted">{tried ? `Ball ${p.band} · ${p.bandLabel}` : (p.recommendation ?? "Hali sinab ko’rilmagan")}</p>
+              {/* Today's free tries, or that the part opens with a package: said on the tile, before the tap (owner, 12 Dec). */}
+              {tileOfferLine(p.offer) && (
+                <p className={cx("mt-1 flex items-center gap-1 text-label font-medium", p.offer?.kind === "paid" ? "text-fg-muted" : "text-fg")} data-testid="tile-offer">
+                  {p.offer?.kind === "paid" && <Icon name="lock" size={12} className="shrink-0" />}
+                  {tileOfferLine(p.offer)}
+                </p>
+              )}
               <div className="mt-auto pt-3">
                 <PillButton href={p.href} variant="light" size="sm" label={`${tried ? "Mashq qilish" : "Boshlash"} ${p.part}`}>
                   {tried ? "Mashq qilish" : "Boshlash"}
@@ -452,4 +461,13 @@ export function Wordmark({
   return (
     <WordmarkLink href={href ?? mockLink("/dashboard", mock)} className={className} variant={variant} />
   );
+}
+
+/** The tile's line under the level for a part not tried yet: today's free tries, or that it opens with a package. */
+function tileOfferLine(offer: PartOffer | undefined): string | null {
+  if (offer?.kind === "free") return OFFER_COPY.tileFreeLine(offer.left);
+  if (offer?.kind === "paid") return OFFER_COPY.tilePaidLine;
+  if (offer?.kind === "used") return OFFER_COPY.badgeUsed;
+  if (offer?.kind === "telegram") return OFFER_COPY.badgeTelegram;
+  return null;
 }

@@ -56,7 +56,7 @@ export default async function LessonsPage(props: PageProps<"/lessons">) {
   }
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/lessons">
-      <PlanBanner state={banner} freeMock={freeMock} pricingHref={mockLink("/pricing", mock)} mockHref={mockLink("/practice/mock", mock)} />
+      <PlanBanner state={banner} freeMock={freeMock} pricingHref={mockLink("/pricing?manba=darslar-banner", mock)} mockHref={mockLink("/practice/mock", mock)} />
       <SpeakingCourse introHref={mockLink("/learn/speaking-intro", mock)} part1Href={mockLink("/learn?part=1", mock)} part2Href={mockLink("/learn", mock)} part3Href={mockLink("/learn/part-3", mock)} owner={owner} demo={mock} server={server} />
     </AppShell>
   );

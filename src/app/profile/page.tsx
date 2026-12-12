@@ -132,7 +132,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           mock={mock}
           showLevel={classes?.role !== "teacher"}
         />
-        {credits && classes?.role !== "teacher" && <CreditsCard {...credits} pricingHref={mock ? "/pricing?mock=1" : "/pricing"} />}
+        {credits && classes?.role !== "teacher" && <CreditsCard {...credits} pricingHref={mock ? "/pricing?manba=profil&mock=1" : "/pricing?manba=profil"} />}
         {invite && classes?.role !== "teacher" && <InviteCard invite={invite} where="profile" />}
         {!mock && <GrowthLinks />}
         {adminRole && (

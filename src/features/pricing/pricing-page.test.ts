@@ -15,6 +15,7 @@ function render(options: { reason?: PricingReason | null; status?: PricingStatus
     createElement(PricingView, {
       plan: PLAN,
       reason: options.reason ?? null,
+      source: "direct",
       status: options.status ?? null,
       href: options.href === undefined ? LINK : options.href,
       signUpHref: options.signUp ? "/register?next=%2Fpricing" : null,

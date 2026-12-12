@@ -110,7 +110,7 @@ describe("the daily job", () => {
     expect(sent[0].chat_id).toBe("tg-due");
     expect(sent[0].text).toContain(REMINDER_COPY.intro);
     expect(sent[0].text).toContain("/stop");
-    expect(sent[0].reply_markup.inline_keyboard[0][0].url).toBe("https://cefro.test/learn/speaking-intro");
+    expect(sent[0].reply_markup.inline_keyboard[0][0].url).toBe("https://cefro.test/learn/speaking-intro?manba=telegram-eslatma");
     await sendDueReminders(NOW);
     expect(sent).toHaveLength(1);
   });

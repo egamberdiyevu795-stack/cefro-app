@@ -32,7 +32,7 @@ import { isFirstScoredAttempt, isHonestyCandidate, recordFirstScoredAnswer } fro
 import { recordSignupAttribution } from "./attribution";
 import { hasGivenFeedback, listFeedback, saveFeedback } from "./feedback";
 import { createShareLink, listShareLinks } from "./share-links";
-import { overview } from "./overview";
+import { overview, reminderStats } from "./overview";
 
 const TASK_ID = "b2-part2-advice-from-someone";
 const OWNER = "00000000-0000-4000-8000-000000000001";
@@ -356,6 +356,34 @@ describe("the Overview numbers", () => {
     expect(stats.mocksToday).toBe(1);
     expect(stats.invites).toEqual({ signedUp: 2, firstAnswers: 1, mocksGiven: 0 });
     expect(stats.spend).toMatchObject({ todayUsd: 0, limitUsd: 20, percent: 0 });
+  });
+});
+
+describe("Admin → Overview: Telegram reminders (last 7 days)", () => {
+  it("counts delivered and refused reminders, students reached, lessons finished after the first reminder, /stop, and the last send", async () => {
+    const A = "b0000000-0000-4000-8000-000000000001";
+    const B = "b0000000-0000-4000-8000-000000000002";
+    const C = "b0000000-0000-4000-8000-000000000003";
+    const sentAt = Date.parse("2026-12-07T13:00:00Z");
+    await db.insert(users).values([
+      // A finished a lesson after the reminder; B finished one before it (does not count); C never got it delivered.
+      { id: A, kind: "registered", email: "a@example.com", lessonProgress: JSON.stringify({ done: { "part-1-2-lesson-0": sentAt + 3600_000 }, resume: {} }) },
+      { id: B, kind: "registered", email: "b@example.com", lessonProgress: JSON.stringify({ done: { "part-1-2-lesson-0": sentAt - 3600_000 }, resume: {} }) },
+      { id: C, kind: "registered", email: "c@example.com" },
+    ]).run();
+    await db.insert(analyticsEvents).values([
+      { id: "r1", name: "telegram_reminder_sent", source: "server", userId: A, properties: { n: 1, ok: true }, occurredAt: "2026-12-07T13:00:00.000Z" },
+      { id: "r2", name: "telegram_reminder_sent", source: "server", userId: B, properties: { n: 1, ok: true }, occurredAt: "2026-12-07T13:00:00.000Z" },
+      { id: "r3", name: "telegram_reminder_sent", source: "server", userId: C, properties: { n: 1, ok: false }, occurredAt: "2026-12-07T13:00:00.000Z" },
+      { id: "r4", name: "telegram_reminders_stopped", source: "server", userId: B, occurredAt: "2026-12-07T15:00:00.000Z" },
+      // Older than 7 days: left out.
+      { id: "r5", name: "telegram_reminder_sent", source: "server", userId: C, properties: { n: 1, ok: true }, occurredAt: "2026-11-20T13:00:00.000Z" },
+    ]).run();
+    expect(await reminderStats(NOW)).toEqual({ delivered: 2, notDelivered: 1, students: 2, finishedAfter: 1, stopped: 1, lastSentAt: "2026-12-07T13:00:00.000Z" });
+  });
+
+  it("nothing sent yet: zeros and no last send", async () => {
+    expect(await reminderStats(NOW)).toEqual({ delivered: 0, notDelivered: 0, students: 0, finishedAfter: 0, stopped: 0, lastSentAt: null });
   });
 });
 

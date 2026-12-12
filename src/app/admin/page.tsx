@@ -6,7 +6,7 @@ import { KillSwitch } from "@/features/admin/KillSwitch";
 import { ADMIN_METADATA, adminOrNotFound } from "./guard";
 import { accessLimitsOn } from "@/server/access/access-store";
 import { spendStats, usageStats, type SpendStats, type UsageWindow } from "@/server/access/admin";
-import { firstStepsStats, overview } from "@/server/growth/overview";
+import { firstStepsStats, overview, reminderStats } from "@/server/growth/overview";
 import { share, type FirstStepsColumn } from "@/domain/growth/first-steps";
 
 export const metadata: Metadata = { title: "Admin · Overview", ...ADMIN_METADATA };
@@ -21,11 +21,12 @@ const copy = ADMIN_COPY.overview;
 export default async function AdminOverviewPage() {
   const admin = await adminOrNotFound();
   const isOwner = admin.role === "owner";
-  const [stats, spend, usage, steps] = await Promise.all([
+  const [stats, spend, usage, steps, reminders] = await Promise.all([
     overview(),
     isOwner ? spendStats() : Promise.resolve(null),
     isOwner ? usageStats() : Promise.resolve(null),
     firstStepsStats(),
+    reminderStats(),
   ]);
   const on = accessLimitsOn();
 
@@ -51,6 +52,21 @@ export default async function AdminOverviewPage() {
       </Card>
 
       <FirstStepsCard before={steps.before} after={steps.after} />
+
+      <Card aria-labelledby="reminders-title" data-testid="overview-reminders">
+        <CardHeader id="reminders-title" title={copy.remindersTitle} />
+        <dl>
+          <StatRow label={copy.remindersDelivered} value={String(reminders.delivered)} />
+          <StatRow label={copy.remindersNotDelivered} value={String(reminders.notDelivered)} />
+          <StatRow label={copy.remindersStudents} value={String(reminders.students)} />
+          <StatRow label={copy.remindersFinished} value={String(reminders.finishedAfter)} />
+          <StatRow label={copy.remindersStopped} value={String(reminders.stopped)} />
+          <StatRow
+            label={copy.remindersLast}
+            value={reminders.lastSentAt ? new Date(reminders.lastSentAt).toLocaleString("en-GB", { timeZone: "Asia/Tashkent", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : copy.remindersNever}
+          />
+        </dl>
+      </Card>
 
       {isOwner && <SpendCard stats={stats.spend} />}
 

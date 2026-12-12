@@ -8,17 +8,18 @@ import { ACCOUNT_DELETED } from "@/features/settings/deleted";
  * The signed-out home page's content (see src/app/(home)/page.tsx and src/app/(entry)/landing/page.tsx).
  *
  * - Top row: the CEFRO wordmark, and a small grey "Kirish" on the right.
- * - What it is, the black "Hisob yaratish" (Create account), three steps, and which exam parts are open (`examStatus`, from `PART_LIVE`).
+ * - What it is, the black "Birinchi darsni boshlash" (Start the first lesson, no account needed), three steps, and which exam parts are open (`examStatus`, from `PART_LIVE`).
  * - `deleted` (after "Hisobimni o’chirish", which signs the browser out): "Your account and all your data were
  *   deleted." on top.
  * - `mock`: the same page for a Preview with no variables; Start practising / Sign in keep `?mock=1`, and a grey
  *   "Namuna natijani ko’rish" (a demo result page, `?mock=1`) sits under Start practising. Normal use has no demo link: a
  *   new visitor sees only their own work.
  *
- * One black control: "Hisob yaratish". The two actions sit on a card because the grey pill would vanish on the grey page.
+ * One black control: "Birinchi darsni boshlash" (owner, 12 Dec: lesson first, sign-up after the intro's last screen; "Kirish" stays
+ * top right for returning students). It sits on a card because a grey pill would vanish on the grey page.
  *
  * Layout (`EntryFrame width="wide"`): phones read it as one column, in the order above. From 1024 px it is two columns,
- * like a desktop landing page: left, the pitch and "Hisob yaratish" (the larger `text-display` heading); right, the
+ * like a desktop landing page: left, the pitch and the black button (the larger `text-display` heading); right, the
  * three steps and the exam parts. The "Built by" line stays last, under both.
  */
 export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean }) {
@@ -40,16 +41,13 @@ export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean })
 
           <Card className="flex flex-col gap-3">
             {/*
-              The three ways on (Hisob yaratish, Birinchi darsni ko‘rish, Kirish) fetch their page as soon as the home page is up,
+              The ways on (the first lesson, Kirish) fetch their page as soon as the home page is up,
               so a tap opens it at once instead of waiting for the server (Stockholm, via Hong Kong) on mobile data; it also
               wakes the server before the visitor taps.
             */}
-            <PillButton href={entryHref("/register", { mock })} size="lg" className="w-full" prefetch>
+            {/* Owner, 11–12 Dec: a visitor does the first lesson before signing up; sign-up comes after its last screen. */}
+            <PillButton href={mockLink("/learn/speaking-intro", mock)} size="lg" className="w-full" prefetch>
               {HOME.start}
-            </PillButton>
-            {/* Owner, 11 Dec: a visitor can do the first lesson before signing up; sign-up comes after its last screen. */}
-            <PillButton href={mockLink("/learn/speaking-intro", mock)} variant="quiet" size="lg" className="w-full" prefetch>
-              {HOME.firstLesson}
             </PillButton>
             {mock && (
               <PillButton href={DEMO_HREF} variant="quiet" size="lg" className="w-full">

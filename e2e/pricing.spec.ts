@@ -65,7 +65,7 @@ test("Darslar tab: free days left, ended, and the free mock for finishing a part
   await expect(page.getByTestId("plan-banner")).toContainText("10 kunlik bepul kirish tugadi");
   await expect(page.getByTestId("free-mock")).toContainText("Bepul mock ochildi");
   await page.getByRole("link", { name: "Obunani ko‘rish" }).click();
-  await expect(page).toHaveURL(/\/pricing\?mock=1$/);
+  await expect(page).toHaveURL(/\/pricing\?manba=darslar-banner&mock=1$/);
   await page.goto("/lessons?mock=1");
   await expect(page.getByTestId("plan-banner")).toHaveCount(0);
 });
@@ -73,11 +73,11 @@ test("Darslar tab: free days left, ended, and the free mock for finishing a part
 test("entry points: footer 'Narxlar' (not inside a lesson), the result page's 'Yana mock'", async ({ page }) => {
   await page.goto("/practice?mock=1");
   await page.getByRole("link", { name: "Narxlar" }).click();
-  await expect(page).toHaveURL(/\/pricing\?mock=1$/);
+  await expect(page).toHaveURL(/\/pricing\?manba=footer&mock=1$/);
   await page.goto("/lessons/part2?mock=1");
   await expect(page.getByRole("link", { name: "Mualliflik" })).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Narxlar" })).toHaveCount(0);
   await page.goto("/practice/mock/demo-mock?mock=1");
   await page.getByRole("link", { name: "Yana mock" }).click();
-  await expect(page).toHaveURL(/\/pricing\?mock=1$/);
+  await expect(page).toHaveURL(/\/pricing\?manba=mock-natija&mock=1$/);
 });

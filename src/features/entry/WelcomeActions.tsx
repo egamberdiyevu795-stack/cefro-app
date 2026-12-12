@@ -7,7 +7,7 @@ import { growthEvent } from "@/features/growth/events";
 import { WELCOME } from "./welcome";
 
 /**
- * The welcome screen's two ways on: the page's one black button "Boshlash" (the intro lesson) and a small grey "Keyinroq"
+ * The welcome screen's two ways on: the page's one black button "Boshlash" (the intro lesson) and a small, quiet "Keyinroq" (owner, 12 Dec: barely there, so the eye goes to "Boshlash"; the lesson's ✕ is another way out)
  * (Home, whose lessons card then offers the same intro). PostHog: welcome_shown once, then welcome_started or welcome_later.
  */
 export function WelcomeActions({ startHref, laterHref }: { startHref: string; laterHref: string }) {
@@ -26,7 +26,7 @@ export function WelcomeActions({ startHref, laterHref }: { startHref: string; la
         href={laterHref}
         onClick={() => growthEvent("welcome_later")}
         data-testid="welcome-later"
-        className={cx("inline-flex min-h-11 items-center px-2 text-body text-fg-muted underline underline-offset-4", styles.FOCUS_RING)}
+        className={cx("inline-flex min-h-11 items-center px-2 text-caption text-fg-muted", styles.FOCUS_RING)}
       >
         {WELCOME.later}
       </Link>

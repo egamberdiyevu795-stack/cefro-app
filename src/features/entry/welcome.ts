@@ -6,16 +6,16 @@
 
 export const WELCOME_PATH = "/welcome";
 
-// DRAFT 12 Dec, all of them.
+// Owner's wording 12 Dec (typos fixed: "qanday", ‘ apostrophes); the preview title and line are his too.
 export const WELCOME = {
   /** "Xush kelibsiz, Aziza! ✅"; with no name (email sign-ups start with none) "Xush kelibsiz! ✅". */
   heading: (name: string | null) => (name ? `Xush kelibsiz, ${name}! ✅` : "Xush kelibsiz! ✅"),
-  line: "Endi 3 daqiqalik tanishtiruv darsi. Imtihon qanday o‘tishini va qaysi partdan boshlashni bilib olasiz.",
+  line: "Endi 3 daqiqalik tanishtiruv darsi. Unda siz qanday qilib kamroq shug‘ullanib katta natijaga erishishni va qaysi partdan boshlashni bilib olasiz.",
   previewTitle: "Darslar chat ko‘rinishida o‘tadi:",
   /** A line from the intro lesson itself (owner's own text, screen 1), shown as a sample bubble. */
   previewMessage: "Bilsangiz kerak, speakingda 3 ta part bor.",
   previewOptions: ["Part 1.1", "Part 2"],
-  previewCaption: "Xabarlarni o‘qiysiz, javob tanlaysiz va keyingisiga o‘tasiz.",
+  previewCaption: "Xabarlarni o‘qiysiz, savol bo‘lsa, javob tanlaysiz va keyingisiga o‘tasiz.",
   start: "Boshlash",
   later: "Keyinroq",
 } as const;

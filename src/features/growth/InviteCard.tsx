@@ -1,13 +1,12 @@
 "use client";
 
 import { useRef } from "react";
-import { Card, CardHeader, ProgressBar, cx, styles } from "@/components/ds";
-import { useHydrated } from "@/components/ds/useHydrated";
+import { Card, CardHeader, ProgressBar, cx } from "@/components/ds";
 import { FIELD } from "@/features/account/fields";
 import { GROWTH_COPY } from "@/content/copy/growth";
 import { inviteUrl } from "@/domain/growth/invites";
-import { growthEvent } from "./events";
-import { useCopy, useOrigin } from "./useCopy";
+import { ShareInviteButton } from "./ShareInviteButton";
+import { useOrigin } from "./useCopy";
 
 export interface InviteCardData {
   code: string;
@@ -19,13 +18,11 @@ export interface InviteCardData {
 }
 
 /**
- * The student's personal invite: their ?ref= link with a copy button, and the "N/5 do’st" counter (friends who signed up AND
+ * The student's personal invite: their ?ref= link with a share button (copy where the browser has no share menu), and the "N/5 do’st" counter (friends who signed up AND
  * had a first answer scored, toward the next full mock). The mock itself is given automatically by the server.
  */
 export function InviteCard({ invite, where, className }: { invite: InviteCardData; where: "profile" | "dashboard"; className?: string }) {
-  const ready = useHydrated();
   const input = useRef<HTMLInputElement>(null);
-  const { state, copy } = useCopy(input);
   const origin = useOrigin();
   const url = origin ? inviteUrl(origin, invite.code) : "";
   const copy_ = GROWTH_COPY;
@@ -46,24 +43,8 @@ export function InviteCard({ invite, where, className }: { invite: InviteCardDat
       </label>
       <div className="flex flex-wrap gap-2">
         <input id={`invite-url-${where}`} ref={input} readOnly value={url} onFocus={(e) => e.currentTarget.select()} className={cx(FIELD, "min-w-0 max-w-none flex-1 font-mono text-caption")} data-testid="invite-url" />
-        <button
-          type="button"
-          disabled={!ready || !url}
-          onClick={async () => {
-            const ok = await copy(url);
-            growthEvent("invite_copied", { where, copied: ok });
-          }}
-          className={cx(styles.PILL_QUIET, "disabled:opacity-60")}
-          data-testid="invite-copy"
-        >
-          {state === "copied" ? copy_.inviteCopied : copy_.inviteCopy}
-        </button>
+        <ShareInviteButton url={url} where={where} inputRef={input} testId="invite-copy" />
       </div>
-      {state === "byHand" && (
-        <p role="status" className="mt-1 text-caption text-fg-muted">
-          {copy_.inviteCopyByHand}
-        </p>
-      )}
     </Card>
   );
 }

@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cx, styles } from "@/components/ds";
-import { useHydrated } from "@/components/ds/useHydrated";
 import { GROWTH_COPY } from "@/content/copy/growth";
 import { inviteUrl } from "@/domain/growth/invites";
 import { IN_PROGRESS_STATUSES, type AttemptView } from "@/domain/speaking/attempt";
 import { useAttemptPolling } from "@/features/speaking-practice/hooks/useAttemptPolling";
 import { growthEvent } from "./events";
 import { Popup, markClosed, markShown, mayOpen, POPUP_DELAY_MS } from "./Popup";
-import { useCopy } from "./useCopy";
+import { ShareInviteButton } from "./ShareInviteButton";
 import { WhyFree } from "./WhyFree";
 
 const POPUP_ID = "honesty";
@@ -21,7 +20,6 @@ const POPUP_ID = "honesty";
  * this visit or the student closed this one before (it never comes back).
  */
 export function HonestyCard({ attemptId, initialStatus, code, inviteEvery }: { attemptId: string; initialStatus: AttemptView["status"]; code: string; inviteEvery: number }) {
-  const ready = useHydrated();
   const [status, setStatus] = useState(initialStatus);
   useAttemptPolling(IN_PROGRESS_STATUSES.includes(initialStatus) ? attemptId : null, (settled) => setStatus(settled.status));
   const scored = status === "completed";
@@ -46,7 +44,6 @@ export function HonestyCard({ attemptId, initialStatus, code, inviteEvery }: { a
     markClosed(POPUP_ID);
     setOpen(false);
   }, []);
-  const { state, copy } = useCopy();
   const t = GROWTH_COPY;
   if (!open) return null;
 
@@ -59,18 +56,7 @@ export function HonestyCard({ attemptId, initialStatus, code, inviteEvery }: { a
           <p className="text-body text-fg">{t.honestyBody}</p>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={!ready}
-            onClick={async () => {
-              const ok = await copy(inviteUrl(window.location.origin, code));
-              growthEvent("invite_copied", { where: "honesty_card", copied: ok });
-            }}
-            className={cx(styles.PILL_QUIET, "disabled:opacity-60")}
-            data-testid="honesty-copy"
-          >
-            {state === "copied" ? t.inviteCopied : t.honestyCopy}
-          </button>
+          <ShareInviteButton url={typeof window === "undefined" ? "" : inviteUrl(window.location.origin, code)} where="honesty_card" testId="honesty-copy" />
           {!why && (
             <button
               type="button"

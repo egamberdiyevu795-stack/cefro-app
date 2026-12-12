@@ -153,6 +153,12 @@ const PATHS = {
     </>
   ),
   /** A mistake or warning beside its text ("!"), grey/amber line icon like the result page's. */
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor" />
+      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </>
+  ),
   alert: (
     <>
       <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />

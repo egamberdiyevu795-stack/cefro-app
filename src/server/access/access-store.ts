@@ -170,6 +170,8 @@ export interface AccessSummary {
   lesson8Free: boolean;
   /** Telegram login is on and this account has not signed in with Telegram: no free allowances until it does. */
   telegramNeeded: boolean;
+  /** The free practice answers a day of each part from the settings, before the Telegram rule takes them away (domain/part-offer.ts). */
+  freePracticeByPart: PerPart<number>;
   /** The free mock for finishing every lesson of a part, counted in `mocksLeft` (0 or 1). */
   earnedMocks: number;
   access: UserAccess;
@@ -223,6 +225,7 @@ export async function accessSummary(userId: string, now = new Date(), settings?:
     mocksConverted,
     lesson8Free: lesson8FreeUsedAt === null,
     telegramNeeded,
+    freePracticeByPart: base.freePracticeByPart,
     access,
   };
 }

@@ -13,6 +13,7 @@ import { errorResponse, isCrossSite, readBodyWithLimit, withErrorHandling } from
  *   POST /api/auth/telegram-bot/start      bot login: a request and its t.me link (server/telegram/bot-login.ts)
  *   POST /api/auth/telegram-bot/claim      bot login: signs in once Start was pressed in Telegram
  *   POST /api/auth/sign-out        end the session
+ *   GET  /api/auth/reminder-login  one-time sign-in from a Telegram reminder's button, then the lesson (server/telegram/reminder-login.ts)
  *
  * Everything else the library can do (session listing, user updates, password changes, OAuth callbacks…) is not
  * exposed: unused surface is closed, not configured. This wrapper adds abuse limits and removes the raw session
@@ -29,8 +30,10 @@ function allowedPath(request: Request): AllowedPath | null {
   return ALLOWED.find((path) => pathname === `/api/auth${path}`) ?? null;
 }
 
-export async function GET() {
-  return notFound();
+export async function GET(request?: Request) {
+  if (!request || new URL(request.url).pathname.replace(/\/+$/, "") !== "/api/auth/reminder-login") return notFound();
+  const response = await (await getAuth()).handler(request);
+  return withoutSessionToken(response);
 }
 
 /** Credentials are tiny; anything larger is refused before it is buffered or parsed (Content-Length may be missing or false). */

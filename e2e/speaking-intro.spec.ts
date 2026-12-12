@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /*
- * "Speakingga tanishtiruv" (spec 11 Dec): a new account opens it right after sign-up, answers the question, picks Part 2,
+ * "Speakingga tanishtiruv" (spec 11 Dec): a new account sees the welcome screen right after sign-up, starts it from there, answers the question, picks Part 2,
  * and Home's lessons card then shows the next Part 2 lesson. A lesson left halfway shows "Davom etish" on Home and reopens
  * on the screen where it was left. Phone size.
  */
@@ -19,7 +19,12 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
 
-  // Straight into the first lesson; no skip link under the button, the ✕ leads Home.
+  // The welcome screen first (no name yet on an email account), then the student starts the first lesson.
+  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Xush kelibsiz! ✅");
+  await expect(page.getByTestId("welcome-preview")).toBeVisible();
+  await page.getByRole("link", { name: "Boshlash" }).click();
+  // The first lesson; no skip link under the button, the ✕ leads Home.
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-1");
   await expect(page.getByText("Bilsangiz kerak, speakingda 3 ta part bor.")).toBeVisible();
@@ -102,4 +107,19 @@ test("a visitor with no account does the intro first, signs up after picking a p
   // The pick and the finished intro joined the new account.
   await page.goto("/dashboard");
   await expect(page.getByTestId("lessons-card")).toContainText("Part 1.2");
+  // The welcome screen is only for a student who has not started: this one is sent on to their lesson.
+  await page.goto("/welcome");
+  await expect(page).toHaveURL(/\/learn\/(part-1-2-lesson-0|intro\?next=%2Flearn%2Fpart-1-2-lesson-0)$/);
+});
+
+test("the welcome screen's \"Keyinroq\" goes Home, whose lessons card still offers the intro lesson", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.93.${run % 250}.9` });
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(`later-${run}@example.com`);
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
+  await expect(page).toHaveURL(/\/welcome$/);
+  await page.getByTestId("welcome-later").click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByTestId("lessons-card")).toHaveAttribute("data-lesson", "intro");
 });

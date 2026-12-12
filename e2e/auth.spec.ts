@@ -44,9 +44,9 @@ async function register(page: Page, email: string, next = "/") {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
-  // With no ?next=, a new account opens the first lesson (Speakingga tanishtiruv); these tests go on from the home page.
+  // With no ?next=, a new account opens the welcome screen before the first lesson (Speakingga tanishtiruv); these tests go on from the home page.
   if (next === "/") {
-    await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+    await expect(page).toHaveURL(/\/welcome$/);
     await page.goto("/");
   }
 }
@@ -277,7 +277,7 @@ for (const mode of ["login", "register"] as const) {
     if (mode === "login") {
       await expect(page.getByText("Email yoki parol noto’g’ri.")).toBeVisible(); // no such account: the app's own answer
     } else {
-      await expect(page).toHaveURL(/\/learn\/speaking-intro$/); // a new account opens the first lesson
+      await expect(page).toHaveURL(/\/welcome$/); // a new account opens the welcome screen
       await page.goto("/");
       await expect(header(page)).toHaveAttribute("data-state", "authenticated");
     }

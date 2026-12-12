@@ -122,6 +122,18 @@ async function audit(page: Page, url: string, black: string, size: (typeof SIZES
   await expect(page.getByRole("navigation", { name: "Asosiy" })).toHaveCount(0);
 }
 
+// The welcome screen after sign-up (12 Dec), in mock mode (the real one needs a new account: e2e/speaking-intro.spec.ts).
+for (const size of SIZES) {
+  test(`/welcome?mock=1 at ${size.width} px (${size.name}): one black control, no text under 11 px, AA contrast, one centred column, no menu or tabs`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto("/welcome?mock=1");
+    await expect(page.getByRole("heading", { level: 1, name: "Xush kelibsiz, Aziza! ✅" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Boshlash" })).toHaveAttribute("href", "/learn/speaking-intro?mock=1");
+    await expect(page.getByTestId("welcome-later")).toHaveAttribute("href", "/dashboard?mock=1");
+    await audit(page, "/welcome", "Boshlash", size);
+  });
+}
+
 for (const size of SIZES) {
   for (const mock of [false, true]) {
     for (const { url, heading, black } of PAGES) {
@@ -246,8 +258,8 @@ test("a signed-in visitor who opens home goes to the dashboard; the account star
   await page.getByLabel("Email").fill(`entry-${run}@example.com`);
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
-  // A new account opens the first lesson (Speakingga tanishtiruv); home then sends the signed-in visitor to the dashboard.
-  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  // A new account opens the welcome screen before the first lesson (Speakingga tanishtiruv); home then sends the signed-in visitor to the dashboard.
+  await expect(page).toHaveURL(/\/welcome$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("account-status")).toHaveAttribute("data-state", "authenticated");

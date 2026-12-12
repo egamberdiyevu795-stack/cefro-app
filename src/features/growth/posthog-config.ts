@@ -11,5 +11,9 @@ export const GROWTH_EVENTS = [
   "mock_finished",
   "invite_copied",
   "feedback_sent",
+  // The welcome screen after sign-up (12 Dec): seen, "Boshlash" tapped, "Keyinroq" tapped.
+  "welcome_shown",
+  "welcome_started",
+  "welcome_later",
 ] as const;
 export type GrowthEvent = (typeof GROWTH_EVENTS)[number];

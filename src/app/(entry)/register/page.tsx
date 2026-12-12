@@ -4,8 +4,7 @@ import { AuthForm } from "@/features/account/AuthForm";
 import { TelegramLoginButton } from "@/features/account/TelegramLoginButton";
 import { telegramBotName } from "@/server/auth/telegram-plugin";
 import { safeNextPath } from "@/features/account/safe-next";
-
-const FIRST_LESSON_HREF = "/learn/speaking-intro";
+import { WELCOME_PATH } from "@/features/entry/welcome";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { REGISTER, entryHref } from "@/features/entry/content";
 import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFrame";
@@ -19,9 +18,9 @@ export const metadata: Metadata = { title: "Hisob ochish" };
  */
 export default async function Page(props: PageProps<"/register">) {
   const query = await props.searchParams;
-  // A new account goes straight into the first lesson, "Speakingga tanishtiruv" (owner, 11 Dec), unless the page that sent
-  // the student here asked to come back (`?next=`).
-  const next = query.next === undefined ? FIRST_LESSON_HREF : safeNextPath(query.next);
+  // A new account goes to the welcome screen, which leads into the first lesson, "Speakingga tanishtiruv" (owner, 11 and
+  // 12 Dec), unless the page that sent the student here asked to come back (`?next=`, e.g. the part picked in the intro).
+  const next = query.next === undefined ? WELCOME_PATH : safeNextPath(query.next);
   const mock = isMockQuery(query);
   const bot = mock ? null : telegramBotName();
   return (

@@ -98,8 +98,8 @@ async function register(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
-  // A new account opens the first lesson (Speakingga tanishtiruv); these tests go on from Home.
-  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  // A new account opens the welcome screen before the first lesson (Speakingga tanishtiruv); these tests go on from Home.
+  await expect(page).toHaveURL(/\/welcome$/);
   await page.goto("/dashboard");
   await expect(page.getByTestId("account-status")).toHaveAttribute("data-state", "authenticated");
 }

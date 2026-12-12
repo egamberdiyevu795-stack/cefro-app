@@ -6,6 +6,7 @@ import { getEnv } from "@/server/config/env";
 import { getDb, type Db } from "@/server/db/client";
 import { analyticsEvents, users } from "@/server/db/schema";
 import { capturePostHogEvent } from "@/server/analytics/track";
+import { REMINDER_LOGIN_PATH, REMINDER_SOURCE, createReminderLoginToken } from "./reminder-login";
 import { newId } from "@/server/ids";
 import { logger } from "@/server/logging/logger";
 
@@ -23,11 +24,14 @@ export const REMINDER_SENT = "telegram_reminder_sent";
 export const REMINDERS_STOPPED = "telegram_reminders_stopped";
 /** Server bookkeeping, not a student's activity: left out of "active today" (server/growth/overview.ts). */
 export const REMINDER_EVENTS = [REMINDER_SENT, REMINDERS_STOPPED] as const;
-/** Added to the reminder's button link, so PostHog page views show which lesson opens came from a reminder. */
-export const REMINDER_SOURCE = "telegram-eslatma";
+export { REMINDER_SOURCE };
 
-/** The lesson the reminder's button opens, marked as coming from a reminder. */
-export function reminderUrl(origin: string, step: string): string {
+/**
+ * The reminder button's link. With a one-time token: signs the student in (Telegram's browser usually has no session) and
+ * opens the lesson (server/telegram/reminder-login.ts). Without one: the lesson itself. Both end on ?manba=telegram-eslatma.
+ */
+export function reminderUrl(origin: string, step: string, loginToken?: string | null): string {
+  if (loginToken) return `${origin}${REMINDER_LOGIN_PATH}?${new URLSearchParams({ token: loginToken, step })}`;
   return `${origin}/learn/${step}?manba=${REMINDER_SOURCE}`;
 }
 
@@ -182,7 +186,8 @@ export async function sendDueReminders(now = new Date(), db?: Db): Promise<Remin
     const history = { sentAt: mine.filter((e) => e.name === REMINDER_SENT).map((e) => e.occurredAt), stopped: mine.some((e) => e.name === REMINDERS_STOPPED) };
     const plan = planReminder({ ...c, telegramId: c.telegramId! }, history, now);
     if (!plan) continue;
-    const ok = await send(token, c.telegramId!, reminderText(plan), reminderUrl(origin, plan.next.step));
+    const loginToken = await createReminderLoginToken(database, c.userId, now).catch(() => null); // no token: the plain lesson link
+    const ok = await send(token, c.telegramId!, reminderText(plan), reminderUrl(origin, plan.next.step, loginToken));
     await database
       .insert(analyticsEvents)
       .values({ id: newId(), name: REMINDER_SENT, source: "server", userId: c.userId, properties: { n: plan.n, step: plan.next.step, ok }, occurredAt: now.toISOString() })

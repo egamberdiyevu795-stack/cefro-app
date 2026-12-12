@@ -8,6 +8,7 @@ import type { Db } from "@/server/db/client";
 import { users } from "@/server/db/schema";
 import { LOGIN_COOKIE, LOGIN_PAYLOAD_PREFIX, LOGIN_TTL_SECONDS, claimLoginRequest, createLoginRequest } from "@/server/telegram/bot-login";
 import { registerWebhook } from "@/server/telegram/bot";
+import { REMINDER_SOURCE, reminderLoginIdentifier, safeLessonPath } from "@/server/telegram/reminder-login";
 import { telegramEmail, verifyTelegramLogin, type TelegramIdentity } from "./telegram-verify";
 
 /**
@@ -96,8 +97,28 @@ export function telegramLogin(db: Db): BetterAuthPlugin {
         ctx.setCookie(LOGIN_COOKIE, "", { httpOnly: true, path: "/api/auth", maxAge: 0 });
         return finishTelegramSignIn(ctx, db, claim.identity);
       }),
+      // One-tap sign-in from a Telegram reminder's button (server/telegram/reminder-login.ts). Always ends on the lesson.
+      reminderLogin: createAuthEndpoint("/reminder-login", { method: "GET" }, async (ctx) => {
+        const query = (ctx.query ?? {}) as { token?: unknown; step?: unknown };
+        const lesson = new URL(safeLessonPath(typeof query.step === "string" ? query.step : null), ctx.context.baseURL);
+        lesson.searchParams.set("manba", REMINDER_SOURCE);
+        const token = typeof query.token === "string" && /^[A-Za-z0-9_-]{43}$/.test(query.token) ? query.token : null;
+        const current = await getSessionFromCtx(ctx).catch(() => null);
+        if (token) {
+          const row = await ctx.context.internalAdapter.consumeVerificationValue(reminderLoginIdentifier(token));
+          const userId = row?.value ?? null;
+          // Already signed in (to this account or another one): keep that session; the link is spent either way.
+          if (userId && !current) {
+            const user = await ctx.context.internalAdapter.findUserById(userId);
+            const session = user ? await ctx.context.internalAdapter.createSession(user.id) : null;
+            if (user && session) await setSessionCookie(ctx, { session, user });
+          }
+        }
+        throw ctx.redirect(lesson.toString());
+      }),
     },
     rateLimit: [
+      { pathMatcher: (path) => path === "/reminder-login", window: 60, max: 30 },
       { pathMatcher: (path) => path === "/sign-in/telegram", window: 60, max: 30 },
       { pathMatcher: (path) => path === "/telegram-bot/start", window: 60, max: 20 },
       { pathMatcher: (path) => path === "/telegram-bot/claim", window: 60, max: 120 },

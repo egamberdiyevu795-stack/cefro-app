@@ -151,13 +151,18 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const target = levelTarget();
   const summary = progress(attempts, { target, now });
   const latestScored = scoredAttempts(attempts)[0];
-  const transcript = !latestScored
-    ? ""
-    : mock
-      ? demoTranscript(latestScored.id)
-      : userId
-        ? ((await getAttemptViewForUser(userId, latestScored.id)).transcript?.text ?? "")
-        : "";
+  // The second round of reads (each needs the first round's answers) also runs together, not one after another.
+  const wantsInvite = !mock && signedIn && !isTeacher && userId;
+  const [transcript, invite] = await Promise.all([
+    !latestScored
+      ? ""
+      : mock
+        ? demoTranscript(latestScored.id)
+        : userId
+          ? getAttemptViewForUser(userId, latestScored.id).then((v) => v.transcript?.text ?? "")
+          : "",
+    wantsInvite ? readInviteCard(userId) : null,
+  ]);
   const builtFix = dashboardFix(attempts, {
     prompts: (id) => getSpeakingTask(id)?.prompts ?? [],
     transcript,
@@ -196,7 +201,6 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const countdown = flags.examCountdown;
   // Growth: the Part 2 feedback question appears once, after the last Part 2 lesson is finished, until it is answered.
   const part2Finished = Boolean(lessonProgress?.done[PART2_MAP[PART2_MAP.length - 1].step]);
-  const invite = !mock && signedIn && !isTeacher && userId ? await readInviteCard(userId) : null;
   const lessonsDone = Object.values(lessonProgress?.done ?? {}).filter(Boolean).length;
   const askPart2Feedback = !mock && signedIn && !isTeacher && part2Finished && !part2FeedbackGiven;
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { getAuth } from "@/server/auth/auth";
@@ -63,7 +64,12 @@ export async function getCurrentUser(): Promise<CurrentUser> {
   return { kind: "anonymous", userId };
 }
 
-async function readAuthenticatedUser(): Promise<CurrentUser | null> {
+/**
+ * Memoised for one server render (React `cache`): a page that asks "who is this?" twice (the dashboard asks findCurrentUserId
+ * and isSignedIn) checks the session once, not twice. Each check is several database round trips, Stockholm away.
+ * Outside a render (route handlers, tests) `cache` does not memoise, so behaviour there is unchanged.
+ */
+const readAuthenticatedUser = cache(async (): Promise<CurrentUser | null> => {
   try {
     const session = await (await getAuth()).api.getSession({ headers: await headers() });
     if (!session?.user?.id) return null;
@@ -83,7 +89,7 @@ async function readAuthenticatedUser(): Promise<CurrentUser | null> {
     logger.warn("Could not read the login session; treating the caller as anonymous", { error });
     return null;
   }
-}
+});
 
 /** The caller's canonical user id (authenticated or anonymous). */
 export async function getCurrentUserId(): Promise<string> {

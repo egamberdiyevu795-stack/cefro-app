@@ -56,6 +56,8 @@ export const REGISTER = {
   line: "Javoblaringiz, fikrlar va rivojingiz hisobingizda saqlanadi, shunda yaxshilanayotganingizni ko’rasiz.",
   switchText: "Hisobingiz bormi?",
   switchLink: "Kirish",
+  // DRAFT (Umid to approve), 12 Dec: the small link under the Telegram button that opens the email form.
+  emailLink: "Email bilan ro‘yxatdan o‘tish",
 } as const;
 
 /**

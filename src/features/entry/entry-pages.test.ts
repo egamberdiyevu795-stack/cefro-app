@@ -6,12 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * no header menu or navigation tabs, and a signed-in visitor on home goes to the dashboard.
  */
 
-const state = vi.hoisted(() => ({ signedIn: false, live: { "1.1": false, "1.2": false, "2": true, "3": false } as Record<string, boolean> }));
+const state = vi.hoisted(() => ({ bot: null as string | null, signedIn: false, live: { "1.1": false, "1.2": false, "2": true, "3": false } as Record<string, boolean> }));
 vi.mock("@/config/features", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/config/features")>();
   return { ...original, PART_LIVE: state.live };
 });
 vi.mock("@/server/identity/current-user", () => ({ isSignedIn: async () => state.signedIn }));
+vi.mock("@/server/auth/telegram-plugin", () => ({ telegramBotName: () => state.bot }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/server", async (importOriginal) => ({ ...(await importOriginal<object>()), connection: async () => undefined }));
 
@@ -35,6 +36,7 @@ const SMALL = /text-\[(\d|10)(\.\d+)?px\]|text-xs\b|text-\[0\.[0-6]/;
 const OLD = /\b(text-muted|text-ink|text-brand|bg-surface|border-border|text-subtle)\b/;
 
 beforeEach(() => {
+  state.bot = null;
   state.signedIn = false;
   Object.assign(state.live, { "1.1": false, "1.2": false, "2": true, "3": false });
 });
@@ -258,5 +260,26 @@ describe("sign in and Hisob ochish", () => {
     expect(entryHref("/register", { next: "/practice/speaking/x" })).toBe("/register?next=%2Fpractice%2Fspeaking%2Fx");
     expect(entryHref("/register", { mock: true })).toBe("/register?mock=1");
     expect(entryHref("/login", { next: "/history", mock: true })).toBe("/login?next=%2Fhistory&mock=1");
+  });
+});
+
+describe("Hisob ochish: Telegram first (owner, 12 Dec)", () => {
+  it("with Telegram login on: the Telegram button first, the email form folded behind one small link", async () => {
+    state.bot = "Cefrobot";
+    const markup = await render(RegisterPage(props({ next: "/learn/part-2-lesson-1" })));
+    const telegram = markup.indexOf('data-testid="telegram-login"');
+    const details = markup.indexOf('data-testid="register-email"');
+    expect(telegram).toBeGreaterThan(-1);
+    expect(details).toBeGreaterThan(telegram);
+    expect(markup).toMatch(/<details[^>]*data-testid="register-email"(?![^>]*\bopen\b)[^>]*>/);
+    expect(text(markup)).toContain(REGISTER.emailLink);
+    expect(text(markup)).not.toContain("yoki email bilan");
+  });
+
+  it("with Telegram login off: the email form shows straight away, no fold", async () => {
+    const markup = await render(RegisterPage(props()));
+    expect(markup).not.toContain('data-testid="register-email"');
+    expect(markup).not.toContain('data-testid="telegram-login"');
+    expect(markup).toContain('type="email"');
   });
 });

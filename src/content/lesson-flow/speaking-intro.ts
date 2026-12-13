@@ -63,6 +63,10 @@ export const SPEAKING_INTRO: LessonFlow = {
       items: () => [
         ...msgs(
           "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",
+          // Approved by Umid 13 Dec: who the lessons are for, who built them, and that the structures come in the part lessons.
+          "Bu darslar ingliz tili kamida B1 darajada bo‘lgan o‘quvchilar uchun. Agar siz B1 dasiz va B2 yoki C1 olmoqchi bo‘lsangiz, to‘g‘ri joydasiz.",
+          "Darslarni sun’iy intellekt emas, imtihondan o‘zi C1 olgan o‘qituvchi tuzgan. Usullar o‘quvchilar bilan sinalgan va rasmiy baholash mezonlariga asoslangan. Sun’iy intellekt faqat javobingizni baholashda yordam beradi.",
+          "Bu dars faqat imtihon bilan tanishtiradi. Strukturalar, tayyor javob usullari va asosiy taktikalarni har bir partning o‘z darslarida to‘liq o‘rgataman.",
           "Demak, darsni boshlaymiz!",
           "Bilsangiz kerak, speakingda 3 ta part bor.",
         ),
@@ -119,6 +123,8 @@ export const SPEAKING_INTRO: LessonFlow = {
           "Part 3 ni ham bilasiz, sharti oson: ideyalarni o‘zi berib qo‘yadi. 1 daqiqa tayyorlanib, 2 daqiqa gapiramiz.",
           "Bu partga **6 ball** beriladi. Lekin uni olish qiyinroq: C1 darajada gapirishimiz va ichida bog‘lovchilar ishlatishimiz kerak.",
           "Part qiyin demayapman, ball olish qiyinroq. (Part 3 darsida hamma qiladigan xatoni nimaligini va qanday oldini olishni o’rgatiladi.)",
+          // Approved by Umid 13 Dec: tells the student the question screen comes next.
+          "Endi sizga bitta savol beraman: qanchalik tushunganingizni tekshirib olamiz.",
         ),
     },
     {

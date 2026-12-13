@@ -1,8 +1,8 @@
 import "server-only";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "@/server/db/client";
-import { telegramLoginRequests } from "@/server/db/schema";
+import { authVerifications, telegramLoginRequests } from "@/server/db/schema";
 import type { TelegramIdentity } from "@/server/auth/telegram-verify";
 
 /**
@@ -58,6 +58,64 @@ export async function claimLoginRequest(db: Db, id: string, browserSecret: strin
   const given = Buffer.from(sha256(browserSecret));
   if (given.length !== row.browserHash.length || !timingSafeEqual(given, Buffer.from(row.browserHash))) return { state: "invalid" };
   if (!row.confirmedAt || !row.telegramId) return { state: "pending" };
+  const result = await db
+    .update(telegramLoginRequests)
+    .set({ usedAt: now.toISOString() })
+    .where(and(eq(telegramLoginRequests.id, id), isNull(telegramLoginRequests.usedAt)))
+    .run();
+  if (result.rowsAffected !== 1) return { state: "invalid" };
+  return { state: "ok", identity: { id: row.telegramId, username: row.telegramUsername, firstName: row.firstName } };
+}
+
+/**
+ * The fresh, unused request this browser already made (its cookie), so a reload keeps the same t.me link (owner, 13 Dec:
+ * ~55 students tapped "Telegram orqali kirish" from Dec 10 to 13 and none got in: a cheap Android phone often reloads the CEFRO
+ * tab while the student is in Telegram, and every load used to make a new request, so the Start they pressed was lost).
+ */
+export async function findOpenLoginRequest(db: Db, browserSecret: string | null | undefined, now = new Date()): Promise<string | null> {
+  if (!browserSecret) return null;
+  const row = await db
+    .select({ id: telegramLoginRequests.id, expiresAt: telegramLoginRequests.expiresAt })
+    .from(telegramLoginRequests)
+    .where(and(eq(telegramLoginRequests.browserHash, sha256(browserSecret)), isNull(telegramLoginRequests.usedAt)))
+    .get();
+  return row && row.expiresAt > now.toISOString() ? row.id : null;
+}
+
+/*
+ * The bot's "CEFRO’ga kirish" button (13 Dec). After Start, the bot's reply carries a one-time link that finishes the sign-in
+ * in whatever browser opens it: the original tab may be gone (reloaded, closed, or CEFRO was open inside Telegram's own
+ * browser), and the claim above only works for the browser that made the request. The same model as the reminder links
+ * (reminder-login.ts): 32 random bytes, only the SHA-256 is stored (auth_verifications), one use, 15 minutes, and it is sent
+ * only to the Telegram account that pressed Start, in its private chat with the bot.
+ */
+export const LOGIN_FINISH_PREFIX = "telegram-login-finish:";
+export const LOGIN_FINISH_PATH = "/api/auth/telegram-bot/finish";
+export const loginFinishIdentifier = (token: string) => `${LOGIN_FINISH_PREFIX}${sha256(token)}`;
+
+/** A one-time token for the bot's button, for a request that was just confirmed. */
+export async function createLoginFinishToken(db: Db, requestId: string, now = new Date()): Promise<string> {
+  const token = randomBytes(32).toString("base64url");
+  await db
+    .insert(authVerifications)
+    .values({ id: randomUUID(), identifier: loginFinishIdentifier(token), value: requestId, expiresAt: new Date(now.getTime() + LOGIN_TTL_SECONDS * 1000), createdAt: now, updatedAt: now })
+    .run();
+  return token;
+}
+
+/** The button's link. */
+export function loginFinishUrl(origin: string, token: string): string {
+  return `${origin}${LOGIN_FINISH_PATH}?${new URLSearchParams({ token })}`;
+}
+
+/**
+ * Finish through the bot's button: the request must be confirmed (Start pressed), fresh and unused. Used once, like a claim;
+ * the token (consumed by the caller) is the proof, in place of the browser cookie.
+ */
+export async function claimConfirmedLoginRequest(db: Db, id: string, now = new Date()): Promise<ClaimResult> {
+  if (!/^[0-9a-f]{32}$/.test(id)) return { state: "invalid" };
+  const row = await db.select().from(telegramLoginRequests).where(eq(telegramLoginRequests.id, id)).get();
+  if (!row || row.usedAt || row.expiresAt <= now.toISOString() || !row.confirmedAt || !row.telegramId) return { state: "invalid" };
   const result = await db
     .update(telegramLoginRequests)
     .set({ usedAt: now.toISOString() })

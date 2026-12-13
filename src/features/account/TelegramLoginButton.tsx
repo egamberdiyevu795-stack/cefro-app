@@ -32,8 +32,11 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
     try {
       const response = await fetch("/api/auth/telegram-bot/start", { method: "POST", headers: { "content-type": "application/json" }, body: "{}", credentials: "same-origin" });
       if (!response.ok) return setError(FAILED);
-      const body = (await response.json()) as { id: string; url: string };
-      setRequest(body);
+      const body = (await response.json()) as { id: string; url: string; reused?: boolean };
+      setRequest({ id: body.id, url: body.url });
+      // This browser's request was still open (the page reloaded while the student was in Telegram): look at once whether
+      // Start was pressed, and keep looking, so coming back finishes the sign-in without a second tap.
+      if (body.reused) setWaiting(true);
     } catch {
       setError(OFFLINE);
     }
@@ -69,11 +72,13 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
 
   useEffect(() => {
     if (!waiting) return;
+    const first = window.setTimeout(() => void check(), 0); // look at once (a reload, or the student just came back)
     const timer = window.setInterval(() => void check(), 2000);
     const onBack = () => void check();
     window.addEventListener("focus", onBack);
     document.addEventListener("visibilitychange", onBack);
     return () => {
+      window.clearTimeout(first);
       window.clearInterval(timer);
       window.removeEventListener("focus", onBack);
       document.removeEventListener("visibilitychange", onBack);

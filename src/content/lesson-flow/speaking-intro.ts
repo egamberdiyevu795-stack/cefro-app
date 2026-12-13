@@ -57,17 +57,24 @@ export const SPEAKING_INTRO: LessonFlow = {
   next: { href: START_HREF.unknown },
   screens: [
     {
+      // Umid, 13 Dec: screen 1 was too long, so it is split in two (no text removed). This screen: who the lessons are for.
       id: "si-1",
+      title: "Speakingga tanishtiruv",
+      button: () => "Davom etish",
+      items: () =>
+        msgs(
+          "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",
+          // Approved by Umid 13 Dec. "C1" is said once per screen: the founder line already says it, so this one says "shu o‘qituvchi".
+          "Bu darslar ingliz tili kamida B1 darajada bo‘lgan o‘quvchilar uchun. Agar siz B1 dasiz va B2 yoki C1 olmoqchi bo‘lsangiz, to‘g‘ri joydasiz.",
+          "Darslarni sun’iy intellekt emas, shu o‘qituvchi tuzgan. Usullar o‘quvchilar bilan sinalgan va rasmiy baholash mezonlariga asoslangan. Sun’iy intellekt faqat javobingizni baholashda yordam beradi.",
+        ),
+    },
+    {
+      id: "si-1b",
       title: "Speakingga tanishtiruv",
       button: () => "Davom etish",
       items: () => [
         ...msgs(
-          "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",
-          // Approved by Umid 13 Dec: who the lessons are for, who built them, and that the structures come in the part lessons.
-          "Bu darslar ingliz tili kamida B1 darajada bo‘lgan o‘quvchilar uchun. Agar siz B1 dasiz va B2 yoki C1 olmoqchi bo‘lsangiz, to‘g‘ri joydasiz.",
-          "Darslarni sun’iy intellekt emas, imtihondan o‘zi C1 olgan o‘qituvchi tuzgan. Usullar o‘quvchilar bilan sinalgan va rasmiy baholash mezonlariga asoslangan. Sun’iy intellekt faqat javobingizni baholashda yordam beradi.",
-          "Bu dars faqat imtihon bilan tanishtiradi. Strukturalar, tayyor javob usullari va asosiy taktikalarni har bir partning o‘z darslarida to‘liq o‘rgataman.",
-          "Demak, darsni boshlaymiz!",
           "Bilsangiz kerak, speakingda 3 ta part bor.",
         ),
         {
@@ -81,6 +88,9 @@ export const SPEAKING_INTRO: LessonFlow = {
         ...msgs(
           "Ko‘pchilik buni to‘liq tushunmasdan, speakingdan past natija oladi (hatto ingliz tili yaxshi bo’lganlar ham past ball olishlarining sababi shu).",
           "Keling, avval sizga yaxshilab partlar o‘zi qanday va sizdan nima so’rayotganini tushuntirib beraman. Shunda ortiqcha so’z va grammatikasiz ham bor ingliz tilingizdan foydalanib ballingizni ko’tarishingiz mumkin. Faqat siz chalg‘imasdan darsni oxirgacha tugatishingiz kifoya😉",
+          // Approved by Umid 13 Dec: the structures come in the part lessons; then the lesson begins.
+          "Bu dars faqat imtihon bilan tanishtiradi. Strukturalar, tayyor javob usullari va asosiy taktikalarni har bir partning o‘z darslarida to‘liq o‘rgataman.",
+          "Demak, darsni boshlaymiz!",
         ),
       ],
     },

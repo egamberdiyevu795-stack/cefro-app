@@ -7,6 +7,8 @@ import { dateTime, shortDate } from "@/features/admin/students-view";
 import { ADMIN_METADATA, adminOrNotFound } from "../guard";
 import { listPurchaseRequests, type PurchaseRequestRow } from "@/server/access/purchase-requests";
 import { adminChatConfigured } from "@/server/telegram/bot";
+import { readPaymentCard } from "@/server/access/payment-card";
+import { PaymentCardForm } from "@/features/admin/PaymentCardForm";
 
 export const metadata: Metadata = { title: "Admin · Payments", ...ADMIN_METADATA };
 
@@ -15,7 +17,7 @@ const copy = ADMIN_COPY.payments;
 /** Admin → Payments: every payment request (site tap or bot Start), with who, when, how to reach them, and Approve. Owner only. */
 export default async function AdminPaymentsPage() {
   const admin = await adminOrNotFound(true);
-  const rows = await listPurchaseRequests();
+  const [rows, card] = await Promise.all([listPurchaseRequests(), readPaymentCard()]);
   const open = rows.filter((r) => !r.approvedAt);
   const done = rows.filter((r) => r.approvedAt);
   return (
@@ -26,6 +28,16 @@ export default async function AdminPaymentsPage() {
           {copy.noAdminChat}
         </p>
       )}
+      <Card aria-labelledby="card-title" data-testid="payments-card">
+        <CardHeader id="card-title" title={copy.cardTitle} />
+        <p className="mb-3 text-label text-fg-muted">{copy.cardIntro}</p>
+        {!card && (
+          <p role="alert" className="mb-3 rounded-lg bg-danger-soft p-3 text-label font-semibold text-danger" data-testid="payments-no-card">
+            {copy.cardMissing}
+          </p>
+        )}
+        <PaymentCardForm initial={card} />
+      </Card>
       <Card aria-labelledby="open-title" data-testid="payments-open">
         <CardHeader id="open-title" title={`${copy.openTitle} (${open.length})`} />
         {open.length === 0 ? <p className="text-label text-fg-muted">{copy.none}</p> : <Rows rows={open} approve />}

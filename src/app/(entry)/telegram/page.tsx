@@ -7,6 +7,7 @@ import { TelegramLoginButton } from "@/features/account/TelegramLoginButton";
 import { EntryFrame, EntryHeading } from "@/features/entry/EntryFrame";
 import { telegramBotName } from "@/server/auth/telegram-plugin";
 import { telegramRequiredFor } from "@/server/access/telegram-gate";
+import { capturePostHogEvent } from "@/server/analytics/track";
 import { findCurrentUserId, isSignedIn } from "@/server/identity/current-user";
 
 export const metadata: Metadata = { title: COST_COPY.telegramTitle };
@@ -25,8 +26,13 @@ export default async function Page(props: PageProps<"/telegram">) {
   let copy: { title: string; body: string } = { title: COST_COPY.telegramTitle, body: COST_COPY.telegramNeeded };
   if (lessons) {
     const step = next.startsWith("/learn/") ? next.slice("/learn/".length) : "part-2-lesson-0";
-    if (!(await telegramRequiredFor(await findCurrentUserId(), step))) redirect(next);
-    copy = (await isSignedIn()) ? TELEGRAM_GATE_COPY.email : TELEGRAM_GATE_COPY.visitor;
+    const userId = await findCurrentUserId();
+    if (!(await telegramRequiredFor(userId, step))) redirect(next);
+    const signedIn = await isSignedIn();
+    copy = signedIn ? TELEGRAM_GATE_COPY.email : TELEGRAM_GATE_COPY.visitor;
+    // Retention sprint decision 3: gate shown → Telegram connected (user_signed_up/in, method telegram) → next lesson started.
+    // More than ~25% stopping here means the gate should be softened.
+    if (userId) await capturePostHogEvent(userId, "telegram_gate_shown", { step, account: signedIn ? "email" : "visitor" });
   }
   return (
     <EntryFrame mock={false}>

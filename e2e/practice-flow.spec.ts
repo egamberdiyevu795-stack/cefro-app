@@ -295,7 +295,7 @@ test("microphone permission denied shows guidance", async ({ browser }) => {
   await page.goto(TASK_URL);
   await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
   await expect(page.getByText("Mikrofonga ruxsat bloklangan")).toBeVisible();
-  await expect(page.getByText("iPhone or iPad (Safari)")).toBeVisible();
+  await expect(page.getByText("iPhone yoki iPad (Safari)")).toBeVisible();
   await expect(page.getByRole("button", { name: "Qayta urinish" })).toBeVisible();
   await context.close();
 });

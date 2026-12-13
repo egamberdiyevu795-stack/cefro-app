@@ -17,6 +17,8 @@ import { telegramSignedIn } from "@/features/growth/events";
 /** DRAFT (Claude, 9 Dec), waiting for Umid's approval. */
 export const BOT_LOGIN_COPY = {
   waiting: "Telegram’da «Start» tugmasini bosing, keyin shu sahifaga qayting.",
+  /** DRAFT (Claude, 13 Dec): the button while its Telegram link is being prepared. */
+  preparing: "Bir lahza…",
 } as const;
 
 const FAILED = "Telegram orqali kirib bo’lmadi. Qayta urinib ko’ring.";
@@ -101,7 +103,9 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-current">
           <path d="M9.78 15.66 9.6 19.6c.38 0 .55-.17.75-.37l1.8-1.72 3.73 2.73c.68.38 1.17.18 1.35-.63l2.45-11.5c.24-1.02-.38-1.42-1.04-1.17L4.27 12.4c-.98.38-.97.93-.17 1.18l3.68 1.15 8.53-5.38c.4-.25.77-.11.47.15" />
         </svg>
-        {COST_COPY.telegramButton}
+        {/* Until the server answers (a few seconds on 3G) the button cannot open Telegram yet: it says so, instead of looking
+            ready and doing nothing (owner, 13 Dec: students tapped it 5 times in 8 seconds). */}
+        {request ? COST_COPY.telegramButton : BOT_LOGIN_COPY.preparing}
       </a>
       {waiting && !error && (
         <p className="text-label text-fg-muted" aria-live="polite">

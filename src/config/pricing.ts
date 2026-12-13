@@ -24,6 +24,16 @@ export interface PricingPlan {
 
 export const PLAN: PricingPlan = { id: "oylik", name: "CEFRO 30 kun", price: 19_000, days: 30, mocks: 2 };
 
+/**
+ * Owner, 14 Dec: one full mock on its own, for a student who wants a mock without the plan (the plan stays the only way to
+ * open lessons). `days: 0`: lessons are not opened or extended.
+ */
+export const MOCK_PACK: PricingPlan = { id: "mock1", name: "1 ta mock", price: 5_000, days: 0, mocks: 1 };
+
+/** Everything the bot can sell, by its id in the Telegram link. */
+export const PRODUCTS: readonly PricingPlan[] = [PLAN, MOCK_PACK];
+export const productById = (id: string | null | undefined): PricingPlan | undefined => PRODUCTS.find((p) => p.id === id);
+
 export const TRIAL = {
   /** Free days of lessons. */
   days: 10,

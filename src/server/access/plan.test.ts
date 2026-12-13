@@ -150,6 +150,24 @@ describe("the bot: request with an approve button, the admin's tap, the admin's 
     expect(String(toStudent.body.text)).toContain("Test Owner");
   });
 
+  it("one mock on its own: the bot's button adds 1 mock and leaves the lessons as they are", async () => {
+    await handleUpdate({ message: { message_id: 9, chat: { id: 4243, type: "private" }, from: { id: 4243, username: "bek" }, text: "/start mock1-11111111" } });
+    const toStudent = sent.find((s) => s.method === "sendMessage" && s.body.chat_id === 4243)!;
+    expect(String(toStudent.body.text)).toContain("1 ta mock");
+    expect(String(toStudent.body.text)).toContain("5\u00a0000 so‘m");
+    const toAdmin = sent.find((s) => s.method === "sendMessage" && s.body.chat_id === ADMIN)!;
+    const button = (toAdmin.body.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard[0][0];
+    expect(button.callback_data).toBe("buy:mock1:11111111:4243");
+    const before = await db.select({ p: users.planUntil, m: users.mocksGranted }).from(users).where(eq(users.id, STUDENT)).get();
+    sent = [];
+    const adminMessage = { message_id: 60, chat: { id: Number(ADMIN), type: "private" }, text: String(toAdmin.body.text) };
+    await handleUpdate({ callback_query: { id: "cb9", from: { id: Number(ADMIN) }, message: adminMessage, data: button.callback_data } });
+    const after = await db.select({ p: users.planUntil, m: users.mocksGranted }).from(users).where(eq(users.id, STUDENT)).get();
+    expect(after?.m).toBe((before?.m ?? 0) + 1);
+    expect(after?.p).toBe(before?.p);
+    expect(String(sent.find((s) => s.method === "sendMessage" && s.body.chat_id === "4243")?.body.text)).toBe(TELEGRAM_COPY.mockApproved(1));
+  });
+
   it("a receipt photo reaches the owner's chat and the student is told it arrived", async () => {
     await handleUpdate({ message: { message_id: 7, chat: { id: 4242, type: "private" }, from: { id: 4242, username: "aziza" }, photo: [{}], caption: "chek" } });
     expect(sent.find((s) => s.method === "sendMessage" && s.body.chat_id === 4242)?.body.text).toBe(TELEGRAM_COPY.receiptReceived);

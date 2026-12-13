@@ -758,6 +758,8 @@ export const purchaseRequests = sqliteTable(
     userId: text("user_id").notNull(),
     /** "purchase" (the plan) or "access" ("Admin bilan bog’lanish" on a locked screen). */
     kind: text("kind").$type<"purchase" | "access">().notNull(),
+    /** What a purchase is for (config/pricing.ts PRODUCTS: "oylik" the plan, "mock1" one mock). Null = the plan (older rows). */
+    packageId: text("package_id"),
     /** Why the paywall opened (`reason` on /pricing, e.g. "balans"), when known. */
     reason: text("reason"),
     viaSite: integer("via_site", { mode: "boolean" }).notNull().default(false),

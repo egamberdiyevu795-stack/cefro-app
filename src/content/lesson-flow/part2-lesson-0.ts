@@ -40,7 +40,7 @@ export const PART2_LESSON_0: LessonFlow = {
         { kind: "msg", text: "Bilaman, sizda savol tug‘ilishi mumkin: “Bu tayyor hikoya hamma mavzuga tushadimi?”" },
         { kind: "msg", text: "Ko‘p mavzularga to‘g‘ridan-to‘g‘ri tushadi. Tushmaganida boshini va oxirini savolga moslaysiz, bu ko‘prik usuli (6-darsda o‘rgatiladi). Umuman tushmasa, qisqa haqiqiy voqeangizni aytasiz, buni ham o‘rgataman." },
         { kind: "msg", text: "“Maksimal ball beradimi?” Hech kim ballni kafolatlay olmaydi. Lekin bu hikoya sizga tayyor tuzilma va kuchli so‘zlarni beradi, ballni ko‘taradigan asosiy narsalar shular. Muhim qoida: hikoyani savolga moslamasdan yodlab aytsangiz, rasmiy mezon bo‘yicha ball berilmaydi. Shuning uchun moslash shart." },
-        { kind: "msg", text: "CEFRO asoschisi bu usulni haqiqiy imtihonda o‘zi ishlatgan va C1 natija olgan." },
+        { kind: "msg", text: "CEFRO asoschisi bu usulni haqiqiy imtihonda o‘zi ishlatgan va C1 (65 ball) natija olgan." },
       ],
     },
     {

@@ -14,6 +14,12 @@ import { shortPartIntros } from "./short-intro";
  * (src/app/api/teacher/exam-laptop.test.ts), not here.
  */
 
+// The two tests share one teacher and one class mock (the second reads what the first made). Serial: if the first fails,
+// the second is skipped instead of failing too. Without it Playwright restarts the worker after a failure, this module runs
+// again with a new `run` stamp, and the second test could not find the teacher ("Invalid email or password"): one real
+// failure showed up as two, which is how this job looked flaky (CI, 12-13 Dec).
+test.describe.configure({ mode: "serial" });
+
 const PASSWORD = "correct horse battery staple";
 /** The address the app is served at: writes from any other origin are refused as cross-site. */
 const ORIGIN = `http://localhost:${process.env.E2E_EXAM_PORT ?? 3170}`;
@@ -88,8 +94,11 @@ test("two laptops, one class: start and join, PINs, a student in progress on one
   await audit(l1, 1);
   await l1.getByLabel("Noutbuk nomi").fill("1-xona");
   await l1.getByRole("button", { name: "Imtihon noutbukini boshlash" }).click();
-  await expect(l1).toHaveURL(/\/exam\/[0-9a-f-]{36}\/laptop\?room=1-xona$/);
-  await expect(l1.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible();
+  // The first visit to the laptop page (and the first start of a class mock) compiles both on the test server, which runs
+  // `next dev` on a 2-core CI runner: that alone took longer than the 15 s default there (CI, 13 Dec). One wait of up to
+  // 60 s here; every later step is already compiled.
+  await expect(l1).toHaveURL(/\/exam\/[0-9a-f-]{36}\/laptop\?room=1-xona$/, { timeout: 60_000 });
+  await expect(l1.getByRole("heading", { name: "Ismingizni bosing" })).toBeVisible({ timeout: 30_000 });
   await expect(pick(l1, "Aziza")).toBeVisible();
   await expect(pick(l1, "Bekzod")).toBeVisible();
   await audit(l1, 0);

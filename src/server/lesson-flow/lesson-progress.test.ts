@@ -42,6 +42,15 @@ describe("lesson progress is kept on the server", () => {
     await expect(saveLessonProgress(A, { step: "part-2-lesson-1" })).rejects.toMatchObject({ status: 400 });
   });
 
+  it("keeps the start part with how long until the exam; an unknown exam answer is ignored", async () => {
+    await saveLessonProgress(A, { start: "2", exam: "gt3m" });
+    expect((await readLessonProgress(A)).start).toMatchObject({ part: "2", exam: "gt3m" });
+    await saveLessonProgress(B, { start: "1.2", exam: "next-year" });
+    const b = (await readLessonProgress(B)).start;
+    expect(b).toMatchObject({ part: "1.2" });
+    expect(b?.exam).toBeUndefined();
+  });
+
   it("a visitor's progress joins the account's at sign-up", async () => {
     await saveLessonProgress(A, { step: "part-2-lesson-0", done: true });
     await saveLessonProgress(B, { step: "part-2-lesson-1", done: true });

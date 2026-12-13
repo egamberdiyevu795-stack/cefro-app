@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, like, lte } from "drizzle-orm";
 import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { parseProgress } from "@/domain/lessons/progress";
 import { getEnv } from "@/server/config/env";
@@ -23,7 +23,8 @@ import { logger } from "@/server/logging/logger";
 export const REMINDER_SENT = "telegram_reminder_sent";
 export const REMINDERS_STOPPED = "telegram_reminders_stopped";
 /** Server bookkeeping, not a student's activity: left out of "active today" (server/growth/overview.ts). */
-export const REMINDER_EVENTS = [REMINDER_SENT, REMINDERS_STOPPED] as const;
+export const REMINDER_COMEBACK_SENT = "telegram_comeback_sent";
+export const REMINDER_EVENTS = [REMINDER_SENT, REMINDERS_STOPPED, REMINDER_COMEBACK_SENT] as const;
 export { REMINDER_SOURCE };
 
 /**
@@ -55,6 +56,8 @@ export const REMINDER_COPY = {
   part: (part: ChosenPart) => `${HELLO} Tanishtiruv darsini tugatdingiz, zo‘r! Endi o‘zingiz tanlagan Part ${part} darsini boshlang: birinchi dars bir necha daqiqa xolos.`,
   resume: `${HELLO} CEFRO’dagi darsingiz yarmida qolib ketibti😭 Imtihonga ham ko’p qolgani yo’q. Iltimos, to‘xtagan joyingizdan davom eting, hali raxmat aytasiz😁`,
   second: "Imtihongacha ozgina qoldi😨 Bugun 10 daqiqa ajratib, hech bo’lmasa bitta dars ko’rib qo’ying oliy janoblari! Albatta foydali bo’ladi🤓\n\nBu oxirgi eslatma.",
+  // DRAFT (Umid to approve): the one reminder for a student who said the exam is more than 3 months away (about 8 weeks later).
+  comeback: `${HELLO} Bir necha hafta oldin imtihoningizga 3 oydan ko‘p vaqt borligini aytgan edingiz. Agar imtihoningizga 3–4 hafta qolgan bo‘lsa, darslarni boshlash vaqti keldi. Darslar bepul.`,
   button: "Darsni ochish",
   stopLine: "Eslatmalarni to‘xtatish uchun /stop deb yozing.",
   stopped: "Eslatmalar to‘xtatildi. Bot sizga boshqa eslatma yubormaydi.",
@@ -148,6 +151,44 @@ export interface ReminderSummary {
   sent: number;
   failed: number;
   skipped: "off" | "no-bot" | null;
+  /** Comeback reminders ("3 oydan ko‘p" students, about 8 weeks after their pick). */
+  comeback?: number;
+}
+
+/** "Imtihoningizga qancha qoldi?" → "3 oydan ko‘p": one reminder this long after the pick (Umid, 13 Dec: "Vaqti kelganda sizga eslatib qo‘yaman"). */
+export const COMEBACK_AFTER_MS = 56 * 24 * HOUR;
+
+/** Whether this student is due the comeback reminder now. Pure. One message ever; "/stop" ends it too. */
+export function dueComeback(progressRaw: string | null, history: { comebackSent: boolean; stopped: boolean }, now: Date): boolean {
+  if (history.comebackSent || history.stopped) return false;
+  const start = parseProgress(progressRaw).start;
+  return start?.exam === "gt3m" && now.getTime() - start.at >= COMEBACK_AFTER_MS;
+}
+
+async function sendComebacks(database: Db, token: string, origin: string, now: Date): Promise<number> {
+  const rows = await database
+    .select({ userId: users.id, telegramId: users.telegramId, lessonProgress: users.lessonProgress })
+    .from(users)
+    .where(and(eq(users.kind, "registered"), eq(users.role, "student"), isNotNull(users.telegramId), isNull(users.mergedIntoUserId), like(users.lessonProgress, '%"exam":"gt3m"%')))
+    .all();
+  if (rows.length === 0) return 0;
+  const events = await database
+    .select({ userId: analyticsEvents.userId, name: analyticsEvents.name })
+    .from(analyticsEvents)
+    .where(and(inArray(analyticsEvents.name, [REMINDER_COMEBACK_SENT, REMINDERS_STOPPED]), inArray(analyticsEvents.userId, rows.map((r) => r.userId))))
+    .all();
+  let sent = 0;
+  for (const r of rows) {
+    const mine = events.filter((e) => e.userId === r.userId);
+    if (!dueComeback(r.lessonProgress, { comebackSent: mine.some((e) => e.name === REMINDER_COMEBACK_SENT), stopped: mine.some((e) => e.name === REMINDERS_STOPPED) }, now)) continue;
+    const step = nextLesson(r.lessonProgress).step;
+    const loginToken = await createReminderLoginToken(database, r.userId, now).catch(() => null);
+    const ok = await send(token, r.telegramId!, `${REMINDER_COPY.comeback}\n\n${REMINDER_COPY.stopLine}`, reminderUrl(origin, step, loginToken));
+    await database.insert(analyticsEvents).values({ id: newId(), name: REMINDER_COMEBACK_SENT, source: "server", userId: r.userId, properties: { step, ok }, occurredAt: now.toISOString() }).run();
+    await capturePostHogEvent(r.userId, REMINDER_SENT, { kind: "comeback", step, ok });
+    if (ok) sent += 1;
+  }
+  return sent;
 }
 
 /** The daily job. Safe to call twice: each account gets each message at most once. */
@@ -174,6 +215,10 @@ export async function sendDueReminders(now = new Date(), db?: Db): Promise<Remin
     )
     .all();
   const summary: ReminderSummary = { checked: candidates.length, sent: 0, failed: 0, skipped: null };
+  summary.comeback = await sendComebacks(database, token, origin, now).catch((error: unknown) => {
+    logger.error("Telegram comeback reminders failed", { error: error instanceof Error ? error.message : String(error) });
+    return 0;
+  });
   if (candidates.length === 0) return summary;
   const ids = candidates.map((c) => c.userId);
   const events = await database

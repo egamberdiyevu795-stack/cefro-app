@@ -5,7 +5,7 @@
 
 import { PART11_STEPS } from "@/content/lesson-flow/part1-1-pieces";
 import { PART12_STEPS } from "@/content/lesson-flow/part1-2-pieces";
-import { isStartPart, type StartPart } from "@/content/lesson-flow/speaking-intro";
+import { isExamWhen, isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
 
 /** Where an unfinished lesson was left: the screen and everything the student did on the way to it. */
 export interface Resume {
@@ -26,6 +26,8 @@ export interface Resume {
 export interface StartChoice {
   part: StartPart;
   at: number;
+  /** How long until the exam, picked on the same screen (13 Dec; absent on older picks). */
+  exam?: ExamWhen;
 }
 
 export interface LessonProgress {
@@ -177,7 +179,8 @@ export function parseResume(v: unknown): Resume | null {
 export function parseStart(v: unknown): StartChoice | null {
   if (typeof v !== "object" || v === null) return null;
   const r = v as Record<string, unknown>;
-  return isStartPart(r.part) && isTime(r.at) ? { part: r.part, at: r.at } : null;
+  if (!isStartPart(r.part) || !isTime(r.at)) return null;
+  return isExamWhen(r.exam) ? { part: r.part, at: r.at, exam: r.exam } : { part: r.part, at: r.at };
 }
 
 /** Stored progress, read leniently: anything unknown or damaged is dropped, never an error. */

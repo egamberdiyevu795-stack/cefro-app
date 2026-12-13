@@ -130,7 +130,7 @@ describe("lesson flows", () => {
   });
 
   it("lesson 0 roadmap: the doc's first message, then one message per lesson with a bold title, no bare numbering and no minutes (P2-B5)", () => {
-    const msgs = getLessonFlow("part-2-lesson-0")!.screens[2].items(ctx()).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
+    const msgs = getLessonFlow("part-2-lesson-0")!.screens.find((sc) => sc.id === "l0-3")!.items(ctx()).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
     expect(msgs[0]).toBe("Oldinda nima bor? Part 2 javobi 3 qismdan iborat: boshi, o’rtasi va oxiri. Sizga oson bo’lishi uchun qismlarga bo’lib o’rganamiz va yodlaymiz. Pastda esa darslar ro’yxatini ko’rishingiz mumkin.");
     expect(msgs.slice(1, 10)).toEqual([
       "1-dars — **Uchta savol**. Ko’pchilik aynan shu yerda ball yo’qotadi.",

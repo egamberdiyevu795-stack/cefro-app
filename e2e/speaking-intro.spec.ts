@@ -27,11 +27,11 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   // The first lesson; no skip link under the button, the ✕ leads Home.
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-1");
-  await expect(page.getByText("Bilsangiz kerak, speakingda 3 ta part bor.")).toBeVisible();
+  await expect(page.getByText("Bu darslar ingliz tili kamida B1 darajada", { exact: false })).toBeVisible();
   await expect(page.getByTestId("lesson-leave")).toHaveCount(0);
 
   // Home before finishing: the lessons card says this is the first lesson (in progress now: "Davom etish").
-  for (const id of ["si-2", "si-3", "si-4", "si-5", "si-6"]) {
+  for (const id of ["si-1b", "si-2", "si-3", "si-4", "si-5", "si-6"]) {
     await next(page);
     await expect(screen(page)).toHaveAttribute("data-screen", id);
   }
@@ -92,7 +92,7 @@ test("a visitor with no account does the intro first, signs up after picking a p
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: "Birinchi darsni boshlash" }).click();
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
-  for (let i = 0; i < 5; i++) await next(page);
+  for (let i = 0; i < 6; i++) await next(page);
   await page.getByTestId("option-si-6-easiest-p11").click();
   await expect(page.getByText(/^To‘ppa-to‘g‘ri/)).toBeVisible();
   for (let i = 0; i < 3; i++) await next(page);

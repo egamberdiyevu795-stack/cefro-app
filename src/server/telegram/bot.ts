@@ -13,6 +13,7 @@ import { getDb } from "@/server/db/client";
 import { logger } from "@/server/logging/logger";
 import { confirmLoginRequest, createLoginFinishToken, loginFinishUrl, loginRequestIdFromStart } from "./bot-login";
 import { REMINDER_COPY, stopReminders } from "./reminders";
+import { PAYMENT_CARD } from "./payment-card";
 
 /*
  * The CEFRO bot (@Cefrobot). Students open it from the app with their account code (domain/telegram.ts); the bot answers
@@ -23,12 +24,20 @@ import { REMINDER_COPY, stopReminders } from "./reminders";
 
 const API = "https://api.telegram.org";
 
+const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 export const TELEGRAM_COPY = {
   askedFromApp: "Salom! Ruxsat so’rash uchun CEFRO ilovasidagi “Admin bilan bog’lanish” tugmasini bosing, shunda hisobingiz avtomatik yuboriladi.",
   accessReceived: "So’rovingiz qabul qilindi. Admin ko’rib chiqib, sizga shu yerda yozadi.",
   // DRAFT (Claude, 11 Dec), waiting for Umid's approval: the plan request and approval.
+  // DRAFT (Claude, 14 Dec), waiting for Umid's approval: the card is shown at once (owner, 14 Dec: no waiting for the admin
+  // to send payment details). HTML: the card number is <code>, so one tap copies it in Telegram.
   purchaseReceived: (name: string, price: number) =>
-    `«${name}» obunasi (${formatSom(price)} so‘m) uchun so‘rovingiz qabul qilindi. Admin to‘lov ma’lumotini shu yerda yuboradi. To‘lovdan keyin obuna darhol ochiladi.`,
+    `«${escapeHtml(name)}» obunasi: <b>${formatSom(price)} so‘m</b>.\n\n` +
+    `To‘lov uchun karta:\n<code>${PAYMENT_CARD.number}</code>\n${escapeHtml(PAYMENT_CARD.holder)}\n\n` +
+    `Karta raqamini bosing, u nusxalanadi. To‘lagach, chek rasmini (skrinshot) shu yerga yuboring. Tasdiqlangach obuna darhol ochiladi.`,
+  // DRAFT (Claude, 14 Dec): a photo or file (the receipt) reached the bot.
+  receiptReceived: "✅ Chek qabul qilindi. Tasdiqlangach, shu yerda xabar beramiz.",
   planApproved: (until: string, mocks: number) =>
     `✅ To‘lovingiz tasdiqlandi! Barcha darslar ${until}gacha ochiq va hisobingizga ${mocks} ta mock qo‘shildi. CEFRO sahifasiga qayting.`,
   messageForwarded: "Xabaringiz adminga yuborildi.",
@@ -64,6 +73,10 @@ interface TelegramMessage {
   chat: { id: number; type: string };
   from?: TelegramUser;
   text?: string;
+  /** A photo or file the student sent (a payment receipt): only its presence matters, the bot copies the message itself. */
+  photo?: unknown[];
+  document?: unknown;
+  caption?: string;
   reply_to_message?: { message_id: number; text?: string };
 }
 export interface TelegramUpdate {
@@ -305,7 +318,8 @@ async function handleUpdateFor(token: string, env: ReturnType<typeof getEnv>, up
       return;
     }
     // The student's answer first; then the request is kept (/admin/payments) and the owner is told, side by side.
-    await reply(request.kind === "purchase" ? TELEGRAM_COPY.purchaseReceived(PLAN.name, PLAN.price) : TELEGRAM_COPY.accessReceived);
+    if (request.kind === "purchase") await call(token, "sendMessage", { chat_id: chatId, text: TELEGRAM_COPY.purchaseReceived(PLAN.name, PLAN.price), parse_mode: "HTML" });
+    else await reply(TELEGRAM_COPY.accessReceived);
     const from = message.from;
     await Promise.all([
       recordTelegramRequest(request.userCode, request.kind, {
@@ -318,6 +332,16 @@ async function handleUpdateFor(token: string, env: ReturnType<typeof getEnv>, up
         tellAdmin(`${requestLine(request)}\n${line}\nTelegram: ${who(message.from)}\nChat: ${chatId}\n\n${ADMIN_COPY.replyHint}`, approveData(request.userCode, chatId)),
       ),
     ]);
+    return;
+  }
+  // A receipt (photo or file): copied to the owner's chat with who sent it, and the student is told it arrived. Before this,
+  // photos were silently dropped (only text was forwarded).
+  if (message.photo || message.document) {
+    await reply(TELEGRAM_COPY.receiptReceived);
+    if (adminChat) {
+      await call(token, "copyMessage", { chat_id: adminChat, from_chat_id: chatId, message_id: message.message_id });
+      await tellAdmin(`🧾 Chek — ${who(message.from)}\nChat: ${chatId}${message.caption ? `\n${message.caption.slice(0, 500)}` : ""}\n\n${ADMIN_COPY.replyHint}`);
+    }
     return;
   }
   if (text) {

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { PLAN } from "@/config/pricing";
+import { PLAN, productById, type PricingPlan } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
 import { formatSom, planEventProperties, tashkentDay } from "@/domain/pricing/offer";
 import { parseStartText, type StartRequest } from "@/domain/telegram";
@@ -34,12 +34,14 @@ export const TELEGRAM_COPY = {
   // to send payment details). HTML: the card number is <code>, so one tap copies it in Telegram.
   purchaseReceived: (name: string, price: number, card: PaymentCard | null) =>
     card
-      ? `«${escapeHtml(name)}» obunasi: <b>${formatSom(price)} so‘m</b>.\n\n` +
+      ? `«${escapeHtml(name)}»: <b>${formatSom(price)} so‘m</b>.\n\n` +
         `To‘lov uchun karta:\n<code>${card.number}</code>\n${escapeHtml(card.holder)}\n\n` +
-        `Karta raqamini bosing, u nusxalanadi. To‘lagach, chek rasmini (skrinshot) shu yerga yuboring. Tasdiqlangach obuna darhol ochiladi.`
-      : `«${escapeHtml(name)}» obunasi (${formatSom(price)} so‘m) uchun so‘rovingiz qabul qilindi. Admin to‘lov ma’lumotini shu yerda yuboradi. To‘lovdan keyin obuna darhol ochiladi.`,
+        `Karta raqamini bosing, u nusxalanadi. To‘lagach, chek rasmini (skrinshot) shu yerga yuboring. Tasdiqlangach darhol ochiladi.`
+      : `«${escapeHtml(name)}» (${formatSom(price)} so‘m) uchun so‘rovingiz qabul qilindi. Admin to‘lov ma’lumotini shu yerda yuboradi. To‘lovdan keyin darhol ochiladi.`,
   // DRAFT (Claude, 14 Dec): a photo or file (the receipt) reached the bot.
   receiptReceived: "✅ Chek qabul qilindi. Tasdiqlangach, shu yerda xabar beramiz.",
+  // DRAFT (Claude, 14 Dec): a mock bought on its own was approved.
+  mockApproved: (mocks: number) => `✅ To‘lovingiz tasdiqlandi! Hisobingizga ${mocks} ta mock qo‘shildi. CEFRO sahifasiga qaytib, mockni boshlang.`,
   planApproved: (until: string, mocks: number) =>
     `✅ To‘lovingiz tasdiqlandi! Barcha darslar ${until}gacha ochiq va hisobingizga ${mocks} ta mock qo‘shildi. CEFRO sahifasiga qayting.`,
   messageForwarded: "Xabaringiz adminga yuborildi.",
@@ -55,6 +57,7 @@ export const ADMIN_COPY = {
   approveButton: "✅ To‘lovni tasdiqlash",
   replyHint: "Talabaga yozish uchun shu xabarga javob (Reply) qiling.",
   approved: (until: string, mocks: number) => `✅ Tasdiqlandi: darslar ${until}gacha, +${mocks} mock.`,
+  approvedMock: (mocks: number) => `✅ Tasdiqlandi: +${mocks} mock.`,
   alreadyDone: "Bu so‘rov allaqachon tasdiqlangan.",
   noAccount: "Hisob topilmadi (ro‘yxatdan o‘tmagan bo‘lishi mumkin). Talabadan emailini so‘rang va /admin da bering.",
   manyAccounts: "Bu kod bilan bir nechta hisob bor. /admin da email bo‘yicha bering.",
@@ -159,13 +162,17 @@ export function studentChatFrom(text: string | undefined): string | null {
 }
 
 /** The approve button's data: `plan:<userCode>:<studentChatId>` (under Telegram's 64-byte limit). */
-export function approveData(userCode: string, chatId: number | string): string {
-  return `plan:${userCode}:${chatId}`;
+/** The approve button's data: "plan:<code>:<chat>" for the plan (as before), "buy:<productId>:<code>:<chat>" for any other product. */
+export function approveData(userCode: string, chatId: number | string, productId: string = PLAN.id): string {
+  return productId === PLAN.id ? `plan:${userCode}:${chatId}` : `buy:${productId}:${userCode}:${chatId}`;
 }
 
-export function parseApproveData(data: string | undefined): { userCode: string; chatId: string } | null {
-  const match = /^plan:([a-z0-9]{8}):(-?\d{1,20})$/.exec(data ?? "");
-  return match ? { userCode: match[1], chatId: match[2] } : null;
+export function parseApproveData(data: string | undefined): { userCode: string; chatId: string; product: PricingPlan } | null {
+  const plan = /^plan:([a-z0-9]{8}):(-?\d{1,20})$/.exec(data ?? "");
+  if (plan) return { userCode: plan[1], chatId: plan[2], product: PLAN };
+  const buy = /^buy:([a-z0-9]{1,12}):([a-z0-9]{8}):(-?\d{1,20})$/.exec(data ?? "");
+  const product = buy ? productById(buy[1]) : undefined;
+  return buy && product ? { userCode: buy[2], chatId: buy[3], product } : null;
 }
 
 function who(from: TelegramUser | undefined): string {
@@ -174,7 +181,10 @@ function who(from: TelegramUser | undefined): string {
 }
 
 function requestLine(request: StartRequest): string {
-  if (request.kind === "purchase") return `Obuna: ${PLAN.name} (${PLAN.price} so‘m, ${PLAN.days} kun, ${PLAN.mocks} ta mock)`;
+  if (request.kind === "purchase") {
+    const p = productById(request.packageId) ?? PLAN;
+    return p.days > 0 ? `Obuna: ${p.name} (${p.price} so‘m, ${p.days} kun, ${p.mocks} ta mock)` : `Mock: ${p.name} (${p.price} so‘m, ${p.mocks} ta mock)`;
+  }
   return "Ruxsat so’rayapti (mashq limiti tugagan)";
 }
 
@@ -199,7 +209,7 @@ async function handleApprove(token: string, adminChat: string | undefined, query
     await answer("Ruxsat yo‘q.");
     return;
   }
-  const result = await grantPlanByUserCode(request.userCode, `${message.chat.id}:${message.message_id}`).catch((error) => {
+  const result = await grantPlanByUserCode(request.userCode, `${message.chat.id}:${message.message_id}`, new Date(), request.product).catch((error) => {
     logger.warn("Telegram bot: plan grant failed", { error: String(error) });
     return null;
   });
@@ -213,16 +223,22 @@ async function handleApprove(token: string, adminChat: string | undefined, query
   }
   // The payment is real only here (the owner's tap), so the purchase is recorded on the server, on the student's own
   // PostHog person (their account id, which the browser also identifies as), next to their "package_purchase_clicked".
-  await capturePostHogEvent(result.userId, "purchase_completed", { ...planEventProperties(PLAN), plan_until: result.until.toISOString(), approved_via: "telegram_bot" });
+  const opensLessons = result.product.days > 0 && result.until;
+  await capturePostHogEvent(result.userId, "purchase_completed", {
+    ...planEventProperties(result.product),
+    ...(opensLessons && result.until ? { plan_until: result.until.toISOString() } : {}),
+    approved_via: "telegram_bot",
+  });
   await closeOpenRequest(result.userId, "telegram-bot").catch(() => undefined);
-  const until = PRICING_COPY.dayMonth(tashkentDay(result.until));
-  await answer(ADMIN_COPY.approved(until, result.mocks));
+  const until = opensLessons && result.until ? PRICING_COPY.dayMonth(tashkentDay(result.until)) : null;
+  const done = until ? ADMIN_COPY.approved(until, result.mocks) : ADMIN_COPY.approvedMock(result.mocks);
+  await answer(done);
   await call(token, "editMessageText", {
     chat_id: message.chat.id,
     message_id: message.message_id,
-    text: `${message.text ?? ""}\n\n${ADMIN_COPY.approved(until, result.mocks)}`.slice(0, 4000),
+    text: `${message.text ?? ""}\n\n${done}`.slice(0, 4000),
   });
-  await call(token, "sendMessage", { chat_id: request.chatId, text: TELEGRAM_COPY.planApproved(until, result.mocks) });
+  await call(token, "sendMessage", { chat_id: request.chatId, text: until ? TELEGRAM_COPY.planApproved(until, result.mocks) : TELEGRAM_COPY.mockApproved(result.mocks) });
 }
 
 /** The admin replied to the bot's message about a student: send the reply to that student. */
@@ -320,7 +336,7 @@ async function handleUpdateFor(token: string, env: ReturnType<typeof getEnv>, up
       return;
     }
     // The student's answer first; then the request is kept (/admin/payments) and the owner is told, side by side.
-    if (request.kind === "purchase") await call(token, "sendMessage", { chat_id: chatId, text: TELEGRAM_COPY.purchaseReceived(PLAN.name, PLAN.price, await readPaymentCard().catch(() => null)), parse_mode: "HTML" });
+    if (request.kind === "purchase") await call(token, "sendMessage", { chat_id: chatId, text: TELEGRAM_COPY.purchaseReceived((productById(request.packageId) ?? PLAN).name, (productById(request.packageId) ?? PLAN).price, await readPaymentCard().catch(() => null)), parse_mode: "HTML" });
     else await reply(TELEGRAM_COPY.accessReceived);
     const from = message.from;
     await Promise.all([
@@ -328,10 +344,10 @@ async function handleUpdateFor(token: string, env: ReturnType<typeof getEnv>, up
         chatId: String(chatId),
         username: from?.username ?? null,
         name: [from?.first_name, from?.last_name].filter(Boolean).join(" ") || null,
-      }).catch((error) => logger.warn("Telegram bot: request not stored", { error: String(error) })),
+      }, new Date(), request.kind === "purchase" ? request.packageId : null).catch((error) => logger.warn("Telegram bot: request not stored", { error: String(error) })),
       // Both kinds can be paid for with the plan, so both carry the approve button.
       studentLine(request.userCode).then((line) =>
-        tellAdmin(`${requestLine(request)}\n${line}\nTelegram: ${who(message.from)}\nChat: ${chatId}\n\n${ADMIN_COPY.replyHint}`, approveData(request.userCode, chatId)),
+        tellAdmin(`${requestLine(request)}\n${line}\nTelegram: ${who(message.from)}\nChat: ${chatId}\n\n${ADMIN_COPY.replyHint}`, approveData(request.userCode, chatId, request.kind === "purchase" ? request.packageId : PLAN.id)),
       ),
     ]);
     return;
@@ -353,10 +369,11 @@ async function handleUpdateFor(token: string, env: ReturnType<typeof getEnv>, up
 }
 
 /** /admin/payments approved a request: tell the student in Telegram (the same text as the bot's own Approve), when we know their chat. */
-export async function tellStudentPlanApproved(chatId: string, until: Date, mocks: number): Promise<boolean> {
+export async function tellStudentPlanApproved(chatId: string, until: Date | null, mocks: number): Promise<boolean> {
   const token = getEnv().TELEGRAM_BOT_TOKEN;
   if (!token) return false;
-  return call(token, "sendMessage", { chat_id: chatId, text: TELEGRAM_COPY.planApproved(PRICING_COPY.dayMonth(tashkentDay(until)), mocks) });
+  const text = until ? TELEGRAM_COPY.planApproved(PRICING_COPY.dayMonth(tashkentDay(until)), mocks) : TELEGRAM_COPY.mockApproved(mocks);
+  return call(token, "sendMessage", { chat_id: chatId, text });
 }
 
 /** For /admin/payments: is the owner's chat set, so bot requests reach him in Telegram too? */

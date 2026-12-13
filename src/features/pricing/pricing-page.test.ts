@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PRICING_COPY } from "@/content/copy/uz";
-import { PLAN } from "@/config/pricing";
+import { MOCK_PACK, PLAN } from "@/config/pricing";
 import { PricingView, type PricingReason, type PricingStatus } from "./PricingView";
 
 const nbsp = " ";
@@ -14,6 +14,8 @@ function render(options: { reason?: PricingReason | null; status?: PricingStatus
   return renderToStaticMarkup(
     createElement(PricingView, {
       plan: PLAN,
+      mockPack: MOCK_PACK,
+      mockHref: options.href === null ? null : "https://t.me/Cefrobot?start=mock1-ab12cd34",
       reason: options.reason ?? null,
       source: "direct",
       status: options.status ?? null,
@@ -22,6 +24,26 @@ function render(options: { reason?: PricingReason | null; status?: PricingStatus
     }),
   );
 }
+
+describe("one mock on its own (owner, 14 Dec)", () => {
+  it("is offered for 5 000 so‘m with what it gives, under the plan, with a quiet button", () => {
+    const html = render();
+    expect(html).toContain(PRICING_COPY.mockName);
+    expect(html).toContain(`5${nbsp}000 so‘m`);
+    for (const item of PRICING_COPY.mockBenefits) expect(html).toContain(item);
+    expect(html).toContain("start=mock1-ab12cd34");
+    expect(html.match(/bg-primary text-on-primary/g)).toHaveLength(1);
+    expect(html.indexOf('data-testid="plan"')).toBeLessThan(html.indexOf('data-testid="mock-pack"'));
+  });
+
+  it("out of mocks: the single mock gets the one black button", () => {
+    const html = render({ reason: "mock" });
+    expect(html.indexOf('data-testid="mock-pack"')).toBeLessThan(html.indexOf('data-testid="plan"'));
+    expect(html.match(/bg-primary text-on-primary/g)).toHaveLength(1);
+    const black = /<a[^>]*bg-primary text-on-primary[^>]*>/.exec(html)?.[0] ?? "";
+    expect(black).toContain("start=mock1-ab12cd34");
+  });
+});
 
 describe("the plan screen", () => {
   it("shows the one plan: title, 19 000 so‘m for 30 days, and what it includes", () => {

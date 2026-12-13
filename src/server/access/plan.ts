@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, like, sql } from "drizzle-orm";
-import { PLAN } from "@/config/pricing";
+import { PLAN, type PricingPlan } from "@/config/pricing";
 import { normaliseUserCode } from "@/domain/credits";
 import { extendPlan, lessonAccess, type LessonAccess } from "@/domain/plan";
 import { accessLimitsOn } from "@/server/access/access-store";
@@ -42,7 +42,8 @@ export async function lessonsLocked(userId: string | null, now = new Date()): Pr
 }
 
 export type GrantResult =
-  | { ok: true; userId: string; email: string | null; until: Date; mocks: number }
+  /** `until`: when the lessons are open to (the plan); for a mock-only product, the plan as it was (or null). */
+  | { ok: true; userId: string; email: string | null; until: Date | null; mocks: number; product: PricingPlan }
   | { ok: false; reason: "no_account" | "many_accounts" | "already_done" };
 
 /**
@@ -50,7 +51,7 @@ export type GrantResult =
  * still running) and PLAN.mocks more mocks. `approvalKey` (the bot message that was approved) makes a second tap on the
  * same button do nothing. Registered accounts only.
  */
-export async function grantPlanByUserCode(rawCode: string, approvalKey: string, now = new Date()): Promise<GrantResult> {
+export async function grantPlanByUserCode(rawCode: string, approvalKey: string, now = new Date(), product: PricingPlan = PLAN): Promise<GrantResult> {
   const code = normaliseUserCode(rawCode);
   if (!code) return { ok: false, reason: "no_account" };
   const db = await getDb();
@@ -61,18 +62,18 @@ export async function grantPlanByUserCode(rawCode: string, approvalKey: string, 
     .limit(2)
     .all();
   if (matches.length !== 1) return { ok: false, reason: matches.length ? "many_accounts" : "no_account" };
-  return grantPlanTo(matches[0], approvalKey, "telegram-bot", now);
+  return grantPlanTo(matches[0], approvalKey, "telegram-bot", now, product);
 }
 
 /** The same grant for one account id: the Approve button on /admin/payments (`grantedBy` = the admin's email). */
-export async function grantPlanByUserId(userId: string, approvalKey: string, grantedBy: string, now = new Date()): Promise<GrantResult> {
+export async function grantPlanByUserId(userId: string, approvalKey: string, grantedBy: string, now = new Date(), product: PricingPlan = PLAN): Promise<GrantResult> {
   const target = await (await getDb())
     .select({ id: users.id, email: users.email, planUntil: users.planUntil })
     .from(users)
     .where(and(eq(users.id, userId), eq(users.kind, "registered")))
     .get();
   if (!target) return { ok: false, reason: "no_account" };
-  return grantPlanTo(target, approvalKey, grantedBy, now);
+  return grantPlanTo(target, approvalKey, grantedBy, now, product);
 }
 
 async function grantPlanTo(
@@ -80,6 +81,7 @@ async function grantPlanTo(
   approvalKey: string,
   grantedBy: string,
   now: Date,
+  product: PricingPlan,
 ): Promise<GrantResult> {
   const db = await getDb();
   const key = `"approval":${JSON.stringify(approvalKey)}`;
@@ -89,13 +91,14 @@ async function grantPlanTo(
     .where(and(eq(accessGrants.userId, target.id), like(accessGrants.change, `%${key}%`)))
     .get();
   if (seen) return { ok: false, reason: "already_done" };
-  const until = extendPlan(toDate(target.planUntil), now);
+  // A product with days (the plan) opens or extends the lessons; a mock-only product (days 0) leaves them as they are.
+  const until = product.days > 0 ? extendPlan(toDate(target.planUntil), now, product.days) : toDate(target.planUntil);
   await db
     .update(users)
-    .set({ planUntil: until.toISOString(), mocksGranted: sql`${users.mocksGranted} + ${PLAN.mocks}` })
+    .set({ ...(product.days > 0 && until ? { planUntil: until.toISOString() } : {}), mocksGranted: sql`${users.mocksGranted} + ${product.mocks}` })
     .where(eq(users.id, target.id))
     .run();
-  const change = { addMocks: PLAN.mocks, plan: PLAN.id, planUntil: until.toISOString(), approval: approvalKey };
+  const change = { addMocks: product.mocks, plan: product.id, ...(product.days > 0 && until ? { planUntil: until.toISOString() } : {}), approval: approvalKey };
   await db.insert(accessGrants).values({ id: newId(), userId: target.id, grantedBy, change: JSON.stringify(change), createdAt: now.toISOString() }).run();
-  return { ok: true, userId: target.id, email: target.email, until, mocks: PLAN.mocks };
+  return { ok: true, userId: target.id, email: target.email, until, mocks: product.mocks, product };
 }

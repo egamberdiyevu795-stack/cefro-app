@@ -18,13 +18,19 @@ export type PricingStatus = { kind: "trial"; daysLeft: number } | { kind: "plan"
  */
 export function PricingView({
   plan,
+  mockPack,
   reason,
   source,
   status,
   href,
+  mockHref,
   signUpHref,
 }: {
   plan: PricingPlan;
+  /** One mock on its own (config/pricing.ts MOCK_PACK). */
+  mockPack: PricingPlan;
+  /** The Telegram link for one mock, or null while the bot is not configured. */
+  mockHref: string | null;
   reason: PricingReason | null;
   /** Which screen or link brought the student here (analytics only). */
   source: PricingSource;
@@ -35,6 +41,55 @@ export function PricingView({
   signUpHref: string | null;
 }) {
   const why = reason ? copy.reasons[reason] : null;
+  // Out of mocks (`?sabab=mock`): the single mock comes first and gets the black button; otherwise it sits under the plan.
+  const mockFirst = reason === "mock";
+  const buyClick = (product: PricingPlan) => () => {
+    // Kept on /admin/payments before Telegram opens (keepalive: the page may be left at once).
+    void fetch("/api/account/purchase-request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason, packageId: product.id }),
+      keepalive: true,
+    }).catch(() => undefined);
+    onPostHog((posthog) => posthog.capture("package_purchase_clicked", { ...planEventProperties(product), reason, source }));
+  };
+  const mockCard = (
+    <Card aria-labelledby="mock-title" data-testid="mock-pack">
+      <p className="text-label text-fg-muted">{copy.mockTitle}</p>
+      <h2 id="mock-title" className="mt-1 text-title font-medium text-fg">
+        {copy.mockName}
+      </h2>
+      <p className="mt-2 text-heading font-semibold text-fg" data-testid="mock-price">
+        {copy.somAmount(formatSom(mockPack.price))}
+      </p>
+      <ul className="mt-3 grid gap-2">
+        {copy.mockBenefits.map((item) => (
+          <li key={item} className="flex items-start gap-2.5 text-body text-fg">
+            <span aria-hidden="true" className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-good text-fg">
+              <Icon name="check" size={12} />
+            </span>
+            {item}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex flex-col gap-2">
+        {signUpHref ? (
+          <PillButton href={signUpHref} size="lg" variant={mockFirst ? "primary" : "quiet"} className="w-full">
+            {copy.signUp}
+          </PillButton>
+        ) : mockHref ? (
+          <PillButton href={mockHref} size="lg" variant={mockFirst ? "primary" : "quiet"} className="w-full" onClick={buyClick(mockPack)}>
+            {copy.mockBuy}
+          </PillButton>
+        ) : (
+          <PillAction size="lg" disabled variant="quiet" className="w-full">
+            {copy.mockBuy}
+          </PillAction>
+        )}
+        <p className="text-label text-fg-muted">{copy.mockNote}</p>
+      </div>
+    </Card>
+  );
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4" data-testid="pricing">
       {why && (
@@ -43,6 +98,9 @@ export function PricingView({
           <p className="mt-1 text-body text-fg">{why.text}</p>
         </div>
       )}
+
+      {/* Reading order follows what is shown first (screen readers too), so the card moves in the markup, not with CSS. */}
+      {mockFirst && mockCard}
 
       <Card aria-labelledby="plan-title" data-testid="plan">
         <h1 id="plan-title" className="text-heading font-medium tracking-[-0.01em] text-fg">
@@ -73,7 +131,7 @@ export function PricingView({
         <div className="mt-6 flex flex-col gap-2">
           {signUpHref ? (
             <>
-              <PillButton href={signUpHref} size="lg" className="w-full">
+              <PillButton href={signUpHref} size="lg" variant={mockFirst ? "quiet" : "primary"} className="w-full">
                 {copy.signUp}
               </PillButton>
               <p className="text-label text-fg-muted" data-testid="signup-note">
@@ -81,21 +139,7 @@ export function PricingView({
               </p>
             </>
           ) : href ? (
-            <PillButton
-              href={href}
-              size="lg"
-              className="w-full"
-              onClick={() => {
-                // Kept on /admin/payments before Telegram opens (keepalive: the page may be left at once).
-                void fetch("/api/account/purchase-request", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ reason }),
-                  keepalive: true,
-                }).catch(() => undefined);
-                onPostHog((posthog) => posthog.capture("package_purchase_clicked", { ...planEventProperties(plan), reason, source }));
-              }}
-            >
+            <PillButton href={href} size="lg" variant={mockFirst ? "quiet" : "primary"} className="w-full" onClick={buyClick(plan)}>
               {copy.buy}
             </PillButton>
           ) : (
@@ -110,6 +154,8 @@ export function PricingView({
           )}
         </div>
       </Card>
+
+      {!mockFirst && mockCard}
 
       <Card aria-labelledby="steps-title">
         <h2 id="steps-title" className="text-title font-medium text-fg">

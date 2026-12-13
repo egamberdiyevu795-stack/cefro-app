@@ -57,6 +57,17 @@ export const PRICING_COPY = {
     "To‘lab, chek rasmini botga yuboring. Admin tasdiqlagach, obuna darhol ochiladi.",
   ],
   buy: "Telegram orqali sotib olish",
+  // DRAFT (Claude, 14 Dec, from Umid's points): one mock on its own.
+  mockTitle: "Faqat mock kerakmi?",
+  mockName: "1 ta to‘liq mock",
+  mockBenefits: [
+    "Imtihondagidek: 4 qism, xuddi imtihon formatida",
+    "Har partda nega 5 emas, 4 olganingizni aniq ko‘rsatadi",
+    "Xatongizni qaysi dars tuzatishini aytadi va o‘sha darsga yo‘naltiradi",
+    "Natija imtihonga juda yaqin: CEFRO asoschisi mockda 62, haqiqiy imtihonda 65 ball oldi",
+  ],
+  mockBuy: "1 ta mockni sotib olish",
+  mockNote: "Darslar ochilmaydi, hisobingizga faqat 1 ta mock qo‘shiladi.",
   /** Not signed in: the plan is given to an account, so sign-up comes first. */
   signUp: "Hisob ochish",
   signUpNote: "Obuna hisobingizga beriladi. Avval hisob oching, keyin shu sahifaga qaytasiz.",

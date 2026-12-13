@@ -1,0 +1,1 @@
+ALTER TABLE `purchase_requests` ADD `package_id` text;

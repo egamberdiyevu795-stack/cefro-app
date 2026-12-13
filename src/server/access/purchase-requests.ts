@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { normaliseUserCode } from "@/domain/credits";
 import { grantPlanByUserId, type GrantResult } from "@/server/access/plan";
+import { PLAN, productById } from "@/config/pricing";
 import { getDb } from "@/server/db/client";
 import { purchaseRequests, users } from "@/server/db/schema";
 import { newId } from "@/server/ids";
@@ -16,6 +17,8 @@ export type RequestKind = "purchase" | "access";
 
 interface Touch {
   kind: RequestKind;
+  /** The product of a purchase (config/pricing.ts PRODUCTS); the newest tap decides. */
+  packageId?: string | null;
   reason?: string | null;
   viaSite?: boolean;
   telegram?: { chatId: string; username: string | null; name: string | null };
@@ -39,6 +42,7 @@ async function touch(userId: string, change: Touch, now: Date): Promise<void> {
       .set({
         // A purchase is the stronger signal: an "access" Start never turns a purchase back into an access request.
         ...(change.kind === "purchase" ? { kind: "purchase" as const } : {}),
+        ...(change.kind === "purchase" && change.packageId ? { packageId: change.packageId } : {}),
         ...(change.reason ? { reason: change.reason } : {}),
         ...(change.viaSite ? { viaSite: true } : {}),
         ...telegram,
@@ -51,16 +55,16 @@ async function touch(userId: string, change: Touch, now: Date): Promise<void> {
   }
   await db
     .insert(purchaseRequests)
-    .values({ id: newId(), userId, kind: change.kind, reason: change.reason ?? null, viaSite: !!change.viaSite, ...telegram, taps: 1, createdAt: at, updatedAt: at })
+    .values({ id: newId(), userId, kind: change.kind, packageId: change.kind === "purchase" ? (change.packageId ?? null) : null, reason: change.reason ?? null, viaSite: !!change.viaSite, ...telegram, taps: 1, createdAt: at, updatedAt: at })
     .run();
 }
 
 /** "Sotib olish" tapped on /pricing by a signed-in student. Anonymous ids are ignored (the page asks them to sign up first). */
-export async function recordSiteRequest(userId: string, reason: string | null, now = new Date()): Promise<boolean> {
+export async function recordSiteRequest(userId: string, reason: string | null, now = new Date(), packageId: string | null = null): Promise<boolean> {
   const db = await getDb();
   const row = await db.select({ kind: users.kind }).from(users).where(eq(users.id, userId)).get();
   if (row?.kind !== "registered") return false;
-  await touch(userId, { kind: "purchase", reason: reason?.slice(0, 40) || null, viaSite: true }, now);
+  await touch(userId, { kind: "purchase", packageId: productById(packageId)?.id ?? null, reason: reason?.slice(0, 40) || null, viaSite: true }, now);
   return true;
 }
 
@@ -83,10 +87,11 @@ export async function recordTelegramRequest(
   kind: RequestKind,
   telegram: { chatId: string; username: string | null; name: string | null },
   now = new Date(),
+  packageId: string | null = null,
 ): Promise<boolean> {
   const userId = await userIdByCode(userCode);
   if (!userId) return false;
-  await touch(userId, { kind, telegram }, now);
+  await touch(userId, { kind, telegram, packageId }, now);
   return true;
 }
 
@@ -113,6 +118,7 @@ export interface PurchaseRequestRow {
   telegramUsername: string | null;
   telegramName: string | null;
   taps: number;
+  packageId: string | null;
   createdAt: string;
   updatedAt: string;
   approvedAt: string | null;
@@ -129,6 +135,7 @@ export async function listPurchaseRequests(limit = 200): Promise<PurchaseRequest
       name: users.name,
       planUntil: users.planUntil,
       kind: purchaseRequests.kind,
+      packageId: purchaseRequests.packageId,
       reason: purchaseRequests.reason,
       viaSite: purchaseRequests.viaSite,
       viaTelegram: purchaseRequests.viaTelegram,
@@ -155,7 +162,8 @@ export async function approvePurchaseRequest(requestId: string, adminEmail: stri
   const request = await db.select().from(purchaseRequests).where(eq(purchaseRequests.id, requestId)).get();
   if (!request) return { ok: false, reason: "no_account" };
   if (request.approvedAt) return { ok: false, reason: "already_done" };
-  const result = await grantPlanByUserId(request.userId, `admin-payments:${request.id}`, adminEmail, now);
+  const product = productById(request.packageId) ?? PLAN;
+  const result = await grantPlanByUserId(request.userId, `admin-payments:${request.id}`, adminEmail, now, product);
   if (result.ok) await closeOpenRequest(request.userId, adminEmail, now);
   return { ...result, telegramChatId: request.telegramChatId };
 }

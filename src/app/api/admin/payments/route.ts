@@ -1,5 +1,4 @@
 import { planEventProperties } from "@/domain/pricing/offer";
-import { PLAN } from "@/config/pricing";
 import { requireAdmin } from "@/server/access/admin";
 import { approvePurchaseRequest } from "@/server/access/purchase-requests";
 import { capturePostHogEvent } from "@/server/analytics/track";
@@ -14,7 +13,9 @@ export const POST = withErrorHandling(async (request: Request) => {
   if (typeof body?.id !== "string" || !body.id) throw new HttpError(400, "invalid_body", "Missing request id.");
   const result = await approvePurchaseRequest(body.id, admin.email);
   if (!result.ok) return Response.json({ ok: false, reason: result.reason }, { status: 409, headers: { "Cache-Control": "no-store" } });
-  await capturePostHogEvent(result.userId, "purchase_completed", { ...planEventProperties(PLAN), plan_until: result.until.toISOString(), approved_via: "admin_payments" });
-  const told = result.telegramChatId ? await tellStudentPlanApproved(result.telegramChatId, result.until, result.mocks).catch(() => false) : false;
-  return Response.json({ ok: true, until: result.until.toISOString(), told }, { headers: { "Cache-Control": "no-store" } });
+  // A mock-only product (days 0) leaves the lessons as they are: no plan date in the event or the message.
+  const until = result.product.days > 0 ? result.until : null;
+  await capturePostHogEvent(result.userId, "purchase_completed", { ...planEventProperties(result.product), ...(until ? { plan_until: until.toISOString() } : {}), approved_via: "admin_payments" });
+  const told = result.telegramChatId ? await tellStudentPlanApproved(result.telegramChatId, until, result.mocks).catch(() => false) : false;
+  return Response.json({ ok: true, until: until?.toISOString() ?? null, product: result.product.id, told }, { headers: { "Cache-Control": "no-store" } });
 });

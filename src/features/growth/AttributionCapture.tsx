@@ -10,16 +10,15 @@ import {
   parseAttribution,
   serializeAttribution,
 } from "@/domain/growth/attribution";
-import { loadPostHog, registerSource } from "./events";
+import { registerSource } from "./events";
 
 /**
  * Keeps where the visitor came from (share link, personal invite, UTM tags) in a first-party cookie for 30 days, so the server can
- * read it once at sign-up. Also starts PostHog (when it is on) so the first pageview carries the tags. Renders nothing.
+ * read it once at sign-up, and tells PostHog the share link or invite (queued until PostHog loads: posthog-client.ts). Renders nothing.
  */
 export function AttributionCapture() {
   const pathname = usePathname();
   useEffect(() => {
-    void loadPostHog();
     const seen = attributionFromParams(new URLSearchParams(window.location.search));
     if (!seen) return;
     const cookie = document.cookie.split("; ").find((c) => c.startsWith(`${ATTRIBUTION_COOKIE}=`));

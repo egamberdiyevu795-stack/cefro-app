@@ -73,6 +73,10 @@ jobs:
           REQUIRE_FFMPEG: "1"
       - name: Build
         run: npm run build
+      # Fails when the JavaScript or HTML every page loads grows past its budget, or the PostHog SDK is back in the first
+      # load. Students are on slow Android phones on mobile data: weight is seconds (scripts/ci/perf-budget.mjs).
+      - name: Performance budget (first-load JavaScript and HTML)
+        run: node scripts/ci/perf-budget.mjs
 
   browser:
     name: Browser tests (shard ${{ matrix.shard }} of 2)

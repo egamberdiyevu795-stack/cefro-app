@@ -1,11 +1,13 @@
-import posthog from "posthog-js";
 import { identifyOnLoad } from "@/features/growth/identify-on-load";
+import { configurePostHog, loadPostHogNow, whenPageIdle } from "@/features/growth/posthog-client";
 
 // Leave a missing token unset and the client uninitialized rather than passing an empty or placeholder key.
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
 
 if (token) {
-  posthog.init(token, {
+  // Owner, 13 Dec: PostHog is downloaded only once the page is on screen and idle (features/growth/posthog-client.ts), never
+  // before the first paint. Calls made earlier wait in its queue.
+  configurePostHog((posthog) => posthog.init(token, {
     // Events go through the same-origin /ingest rewrite in next.config.ts so ad blockers do not drop them.
     api_host: "/ingest",
     // The PostHog app for the region of NEXT_PUBLIC_POSTHOG_HOST
@@ -24,7 +26,8 @@ if (token) {
     loaded: (ph) => {
       if (!/[?&]mock=1(&|$)/.test(window.location.search)) identifyOnLoad(ph);
     },
-  });
+  }));
+  whenPageIdle(loadPostHogNow);
 } else if (process.env.NODE_ENV === "development") {
   console.warn(
     "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is configured",

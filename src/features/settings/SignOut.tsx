@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
+import { loadPostHogNow, onPostHog } from "@/features/growth/posthog-client";
 import { useState } from "react";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { QUIET_BUTTON } from "@/features/account/fields";
@@ -31,8 +31,11 @@ export function SignOut({ demo = false }: { demo?: boolean }) {
       setBusy(false);
       return setNote("Hisobdan chiqib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");
     }
-    posthog.capture("user_signed_out");
-    posthog.reset(); // the next person on this browser starts as a new anonymous visitor
+    onPostHog((posthog) => {
+      posthog.capture("user_signed_out");
+      posthog.reset(); // the next person on this browser starts as a new anonymous visitor
+    });
+    loadPostHogNow();
     router.push("/login");
     router.refresh();
   }

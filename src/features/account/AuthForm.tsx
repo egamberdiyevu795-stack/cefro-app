@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { recheckIdentityNextPage } from "@/features/growth/identify-on-load";
-import posthog from "posthog-js";
+import { postHogSoon } from "@/features/growth/posthog-client";
 import { useState, type FormEvent } from "react";
 import { Notice, PillAction, Segmented, TextField, cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
@@ -86,9 +86,12 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
       const signedIn = (await response.json().catch(() => null)) as { userId?: unknown } | null;
       if (typeof signedIn?.userId === "string" && signedIn.userId) {
         recheckIdentityNextPage();
-        posthog.identify(signedIn.userId, { email, role: isRegister ? role : undefined });
-        if (isRegister) posthog.capture("user_signed_up", { role, method: "email" });
-        else posthog.capture("user_signed_in", { method: "email" });
+        // The page reloads below, so PostHog is loaded now if the page had not done it yet (1 s at most, then the sign-in
+        // goes on without it: features/growth/posthog-client.ts).
+        const posthog = await postHogSoon(1000);
+        posthog?.identify(signedIn.userId, { email, role: isRegister ? role : undefined });
+        if (isRegister) posthog?.capture("user_signed_up", { role, method: "email" });
+        else posthog?.capture("user_signed_in", { method: "email" });
       }
       // The account exists and is signed in; now its role. A failure here leaves a working student account, and the
       // Account page can still switch it, so it never costs the person their sign-up.

@@ -18,5 +18,7 @@ export const GROWTH_EVENTS = [
   // Each lesson screen a student reaches (13 Dec): which screen of a lesson students quit on (PostHog showed lesson 2 losing
   // half its students, with no way to see where). Properties: step, screen (its id), n (its place, from 0).
   "lesson_screen",
+  // The day's goal of 3 finished lessons reached (DailyGoal.tsx, 13 Dec). Properties: lessons, step.
+  "daily_goal_reached",
 ] as const;
 export type GrowthEvent = (typeof GROWTH_EVENTS)[number];

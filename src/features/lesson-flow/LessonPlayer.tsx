@@ -34,6 +34,7 @@ import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/p
 import { growthEvent } from "@/features/growth/events";
 import { LessonRating } from "@/features/growth/LessonRating";
 import { LessonInvite } from "@/features/growth/LessonInvite";
+import { DailyGoal } from "@/features/growth/DailyGoal";
 import { invitesAfter } from "@/features/growth/lesson-invite";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveStartPart, saveTyped, seedFromServer, watchPending } from "./progress";
 import { START_HREF, isStartPart, type StartPart } from "@/content/lesson-flow/speaking-intro";
@@ -494,6 +495,7 @@ export function LessonPlayer({
             onStartPart={(part) => saveStartPart(owner, part)}
             signedIn={signedIn}
             invite={!demo && !embedded && signedIn && invitesAfter(flow.step, LESSON_STEPS)}
+            goalStep={!demo && !embedded ? flow.step : null}
             onDetails={(patch) => setDetails((d) => ({ ...d, ...patch }))}
             onExtras={(patch) => setExtras((e) => ({ ...e, ...patch }))}
             onRoundDone={onRoundDone}
@@ -755,6 +757,7 @@ function ScreenView({
   onStartPart,
   signedIn,
   invite,
+  goalStep,
   onDetails,
   onExtras,
   onRoundDone,
@@ -793,6 +796,8 @@ function ScreenView({
   signedIn: boolean;
   /** Show the invite under this lesson's finish (lessons 2, 4 and each part's last; signed-in students only, never the demo). */
   invite: boolean;
+  /** The lesson counted toward the day's goal of 3 on its finish screen (growth/daily-goal.ts); null in a preview or the demo. */
+  goalStep: string | null;
   onDetails: (patch: StartDetails) => void;
   onExtras: (patch: ExtraDetails) => void;
   onRoundDone: (stats: RoundStats) => void;
@@ -1067,6 +1072,7 @@ function ScreenView({
           />
         ))}
         {!delivered && <Typing />}
+        {screen.finish && delivered && goalStep && <DailyGoal step={goalStep} />}
         </div>
       </div>
       {cheatOpen && (

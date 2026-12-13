@@ -36,7 +36,9 @@ import { LessonRating } from "@/features/growth/LessonRating";
 import { LessonInvite } from "@/features/growth/LessonInvite";
 import { invitesAfter } from "@/features/growth/lesson-invite";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveStartPart, saveTyped, seedFromServer, watchPending } from "./progress";
-import { EXAM_CHOICE_ID, START_HREF, isExamWhen, isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
+import { EXAM_CHOICE_ID, EXAM_DATE_ID, START_HREF, isExamWhen, isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
+import { isCalendarDay } from "@/domain/exam-date";
+import { ExamDatePick } from "./ExamDatePick";
 import { coverageText } from "./coverage";
 import { MUTE_KEY, playSound } from "./sounds";
 import { PART11_MAP_PARTS, Part11View } from "./Part11Pieces";
@@ -830,7 +832,12 @@ function ScreenView({
     if (!isStartPart(part)) return;
     setLeaving(true);
     const exam = ctx.answers[EXAM_CHOICE_ID];
-    await onStartPart(part, isExamWhen(exam) ? exam : undefined);
+    // The exact speaking date (owner, 13 Dec): kept for this browser's identity, so it joins the account made next. Tried
+    // for up to 8 s and kept for later on a bad network, never holding the student back.
+    const date = ctx.answers[EXAM_DATE_ID];
+    const saves: Promise<unknown>[] = [onStartPart(part, isExamWhen(exam) ? exam : undefined)];
+    if (!demo && isCalendarDay(date)) saves.push(saveReliably("/api/account/exam-date", { date }));
+    await Promise.all(saves);
     // A visitor with no account signs up first (owner, 11 Dec: so lesson reminders can reach them), then the lesson opens.
     // The pick is kept for this browser's identity and joins the new account with the rest of its progress.
     router.push(signedIn || demo ? mockLink(START_HREF[part], demo) : `/register?next=${encodeURIComponent(START_HREF[part])}`);
@@ -1054,6 +1061,7 @@ function ScreenView({
             onP3Task={p3TaskDone}
             onTaskDone={taskDone}
             onTaskRetry={(id) => { setSolved((s) => ({ ...s, [id]: false })); onAnswer(id, "", false); }}
+            onSet={(id, value) => onAnswer(id, value, false)}
             onPractice={onPractice}
             onCheck={onCheck}
             onRole={onRole}
@@ -1336,6 +1344,7 @@ function ItemView({
   onPractice,
   onCheck,
   onRole,
+  onSet,
   picked,
   wrong,
   solved,
@@ -1346,6 +1355,8 @@ function ItemView({
 }: {
   item: Item;
   ctx: LessonContext;
+  /** Sets one answer of this lesson as it is (the intro's speaking date). */
+  onSet: (id: string, value: string) => void;
   /** A teacher message shows its avatar only when it is the last bubble of a group. */
   avatar?: boolean;
   onDetails: (patch: StartDetails) => void;
@@ -1386,6 +1397,8 @@ function ItemView({
           </div>
         </div>
       );
+    case "exam-date":
+      return <ExamDatePick id={item.id} rangeId={item.rangeId} value={typeof ctx.answers[item.id] === "string" ? (ctx.answers[item.id] as string) : undefined} hydrated={hydrated} revisit={revisit} onSet={onSet} />;
     case "card":
       return (
         <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4">

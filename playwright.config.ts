@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+import { examPromptSnoozed } from "./e2e/exam-prompt-state";
 
 /**
  * Browser tests for the practice loop. They run against `next dev` with the
@@ -34,6 +35,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // The Home exam-date sheet starts snoozed (e2e/exam-prompt-state.ts).
+    storageState: examPromptSnoozed(`http://localhost:${PORT}`),
     trace: "retain-on-failure",
     ...devices["Desktop Chrome"],
     launchOptions: {

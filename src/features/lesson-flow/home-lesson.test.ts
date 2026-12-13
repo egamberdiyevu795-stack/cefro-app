@@ -58,7 +58,8 @@ describe("Speakingga tanishtiruv", () => {
     expect(getLessonFlow("speaking-intro")).toBe(SPEAKING_INTRO);
     expect(SPEAKING_INTRO.screens).toHaveLength(10);
     const kinds = new Set(SPEAKING_INTRO.screens.flatMap((s) => s.items(ctx())).map((i) => i.kind));
-    expect([...kinds].sort()).toEqual(["card", "choice", "msg"]);
+    // "exam-date": the speaking date on the last screen (a native date picker, no AI, no recording).
+    expect([...kinds].sort()).toEqual(["card", "choice", "exam-date", "msg"]);
   });
 
   it("screen 6: three options in the spec's order, Part 1.1 is right", () => {

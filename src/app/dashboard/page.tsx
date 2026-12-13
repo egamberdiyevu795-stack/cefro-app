@@ -9,6 +9,7 @@ import { addDays, examDateState, MAX_DAYS_AHEAD, todayIn } from "@/domain/exam-d
 import type { HistoryAttempt, HistoryMock } from "@/domain/speaking/history";
 import { AccountTab } from "@/features/dashboard/AccountTab";
 import { ExamDate } from "@/features/dashboard/ExamDate";
+import { ExamDatePrompt } from "@/features/dashboard/ExamDatePrompt";
 import { ContinueMockCard } from "@/features/full-mock/screens";
 import { LessonsCard } from "@/features/lesson-flow/LessonsCard";
 import { homeLesson } from "@/features/lesson-flow/home-lesson";
@@ -235,6 +236,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 
           <main id="main" className="grid grid-cols-1 gap-4 pb-28 md:pb-0 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)]">
             {guest && <GuestCard className="order-first lg:col-span-2" />}
+            {/* Owner, 13 Dec: a student with no speaking date is asked for it as Home opens. A brand-new student is asked at
+                the end of the intro instead, so this waits until they have done something (the intro, a lesson or a mock). */}
+            {flags.examCountdown && !mock && signedIn && !isTeacher && (lessonProgress?.start || lessonsDone > 0 || (realAttempts?.length ?? 0) > 0) && (
+              <ExamDatePrompt state={exam} range={lessonProgress?.start?.exam} today={today} max={addDays(today, MAX_DAYS_AHEAD)} nowMs={now.getTime()} />
+            )}
             {classes && (
               <YourClassesCard
                 classes={classes}

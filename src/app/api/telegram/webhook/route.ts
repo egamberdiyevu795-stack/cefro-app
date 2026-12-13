@@ -1,8 +1,11 @@
+import { after } from "next/server";
 import { getEnv } from "@/server/config/env";
 import { errorResponse } from "@/server/http";
 import { handleUpdate, isAuthorisedWebhook, type TelegramUpdate } from "@/server/telegram/bot";
 
 export const dynamic = "force-dynamic";
+/** The work runs after the answer (`after`), within this limit. */
+export const maxDuration = 30;
 
 /**
  * Telegram calls this for every message to the bot, with the secret header set when the webhook was registered
@@ -14,6 +17,8 @@ export async function POST(request: Request) {
     return errorResponse(401, "unauthorised", "Ruxsat yo’q.");
   }
   const update = (await request.json().catch(() => null)) as TelegramUpdate | null;
-  if (update) await handleUpdate(update);
+  // Answer Telegram at once and do the work right after (13 Dec, "the bot is slow"): Telegram sends a chat's next update
+  // only after this one is answered, so a slow database or Telegram call no longer holds up the next message.
+  if (update) after(() => handleUpdate(update).catch(() => undefined));
   return Response.json({ ok: true });
 }

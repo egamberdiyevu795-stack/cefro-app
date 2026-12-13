@@ -269,8 +269,9 @@ describe("the class PIN, student side", () => {
     const rows = await db.select().from(classMembers).all();
     for (const row of rows) {
       expect(row.pinHash).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
-      expect(row.pinHash).not.toContain(ALICE_PIN);
-      expect(row.pinHash).not.toContain(BOB_PIN);
+      // The parts of the stored value, not the whole string: a random hex digest can contain "4821" by chance (CI, 13 Dec).
+      expect((row.pinHash ?? "").split("$")).not.toContain(ALICE_PIN);
+      expect((row.pinHash ?? "").split("$")).not.toContain(BOB_PIN);
     }
     expect(rows[0]!.pinHash).not.toBe(rows[1]!.pinHash);
     actAs(w.alice);

@@ -70,7 +70,7 @@ test("admin: Overview, then Students (one-click gifts with a confirmation senten
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Admin pages" });
-  await expect(nav.getByRole("link")).toHaveText(["Overview", "Students", "New users", "Share links", "Feedback", "Review answers"]);
+  await expect(nav.getByRole("link")).toHaveText(["Overview", "Students", "New users", "Share links", "Feedback", "Payments", "Review answers"]);
   for (const id of ["new-today", "new-week", "new-all", "active-today", "mocks-today"]) await expect(page.getByTestId(id)).toHaveText(/^\d+$/);
   await expect(page.getByTestId("new-all")).not.toHaveText("0");
   await expect(page.getByTestId("spend-today")).toHaveText("$0.00 of $20.00 daily limit");

@@ -743,3 +743,33 @@ export const telegramLoginRequests = sqliteTable(
   },
   (table) => [index("telegram_login_requests_created_idx").on(table.createdAt)],
 );
+
+/**
+ * Payment requests (migration 0028, 13 Dec). Before this, a request lived only in a Telegram message to the owner, and when
+ * TELEGRAM_ADMIN_CHAT_ID was not set it went nowhere. Now every request is kept here and listed on /admin/payments:
+ *  - "site": the student tapped "Sotib olish" on /pricing (signed in), written before Telegram even opens;
+ *  - "telegram": the student pressed Start in the bot with a purchase or access link (adds their Telegram chat and name).
+ * One open row per user: a new tap or Start updates it. `approvedAt` is set when the plan is given (admin page or bot button).
+ */
+export const purchaseRequests = sqliteTable(
+  "purchase_requests",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    /** "purchase" (the plan) or "access" ("Admin bilan bog’lanish" on a locked screen). */
+    kind: text("kind").$type<"purchase" | "access">().notNull(),
+    /** Why the paywall opened (`reason` on /pricing, e.g. "balans"), when known. */
+    reason: text("reason"),
+    viaSite: integer("via_site", { mode: "boolean" }).notNull().default(false),
+    viaTelegram: integer("via_telegram", { mode: "boolean" }).notNull().default(false),
+    telegramChatId: text("telegram_chat_id"),
+    telegramUsername: text("telegram_username"),
+    telegramName: text("telegram_name"),
+    taps: integer("taps").notNull().default(1),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+    approvedAt: text("approved_at"),
+    approvedBy: text("approved_by"),
+  },
+  (table) => [index("purchase_requests_user_idx").on(table.userId), index("purchase_requests_updated_idx").on(table.updatedAt)],
+);

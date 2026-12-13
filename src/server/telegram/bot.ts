@@ -6,6 +6,7 @@ import { formatSom, planEventProperties, tashkentDay } from "@/domain/pricing/of
 import { parseStartText, type StartRequest } from "@/domain/telegram";
 import { searchStudents } from "@/server/access/admin";
 import { grantPlanByUserCode } from "@/server/access/plan";
+import { closeOpenRequest, recordTelegramRequest } from "@/server/access/purchase-requests";
 import { capturePostHogEvent } from "@/server/analytics/track";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
@@ -56,6 +57,7 @@ interface TelegramUser {
   id: number;
   username?: string;
   first_name?: string;
+  last_name?: string;
 }
 interface TelegramMessage {
   message_id: number;
@@ -197,6 +199,7 @@ async function handleApprove(token: string, adminChat: string | undefined, query
   // The payment is real only here (the owner's tap), so the purchase is recorded on the server, on the student's own
   // PostHog person (their account id, which the browser also identifies as), next to their "package_purchase_clicked".
   await capturePostHogEvent(result.userId, "purchase_completed", { ...planEventProperties(PLAN), plan_until: result.until.toISOString(), approved_via: "telegram_bot" });
+  await closeOpenRequest(result.userId, "telegram-bot").catch(() => undefined);
   const until = PRICING_COPY.dayMonth(tashkentDay(result.until));
   await answer(ADMIN_COPY.approved(until, result.mocks));
   await call(token, "editMessageText", {
@@ -291,6 +294,13 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
       await reply(TELEGRAM_COPY.askedFromApp);
       return;
     }
+    // Kept in the database first (/admin/payments), so a request is never lost when the Telegram message to the owner fails.
+    const from = message.from;
+    await recordTelegramRequest(request.userCode, request.kind, {
+      chatId: String(chatId),
+      username: from?.username ?? null,
+      name: [from?.first_name, from?.last_name].filter(Boolean).join(" ") || null,
+    }).catch((error) => logger.warn("Telegram bot: request not stored", { error: String(error) }));
     await reply(request.kind === "purchase" ? TELEGRAM_COPY.purchaseReceived(PLAN.name, PLAN.price) : TELEGRAM_COPY.accessReceived);
     // Both kinds can be paid for with the plan, so both carry the approve button.
     await tellAdmin(
@@ -303,4 +313,16 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
     await reply(TELEGRAM_COPY.messageForwarded);
     await tellAdmin(`Xabar — ${who(message.from)}:\n${text.slice(0, 1500)}\nChat: ${chatId}`);
   }
+}
+
+/** /admin/payments approved a request: tell the student in Telegram (the same text as the bot's own Approve), when we know their chat. */
+export async function tellStudentPlanApproved(chatId: string, until: Date, mocks: number): Promise<boolean> {
+  const token = getEnv().TELEGRAM_BOT_TOKEN;
+  if (!token) return false;
+  return call(token, "sendMessage", { chat_id: chatId, text: TELEGRAM_COPY.planApproved(PRICING_COPY.dayMonth(tashkentDay(until)), mocks) });
+}
+
+/** For /admin/payments: is the owner's chat set, so bot requests reach him in Telegram too? */
+export function adminChatConfigured(): boolean {
+  return Boolean(getEnv().TELEGRAM_ADMIN_CHAT_ID);
 }

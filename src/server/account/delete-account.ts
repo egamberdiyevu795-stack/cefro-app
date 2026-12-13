@@ -14,6 +14,7 @@ import {
   classMocks,
   evaluations,
   feedback,
+  purchaseRequests,
   shareLinks,
   quickWins,
   examPasses,
@@ -145,6 +146,7 @@ export async function deleteAccount(userId: string): Promise<DeletionSummary> {
     await tx.delete(accessGrants).where(inArray(accessGrants.userId, userIds)).run();
     // What they said about the lessons and the mock, and the link that brought friends to them (the friends keep their own accounts).
     await tx.delete(feedback).where(inArray(feedback.userId, userIds)).run();
+    await tx.delete(purchaseRequests).where(inArray(purchaseRequests.userId, userIds)).run();
     await tx.update(shareLinks).set({ createdBy: DELETED_USER }).where(inArray(shareLinks.createdBy, userIds)).run();
     await tx.update(users).set({ referredByUserId: null }).where(inArray(users.referredByUserId, userIds)).run();
     // AI costs stay counted (today's budget, the month's spend) but no longer point at the person.

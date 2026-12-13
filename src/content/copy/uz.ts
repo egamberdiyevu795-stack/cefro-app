@@ -230,7 +230,7 @@ export const MISTAKE_FALLBACK = { grammar: "Grammatik xato", vocabulary: "So’z
  */
 export const TELEGRAM_GATE_COPY = {
   visitor: {
-    title: "Darslarni Telegram orqali davom ettiring", // DRAFT
+    title: "Davom etish uchun Telegram orqali ro‘yxatdan o‘ting", // DRAFT v2: not "continue in Telegram" (sounds like a mini app)
     body: "Natijalaringiz saqlanadi, eslatmalar va javoblar Telegram’ingizga keladi.", // DRAFT
   },
   email: {

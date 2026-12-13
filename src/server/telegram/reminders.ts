@@ -56,7 +56,7 @@ export const REMINDER_COPY = {
   part: (part: ChosenPart) => `${HELLO} Tanishtiruv darsini tugatdingiz, zo‘r! Endi o‘zingiz tanlagan Part ${part} darsini boshlang: birinchi dars bir necha daqiqa xolos.`,
   resume: `${HELLO} CEFRO’dagi darsingiz yarmida qolib ketibti😭 Imtihonga ham ko’p qolgani yo’q. Iltimos, to‘xtagan joyingizdan davom eting, hali raxmat aytasiz😁`,
   second: "Imtihongacha ozgina qoldi😨 Bugun 10 daqiqa ajratib, hech bo’lmasa bitta dars ko’rib qo’ying oliy janoblari! Albatta foydali bo’ladi🤓\n\nBu oxirgi eslatma.",
-  // DRAFT (Umid to approve): the one reminder for a student who said the exam is more than 3 months away (about 8 weeks later).
+  // Approved by Umid 13 Dec: the one reminder for a student who said the exam is more than 3 months away (about 8 weeks later).
   comeback: `${HELLO} Bir necha hafta oldin imtihoningizga 3 oydan ko‘p vaqt borligini aytgan edingiz. Agar imtihoningizga 3–4 hafta qolgan bo‘lsa, darslarni boshlash vaqti keldi. Darslar bepul.`,
   button: "Darsni ochish",
   stopLine: "Eslatmalarni to‘xtatish uchun /stop deb yozing.",

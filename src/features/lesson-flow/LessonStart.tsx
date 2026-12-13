@@ -23,7 +23,7 @@ import {
   type StartDetailKey,
   type StartPiece,
 } from "@/domain/part2/start-details";
-import { ROUND_PASS_SHARE, ROUND_TRIES, type Token } from "@/domain/part2/rounds";
+import { NEAR_MISS_TRIES, ROUND_PASS_SHARE, ROUND_TRIES, type Token } from "@/domain/part2/rounds";
 import { checkKeyPhrases, matchShare } from "@/domain/part2/speech-match";
 import { nowMs } from "@/features/part2/log";
 import { useSpeak, useSpeechCheck } from "@/features/part2/speech";
@@ -817,6 +817,14 @@ export function StartRound({
         <p role="status" className="px-1 text-label text-fg-muted" data-testid="round-note">
           {PLACEHOLDER_COPY.missedSentences}
         </p>
+      )}
+      {/* Two tries heard the student but missed a sentence (an accent, a name, a number like 2024): the tick list opens as a
+          way on, so a speech check that keeps mishearing never traps the student (owner, 13 Dec: half the students quit Part 2
+          lesson 2 before round 1 was done). The microphone stays the main button. */}
+      {failedTry && retries >= NEAR_MISS_TRIES && (
+        <PillAction variant="light" icon="check" onClick={() => setTapList(true)} testId="round-tap-after-misses">
+          {PLACEHOLDER_COPY.tapInstead}
+        </PillAction>
       )}
 
       {/* The tap-to-confirm list: the speech check cannot be used, or it heard nothing. */}

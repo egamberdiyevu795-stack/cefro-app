@@ -15,5 +15,8 @@ export const GROWTH_EVENTS = [
   "welcome_shown",
   "welcome_started",
   "welcome_later",
+  // Each lesson screen a student reaches (13 Dec): which screen of a lesson students quit on (PostHog showed lesson 2 losing
+  // half its students, with no way to see where). Properties: step, screen (its id), n (its place, from 0).
+  "lesson_screen",
 ] as const;
 export type GrowthEvent = (typeof GROWTH_EVENTS)[number];

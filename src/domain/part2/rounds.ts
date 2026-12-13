@@ -91,6 +91,11 @@ export const FILLER_WORDS: ReadonlySet<string> = new Set(
 export const ROUND_TRIES = 3;
 /** After the last try of round 2 or 3, the next round opens when at least this share of the sentences was said. */
 export const ROUND_PASS_SHARE = 3 / 4;
+/**
+ * Tries that heard the student but missed a sentence, before the tick list is offered as a way on (owner, 13 Dec: half the
+ * students quit Part 2 lesson 2 before its first reading round was done; the speech check kept mishearing a sentence).
+ */
+export const NEAR_MISS_TRIES = 2;
 /** The share of the text's words hidden in every try of round 2 (a constant: each try is about equally hard). */
 export const GAP_SHARE = 1 / 3;
 

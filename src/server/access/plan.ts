@@ -61,7 +61,27 @@ export async function grantPlanByUserCode(rawCode: string, approvalKey: string, 
     .limit(2)
     .all();
   if (matches.length !== 1) return { ok: false, reason: matches.length ? "many_accounts" : "no_account" };
-  const target = matches[0];
+  return grantPlanTo(matches[0], approvalKey, "telegram-bot", now);
+}
+
+/** The same grant for one account id: the Approve button on /admin/payments (`grantedBy` = the admin's email). */
+export async function grantPlanByUserId(userId: string, approvalKey: string, grantedBy: string, now = new Date()): Promise<GrantResult> {
+  const target = await (await getDb())
+    .select({ id: users.id, email: users.email, planUntil: users.planUntil })
+    .from(users)
+    .where(and(eq(users.id, userId), eq(users.kind, "registered")))
+    .get();
+  if (!target) return { ok: false, reason: "no_account" };
+  return grantPlanTo(target, approvalKey, grantedBy, now);
+}
+
+async function grantPlanTo(
+  target: { id: string; email: string | null; planUntil: string | null },
+  approvalKey: string,
+  grantedBy: string,
+  now: Date,
+): Promise<GrantResult> {
+  const db = await getDb();
   const key = `"approval":${JSON.stringify(approvalKey)}`;
   const seen = await db
     .select({ id: accessGrants.id })
@@ -76,6 +96,6 @@ export async function grantPlanByUserCode(rawCode: string, approvalKey: string, 
     .where(eq(users.id, target.id))
     .run();
   const change = { addMocks: PLAN.mocks, plan: PLAN.id, planUntil: until.toISOString(), approval: approvalKey };
-  await db.insert(accessGrants).values({ id: newId(), userId: target.id, grantedBy: "telegram-bot", change: JSON.stringify(change), createdAt: now.toISOString() }).run();
+  await db.insert(accessGrants).values({ id: newId(), userId: target.id, grantedBy, change: JSON.stringify(change), createdAt: now.toISOString() }).run();
   return { ok: true, userId: target.id, email: target.email, until, mocks: PLAN.mocks };
 }

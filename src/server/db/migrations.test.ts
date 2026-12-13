@@ -108,6 +108,7 @@ describe("fresh database", () => {
       "exam_passes",
       "feedback",
       "practice_sessions",
+      "purchase_requests",
       "quick_wins",
       "rating_pairs",
       "recording_blobs",

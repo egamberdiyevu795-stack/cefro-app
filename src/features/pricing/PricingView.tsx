@@ -85,7 +85,16 @@ export function PricingView({
               href={href}
               size="lg"
               className="w-full"
-              onClick={() => onPostHog((posthog) => posthog.capture("package_purchase_clicked", { ...planEventProperties(plan), reason, source }))}
+              onClick={() => {
+                // Kept on /admin/payments before Telegram opens (keepalive: the page may be left at once).
+                void fetch("/api/account/purchase-request", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ reason }),
+                  keepalive: true,
+                }).catch(() => undefined);
+                onPostHog((posthog) => posthog.capture("package_purchase_clicked", { ...planEventProperties(plan), reason, source }));
+              }}
             >
               {copy.buy}
             </PillButton>

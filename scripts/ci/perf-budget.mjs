@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+/**
+ * Performance budget, run in CI right after `npm run build` (.github/workflows/ci.yml). It fails the build when a change
+ * makes every page heavier again, so a speed fix cannot quietly come undone (owner, 13 Dec: "fix it permanently").
+ *
+ * Why these numbers: CEFRO's students are mostly on cheap Android phones on mobile data in Uzbekistan. Web vitals showed
+ * 7-20 s to first paint; the PostHog SDK alone was 133 KB of the 287 KB (compressed) JavaScript every page loaded before
+ * it worked. It now loads after the page is idle (src/features/growth/posthog-client.ts), and the first load is ~154 KB.
+ *
+ * What it checks, on the static pages (they need no database or secrets, and every page shares their JavaScript):
+ *  1. The JavaScript a modern browser downloads to start the page, compressed, stays under JS_BUDGET.
+ *  2. None of it is the PostHog SDK (it must stay lazy).
+ *  3. The HTML itself, compressed, stays under HTML_BUDGET.
+ *  4. No browser file imports "posthog-js" itself (only posthog-client.ts may, with a dynamic import).
+ *
+ * Raising a budget is allowed, on purpose: change the number here, with a comment saying what was added and why it is worth
+ * the seconds it costs on a slow phone.
+ */
+import { spawn } from "node:child_process";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+
+/** KB, gzip. 13 Dec: 154 KB after making PostHog lazy (was 287 KB). */
+const JS_BUDGET_KB = 175;
+/** KB, gzip. 13 Dec: 43 KB for the home page (styles are inlined: next.config.ts inlineCss). */
+const HTML_BUDGET_KB = 55;
+const PAGES = ["/", "/nega-bepul"];
+const PORT = Number(process.env.PERF_BUDGET_PORT ?? 3199);
+/** A string only the PostHog browser SDK contains. */
+const POSTHOG_SDK_MARKER = "[PostHog.js]";
+
+const failures = [];
+
+// 4. Source rule: nothing in the browser bundle imports posthog-js except the lazy loader.
+const ALLOWED = new Set(["src/features/growth/posthog-client.ts"]);
+for (const file of walk("src")) {
+  if (!/\.(ts|tsx)$/.test(file) || /\.test\.tsx?$/.test(file) || file.startsWith("src/server/") || ALLOWED.has(file)) continue;
+  const source = readFileSync(file, "utf8");
+  if (/^\s*import\s+(?!type\b)[^;]*from\s+["']posthog-js["']/m.test(source) || /import\(\s*["']posthog-js["']\s*\)/.test(source)) {
+    failures.push(`${file} imports "posthog-js". Use onPostHog() from src/features/growth/posthog-client.ts, so the SDK loads after the page.`);
+  }
+}
+
+// 1-3. The built pages.
+const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], {
+  stdio: ["ignore", "pipe", "pipe"],
+  env: { ...process.env, NODE_ENV: "production" },
+});
+let serverLog = "";
+server.stdout.on("data", (d) => (serverLog += d));
+server.stderr.on("data", (d) => (serverLog += d));
+
+try {
+  await waitForServer();
+  for (const path of PAGES) {
+    const res = await fetch(`http://localhost:${PORT}${path}`);
+    if (!res.ok) {
+      failures.push(`${path} answered ${res.status}`);
+      continue;
+    }
+    const html = await res.text();
+    const htmlKb = gzipSync(html).length / 1024;
+    let jsBytes = 0;
+    const sdkChunks = [];
+    for (const [, before, src, after] of html.matchAll(/<script([^>]*)src="([^"]+)"([^>]*)>/g)) {
+      if (/nomodule/i.test(before + after)) continue; // only old browsers download it
+      const body = Buffer.from(await (await fetch(`http://localhost:${PORT}${src}`)).arrayBuffer());
+      jsBytes += gzipSync(body).length;
+      if (body.includes(POSTHOG_SDK_MARKER)) sdkChunks.push(src);
+    }
+    const jsKb = jsBytes / 1024;
+    console.log(`${path}: first-load JavaScript ${jsKb.toFixed(1)} KB (budget ${JS_BUDGET_KB}), HTML ${htmlKb.toFixed(1)} KB (budget ${HTML_BUDGET_KB}), gzip`);
+    if (jsKb > JS_BUDGET_KB) failures.push(`${path}: first-load JavaScript is ${jsKb.toFixed(1)} KB gzip, over the ${JS_BUDGET_KB} KB budget.`);
+    if (htmlKb > HTML_BUDGET_KB) failures.push(`${path}: HTML is ${htmlKb.toFixed(1)} KB gzip, over the ${HTML_BUDGET_KB} KB budget.`);
+    if (sdkChunks.length) failures.push(`${path}: the PostHog SDK is in the first load (${sdkChunks.join(", ")}). It must load after the page (posthog-client.ts).`);
+  }
+} catch (error) {
+  failures.push(`Could not measure: ${error instanceof Error ? error.message : String(error)}\n${serverLog.slice(-2000)}`);
+} finally {
+  server.kill("SIGTERM");
+}
+
+if (failures.length) {
+  console.error(`\nPerformance budget failed (scripts/ci/perf-budget.mjs):\n- ${failures.join("\n- ")}`);
+  process.exit(1);
+}
+console.log("Performance budget: OK");
+
+async function waitForServer() {
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://localhost:${PORT}/nega-bepul`);
+      if (res.status < 500) return;
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error("next start did not answer within 60 s");
+}
+
+function* walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) yield* walk(full);
+    else yield full;
+  }
+}

@@ -3,6 +3,7 @@
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { track } from "@/features/speaking-practice/lib/analytics";
 import { recheckIdentityNextPage } from "./identify-on-load";
+import { onPostHog, postHogSoon } from "./posthog-client";
 import type { GrowthEvent } from "./posthog-config";
 
 /*
@@ -11,26 +12,19 @@ import type { GrowthEvent } from "./posthog-config";
  * Never throws: analytics must not touch what a student is doing.
  */
 
-type PostHog = (typeof import("posthog-js"))["default"];
-
 function demo(): boolean {
   return typeof window !== "undefined" && isMockQuery(Object.fromEntries(new URLSearchParams(window.location.search)));
 }
 
-/**
- * The app's one PostHog instance, started by src/instrumentation-client.ts when NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is set (with
- * session replay, masked inputs and the /ingest proxy). Null when it is not started, or in the demo.
- */
-export function loadPostHog(): Promise<PostHog | null> {
-  if (typeof window === "undefined" || demo()) return Promise.resolve(null);
-  return import("posthog-js")
-    .then(({ default: posthog }) => ((posthog as unknown as { __loaded?: boolean }).__loaded ? posthog : null))
-    .catch(() => null);
+/** Run with the app's one PostHog instance (features/growth/posthog-client.ts), now or once it loads; never in the demo. */
+function withPostHog(fn: Parameters<typeof onPostHog>[0]): void {
+  if (typeof window === "undefined" || demo()) return;
+  onPostHog(fn);
 }
 
 /** One of the named events, with small flat properties (never a transcript, an email or a name). */
 export function growthEvent(name: GrowthEvent, properties: Record<string, string | number | boolean | null> = {}): void {
-  void loadPostHog().then((posthog) => posthog?.capture(name, properties)).catch(() => undefined);
+  withPostHog((posthog) => posthog.capture(name, properties));
   // The two the owner reads on the admin pages also go to our own table.
   if (name === "invite_copied" || name === "feedback_sent") track(name, { properties });
 }
@@ -38,12 +32,12 @@ export function growthEvent(name: GrowthEvent, properties: Record<string, string
 /** After sign-up or sign-in: the person is the account id (never the email) from now on. */
 export function identifyAccount(userId: string): void {
   recheckIdentityNextPage();
-  void loadPostHog().then((posthog) => posthog?.identify(userId)).catch(() => undefined);
+  withPostHog((posthog) => posthog.identify(userId));
 }
 
 /** Remember where the visitor came from on every event (share link, invite code), next to the UTM tags PostHog reads itself. */
 export function registerSource(properties: Record<string, string>): void {
-  void loadPostHog().then((posthog) => posthog?.register(properties)).catch(() => undefined);
+  withPostHog((posthog) => posthog.register(properties));
 }
 
 /**
@@ -56,7 +50,9 @@ export function telegramSignedIn(body: unknown): Promise<void> {
   const userId = user.id;
   recheckIdentityNextPage();
   // Resolves once the event is queued (PostHog sends it with a beacon as the page leaves), or after 1 s at most.
-  const sent = loadPostHog()
+  if (demo()) return Promise.resolve();
+  // Loads PostHog now if the page has not done it yet: this event must leave before the page does.
+  const sent = postHogSoon(1000)
     .then((posthog) => {
       posthog?.identify(userId);
       posthog?.capture(newUser === true ? "user_signed_up" : "user_signed_in", { method: "telegram" });

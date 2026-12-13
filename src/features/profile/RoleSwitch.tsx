@@ -1,6 +1,6 @@
 "use client";
 
-import posthog from "posthog-js";
+import { onPostHog } from "@/features/growth/posthog-client";
 import { useState } from "react";
 import { Notice, PillAction, cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
@@ -44,7 +44,7 @@ export function RoleSwitch({ role, mock }: { role: "student" | "teacher"; mock: 
         setError("Bo’lmadi. Qayta urinib ko’ring.");
         return;
       }
-      posthog.capture("teacher_role_changed", { new_role: toTeacher ? "teacher" : "student" });
+      onPostHog((posthog) => posthog.capture("teacher_role_changed", { new_role: toTeacher ? "teacher" : "student" }));
       window.location.reload(); // the page's own cards change with the role
     } catch {
       setError("CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.");

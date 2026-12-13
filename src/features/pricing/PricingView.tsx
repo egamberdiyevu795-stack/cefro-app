@@ -1,6 +1,6 @@
 "use client";
 
-import posthog from "posthog-js";
+import { onPostHog } from "@/features/growth/posthog-client";
 import { Card, Icon, PillAction, PillButton } from "@/components/ds";
 import type { PricingPlan } from "@/config/pricing";
 import { PRICING_COPY as copy } from "@/content/copy/uz";
@@ -85,7 +85,7 @@ export function PricingView({
               href={href}
               size="lg"
               className="w-full"
-              onClick={() => posthog.capture("package_purchase_clicked", { ...planEventProperties(plan), reason, source })}
+              onClick={() => onPostHog((posthog) => posthog.capture("package_purchase_clicked", { ...planEventProperties(plan), reason, source }))}
             >
               {copy.buy}
             </PillButton>

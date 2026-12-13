@@ -8,7 +8,7 @@ import { ShareInviteButton } from "./ShareInviteButton";
 /**
  * The invite under a finished lesson (lessons 2, 4 and each part's last: lesson-invite.ts). One line, the rule, and the share
  * button: quiet, under the black "next lesson" button, so it never competes with going on. It asks the server for the
- * student's own code (GET /api/invites); a visitor without an account gets a 401 and sees nothing.
+ * student's own code (GET /api/invites). Its place is kept while that loads, so nothing on the screen moves.
  */
 export function LessonInvite() {
   const [invite, setInvite] = useState<{ code: string; every: number } | null>(null);
@@ -24,7 +24,15 @@ export function LessonInvite() {
       live = false;
     };
   }, []);
-  if (!invite) return null;
+  // Its space is held from the first frame (invisible until the code arrives), so the finish screen never jumps when the
+  // invite appears (layout shift, web vitals CLS; owner, 13 Dec). A visitor never gets here: the player shows it signed in only.
+  if (!invite) {
+    return (
+      <div aria-hidden className="invisible">
+        <LessonInviteTile code="" every={5} />
+      </div>
+    );
+  }
   return <LessonInviteTile code={invite.code} every={invite.every} />;
 }
 

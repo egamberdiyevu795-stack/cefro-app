@@ -2,6 +2,7 @@
 
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { track } from "@/features/speaking-practice/lib/analytics";
+import { recheckIdentityNextPage } from "./identify-on-load";
 import type { GrowthEvent } from "./posthog-config";
 
 /*
@@ -36,6 +37,7 @@ export function growthEvent(name: GrowthEvent, properties: Record<string, string
 
 /** After sign-up or sign-in: the person is the account id (never the email) from now on. */
 export function identifyAccount(userId: string): void {
+  recheckIdentityNextPage();
   void loadPostHog().then((posthog) => posthog?.identify(userId)).catch(() => undefined);
 }
 
@@ -52,6 +54,7 @@ export function telegramSignedIn(body: unknown): Promise<void> {
   const { user, newUser } = (body ?? {}) as { user?: { id?: unknown }; newUser?: unknown };
   if (typeof user?.id !== "string" || !user.id) return Promise.resolve();
   const userId = user.id;
+  recheckIdentityNextPage();
   // Resolves once the event is queued (PostHog sends it with a beacon as the page leaves), or after 1 s at most.
   const sent = loadPostHog()
     .then((posthog) => {

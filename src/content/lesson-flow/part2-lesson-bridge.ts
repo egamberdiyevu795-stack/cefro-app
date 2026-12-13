@@ -23,6 +23,8 @@ export const PART2_LESSON_BRIDGE: LessonFlow = {
         { kind: "msg", text: "Hozirgacha hikoyangiz ko’p mavzularga mos keldi. Lekin ba’zi mavzular boshqacha: masalan, “sir”, “kelishmovchilik” yoki “kechirish”." },
         card(qSecret),
         { kind: "msg", text: "Bunday mavzularda ham hikoyangiz qoladi, O’RTASI umuman o’zgarmaydi. Faqat 2 ta gap qo’shasiz: bittasini BOSHIga, bittasini OXIRIga. Shu 2 gapni “ko’prik” deymiz." },
+        // Approved by Umid 13 Dec: students thought the bridge sentences must be memorised too.
+        { kind: "msg", text: "Muhim: ko‘prik gaplarni yodlashingiz shart emas. Ular har safar har xil bo‘ladi: savolga qarab, o‘z fantaziyangiz bilan boshini va oxirini moslaysiz. O‘rtasi esa o‘zi qoladi, uni allaqachon bilasiz." },
       ],
     },
     {
@@ -47,6 +49,8 @@ export const PART2_LESSON_BRIDGE: LessonFlow = {
       id: "bridge-6-3-example", button: () => "Keyingisi",
       items: (ctx) => [
         card(qSecret),
+        // Approved by Umid 13 Dec.
+        { kind: "msg", text: "Hozir sizga misol ko‘rsatyapman. Bu gaplarni yodlamang, men qanday o‘ylashimni ko‘ring." },
         { kind: "msg", text: "Mana ko’prik, atigi 2 ta gap:" },
         { kind: "audio", speaker: "BOSHI", text: `I have had many secrets, but this one is special for me. **The secret was my low score in my first mock exam, and I shared it only with my friend ${ctx.extras.friend1 || "Aziz"}, because I felt ashamed and needed support.**`, listen: true, listenPhrases: ["felt ashamed", "needed support"] },
         { kind: "folded", label: "O’RTASI — o’zgarmaydi", text: textOf([...ladderAnswer("happy", ctx.details, ctx.extras).middle1, ...ladderAnswer("happy", ctx.details, ctx.extras).middle2]) },
@@ -99,6 +103,8 @@ export const PART2_LESSON_BRIDGE: LessonFlow = {
         { kind: "bridge-map-peek" },
         { kind: "audio", speaker: "BOSHI", text: `The person was my friend ${ctx.extras.friend1 || "[friend1]"}. I told him about my low mock score, but he told everyone in our class.`, listen: true },
         { kind: "audio", speaker: "OXIRI", text: "Later, he apologised, and I forgave him. Since then, our friendship has become even stronger.", listen: true, listenPhrases: ["apologised", "forgave", "has become even stronger"] },
+        // Approved by Umid 13 Dec.
+        { kind: "msg", text: "Sizning ko‘prigingiz boshqacha bo‘lishi mumkin, bu ham to‘g‘ri. Asosiysi, savolga javob bersin." },
         { kind: "msg", text: "Bu tekshiruv javobingiz tuzilishini ko’radi. Grammatika va lug’atingizni baholamaydi." },
       ],
     },

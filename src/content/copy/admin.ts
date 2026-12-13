@@ -173,6 +173,13 @@ export const ADMIN_COPY = {
   payments: {
     intro: "Every payment request, kept here even when the Telegram message did not reach you. Open requests first.",
     noAdminChat: "TELEGRAM_ADMIN_CHAT_ID is not set: bot requests are NOT reaching your Telegram. They are still listed here.",
+    cardTitle: "Payment card",
+    cardIntro: "The bot shows this card as soon as a student comes from the plan screen. Kept in the database, not in the code.",
+    cardMissing: "No card set: the bot tells students that you will send the payment details yourself.",
+    cardNumber: "Card number",
+    cardHolder: "Card holder",
+    cardSave: "Save card",
+    cardSaved: "Saved. The bot shows it from now on.",
     none: "No payment requests yet.",
     openTitle: "Waiting",
     doneTitle: "Approved",

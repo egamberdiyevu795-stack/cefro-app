@@ -5,7 +5,8 @@ import { accessGrants, practiceSessions, users } from "@/server/db/schema";
 import { accessSummary, setAccessLimitsForTesting } from "./access-store";
 import { grantPlanByUserCode, lessonAccessFor, lessonsLocked } from "./plan";
 import { getEnv } from "@/server/config/env";
-import { handleUpdate } from "@/server/telegram/bot";
+import { TELEGRAM_COPY, handleUpdate } from "@/server/telegram/bot";
+import { savePaymentCard } from "@/server/access/payment-card";
 import { PART_LESSONS } from "@/domain/plan";
 import { TRIAL } from "@/config/pricing";
 
@@ -113,6 +114,8 @@ describe("the bot: request with an approve button, the admin's tap, the admin's 
     expect(sent.find((s) => s.method === "setWebhook")?.body.allowed_updates).toEqual(["message", "callback_query"]);
     const toStudent = sent.find((s) => s.method === "sendMessage" && s.body.chat_id === 4242)!;
     expect(String(toStudent.body.text)).toContain("19\u00a0000 so‘m");
+    // No card saved yet: the student is told the admin will send the payment details (as before).
+    expect(String(toStudent.body.text)).toContain("Admin to‘lov ma’lumotini");
     const toAdmin = sent.find((s) => s.method === "sendMessage" && s.body.chat_id === ADMIN)!;
     expect(String(toAdmin.body.text)).toContain("Chat: 4242");
     const button = (toAdmin.body.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard[0][0];
@@ -136,6 +139,22 @@ describe("the bot: request with an approve button, the admin's tap, the admin's 
     sent = [];
     await handleUpdate({ message: { message_id: 51, chat: { id: Number(ADMIN), type: "private" }, text: "Karta: 8600 …", reply_to_message: adminMessage } });
     expect(sent[0]).toMatchObject({ method: "sendMessage", body: { chat_id: "4242", text: "Admin: Karta: 8600 …" } });
+  });
+
+  it("with a card saved on Admin → Payments, the bot shows it at once as one-tap-copy <code>", async () => {
+    await savePaymentCard("owner", { number: "1111222233334444", holder: "Test Owner" });
+    await handleUpdate({ message: { message_id: 3, chat: { id: 4242, type: "private" }, from: { id: 4242, username: "aziza" }, text: "/start oylik-11111111" } });
+    const toStudent = sent.find((s) => s.method === "sendMessage" && s.body.chat_id === 4242)!;
+    expect(toStudent.body.parse_mode).toBe("HTML");
+    expect(String(toStudent.body.text)).toContain("<code>1111222233334444</code>");
+    expect(String(toStudent.body.text)).toContain("Test Owner");
+  });
+
+  it("a receipt photo reaches the owner's chat and the student is told it arrived", async () => {
+    await handleUpdate({ message: { message_id: 7, chat: { id: 4242, type: "private" }, from: { id: 4242, username: "aziza" }, photo: [{}], caption: "chek" } });
+    expect(sent.find((s) => s.method === "sendMessage" && s.body.chat_id === 4242)?.body.text).toBe(TELEGRAM_COPY.receiptReceived);
+    expect(sent.find((s) => s.method === "copyMessage")?.body).toEqual({ chat_id: ADMIN, from_chat_id: 4242, message_id: 7 });
+    expect(String(sent.find((s) => s.method === "sendMessage" && s.body.chat_id === ADMIN)?.body.text)).toContain("Chat: 4242");
   });
 
   it("refuses a tap from any chat but the admin chat", async () => {

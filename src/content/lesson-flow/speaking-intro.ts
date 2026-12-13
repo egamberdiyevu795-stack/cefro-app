@@ -31,6 +31,17 @@ export type ExamWhen = "lt2w" | "lt1m" | "1to3m" | "gt3m" | "unknown";
 export const EXAM_WHENS: readonly ExamWhen[] = ["lt2w", "lt1m", "1to3m", "gt3m", "unknown"];
 export const isExamWhen = (v: unknown): v is ExamWhen => typeof v === "string" && (EXAM_WHENS as readonly string[]).includes(v);
 export const EXAM_CHOICE_ID = "si-9-exam";
+/** The speaking exam's exact date on the last screen ("YYYY-MM-DD"), or "unknown" when the student taps "Aniq sanani bilmayman". */
+export const EXAM_DATE_ID = "si-9-exam-date";
+export const EXAM_DATE_UNKNOWN = "unknown";
+
+/** How far away a date is, in the range question's terms (so the note for "3 oydan ko‘p" and its reminder still work). */
+export function examWhenFromDays(days: number): ExamWhen {
+  if (days < 14) return "lt2w";
+  if (days <= 31) return "lt1m";
+  if (days <= 92) return "1to3m";
+  return "gt3m";
+}
 
 // Approved by Umid 13 Dec: the exam question, its options, the lead line and the note for "3 oydan ko‘p".
 const EXAM_LEAD = "Bu darslar imtihoniga oz qolgan va B1 dan B2 yoki C1 ga chiqmoqchi bo‘lganlar uchun eng tez yo‘l.";
@@ -207,10 +218,16 @@ export const SPEAKING_INTRO: LessonFlow = {
       finish: true,
       startChoice: START_CHOICE_ID,
       button: () => "Birinchi darsni boshlash",
+      // A date, or "Aniq sanani bilmayman" and then a range; and a part.
       ready: (ctx) => isExamWhen(ctx.answers[EXAM_CHOICE_ID]) && isStartPart(ctx.answers[START_CHOICE_ID]),
       items: (ctx) => [
-        ...msgs(EXAM_LEAD, EXAM_QUESTION),
-        { kind: "choice", id: EXAM_CHOICE_ID, free: true, ordered: true, layout: "stack", options: EXAM_OPTIONS },
+        ...msgs(EXAM_LEAD),
+        // Owner, 13 Dec: the exact speaking date first; no Skip. "Aniq sanani bilmayman" (small) opens the range question,
+        // because many students only learn their speaking day about a week before, and a made-up date is worse than none.
+        { kind: "exam-date", id: EXAM_DATE_ID, rangeId: EXAM_CHOICE_ID },
+        ...(ctx.answers[EXAM_DATE_ID] === EXAM_DATE_UNKNOWN
+          ? [...msgs(EXAM_QUESTION), { kind: "choice", id: EXAM_CHOICE_ID, free: true, ordered: true, layout: "stack", options: EXAM_OPTIONS } as const]
+          : []),
         ...(ctx.answers[EXAM_CHOICE_ID] === "gt3m" ? msgs(EXAM_FAR_NOTE) : []),
         // Approved by Umid 11 Dec: screen 9's question.
         ...msgs("Qaysi partda ko‘proq qiynalasiz? Shu partdan boshlaymiz."),

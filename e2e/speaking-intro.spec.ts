@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { EXAM_PROMPT_SNOOZE_KEY } from "./exam-prompt-state";
 
 /*
  * "Speakingga tanishtiruv" (spec 11 Dec): a new account sees the welcome screen right after sign-up, starts it from there, answers the question, picks Part 2,
@@ -61,8 +62,12 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
 
-  // Screen 9: the button waits for both picks (how long until the exam, then the part); a pick can be changed.
+  // Screen 9: the button waits for both answers (the speaking date, then the part); a pick can be changed.
   await expect(page.getByTestId("lesson-next")).toBeDisabled();
+  // The exact speaking date comes first, with no Skip; the range question shows only after "Aniq sanani bilmayman".
+  await expect(page.getByTestId("exam-date-input")).toBeVisible();
+  await expect(page.getByTestId("option-si-9-exam-gt3m")).toHaveCount(0);
+  await page.getByTestId("exam-date-unknown").click();
   // "3 oydan ko‘p" shows the note; another answer hides it.
   await page.getByTestId("option-si-9-exam-gt3m").click();
   await expect(page.getByText(/^Imtihoningizga hali vaqt bor/)).toBeVisible();
@@ -85,6 +90,17 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   // Darslar: the intro row is open and done.
   await page.goto("/lessons");
   await expect(page.getByTestId("intro-progress")).toContainText("1 / 1 tugallandi");
+
+  // No speaking date yet: Home asks for it as it opens (no ✕); "Hali bilmayman" hides it for now.
+  await page.evaluate((key) => window.localStorage.removeItem(key), EXAM_PROMPT_SNOOZE_KEY);
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("exam-date-prompt")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Yopish" })).toHaveCount(0);
+  await page.getByTestId("exam-prompt-not-yet").click();
+  await expect(page.getByTestId("exam-date-prompt")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("lessons-card")).toBeVisible();
+  await expect(page.getByTestId("exam-date-prompt")).toHaveCount(0);
 });
 
 test("a visitor with no account does the intro first, signs up after picking a part, and lands on that part's lesson", async ({ page }) => {
@@ -102,7 +118,9 @@ test("a visitor with no account does the intro first, signs up after picking a p
   await expect(page.getByText(/^To‘ppa-to‘g‘ri/)).toBeVisible();
   for (let i = 0; i < 3; i++) await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
-  await page.getByTestId("option-si-9-exam-lt1m").click();
+  // The exact speaking date, 20 days ahead (Uzbekistan's calendar day).
+  const examDay = new Date(Date.now() + 20 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" });
+  await page.getByTestId("exam-date-input").fill(examDay);
   await page.getByTestId("option-si-9-part-1.2").click();
   await next(page);
   await expect(page).toHaveURL(/\/register\?next=%2Flearn%2Fpart-1-2-lesson-0$/);
@@ -110,9 +128,11 @@ test("a visitor with no account does the intro first, signs up after picking a p
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
   await expect(page).toHaveURL(/\/learn\/(part-1-2-lesson-0|intro\?next=%2Flearn%2Fpart-1-2-lesson-0)$/);
-  // The pick and the finished intro joined the new account.
+  // The pick, the finished intro and the speaking date joined the new account (Home counts down, never asks again).
+  await page.evaluate((key) => window.localStorage.removeItem(key), EXAM_PROMPT_SNOOZE_KEY);
   await page.goto("/dashboard");
   await expect(page.getByTestId("lessons-card")).toContainText("Part 1.2");
+  await expect(page.getByTestId("exam-date-prompt")).toHaveCount(0);
   // The welcome screen is only for a student who has not started: this one is sent on to their lesson.
   await page.goto("/welcome");
   await expect(page).toHaveURL(/\/learn\/(part-1-2-lesson-0|intro\?next=%2Flearn%2Fpart-1-2-lesson-0)$/);

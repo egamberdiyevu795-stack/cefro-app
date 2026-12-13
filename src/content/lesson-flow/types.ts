@@ -182,6 +182,12 @@ export type Item =
   | { kind: "p3-flip"; id: string; card: string; advance?: boolean }
   | { kind: "p3-map"; map: AnswerMapState }
   | { kind: "p3-my-answer"; card: string }
+  /**
+   * Speakingga tanishtiruv, last screen (owner, 13 Dec): the SPEAKING exam's exact date first. `id` keeps the date
+   * ("YYYY-MM-DD") or "unknown" ("Aniq sanani bilmayman", a small link: the range question `rangeId` then shows). A date
+   * also fills `rangeId` with how far away it is, so everything that reads the range keeps working.
+   */
+  | { kind: "exam-date"; id: string; rangeId: string }
   | {
       kind: "choice";
       id: string;

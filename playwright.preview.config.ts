@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+import { examPromptSnoozed } from "./e2e/exam-prompt-state";
 
 /**
  * Mock mode on a production build started the way a Vercel Preview with no environment variables runs it:
@@ -30,6 +31,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // The Home exam-date sheet starts snoozed (e2e/exam-prompt-state.ts).
+    storageState: examPromptSnoozed(`http://localhost:${PORT}`),
     trace: "off",
     ...devices["Desktop Chrome"],
     launchOptions: { executablePath, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },

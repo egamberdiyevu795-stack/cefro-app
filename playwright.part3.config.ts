@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+import { examPromptSnoozed } from "./e2e/exam-prompt-state";
 
 /**
  * The real Part 3 flow (record, upload, score, stored result, History) in a browser at 390 px. Part 3 is not live
@@ -35,6 +36,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // The Home exam-date sheet starts snoozed (e2e/exam-prompt-state.ts).
+    storageState: examPromptSnoozed(`http://localhost:${PORT}`),
     trace: "off",
     ...devices["Desktop Chrome"],
     launchOptions: { executablePath, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },

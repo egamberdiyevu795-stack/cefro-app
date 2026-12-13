@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { recheckIdentityNextPage } from "@/features/growth/identify-on-load";
 import posthog from "posthog-js";
 import { useState, type FormEvent } from "react";
 import { Notice, PillAction, Segmented, TextField, cx, styles } from "@/components/ds";
@@ -84,6 +85,7 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
       // This merges what the browser did anonymously into the account and sticks until sign-out (`posthog.reset`).
       const signedIn = (await response.json().catch(() => null)) as { userId?: unknown } | null;
       if (typeof signedIn?.userId === "string" && signedIn.userId) {
+        recheckIdentityNextPage();
         posthog.identify(signedIn.userId, { email, role: isRegister ? role : undefined });
         if (isRegister) posthog.capture("user_signed_up", { role, method: "email" });
         else posthog.capture("user_signed_in", { method: "email" });

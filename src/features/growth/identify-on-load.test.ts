@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { identifyOnLoad } from "./identify-on-load";
 
-function fakePostHog(state: "anonymous" | "identified") {
-  return { get_property: vi.fn(() => state), identify: vi.fn() };
+function fakePostHog(state: "anonymous" | "identified", optedOut = false) {
+  return { get_property: vi.fn(() => state), identify: vi.fn(), opt_out_capturing: vi.fn(), has_opted_out_capturing: vi.fn(() => optedOut) };
 }
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -39,10 +39,30 @@ describe("PostHog: a signed-in browser counts as the account, not a new visitor"
     expect(ph.identify).not.toHaveBeenCalled();
   });
 
-  it("already identified: never asks the server", async () => {
+  it("already identified: checks once, never identifies again", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ userId: "u-1", internal: false }))));
+    const ph = fakePostHog("identified");
+    identifyOnLoad(ph);
+    await flush();
+    await flush();
+    expect(ph.identify).not.toHaveBeenCalled();
+    expect(ph.opt_out_capturing).not.toHaveBeenCalled();
+  });
+
+  it("owner, manager or test account: PostHog is switched off on this browser, never identified", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ userId: "owner", internal: true }))));
+    const ph = fakePostHog("identified");
+    identifyOnLoad(ph);
+    await flush();
+    await flush();
+    expect(ph.opt_out_capturing).toHaveBeenCalledTimes(1);
+    expect(ph.identify).not.toHaveBeenCalled();
+  });
+
+  it("already switched off: never asks the server", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    identifyOnLoad(fakePostHog("identified"));
+    identifyOnLoad(fakePostHog("identified", true));
     await flush();
     expect(fetchMock).not.toHaveBeenCalled();
   });

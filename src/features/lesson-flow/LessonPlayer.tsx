@@ -214,6 +214,12 @@ export function LessonPlayer({
     if (!embedded && owner !== "demo") growthEvent("lesson_started", { step });
   }, [embedded, owner, step]);
 
+  // Growth analytics: each screen reached, so a drop-off shows its screen (13 Dec). Not inside a preview, not for the demo.
+  const screenId = flow.screens[index]?.id;
+  useEffect(() => {
+    if (!embedded && owner !== "demo" && screenId) growthEvent("lesson_screen", { step, screen: screenId, n: index });
+  }, [embedded, owner, step, screenId, index]);
+
   const muted = useSyncExternalStore(subscribeMute, readMuted, () => false);
   const toggleMute = () => {
     try {

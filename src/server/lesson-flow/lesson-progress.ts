@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { isProgressStep, mergeProgress, parseProgress, parseResume, type LessonProgress } from "@/domain/lessons/progress";
-import { isStartPart } from "@/content/lesson-flow/speaking-intro";
+import { isExamWhen, isStartPart } from "@/content/lesson-flow/speaking-intro";
 import { getDb } from "@/server/db/client";
 import { users } from "@/server/db/schema";
 import { HttpError } from "@/server/errors";
@@ -23,11 +23,13 @@ async function write(userId: string, value: LessonProgress): Promise<void> {
  */
 export async function saveLessonProgress(userId: string, input: unknown): Promise<LessonProgress> {
   if (typeof input !== "object" || input === null) throw new HttpError(400, "invalid_body", "Saqlanadigan narsa yo’q.");
-  const body = input as { step?: unknown; resume?: unknown; done?: unknown; start?: unknown };
+  const body = input as { step?: unknown; resume?: unknown; done?: unknown; start?: unknown; exam?: unknown };
   // `{ start: part }`: the part picked at the end of "Speakingga tanishtiruv" (where Home starts). The latest pick wins.
   if (body.start !== undefined) {
     if (!isStartPart(body.start)) throw new HttpError(400, "invalid_body", "Noma’lum qism.");
-    const next = mergeProgress(await readLessonProgress(userId), { done: {}, resume: {}, start: { part: body.start, at: Date.now() } });
+    // `exam`: how long until the exam, picked on the same screen (optional; anything unknown is ignored).
+    const start = isExamWhen(body.exam) ? { part: body.start, at: Date.now(), exam: body.exam } : { part: body.start, at: Date.now() };
+    const next = mergeProgress(await readLessonProgress(userId), { done: {}, resume: {}, start });
     await write(userId, next);
     return next;
   }

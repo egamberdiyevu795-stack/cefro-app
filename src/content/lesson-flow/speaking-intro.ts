@@ -26,6 +26,25 @@ export const START_HREF: Record<StartPart, string> = {
 /** The id of the last screen's pick (kept in the lesson's answers). */
 export const START_CHOICE_ID = "si-9-part";
 
+/** How long until the exam, asked on the last screen (Umid, 13 Dec). "gt3m" (more than 3 months) gets a note and, about 8 weeks later, one Telegram reminder. */
+export type ExamWhen = "lt2w" | "lt1m" | "1to3m" | "gt3m" | "unknown";
+export const EXAM_WHENS: readonly ExamWhen[] = ["lt2w", "lt1m", "1to3m", "gt3m", "unknown"];
+export const isExamWhen = (v: unknown): v is ExamWhen => typeof v === "string" && (EXAM_WHENS as readonly string[]).includes(v);
+export const EXAM_CHOICE_ID = "si-9-exam";
+
+// Approved by Umid 13 Dec: the exam question, its options, the lead line and the note for "3 oydan ko‘p".
+const EXAM_LEAD = "Bu darslar imtihoniga oz qolgan va B1 dan B2 yoki C1 ga chiqmoqchi bo‘lganlar uchun eng tez yo‘l.";
+const EXAM_QUESTION = "Imtihoningizga qancha qoldi?";
+const EXAM_OPTIONS: ChoiceOption[] = [
+  { id: "lt2w", label: "2 haftadan kam" },
+  { id: "lt1m", label: "1 oygacha" },
+  { id: "1to3m", label: "1–3 oy" },
+  { id: "gt3m", label: "3 oydan ko‘p" },
+  { id: "unknown", label: "Bilmayman" },
+];
+export const EXAM_FAR_NOTE =
+  "Imtihoningizga hali vaqt bor, bu yaxshi. Hozircha umumiy ingliz tilingizni kuchaytirishga e’tibor bering: so‘z boyligi, grammatika, ko‘proq gapirish. Bu darslardagi strukturalar imtihonga oz qolganda eng ko‘p foyda beradi, ularni imtihondan 3–4 hafta oldin boshlang. Vaqti kelganda sizga eslatib qo‘yaman.";
+
 // Approved by Umid 11 Dec: the small tag on the part the mock result recommends.
 export const START_RECOMMENDED_TAG = "Mock natijangiz bo‘yicha tavsiya";
 
@@ -188,8 +207,11 @@ export const SPEAKING_INTRO: LessonFlow = {
       finish: true,
       startChoice: START_CHOICE_ID,
       button: () => "Birinchi darsni boshlash",
-      ready: (ctx) => isStartPart(ctx.answers[START_CHOICE_ID]),
+      ready: (ctx) => isExamWhen(ctx.answers[EXAM_CHOICE_ID]) && isStartPart(ctx.answers[START_CHOICE_ID]),
       items: (ctx) => [
+        ...msgs(EXAM_LEAD, EXAM_QUESTION),
+        { kind: "choice", id: EXAM_CHOICE_ID, free: true, ordered: true, layout: "stack", options: EXAM_OPTIONS },
+        ...(ctx.answers[EXAM_CHOICE_ID] === "gt3m" ? msgs(EXAM_FAR_NOTE) : []),
         // Approved by Umid 11 Dec: screen 9's question.
         ...msgs("Qaysi partda ko‘proq qiynalasiz? Shu partdan boshlaymiz."),
         { kind: "choice", id: START_CHOICE_ID, free: true, ordered: true, layout: "stack", options: startOptions(ctx) },

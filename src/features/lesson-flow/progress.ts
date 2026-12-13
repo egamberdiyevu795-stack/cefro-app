@@ -1,6 +1,6 @@
 import { growthEvent } from "@/features/growth/events";
 import { mergeProgress, parseProgress, type LessonProgress, type Resume, type StartChoice } from "@/domain/lessons/progress";
-import type { StartPart } from "@/content/lesson-flow/speaking-intro";
+import type { ExamWhen, StartPart } from "@/content/lesson-flow/speaking-intro";
 import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
 import type { AnswerCheck, Lesson6Record } from "@/content/lesson-flow/types";
 
@@ -89,10 +89,10 @@ export function seedFromServer(owner: string, server: LessonProgress | undefined
 }
 
 /** "Speakingga tanishtiruv", last screen: the part the student starts with. Kept in this browser and for the student on the server. */
-export function saveStartPart(owner: string, part: StartPart): Promise<boolean> {
-  writeStore(owner, (s) => ({ ...s, start: { part, at: Date.now() } }));
+export function saveStartPart(owner: string, part: StartPart, exam?: ExamWhen): Promise<boolean> {
+  writeStore(owner, (s) => ({ ...s, start: exam ? { part, at: Date.now(), exam } : { part, at: Date.now() } }));
   if (!syncs(owner)) return Promise.resolve(true);
-  return saveReliably(PROGRESS_URL, { start: part });
+  return saveReliably(PROGRESS_URL, exam ? { start: part, exam } : { start: part });
 }
 
 const PROGRESS_URL = "/api/account/lesson-progress";

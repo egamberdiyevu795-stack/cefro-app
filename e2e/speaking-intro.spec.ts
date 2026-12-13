@@ -61,8 +61,13 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
 
-  // Screen 9: the button waits for a pick; the pick can be changed.
+  // Screen 9: the button waits for both picks (how long until the exam, then the part); a pick can be changed.
   await expect(page.getByTestId("lesson-next")).toBeDisabled();
+  // "3 oydan ko‘p" shows the note; another answer hides it.
+  await page.getByTestId("option-si-9-exam-gt3m").click();
+  await expect(page.getByText(/^Imtihoningizga hali vaqt bor/)).toBeVisible();
+  await page.getByTestId("option-si-9-exam-1to3m").click();
+  await expect(page.getByText(/^Imtihoningizga hali vaqt bor/)).toHaveCount(0);
   await page.getByTestId("option-si-9-part-1.1").click();
   await page.getByTestId("option-si-9-part-2").click();
   await expect(page.getByTestId("option-si-9-part-2")).toHaveAttribute("aria-pressed", "true");
@@ -97,6 +102,7 @@ test("a visitor with no account does the intro first, signs up after picking a p
   await expect(page.getByText(/^To‘ppa-to‘g‘ri/)).toBeVisible();
   for (let i = 0; i < 3; i++) await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
+  await page.getByTestId("option-si-9-exam-lt1m").click();
   await page.getByTestId("option-si-9-part-1.2").click();
   await next(page);
   await expect(page).toHaveURL(/\/register\?next=%2Flearn%2Fpart-1-2-lesson-0$/);

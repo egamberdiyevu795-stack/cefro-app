@@ -36,7 +36,7 @@ import { LessonRating } from "@/features/growth/LessonRating";
 import { LessonInvite } from "@/features/growth/LessonInvite";
 import { invitesAfter } from "@/features/growth/lesson-invite";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveStartPart, saveTyped, seedFromServer, watchPending } from "./progress";
-import { START_HREF, isStartPart, type StartPart } from "@/content/lesson-flow/speaking-intro";
+import { EXAM_CHOICE_ID, START_HREF, isExamWhen, isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import { coverageText } from "./coverage";
 import { MUTE_KEY, playSound } from "./sounds";
 import { PART11_MAP_PARTS, Part11View } from "./Part11Pieces";
@@ -491,7 +491,7 @@ export function LessonPlayer({
             recordIntro={recordIntro}
             recordDetails={recordDetails}
             demo={demo}
-            onStartPart={(part) => saveStartPart(owner, part)}
+            onStartPart={(part, exam) => saveStartPart(owner, part, exam)}
             signedIn={signedIn}
             invite={!demo && !embedded && signedIn && invitesAfter(flow.step, LESSON_STEPS)}
             onDetails={(patch) => setDetails((d) => ({ ...d, ...patch }))}
@@ -789,7 +789,7 @@ function ScreenView({
   /** The lesson to rate with stars on its last screen (Umid, 8 Dec); undefined in a sheet, the demo and the intro. */
   rateStep?: string;
   /** Speakingga tanishtiruv, last screen: keep the part chosen to start with (resolves once saved or queued). */
-  onStartPart: (part: StartPart) => Promise<unknown>;
+  onStartPart: (part: StartPart, exam?: ExamWhen) => Promise<unknown>;
   signedIn: boolean;
   /** Show the invite under this lesson's finish (lessons 2, 4 and each part's last; signed-in students only, never the demo). */
   invite: boolean;
@@ -829,7 +829,8 @@ function ScreenView({
     const part = screen.startChoice ? ctx.answers[screen.startChoice] : undefined;
     if (!isStartPart(part)) return;
     setLeaving(true);
-    await onStartPart(part);
+    const exam = ctx.answers[EXAM_CHOICE_ID];
+    await onStartPart(part, isExamWhen(exam) ? exam : undefined);
     // A visitor with no account signs up first (owner, 11 Dec: so lesson reminders can reach them), then the lesson opens.
     // The pick is kept for this browser's identity and joins the new account with the rest of its progress.
     router.push(signedIn || demo ? mockLink(START_HREF[part], demo) : `/register?next=${encodeURIComponent(START_HREF[part])}`);
@@ -1056,7 +1057,8 @@ function ScreenView({
             onPractice={onPractice}
             onCheck={onCheck}
             onRole={onRole}
-            picked={picked}
+            // A free choice shows its own saved answer, so two questions on one screen (intro, last screen) keep both picks.
+            picked={item.kind === "choice" && item.free ? (typeof ctx.answers[item.id] === "string" ? (ctx.answers[item.id] as string) : null) : picked}
             wrong={item.kind === "choice" ? (wrongOptions[item.id] ?? []) : []}
             solved={"id" in item ? !!solved[item.id] : false}
             hydrated={hydrated}

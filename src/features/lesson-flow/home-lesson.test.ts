@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getLessonFlow, type LessonContext } from "@/content/lesson-flow";
-import { FREE_CHECK_LINE, START_CHOICE_ID, START_HREF, START_RECOMMENDED_TAG, SPEAKING_INTRO } from "@/content/lesson-flow/speaking-intro";
+import { EXAM_CHOICE_ID, EXAM_FAR_NOTE, FREE_CHECK_LINE, START_CHOICE_ID, START_HREF, START_RECOMMENDED_TAG, SPEAKING_INTRO } from "@/content/lesson-flow/speaking-intro";
 import { mergeProgress, parseProgress } from "@/domain/lessons/progress";
 import { homeLesson, lessonName } from "./home-lesson";
 
@@ -84,7 +84,9 @@ describe("Speakingga tanishtiruv", () => {
     expect(s.startChoice).toBe(START_CHOICE_ID);
     expect(s.button?.(ctx())).toBe("Birinchi darsni boshlash");
     expect(s.ready?.(ctx())).toBe(false);
-    expect(s.ready?.(ctx({ [START_CHOICE_ID]: "2" }))).toBe(true);
+    // Both questions must be answered: how long until the exam (13 Dec) and the part.
+    expect(s.ready?.(ctx({ [START_CHOICE_ID]: "2" }))).toBe(false);
+    expect(s.ready?.(ctx({ [EXAM_CHOICE_ID]: "1to3m", [START_CHOICE_ID]: "2" }))).toBe(true);
     expect(START_HREF).toEqual({
       "1.1": "/learn/part-1-1-lesson-0",
       "1.2": "/learn/part-1-2-lesson-0",
@@ -95,6 +97,14 @@ describe("Speakingga tanishtiruv", () => {
     const tagged = (c: LessonContext) => s.items(c).flatMap((i) => (i.kind === "choice" ? i.options.filter((o) => o.tag) : []));
     expect(tagged(ctx())).toEqual([]);
     expect(tagged(ctx({}, { startRecommended: "2" }))).toEqual([expect.objectContaining({ id: "2", tag: START_RECOMMENDED_TAG })]);
+  });
+
+  it("screen 9: the note for an exam more than 3 months away shows only for that pick", () => {
+    const s = screen("si-9");
+    const texts = (c: LessonContext) => s.items(c).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
+    expect(texts(ctx({ [EXAM_CHOICE_ID]: "gt3m" }))).toContain(EXAM_FAR_NOTE);
+    for (const exam of ["lt2w", "lt1m", "1to3m", "unknown"]) expect(texts(ctx({ [EXAM_CHOICE_ID]: exam }))).not.toContain(EXAM_FAR_NOTE);
+    expect(texts(ctx())).not.toContain(EXAM_FAR_NOTE);
   });
 
   it("uses ‘ and ’ only, never a plain apostrophe", () => {

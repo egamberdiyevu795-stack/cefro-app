@@ -33,6 +33,17 @@ export const PART2_LESSON_0: LessonFlow = {
       ],
     },
     {
+      // Approved by Umid 13 Dec: an honest answer to "does this story fit every topic, does it give the top score?" (a student's question).
+      id: "l0-2b",
+      button: () => "Davom etish",
+      items: () => [
+        { kind: "msg", text: "Bilaman, sizda savol tug‘ilishi mumkin: “Bu tayyor hikoya hamma mavzuga tushadimi?”" },
+        { kind: "msg", text: "Ko‘p mavzularga to‘g‘ridan-to‘g‘ri tushadi. Tushmaganida boshini va oxirini savolga moslaysiz, bu ko‘prik usuli (6-darsda o‘rgatiladi). Umuman tushmasa, qisqa haqiqiy voqeangizni aytasiz, buni ham o‘rgataman." },
+        { kind: "msg", text: "“Maksimal ball beradimi?” Hech kim ballni kafolatlay olmaydi. Lekin bu hikoya sizga tayyor tuzilma va kuchli so‘zlarni beradi, ballni ko‘taradigan asosiy narsalar shular. Muhim qoida: hikoyani savolga moslamasdan yodlab aytsangiz, rasmiy mezon bo‘yicha ball berilmaydi. Shuning uchun moslash shart." },
+        { kind: "msg", text: "CEFRO asoschisi bu usulni haqiqiy imtihonda o‘zi ishlatgan va C1 natija olgan." },
+      ],
+    },
+    {
       id: "l0-3",
       button: () => "Ketdik!",
       items: () => [

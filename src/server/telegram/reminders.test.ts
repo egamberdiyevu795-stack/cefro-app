@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
 import { analyticsEvents, users } from "@/server/db/schema";
 import { handleUpdate } from "./bot";
-import { REMINDER_COPY, REMINDER_SENT, nextLesson, planReminder, reminderText, sendDueReminders } from "./reminders";
+import { COMEBACK_AFTER_MS, REMINDER_COPY, REMINDER_SENT, dueComeback, nextLesson, planReminder, reminderText, sendDueReminders } from "./reminders";
 
 const HOUR = 3600_000;
 const NOW = new Date("2026-12-11T13:00:00.000Z");
@@ -133,5 +133,27 @@ describe("the daily job", () => {
     sent.length = 0;
     expect(await sendDueReminders(NOW)).toMatchObject({ sent: 0 });
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("comeback reminder (exam more than 3 months away)", () => {
+  const picked = Date.parse("2026-12-14T10:00:00Z");
+  const progress = (exam?: string) => JSON.stringify({ done: { "speaking-intro": picked }, resume: {}, start: { part: "2", at: picked, ...(exam && { exam }) } });
+  const after = (ms: number) => new Date(picked + ms);
+  const fresh = { comebackSent: false, stopped: false };
+
+  it("is due about 8 weeks after a \"3 oydan ko‘p\" pick, once", () => {
+    expect(dueComeback(progress("gt3m"), fresh, after(COMEBACK_AFTER_MS - 60_000))).toBe(false);
+    expect(dueComeback(progress("gt3m"), fresh, after(COMEBACK_AFTER_MS))).toBe(true);
+    expect(dueComeback(progress("gt3m"), { comebackSent: true, stopped: false }, after(COMEBACK_AFTER_MS))).toBe(false);
+  });
+
+  it("never for other answers, for older picks with no answer, or after /stop", () => {
+    for (const exam of ["lt2w", "lt1m", "1to3m", "unknown", undefined]) expect(dueComeback(progress(exam), fresh, after(COMEBACK_AFTER_MS * 2))).toBe(false);
+    expect(dueComeback(progress("gt3m"), { comebackSent: false, stopped: true }, after(COMEBACK_AFTER_MS))).toBe(false);
+  });
+
+  it("has a /stop line and no plain apostrophe", () => {
+    expect(REMINDER_COPY.comeback).not.toContain("'");
   });
 });

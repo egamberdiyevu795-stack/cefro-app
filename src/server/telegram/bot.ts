@@ -10,7 +10,7 @@ import { capturePostHogEvent } from "@/server/analytics/track";
 import { getEnv } from "@/server/config/env";
 import { getDb } from "@/server/db/client";
 import { logger } from "@/server/logging/logger";
-import { confirmLoginRequest, loginRequestIdFromStart } from "./bot-login";
+import { confirmLoginRequest, createLoginFinishToken, loginFinishUrl, loginRequestIdFromStart } from "./bot-login";
 import { REMINDER_COPY, stopReminders } from "./reminders";
 
 /*
@@ -33,7 +33,8 @@ export const TELEGRAM_COPY = {
   messageForwarded: "Xabaringiz adminga yuborildi.",
   adminNobody: "Hisob kodi topilmadi. Ilovadagi tugma orqali qayta urinib ko’ring.",
   // DRAFT (Claude, 9 Dec), waiting for Umid's approval: the bot's answers to "Telegram orqali kirish".
-  loginDone: "✅ Kirdingiz! CEFRO sahifasiga qayting, u o‘zi ochiladi.",
+  loginDone: "✅ Tayyor! CEFRO sahifasiga qayting, u o‘zi ochiladi. Ochilmasa, pastdagi tugmani bosing.",
+  loginButton: "CEFRO’ga kirish",
   loginExpired: "Bu havola eskirgan. CEFRO’da «Telegram orqali kirish» tugmasini qayta bosing.",
 } as const;
 
@@ -261,8 +262,20 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
   if (loginId) {
     const from = message.from;
     const identity = from ? { id: String(from.id), username: from.username?.trim().slice(0, 64) || null, firstName: from.first_name?.trim().slice(0, 64) || null } : null;
-    const done = identity ? await confirmLoginRequest(await getDb(), loginId, identity).catch(() => false) : false;
-    await reply(done ? TELEGRAM_COPY.loginDone : TELEGRAM_COPY.loginExpired);
+    const db = await getDb();
+    const done = identity ? await confirmLoginRequest(db, loginId, identity).catch(() => false) : false;
+    if (!done) {
+      await reply(TELEGRAM_COPY.loginExpired);
+      return;
+    }
+    // The page that asked usually finishes by itself; the button finishes in any browser when it does not (bot-login.ts).
+    const origin = env.APP_URL;
+    const finishToken = origin ? await createLoginFinishToken(db, loginId).catch(() => null) : null;
+    await call(token, "sendMessage", {
+      chat_id: chatId,
+      text: TELEGRAM_COPY.loginDone,
+      ...(origin && finishToken ? { reply_markup: { inline_keyboard: [[{ text: TELEGRAM_COPY.loginButton, url: loginFinishUrl(origin, finishToken) }]] } } : {}),
+    });
     return;
   }
   // "/stop": no more lesson reminders (reminders.ts). Answered even when no account matches, so it always looks done.

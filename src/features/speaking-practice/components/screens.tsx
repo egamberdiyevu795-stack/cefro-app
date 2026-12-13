@@ -560,10 +560,10 @@ export function MicrophoneState({ kind, onRetry }: { kind: MicrophoneStateKind; 
           <p className="mt-3 text-body text-fg">Javobingizni yozib olish uchun CEFRO’ga mikrofon kerak. Uni yoqib, qayta urinib ko’ring.</p>
           <dl className="mt-4 divide-y divide-line border-y border-line">
             <FixRow device="Kompyuterda">
-              Manzil satrining chap tomonidagi qulf yoki sozlamalar belgisini tanlang, o’rnating: <span className="font-semibold">Mikrofon</span> to{" "}
+              Manzil satrining chap tomonidagi qulf yoki sozlamalar belgisini tanlang, o’rnating: <span className="font-semibold">Mikrofon</span> →{" "}
               <span className="font-semibold">Ruxsat berish</span>, so’ralsa sahifani yangilang.
             </FixRow>
-            <FixRow device="iPhone or iPad (Safari)">
+            <FixRow device="iPhone yoki iPad (Safari)">
               Bosing: <span className="font-semibold">aA</span> belgisini manzil satrida bosing › Veb-sayt sozlamalari › Mikrofon › Ruxsat berish.
             </FixRow>
             <FixRow device="Android (Chrome)">

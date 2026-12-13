@@ -59,7 +59,7 @@ describe("practice screens", () => {
   it("the microphone states: asking has no button; denied says how to fix it on each device", () => {
     expect(html(createElement(MicrophoneState, { kind: "asking", onRetry: noop }))).not.toContain("<button");
     const denied = html(createElement(MicrophoneState, { kind: "permission_denied", onRetry: noop }));
-    for (const device of ["Kompyuterda", "iPhone or iPad (Safari)", "Android (Chrome)"]) expect(denied).toContain(device);
+    for (const device of ["Kompyuterda", "iPhone yoki iPad (Safari)", "Android (Chrome)"]) expect(denied).toContain(device);
     expect(html(createElement(MicrophoneState, { kind: "no_microphone", onRetry: noop }))).toContain("Mikrofon topilmadi");
   });
 

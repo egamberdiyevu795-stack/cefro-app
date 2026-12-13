@@ -40,6 +40,14 @@ import { SIGN_IN } from "@/features/entry/content";
  */
 export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "login" | "register"; next: string; mock?: boolean; forgotHref?: string }) {
   const [error, setError] = useState<string | null>(null);
+  // Which field the error is about: shown right under that field, which gets the focus (owner, 13 Dec: on the sign-up page
+  // students tapped the "Parol kiriting." message at the top of the form again and again, the empty field out of sight).
+  const [errorField, setErrorField] = useState<"email" | "password" | null>(null);
+  const fieldError = (field: "email" | "password", message: string) => {
+    setError(message);
+    setErrorField(field);
+    document.getElementById(field)?.focus();
+  };
   const [demoSent, setDemoSent] = useState(false);
   const [busy, setBusy] = useState(false);
   // Sign-up only: who the account is for. A teacher's account is the same account with classes; the role opens no
@@ -53,6 +61,7 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setErrorField(null);
     if (mock) {
       setDemoSent(true); // mock mode never calls an API
       return;
@@ -60,11 +69,12 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
+    if (email.length === 0) return fieldError("email", "Emailingizni kiriting.");
+    if (password.length === 0) return fieldError("password", isRegister ? "Parol o‘ylab toping va shu yerga yozing (kamida 8 ta belgi)." : "Parolingizni kiriting.");
     if (isRegister) {
       // Say what is wrong with the password instead of a generic failure (the server enforces the same limits).
-      if (password.length === 0) return setError("Parol kiriting.");
-      if (password.length < PASSWORD_MIN_LENGTH) return setError(`Parol juda qisqa. Kamida ${PASSWORD_MIN_LENGTH} ta belgi ishlating.`);
-      if (password.length > PASSWORD_MAX_LENGTH) return setError(`Parol juda uzun. Ko’pi bilan ${PASSWORD_MAX_LENGTH} ta belgi ishlating.`);
+      if (password.length < PASSWORD_MIN_LENGTH) return fieldError("password", `Parol juda qisqa. Kamida ${PASSWORD_MIN_LENGTH} ta belgi ishlating.`);
+      if (password.length > PASSWORD_MAX_LENGTH) return fieldError("password", `Parol juda uzun. Ko’pi bilan ${PASSWORD_MAX_LENGTH} ta belgi ishlating.`);
     }
     setBusy(true);
     try {
@@ -118,7 +128,8 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
 
   return (
     <form method="post" onSubmit={submit} className="space-y-4" noValidate>
-      <TextField id="email" name="email" label="Email" type="email" autoComplete="email" required />
+      <TextField id="email" name="email" label="Email" type="email" autoComplete="email" required aria-invalid={errorField === "email" || undefined} />
+      {error && errorField === "email" && <Notice tone="alert">{error}</Notice>}
       <TextField
         id="password"
         name="password"
@@ -129,7 +140,9 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
         minLength={PASSWORD_MIN_LENGTH}
         maxLength={PASSWORD_MAX_LENGTH}
         hint={isRegister ? "Kamida 8 ta belgi." : undefined}
+        aria-invalid={errorField === "password" || undefined}
       />
+      {error && errorField === "password" && <Notice tone="alert">{error}</Notice>}
       {isRegister && (
         <fieldset className="space-y-3">
           <legend className="text-caption font-semibold text-fg">CEFRO’dan foydalanaman…</legend>
@@ -156,7 +169,7 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
           </Link>
         </p>
       )}
-      {error && <Notice tone="alert">{error}</Notice>}
+      {error && errorField === null && <Notice tone="alert">{error}</Notice>}
       {demoSent && <Notice>Namuna rejimi: hech narsa yuborilmadi va hisob ishlatilmadi.</Notice>}
       <PillAction type="submit" size="lg" disabled={busy || !ready || needsTerms} className="w-full">
         {busy ? "Bir lahza…" : isRegister ? "Hisob ochish" : "Kirish"}

@@ -229,7 +229,17 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
   const env = getEnv();
   const token = env.TELEGRAM_BOT_TOKEN;
   if (!token) return;
-  await ensureAllowedUpdates(token).catch(() => undefined);
+  // Once per server instance, and never before the student's answer: a getWebhookInfo round trip used to delay the
+  // first reply of every cold instance (13 Dec, "the bot is slow").
+  const checkUpdates = () => ensureAllowedUpdates(token).catch(() => undefined);
+  try {
+    await handleUpdateFor(token, env, update);
+  } finally {
+    await checkUpdates();
+  }
+}
+
+async function handleUpdateFor(token: string, env: ReturnType<typeof getEnv>, update: TelegramUpdate): Promise<void> {
   const adminChat = env.TELEGRAM_ADMIN_CHAT_ID;
   if (update.callback_query) {
     await handleApprove(token, adminChat, update.callback_query);
@@ -283,8 +293,8 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
   }
   // "/stop": no more lesson reminders (reminders.ts). Answered even when no account matches, so it always looks done.
   if (/^\/stop(@\w+)?$/i.test(text)) {
-    if (message.from) await stopReminders(await getDb(), String(message.from.id)).catch(() => false);
     await reply(REMINDER_COPY.stopped);
+    if (message.from) await stopReminders(await getDb(), String(message.from.id)).catch(() => false);
     return;
   }
 
@@ -294,19 +304,20 @@ export async function handleUpdate(update: TelegramUpdate): Promise<void> {
       await reply(TELEGRAM_COPY.askedFromApp);
       return;
     }
-    // Kept in the database first (/admin/payments), so a request is never lost when the Telegram message to the owner fails.
-    const from = message.from;
-    await recordTelegramRequest(request.userCode, request.kind, {
-      chatId: String(chatId),
-      username: from?.username ?? null,
-      name: [from?.first_name, from?.last_name].filter(Boolean).join(" ") || null,
-    }).catch((error) => logger.warn("Telegram bot: request not stored", { error: String(error) }));
+    // The student's answer first; then the request is kept (/admin/payments) and the owner is told, side by side.
     await reply(request.kind === "purchase" ? TELEGRAM_COPY.purchaseReceived(PLAN.name, PLAN.price) : TELEGRAM_COPY.accessReceived);
-    // Both kinds can be paid for with the plan, so both carry the approve button.
-    await tellAdmin(
-      `${requestLine(request)}\n${await studentLine(request.userCode)}\nTelegram: ${who(message.from)}\nChat: ${chatId}\n\n${ADMIN_COPY.replyHint}`,
-      approveData(request.userCode, chatId),
-    );
+    const from = message.from;
+    await Promise.all([
+      recordTelegramRequest(request.userCode, request.kind, {
+        chatId: String(chatId),
+        username: from?.username ?? null,
+        name: [from?.first_name, from?.last_name].filter(Boolean).join(" ") || null,
+      }).catch((error) => logger.warn("Telegram bot: request not stored", { error: String(error) })),
+      // Both kinds can be paid for with the plan, so both carry the approve button.
+      studentLine(request.userCode).then((line) =>
+        tellAdmin(`${requestLine(request)}\n${line}\nTelegram: ${who(message.from)}\nChat: ${chatId}\n\n${ADMIN_COPY.replyHint}`, approveData(request.userCode, chatId)),
+      ),
+    ]);
     return;
   }
   if (text) {

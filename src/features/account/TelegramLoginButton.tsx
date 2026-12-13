@@ -72,12 +72,13 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
 
   useEffect(() => {
     if (!waiting) return;
-    void check();
+    const first = window.setTimeout(() => void check(), 0); // look at once (a reload, or the student just came back)
     const timer = window.setInterval(() => void check(), 2000);
     const onBack = () => void check();
     window.addEventListener("focus", onBack);
     document.addEventListener("visibilitychange", onBack);
     return () => {
+      window.clearTimeout(first);
       window.clearInterval(timer);
       window.removeEventListener("focus", onBack);
       document.removeEventListener("visibilitychange", onBack);

@@ -1,4 +1,6 @@
 import { ladderCard } from "@/domain/part2/ladder";
+import { lesson7Items } from "./lesson7-items";
+import { lesson7StateOf } from "./part1-2-lesson-7";
 import { msgs } from "./shared";
 import type { LessonContext, LessonFlow, Screen } from "./types";
 
@@ -16,6 +18,9 @@ export function finalCard(ctx: LessonContext): string {
   return FINAL_ORDER.find((key) => !practised.has(key)) ?? FINAL_ORDER[0];
 }
 
+/** The free scored test's link: the final card, AI-scored (`?lesson=7`, server/access/lesson7.ts). */
+export const PART2_LESSON7_START = (ctx: LessonContext) => `/practice/speaking/${ladderCard(finalCard(ctx)).taskId}?lesson=7`;
+
 const pinFinal = (ctx: LessonContext) => ({ taskId: ladderCard(finalCard(ctx)).taskId });
 
 /**
@@ -29,6 +34,8 @@ export const PART2_LESSON_8: LessonFlow = {
   title: "Part 2 · 9-dars",
   number: 9,
   next: { href: "/dashboard", small: { label: "To’liq baho olish: Part 2 mock", href: "/practice/mock" } },
+  // The free scored test (owner, 14 Dec): the same card, now scored by the AI once per account.
+  finishHref: (ctx) => (lesson7StateOf(ctx) === "ai" ? PART2_LESSON7_START(ctx) : undefined),
   screens: [
     {
       id: "l8-1",
@@ -61,10 +68,11 @@ export const PART2_LESSON_8: LessonFlow = {
       id: "l8-result",
       ...T,
       finish: true,
-      button: () => "Bosh sahifaga",
+      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "Bosh sahifaga"),
       items: (ctx) => [
         { kind: "final-compare", card: finalCard(ctx) },
         { kind: "msg", text: "Bu tekshiruv javobingiz strukturasini ko’radi. Grammatika va lug’atingizni baholamaydi." },
+        ...lesson7Items(ctx),
       ],
     },
   ],

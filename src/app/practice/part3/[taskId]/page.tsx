@@ -49,7 +49,9 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
     await connection();
     assertServerConfigured();
     const userId = await findCurrentUserId();
-    const lock = await practiceLockFor(userId, { practice: "3" });
+    // `?lesson=7`: opened from Part 3 lesson 6, the last lesson's free scored test (owner, 14 Dec).
+    const lesson7 = one(query.lesson) === "7";
+    const lock = await practiceLockFor(userId, { practice: "3" }, { lesson7 });
 
     // A retry of the caller's own Part 3 attempt of this topic; anything else opens a first practice.
     const retryId = one(query.retry);
@@ -75,6 +77,7 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
           goal={focus ? { objective: focus.objective, check: focus.success_check || null } : null}
           initialChosen={result?.chosen_points ?? []}
           intro={PART3_INTRO}
+          lesson={lesson7 ? 7 : null}
         />
       </AppShell>
     );

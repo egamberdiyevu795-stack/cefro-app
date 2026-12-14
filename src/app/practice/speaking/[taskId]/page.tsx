@@ -15,7 +15,7 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { parseLockPreview } from "@/domain/consent";
 import { practiceLockFor } from "@/server/access/practice-lock";
 import { lesson7AiOn } from "@/server/access/access-store";
-import { lesson7State } from "@/server/access/lesson7";
+import { isLesson7Part, lesson7State } from "@/server/access/lesson7";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { examPartOf } from "@/domain/speaking/exam-part";
 import { findCurrentUserId } from "@/server/identity/current-user";
@@ -95,7 +95,8 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
         retryOf: retry ?? null,
         lesson8: one(query.lesson) === "8",
         // Part 1.2 lesson 7: the free scored test is not held back by today's practice allowance.
-        lesson7: one(query.lesson) === "7" && (examPartOf(speakingTask) === "1.2" || examPartOf(speakingTask) === "1.1"),
+        // The last lesson's free scored test (Part 1.1 / 1.2 lesson 7, Part 2 "9-dars" since 14 Dec).
+        lesson7: one(query.lesson) === "7" && isLesson7Part(examPartOf(speakingTask)),
       });
 
   // `?lesson=7` counts for Part 1.2 when its free scored test is open to this student (lesson 7 says so on the server:
@@ -127,7 +128,7 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
       <PracticeExperience
         task={task}
         mock={mock ? { retry: mockRetry, demoRetry: demoRetry?.id ?? null } : null}
-        lesson={one(query.lesson) === "8" ? "8" : null}
+        lesson={one(query.lesson) === "8" ? "8" : lesson7 ? "7" : null}
         initialRetryOf={mockRetry ? mockRetryAttempt(mockRetry, task) : demoRetry}
         retryAttemptId={!mock && retry ? retry : null}
         lock={lock}
@@ -139,7 +140,9 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
 /** Is the scored lesson 7 open for this task: by the part's free test (or allowance); for Part 1.1 the owner's switch still opens it too. */
 async function lesson7OpenFor(task: NonNullable<ReturnType<typeof getSpeakingTask>>): Promise<boolean> {
   const userId = await findCurrentUserId();
-  const part = examPartOf(task) === "1.1" ? "1.1" : "1.2";
+  const examPart = examPartOf(task);
+  if (!isLesson7Part(examPart) || examPart === "3") return false;
+  const part = examPart;
   if ((await lesson7State(part, userId, userId ? await readLessonProgress(userId) : undefined)) === "ai") return true;
   return part === "1.1" && lesson7AiOn(userId);
 }

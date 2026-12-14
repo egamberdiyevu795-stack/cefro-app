@@ -72,8 +72,8 @@ export function PracticeExperience({
   embedded = null,
   lesson = null,
 }: {
-  /** Opened from Part 2 lesson 8 (the retest): the result page compares with the entry test. */
-  lesson?: "8" | null;
+  /** Opened from Part 2 lesson 8 (the retest): the result page compares with the entry test. "7": the last lesson's free scored test. */
+  lesson?: "8" | "7" | null;
   /**
    * Inside the full mock: the part starts by itself (no brief), hands its recording to the mock's runner instead of
    * uploading it, and opens no session, history or result of its own. Everything else is this page's flow, unchanged.

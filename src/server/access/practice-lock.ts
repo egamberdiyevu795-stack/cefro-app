@@ -6,7 +6,7 @@ import { findAttempt } from "@/server/attempts/attempt-repository";
 import { consentRequired, recordingLockFor } from "@/server/consent/consent";
 import { isFullMockSession } from "@/server/sessions/mock-service";
 import { planRetry } from "@/domain/credits";
-import { lesson7FreeAvailable } from "@/server/access/lesson7";
+import { isLesson7Part, lesson7FreeAvailable } from "@/server/access/lesson7";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 
 /**
@@ -39,7 +39,7 @@ export async function practiceLockFor(
         if (isMockRetry(paid)) return planRetry(summary.retriesLeft, summary.mocksLeft) === "none" ? "no_retries" : null;
       }
     } else if (options.lesson8 && summary.lesson8Free) return null;
-    else if (options.lesson7 && typeof what === "object" && (what.practice === "1.1" || what.practice === "1.2") && (await lesson7FreeAvailable(userId, what.practice))) return null;
+    else if (options.lesson7 && typeof what === "object" && isLesson7Part(what.practice) && (await lesson7FreeAvailable(userId, what.practice))) return null;
   }
   return accessLockFor(userId, what);
 }

@@ -68,7 +68,10 @@ export function Part3Practice({
   lock = null,
   retryAttemptId = null,
   embedded = null,
+  lesson = null,
 }: {
+  /** Real mode, opened from Part 3 lesson 6 (`?lesson=7`): the upload is the last lesson's free scored test. */
+  lesson?: 7 | null;
   /** Inside the full mock: starts by itself, hands its recording and ticked points to the mock's runner, opens no result. */
   embedded?: EmbeddedPart | null;
   task: PublicArgumentTask;
@@ -176,6 +179,7 @@ export function Part3Practice({
           previousAttemptId: retryAttemptId,
           clientAttemptId: uploadKeyRef.current.id,
           chosenPoints: chosen,
+          lesson,
         });
         recorder.discard();
         recorder.releaseStream();
@@ -186,7 +190,7 @@ export function Part3Practice({
         submittingRef.current = false;
       }
     },
-    [recorder, router, task.id, retryAttemptId, chosen],
+    [recorder, router, task.id, retryAttemptId, chosen, lesson],
   );
 
   const finishingRef = useRef(false);

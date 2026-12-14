@@ -486,7 +486,7 @@ export function LessonPlayer({
             muted={muted}
             hydrated={hydrated}
             last={last}
-            nextHref={nextHref}
+            nextHref={flow.finishHref?.(ctx) ?? nextHref}
             smallHref={embedded ? undefined : smallHref}
             smallLabel={flow.next.small?.label}
             embedded={embedded}

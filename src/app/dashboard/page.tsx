@@ -10,6 +10,11 @@ import type { HistoryAttempt, HistoryMock } from "@/domain/speaking/history";
 import { AccountTab } from "@/features/dashboard/AccountTab";
 import { ExamDate } from "@/features/dashboard/ExamDate";
 import { ExamDatePrompt } from "@/features/dashboard/ExamDatePrompt";
+import { TrialPill } from "@/features/dashboard/TrialPill";
+import { lessonAccessFor } from "@/server/access/plan";
+import { PLAN, TRIAL } from "@/config/pricing";
+import { PRICING_COPY } from "@/content/copy/uz";
+import { formatSom, tashkentDay } from "@/domain/pricing/offer";
 import { ContinueMockCard } from "@/features/full-mock/screens";
 import { LessonsCard } from "@/features/lesson-flow/LessonsCard";
 import { homeLesson } from "@/features/lesson-flow/home-lesson";
@@ -116,7 +121,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Signed out (an anonymous browser, or nobody yet): the guest card on top. Mock mode is the demo account.
   // The reads below do not depend on each other, only on who is asking: start them together, not one after another
   // (each is a round trip to the database, and they used to add up before the page could show anything).
-  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven, access] = await Promise.all([
+  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven, access, lessonAccess] = await Promise.all([
     mock ? true : isSignedIn(),
     userId && teacherLive() ? userRole(userId) : null,
     userId && fullMockLive() ? findInProgressMock(userId) : null,
@@ -126,6 +131,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     userId ? readLessonProgress(userId) : undefined,
     userId ? hasGivenFeedback(userId, "part2_lessons") : true,
     userId && accessLimitsOn() && fullMockLive() ? accessSummary(userId) : null,
+    // The free days left, for the Home trial pill (owner, 14 Dec).
+    userId && !mock ? lessonAccessFor(userId, now) : null,
   ]);
   // The one free full mock is this student's free scoring (no free practice answer left): the first button opens it.
   const freeMock = access !== null && access.practiceLeft === 0 && access.mocksLeft !== 0;
@@ -232,6 +239,19 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               />
             </div>
             {mock && <DemoLabel variant={demoTeacher ? "class" : "data"} className="self-start bg-card" />}
+            {/* The free days, visible on Home (owner, 14 Dec); a tap explains what is free, until when, and what comes after. */}
+            {signedIn && !isTeacher && lessonAccess?.kind === "trial" && (
+              <TrialPill
+                daysLeft={lessonAccess.daysLeft}
+                totalDays={TRIAL.days}
+                until={PRICING_COPY.dayMonth(tashkentDay(new Date(lessonAccess.endsAt.getTime() - 1)))}
+                price={PRICING_COPY.somAmount(formatSom(PLAN.price))}
+                planDays={PLAN.days}
+                mocks={PLAN.mocks}
+                lessonsHref="/lessons"
+                pricingHref="/pricing?manba=sinov-home"
+              />
+            )}
           </header>
 
           <main id="main" className="grid grid-cols-1 gap-4 pb-28 md:pb-0 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)]">

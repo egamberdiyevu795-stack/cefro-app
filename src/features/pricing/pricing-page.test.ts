@@ -31,6 +31,9 @@ describe("one mock on its own (owner, 14 Dec)", () => {
     expect(html).toContain(PRICING_COPY.mockName);
     expect(html).toContain(`5${nbsp}000 so‘m`);
     for (const item of PRICING_COPY.mockBenefits) expect(html).toContain(item);
+    // The founder's own result is a small fact under the card, never a promise in the list (owner, 14 Dec).
+    expect(html).toContain(PRICING_COPY.mockFounderNote);
+    expect(PRICING_COPY.mockBenefits.join(" ")).not.toContain("62");
     expect(html).toContain("start=mock1-ab12cd34");
     expect(html.match(/bg-primary text-on-primary/g)).toHaveLength(1);
     expect(html.indexOf('data-testid="plan"')).toBeLessThan(html.indexOf('data-testid="mock-pack"'));

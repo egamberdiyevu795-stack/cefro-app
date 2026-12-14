@@ -165,9 +165,12 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
           <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-fg underline">
             {EXISTING_ACCOUNT_LINKS.signIn}
           </Link>
-          <Link href="/forgot-password" className="text-fg underline">
-            {EXISTING_ACCOUNT_LINKS.reset}
-          </Link>
+          {/* Only where this server can send the reset email (server/email/email.ts). */}
+          {forgotHref && (
+            <Link href={forgotHref} className="text-fg underline">
+              {EXISTING_ACCOUNT_LINKS.reset}
+            </Link>
+          )}
         </div>
       )}
       {isRegister && (
@@ -235,7 +238,7 @@ function RoleSegment({ current, onPick, ready }: { current: "student" | "teacher
 }
 
 /** DRAFT (Claude, 14 Dec): sign-up with an email that already has an account, and a password that does not match it. */
-export const EXISTING_ACCOUNT_WRONG_PASSWORD = "Bu email bilan hisobingiz bor ekan, lekin parol mos kelmadi. «Kirish»ni bosing yoki parolni tiklang.";
+export const EXISTING_ACCOUNT_WRONG_PASSWORD = "Bu email bilan hisobingiz bor ekan, lekin parol mos kelmadi. «Kirish»ni bosing va to‘g‘ri parolni yozing.";
 /** DRAFT (Claude, 14 Dec): the two ways on, as links right under that message. */
 export const EXISTING_ACCOUNT_LINKS = { signIn: "Kirish", reset: "Parolni tiklash" } as const;
 

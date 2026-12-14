@@ -10,6 +10,7 @@ import { INVITE_REWARD_ACTOR } from "./invites";
 import { REMINDER_EVENTS, REMINDER_SENT, REMINDERS_STOPPED, finishedALesson } from "@/server/telegram/reminders";
 import { FIRST_STEPS_DAYS, firstSteps, type FirstStepsColumn } from "@/domain/growth/first-steps";
 import { parseProgress } from "@/domain/lessons/progress";
+import { stoppedAfterIntro, type StalledStudent } from "@/domain/growth/stalled";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -178,4 +179,30 @@ export async function reminderStats(now = new Date()): Promise<ReminderStats> {
     stopped: new Set(rows.filter((r) => r.name === REMINDERS_STOPPED).map((r) => r.userId)).size,
     lastSentAt,
   };
+}
+
+/** Admin → Students: real accounts (last 30 days) that finished the speaking intro and no lesson after it (owner, 14 Dec). */
+export async function stoppedAfterIntroList(now = new Date()): Promise<StalledStudent[]> {
+  const db = await getDb();
+  const since = new Date(now.getTime() - FIRST_STEPS_DAYS * DAY_MS);
+  const rows = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      telegramId: users.telegramId,
+      telegramUsername: users.telegramUsername,
+      createdAt: users.createdAt,
+      examDate: users.examDate,
+      progress: users.lessonProgress,
+    })
+    .from(users)
+    .where(and(eq(users.kind, "registered"), sql`${users.mergedIntoUserId} is null`, gte(users.createdAt, since), isNotNull(users.lessonProgress)))
+    .all();
+  return stoppedAfterIntro(
+    rows
+      .filter((r) => !/@example\.com$/i.test(r.email ?? ""))
+      .map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), progress: parseProgress(r.progress) })),
+    now,
+  );
 }

@@ -121,6 +121,11 @@ async function call(token: string, method: string, body: Record<string, unknown>
   return (await callJson(token, method, body)).ok;
 }
 
+/** A plain message from the bot (the owner's morning report, server/growth/morning-report.ts). */
+export function sendTelegramMessage(token: string, chatId: string, text: string): Promise<boolean> {
+  return call(token, "sendMessage", { chat_id: chatId, text });
+}
+
 /** The updates the bot needs: messages, and the admin's taps on "✅ To‘lovni tasdiqlash". */
 export const ALLOWED_UPDATES = ["message", "callback_query"] as const;
 

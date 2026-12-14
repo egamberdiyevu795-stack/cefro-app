@@ -5,6 +5,7 @@ import { Notice, styles } from "@/components/ds";
 import { cx } from "@/components/ds/cx";
 import { COST_COPY } from "@/content/copy/uz";
 import { telegramSignedIn } from "@/features/growth/events";
+import { onPostHog } from "@/features/growth/posthog-client";
 
 /**
  * "Telegram orqali kirish" through @Cefrobot (owner, 9 Dec: one tap opens the Telegram app, Start signs in; no phone number on
@@ -21,6 +22,9 @@ export const BOT_LOGIN_COPY = {
   preparing: "Bir lahza…",
   /** DRAFT (Claude, 14 Dec): shown when the Telegram app did not open from the button. */
   notOpened: "Telegram ochilmadimi? Shu yerni bosing",
+  /** DRAFT (Claude, 14 Dec): the student came back from Telegram but Start did not reach the bot. */
+  backNoStart: "Telegram’da bot oynasining eng pastidagi «START» tugmasini bosing. Keyin shu sahifaga qayting.",
+  reopen: "Telegram’ni qayta ochish",
 } as const;
 
 /**
@@ -53,6 +57,9 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notOpened, setNotOpened] = useState(false);
+  // The student left for Telegram and came back, and Start has still not reached the bot (14 Dec, session replays).
+  const [backNoStart, setBackNoStart] = useState(false);
+  const left = useRef(false);
   const busy = useRef(false);
 
   const start = useCallback(async () => {
@@ -79,7 +86,10 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
     busy.current = true;
     try {
       const response = await fetch("/api/auth/telegram-bot/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: request.id }), credentials: "same-origin" });
-      if (response.status === 202) return;
+      if (response.status === 202) {
+        if (left.current && document.visibilityState === "visible") setBackNoStart(true);
+        return;
+      }
       if (response.ok) {
         await telegramSignedIn(await response.json().catch(() => null));
         window.location.href = next;
@@ -101,7 +111,13 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
     if (!waiting) return;
     const first = window.setTimeout(() => void check(), 0); // look at once (a reload, or the student just came back)
     const timer = window.setInterval(() => void check(), 2000);
-    const onBack = () => void check();
+    const onBack = () => {
+      if (document.visibilityState === "hidden") {
+        left.current = true;
+        return;
+      }
+      void check();
+    };
     window.addEventListener("focus", onBack);
     document.addEventListener("visibilitychange", onBack);
     return () => {
@@ -112,6 +128,24 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
     };
   }, [waiting, check]);
 
+  function openTelegram(event: { preventDefault: () => void }, req: { id: string; url: string }) {
+    setError(null);
+    setBackNoStart(false);
+    left.current = false;
+    setWaiting(true);
+    const app = isPhone() ? telegramAppUrl(req.url) : null;
+    onPostHog((posthog) => posthog.capture("telegram_login_opened", { request_id: req.id, via: app ? "app" : "web" }));
+    if (!app) return; // desktop: the t.me link in a new tab
+    event.preventDefault();
+    setNotOpened(false);
+    window.location.href = app;
+    // Still on this page after 2 s: the app did not open (not installed, or the browser blocked it). Offer the web link,
+    // which needs a fresh tap (a browser opens a new tab only from a tap).
+    window.setTimeout(() => {
+      if (document.visibilityState === "visible" && !left.current) setNotOpened(true);
+    }, 2000);
+  }
+
   return (
     <div className="space-y-3" data-testid="telegram-login">
       <a
@@ -121,18 +155,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
         aria-disabled={!request}
         onClick={(event) => {
           if (!request) return event.preventDefault();
-          setError(null);
-          setWaiting(true);
-          const app = isPhone() ? telegramAppUrl(request.url) : null;
-          if (!app) return; // desktop: the t.me link in a new tab
-          event.preventDefault();
-          setNotOpened(false);
-          window.location.href = app;
-          // Still on this page after 2 s: the app did not open (not installed, or the browser blocked it). Offer the web link,
-          // which needs a fresh tap (a browser opens a new tab only from a tap).
-          window.setTimeout(() => {
-            if (document.visibilityState === "visible") setNotOpened(true);
-          }, 2000);
+          openTelegram(event, request);
         }}
         className={cx(
           "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1d6fa5] px-6 text-body font-medium text-white transition-colors hover:bg-[#185d8a]",
@@ -147,10 +170,29 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
             ready and doing nothing (owner, 13 Dec: students tapped it 5 times in 8 seconds). */}
         {request ? COST_COPY.telegramButton : BOT_LOGIN_COPY.preparing}
       </a>
-      {waiting && !error && (
+      {waiting && !error && !backNoStart && (
         <p className="text-label text-fg-muted" aria-live="polite">
           {BOT_LOGIN_COPY.waiting}
         </p>
+      )}
+      {backNoStart && request && !error && (
+        <div className="space-y-2" data-testid="telegram-login-back">
+          <p className="text-body font-semibold text-fg" aria-live="polite">
+            {BOT_LOGIN_COPY.backNoStart}
+          </p>
+          <a
+            href={request.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => {
+              onPostHog((posthog) => posthog.capture("telegram_login_reopened", { request_id: request.id }));
+              openTelegram(event, request);
+            }}
+            className="block text-center text-label font-semibold text-fg underline"
+          >
+            {BOT_LOGIN_COPY.reopen}
+          </a>
+        </div>
       )}
       {notOpened && request && !error && (
         <a href={request.url} target="_blank" rel="noopener noreferrer" className="block text-center text-label font-semibold text-fg underline" data-testid="telegram-login-web">

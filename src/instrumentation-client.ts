@@ -1,5 +1,5 @@
 import { identifyOnLoad } from "@/features/growth/identify-on-load";
-import { configurePostHog, loadPostHogNow, whenPageIdle } from "@/features/growth/posthog-client";
+import { configurePostHog, loadPostHogNow, onPostHog, whenPageIdle } from "@/features/growth/posthog-client";
 
 // Leave a missing token unset and the client uninitialized rather than passing an empty or placeholder key.
 const token = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim();
@@ -28,6 +28,25 @@ if (token) {
     },
   }));
   whenPageIdle(loadPostHogNow);
+  // Owner, 14 Dec: web vitals say WHEN the page showed, not WHY. One event per full page load splits the wait into the
+  // network (DNS, connection) and the server (time to first byte), so the next speed fix is chosen from data.
+  whenPageIdle(() => {
+    const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (!nav || nav.responseStart <= 0) return;
+    const ms = (n: number) => Math.max(0, Math.round(n));
+    onPostHog((posthog) =>
+      posthog.capture("page_timing", {
+        dns_ms: ms(nav.domainLookupEnd - nav.domainLookupStart),
+        connect_ms: ms(nav.connectEnd - nav.connectStart),
+        ttfb_ms: ms(nav.responseStart - nav.startTime),
+        server_ms: ms(nav.responseStart - nav.requestStart),
+        download_ms: ms(nav.responseEnd - nav.responseStart),
+        html_kb: Math.round((nav.transferSize || 0) / 1024),
+        nav_type: nav.type,
+        protocol: nav.nextHopProtocol,
+      }),
+    );
+  });
 } else if (process.env.NODE_ENV === "development") {
   console.warn(
     "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN is configured",

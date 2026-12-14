@@ -19,7 +19,31 @@ export const BOT_LOGIN_COPY = {
   waiting: "Telegram’da «Start» tugmasini bosing, keyin shu sahifaga qayting.",
   /** DRAFT (Claude, 13 Dec): the button while its Telegram link is being prepared. */
   preparing: "Bir lahza…",
+  /** DRAFT (Claude, 14 Dec): shown when the Telegram app did not open from the button. */
+  notOpened: "Telegram ochilmadimi? Shu yerni bosing",
 } as const;
+
+/**
+ * On phones the button opens the Telegram APP directly (tg://resolve), not the t.me web page (14 Dec, session replays: on
+ * Android Chrome the t.me link opened a browser tab or nothing, and students gave up after 3–5 s or switched to email).
+ * Desktop keeps the t.me link (no app protocol there to rely on).
+ */
+export function telegramAppUrl(webUrl: string): string | null {
+  try {
+    const url = new URL(webUrl);
+    if (url.hostname !== "t.me") return null;
+    const domain = url.pathname.replace(/^\/+|\/+$/g, "");
+    if (!/^[A-Za-z0-9_]{3,64}$/.test(domain)) return null;
+    const start = url.searchParams.get("start");
+    return `tg://resolve?domain=${domain}${start ? `&start=${encodeURIComponent(start)}` : ""}`;
+  } catch {
+    return null;
+  }
+}
+
+function isPhone(): boolean {
+  return typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
 
 const FAILED = "Telegram orqali kirib bo’lmadi. Qayta urinib ko’ring.";
 const OFFLINE = "CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.";
@@ -28,6 +52,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
   const [request, setRequest] = useState<{ id: string; url: string } | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notOpened, setNotOpened] = useState(false);
   const busy = useRef(false);
 
   const start = useCallback(async () => {
@@ -98,6 +123,16 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
           if (!request) return event.preventDefault();
           setError(null);
           setWaiting(true);
+          const app = isPhone() ? telegramAppUrl(request.url) : null;
+          if (!app) return; // desktop: the t.me link in a new tab
+          event.preventDefault();
+          setNotOpened(false);
+          window.location.href = app;
+          // Still on this page after 2 s: the app did not open (not installed, or the browser blocked it). Offer the web link,
+          // which needs a fresh tap (a browser opens a new tab only from a tap).
+          window.setTimeout(() => {
+            if (document.visibilityState === "visible") setNotOpened(true);
+          }, 2000);
         }}
         className={cx(
           "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1d6fa5] px-6 text-body font-medium text-white transition-colors hover:bg-[#185d8a]",
@@ -116,6 +151,11 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
         <p className="text-label text-fg-muted" aria-live="polite">
           {BOT_LOGIN_COPY.waiting}
         </p>
+      )}
+      {notOpened && request && !error && (
+        <a href={request.url} target="_blank" rel="noopener noreferrer" className="block text-center text-label font-semibold text-fg underline" data-testid="telegram-login-web">
+          {BOT_LOGIN_COPY.notOpened}
+        </a>
       )}
       {error && <Notice tone="alert">{error}</Notice>}
     </div>

@@ -164,19 +164,27 @@ test("sign up as a teacher: the terms are needed, the account can run a class, a
   await expect.poll(async () => (await page.request.get("/teacher/classes/new")).status()).toBe(404);
 });
 
-test("registration rejects a too-short password and a duplicate email without signing anyone in", async ({ page }) => {
+test("registration: a duplicate email signs in only with its own password; a too-short password is refused", async ({ page }) => {
   const email = uniqueEmail("dupe");
   await register(page, email);
   await expect(header(page)).toHaveAttribute("data-state", "authenticated");
   await logOut(page);
   expect(await accountState(page)).toBe("anonymous");
 
+  // 14 Dec: the existing account's email with the wrong password: refused, with a way on (Kirish, password reset).
   await page.goto("/register");
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Parol").fill(`${PASSWORD}-not-it`);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
+  await expect(page.locator("form").getByRole("alert")).toContainText("hisob allaqachon bor");
+  expect(await accountState(page)).toBe("anonymous");
+
+  // The same email with its own password: signed in to that account, not refused (a student's complaint, 14 Dec).
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
-  await expect(page.locator("form").getByRole("alert")).toBeVisible();
-  expect(await accountState(page)).toBe("anonymous");
+  await expect.poll(() => accountState(page)).toBe("authenticated");
+  await logOut(page);
+  await page.goto("/register");
 
   await page.getByLabel("Email").fill(uniqueEmail("short"));
   await page.getByLabel("Parol").fill("short");

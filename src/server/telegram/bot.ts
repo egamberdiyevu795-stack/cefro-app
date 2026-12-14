@@ -308,6 +308,9 @@ async function handleUpdateFor(token: string, env: ReturnType<typeof getEnv>, up
     const identity = from ? { id: String(from.id), username: from.username?.trim().slice(0, 64) || null, firstName: from.first_name?.trim().slice(0, 64) || null } : null;
     const db = await getDb();
     const done = identity ? await confirmLoginRequest(db, loginId, identity).catch(() => false) : false;
+    // Sign-in funnel (14 Dec): page tap (telegram_login_opened) → Start reached the bot (this) → signed in. Keyed by the
+    // request id, so a missing step shows whether Telegram did not open, Start was not pressed, or the page did not finish.
+    void capturePostHogEvent(`telegram-login:${loginId}`, "telegram_start_received", { request_id: loginId, confirmed: done }).catch(() => undefined);
     if (!done) {
       await reply(TELEGRAM_COPY.loginExpired);
       return;

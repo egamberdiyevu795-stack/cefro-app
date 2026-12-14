@@ -16,6 +16,8 @@ import {
   claimLoginRequest,
   createLoginRequest,
   findOpenLoginRequest,
+  loginNextPath,
+  setLoginNextPath,
   loginFinishIdentifier,
 } from "@/server/telegram/bot-login";
 import { registerWebhook } from "@/server/telegram/bot";
@@ -101,9 +103,14 @@ export function telegramLogin(db: Db): BetterAuthPlugin {
         if (!token) throw new APIError("NOT_FOUND", { message: "Topilmadi." });
         await ensureWebhook(token, ctx.request?.url ?? ctx.context.baseURL).catch(() => undefined);
         // A reload keeps this browser's open request (bot-login.ts findOpenLoginRequest): the Start pressed in Telegram still counts.
+        // Where the student is going (the lesson they picked): the bot's button takes them there too (14 Dec).
+        const next = (ctx.body as { next?: unknown } | undefined)?.next;
         const open = await findOpenLoginRequest(db, ctx.getCookie(LOGIN_COOKIE));
-        if (open) return ctx.json({ id: open, url: `https://t.me/${TELEGRAM_BOT_NAME}?start=${LOGIN_PAYLOAD_PREFIX}${open}`, reused: true });
-        const { id, browserSecret } = await createLoginRequest(db);
+        if (open) {
+          await setLoginNextPath(db, open, next);
+          return ctx.json({ id: open, url: `https://t.me/${TELEGRAM_BOT_NAME}?start=${LOGIN_PAYLOAD_PREFIX}${open}`, reused: true });
+        }
+        const { id, browserSecret } = await createLoginRequest(db, new Date(), loginNextPath(next));
         ctx.setCookie(LOGIN_COOKIE, browserSecret, { httpOnly: true, secure: getEnv().NODE_ENV === "production", sameSite: "lax", path: "/api/auth", maxAge: LOGIN_TTL_SECONDS });
         return ctx.json({ id, url: `https://t.me/${TELEGRAM_BOT_NAME}?start=${LOGIN_PAYLOAD_PREFIX}${id}` });
       }),
@@ -134,7 +141,8 @@ export function telegramLogin(db: Db): BetterAuthPlugin {
           throw ctx.redirect(fallback); // e.g. this Telegram account belongs to another CEFRO account than the one signed in here
         }
         await capturePostHogEvent(signedIn.userId, signedIn.isNewUser ? "user_signed_up" : "user_signed_in", { method: "telegram", via: "bot_button" });
-        throw ctx.redirect(new URL(signedIn.isNewUser ? WELCOME_PATH : "/", ctx.context.baseURL).toString());
+        // The lesson the student had picked; without one, a new account gets the welcome screen and a returning one Home.
+        throw ctx.redirect(new URL(claim.nextPath ?? (signedIn.isNewUser ? WELCOME_PATH : "/"), ctx.context.baseURL).toString());
       }),
       // One-tap sign-in from a Telegram reminder's button (server/telegram/reminder-login.ts). Always ends on the lesson.
       reminderLogin: createAuthEndpoint("/reminder-login", { method: "GET" }, async (ctx) => {

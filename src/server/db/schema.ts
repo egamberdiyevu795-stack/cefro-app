@@ -739,7 +739,12 @@ export const telegramLoginRequests = sqliteTable(
     createdAt: text("created_at").notNull(),
     expiresAt: text("expires_at").notNull(),
     confirmedAt: text("confirmed_at"),
+    /** The browser that made the request claimed it (its cookie). */
     usedAt: text("used_at"),
+    /** The bot's "CEFRO’ga kirish" button finished it (14 Dec: separate from `usedAt`, so the first browser still gets in too). */
+    finishedAt: text("finished_at"),
+    /** Where the student was going when they started (the lesson they picked), for the bot's button (14 Dec). */
+    nextPath: text("next_path"),
   },
   (table) => [index("telegram_login_requests_created_idx").on(table.createdAt)],
 );

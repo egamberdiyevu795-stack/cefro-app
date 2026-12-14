@@ -211,6 +211,13 @@
       "when": 1797190812892,
       "tag": "0029_purchase_package",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797257836544,
+      "tag": "0030_telegram_login_next",
+      "breakpoints": true
     }
   ]
 }

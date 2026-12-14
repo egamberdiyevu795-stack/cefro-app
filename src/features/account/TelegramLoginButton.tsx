@@ -64,7 +64,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
 
   const start = useCallback(async () => {
     try {
-      const response = await fetch("/api/auth/telegram-bot/start", { method: "POST", headers: { "content-type": "application/json" }, body: "{}", credentials: "same-origin" });
+      const response = await fetch("/api/auth/telegram-bot/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ next }), credentials: "same-origin" });
       if (!response.ok) return setError(FAILED);
       const body = (await response.json()) as { id: string; url: string; reused?: boolean };
       setRequest({ id: body.id, url: body.url });
@@ -74,7 +74,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
     } catch {
       setError(OFFLINE);
     }
-  }, []);
+  }, [next]);
 
   useEffect(() => {
     const id = window.setTimeout(() => void start(), 0);

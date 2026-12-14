@@ -44,8 +44,8 @@ afterEach(() => {
 const pressStart = (id: string, from = { id: 777, username: "aziza_k", first_name: "Aziza" }) =>
   handleUpdate({ message: { message_id: 1, chat: { id: from.id, type: "private" }, from, text: `/start login_${id}` } });
 
-async function start() {
-  const response = await authRequest("/telegram-bot/start", {}, { ip: freshIp() });
+async function start(body: Record<string, unknown> = {}) {
+  const response = await authRequest("/telegram-bot/start", body, { ip: freshIp() });
   expect(response.status).toBe(200);
   applySetCookies(response);
   return (await response.json()) as { id: string; url: string; reused?: boolean };
@@ -61,6 +61,32 @@ function openButton(url: string, cookie?: string) {
 const sessionCookie = (response: Response) => response.headers.getSetCookie().find((c) => c.startsWith(SESSION_COOKIE));
 
 describe("Telegram bot login survives a reload and finishes in any browser", () => {
+  it("14 Dec: the button goes to the lesson the student picked, and the first browser still signs in afterwards", async () => {
+    const { id } = await start({ next: "/learn/part-2-lesson-0" });
+    const firstBrowser = [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
+    await pressStart(id);
+    const url = sent.at(-1)!.reply_markup!.inline_keyboard[0][0].url;
+    jar.clear(); // Telegram's own browser
+    const opened = await openButton(url, "");
+    expect(opened.headers.get("location")).toBe("http://localhost/learn/part-2-lesson-0");
+    expect(sessionCookie(opened)).toBeTruthy();
+    // Back in the browser where the intro was done: its claim still works.
+    const claimed = await authRequest("/telegram-bot/claim", { id }, { ip: freshIp(), cookie: firstBrowser });
+    expect(claimed.status).toBe(200);
+    expect(await db.select().from(users).all()).toHaveLength(1);
+  });
+
+  it("a next path from another site, the API or the welcome screen is not kept", async () => {
+    for (const next of ["https://evil.example/x", "//evil.example", "/api/auth/sign-out", "/welcome", 42]) {
+      jar.clear();
+      const { id } = await start({ next });
+      await pressStart(id);
+      jar.clear();
+      const opened = await openButton(sent.at(-1)!.reply_markup!.inline_keyboard[0][0].url, "");
+      expect(["http://localhost/welcome", "http://localhost/"]).toContain(opened.headers.get("location"));
+    }
+  });
+
   it("a reload keeps the same request, so the Start already pressed still signs this browser in", async () => {
     const first = await start();
     await pressStart(first.id);

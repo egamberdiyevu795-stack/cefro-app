@@ -20,14 +20,32 @@ export const LOGIN_TTL_SECONDS = 15 * 60;
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 /** A new request: its id (goes into the t.me link) and the browser secret (goes into an HttpOnly cookie only). */
-export async function createLoginRequest(db: Db, now = new Date()): Promise<{ id: string; browserSecret: string }> {
+export async function createLoginRequest(db: Db, now = new Date(), nextPath: string | null = null): Promise<{ id: string; browserSecret: string }> {
   const id = randomBytes(16).toString("hex"); // 32 characters: the start payload allows 64 of [A-Za-z0-9_-]
   const browserSecret = randomBytes(32).toString("base64url");
   await db
     .insert(telegramLoginRequests)
-    .values({ id, browserHash: sha256(browserSecret), createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + LOGIN_TTL_SECONDS * 1000).toISOString() })
+    .values({ id, browserHash: sha256(browserSecret), createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + LOGIN_TTL_SECONDS * 1000).toISOString(), nextPath: loginNextPath(nextPath) })
     .run();
   return { id, browserSecret };
+}
+
+/**
+ * Where the bot's button takes the student after signing in (14 Dec, PostHog: every Telegram sign-up went through the button,
+ * landed on /welcome and started the intro again instead of the lesson they had picked). Only a path inside this site; the
+ * default "/" and the welcome screen are not kept (the finish page decides those).
+ */
+export function loginNextPath(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 300) return null;
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\") || value.includes("://") || value.includes("\\")) return null;
+  if (value === "/" || value === "/welcome" || value.startsWith("/api/")) return null;
+  return value;
+}
+
+/** A reload of the sign-in page keeps its request: it may now know where the student is going. */
+export async function setLoginNextPath(db: Db, id: string, nextPath: unknown): Promise<void> {
+  const next = loginNextPath(nextPath);
+  if (next) await db.update(telegramLoginRequests).set({ nextPath: next }).where(eq(telegramLoginRequests.id, id)).run();
 }
 
 /** The request id in "/start login_<id>", or null. */
@@ -48,7 +66,7 @@ export async function confirmLoginRequest(db: Db, id: string, identity: Telegram
   return result.rowsAffected === 1;
 }
 
-export type ClaimResult = { state: "pending" } | { state: "invalid" } | { state: "ok"; identity: TelegramIdentity };
+export type ClaimResult = { state: "pending" } | { state: "invalid" } | { state: "ok"; identity: TelegramIdentity; nextPath?: string | null };
 
 /** The browser asks "did they press Start?". Ok exactly once, and only with the cookie of the browser that made the request. */
 export async function claimLoginRequest(db: Db, id: string, browserSecret: string | null | undefined, now = new Date()): Promise<ClaimResult> {
@@ -109,18 +127,20 @@ export function loginFinishUrl(origin: string, token: string): string {
 }
 
 /**
- * Finish through the bot's button: the request must be confirmed (Start pressed), fresh and unused. Used once, like a claim;
- * the token (consumed by the caller) is the proof, in place of the browser cookie.
+ * Finish through the bot's button: the request must be confirmed (Start pressed) and fresh. Used once, like a claim; the
+ * token (consumed by the caller) is the proof, in place of the browser cookie. It has its own mark (`finishedAt`, 14 Dec):
+ * the button opens in Telegram's own browser, and the browser that made the request (where the student's intro progress is)
+ * must still be able to claim it when the student comes back to it.
  */
 export async function claimConfirmedLoginRequest(db: Db, id: string, now = new Date()): Promise<ClaimResult> {
   if (!/^[0-9a-f]{32}$/.test(id)) return { state: "invalid" };
   const row = await db.select().from(telegramLoginRequests).where(eq(telegramLoginRequests.id, id)).get();
-  if (!row || row.usedAt || row.expiresAt <= now.toISOString() || !row.confirmedAt || !row.telegramId) return { state: "invalid" };
+  if (!row || row.finishedAt || row.expiresAt <= now.toISOString() || !row.confirmedAt || !row.telegramId) return { state: "invalid" };
   const result = await db
     .update(telegramLoginRequests)
-    .set({ usedAt: now.toISOString() })
-    .where(and(eq(telegramLoginRequests.id, id), isNull(telegramLoginRequests.usedAt)))
+    .set({ finishedAt: now.toISOString() })
+    .where(and(eq(telegramLoginRequests.id, id), isNull(telegramLoginRequests.finishedAt)))
     .run();
   if (result.rowsAffected !== 1) return { state: "invalid" };
-  return { state: "ok", identity: { id: row.telegramId, username: row.telegramUsername, firstName: row.firstName } };
+  return { state: "ok", identity: { id: row.telegramId, username: row.telegramUsername, firstName: row.firstName }, nextPath: row.nextPath };
 }

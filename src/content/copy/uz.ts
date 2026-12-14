@@ -40,6 +40,15 @@ export const PRICING_COPY = {
   },
   /** The grey line under the title: where the student stands now. */
   trialLeft: (days: number) => `Bepul kirish: yana ${days} kun`,
+  // Home, the free-trial pill and its sheet (owner approved the wording, 14 Dec).
+  trialPill: (days: number) => `Bepul sinov: yana ${days} kun`,
+  trialSheetTitle: (days: number) => `${days} kunlik bepul sinov`,
+  trialSheetOpen: (until: string) => `Hamma darslar ${until}gacha bepul ochiq.`,
+  trialSheetAfter: "Keyin darslar yopiladi, lekin progressingiz saqlanadi.",
+  trialSheetPrice: (price: string, days: number, mocks: number) => `Davom ettirish: ${days} kun — ${price} (${mocks} ta mock bilan).`,
+  trialSheetContinue: "Darsni davom ettirish",
+  trialSheetPrices: "Narxlar",
+  trialSheetClose: "Yopish",
   /** "10-yanvar". */
   dayMonth: (date: { day: number; month: number }) => `${date.day}-${MONTHS[date.month - 1] ?? ""}`,
   planActive: (date: { day: number; month: number }) => `Obunangiz ${date.day}-${MONTHS[date.month - 1] ?? ""}gacha faol`,
@@ -64,8 +73,10 @@ export const PRICING_COPY = {
     "Imtihondagidek: 4 qism, xuddi imtihon formatida",
     "Har partda nega 5 emas, 4 olganingizni aniq ko‘rsatadi",
     "Xatongizni qaysi dars tuzatishini aytadi va o‘sha darsga yo‘naltiradi",
-    "Natija imtihonga juda yaqin: CEFRO asoschisi mockda 62, haqiqiy imtihonda 65 ball oldi",
+    "Imtihondagi baholash mezonlari asosida tekshiriladi",
   ],
+  // Owner approved, 14 Dec: the founder's own result as a fact, not a promise (to be replaced by students' real results).
+  mockFounderNote: "Asoschimizning tajribasi: mock — 62, imtihon — 65",
   mockBuy: "1 ta mockni sotib olish",
   mockNote: "Darslar ochilmaydi, hisobingizga faqat 1 ta mock qo‘shiladi.",
   /** Not signed in: the plan is given to an account, so sign-up comes first. */

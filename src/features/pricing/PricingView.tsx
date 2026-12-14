@@ -87,6 +87,9 @@ export function PricingView({
           </PillAction>
         )}
         <p className="text-label text-fg-muted">{copy.mockNote}</p>
+        <p className="text-caption text-fg-subtle" data-testid="mock-founder-note">
+          {copy.mockFounderNote}
+        </p>
       </div>
     </Card>
   );

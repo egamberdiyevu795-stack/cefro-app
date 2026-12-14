@@ -89,7 +89,7 @@ describe("Telegram bot login (owner, 9 Dec: tap, Start in Telegram, signed in)",
     const { id, browserSecret } = await createLoginRequest(db, now);
     const later = new Date(now.getTime() + 16 * 60_000);
     expect(await confirmLoginRequest(db, id, { id: "1", username: null, firstName: null }, later)).toBe(false);
-    expect(await claimLoginRequest(db, id, browserSecret, later)).toEqual({ state: "invalid" });
+    expect(await claimLoginRequest(db, id, browserSecret, later)).toEqual({ state: "invalid", reason: "expired" });
     await pressStart("0".repeat(32));
     expect(sent.at(-1)).toMatchObject({ text: TELEGRAM_COPY.loginExpired });
     expect((await db.select().from(telegramLoginRequests).all())[0].confirmedAt).toBeNull();

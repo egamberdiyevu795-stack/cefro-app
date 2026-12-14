@@ -120,9 +120,23 @@ export function telegramLogin(db: Db): BetterAuthPlugin {
         const id = typeof (ctx.body as { id?: unknown } | undefined)?.id === "string" ? (ctx.body as { id: string }).id : "";
         const claim = await claimLoginRequest(db, id, ctx.getCookie(LOGIN_COOKIE));
         if (claim.state === "pending") return ctx.json({ pending: true }); // the route answers this as 202
-        if (claim.state === "invalid") throw new APIError("UNAUTHORIZED", { code: "telegram_login_invalid", message: FAILED });
+        // 14 Dec: every non-pending outcome goes to PostHog by request id (telegram_login_opened → telegram_start_received →
+        // this), so a student who "pressed Start and nothing changed" shows exactly why.
+        const logClaim = (result: string, detail?: string) =>
+          void capturePostHogEvent(`telegram-login:${id || "none"}`, "telegram_claim_result", { request_id: id, result, detail: detail ?? null }).catch(() => undefined);
+        if (claim.state === "invalid") {
+          logClaim("refused", claim.reason);
+          throw new APIError("UNAUTHORIZED", { code: "telegram_login_invalid", message: FAILED });
+        }
         ctx.setCookie(LOGIN_COOKIE, "", { httpOnly: true, path: "/api/auth", maxAge: 0 });
-        return finishTelegramSignIn(ctx, db, claim.identity);
+        try {
+          const done = await finishTelegramSignIn(ctx, db, claim.identity);
+          logClaim("signed_in");
+          return done;
+        } catch (error) {
+          logClaim("sign_in_failed", error instanceof APIError ? String(error.body?.code ?? error.status) : "error");
+          throw error;
+        }
       }),
       // The bot's "CEFRO’ga kirish" button after Start (bot-login.ts LOGIN_FINISH_PATH): finishes the sign-in in whatever browser
       // opens it, then Home (a new account: the welcome screen). Used, expired or unknown: the sign-in page, never an error page.

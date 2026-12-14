@@ -45,6 +45,9 @@ export function telegramAppUrl(webUrl: string): string | null {
   }
 }
 
+/** A link older than this is replaced before it is used (requests live 15 minutes, and are reused with 5+ left). */
+const STALE_MS = 9 * 60_000;
+
 function isPhone(): boolean {
   return typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 }
@@ -53,7 +56,7 @@ const FAILED = "Telegram orqali kirib bo’lmadi. Qayta urinib ko’ring.";
 const OFFLINE = "CEFRO’ga ulanib bo’lmadi. Internetni tekshirib, qayta urinib ko’ring.";
 
 export function TelegramLoginButton({ next }: { bot: string; next: string }) {
-  const [request, setRequest] = useState<{ id: string; url: string } | null>(null);
+  const [request, setRequest] = useState<{ id: string; url: string; at: number } | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notOpened, setNotOpened] = useState(false);
@@ -62,17 +65,23 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
   const left = useRef(false);
   const busy = useRef(false);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (): Promise<{ id: string; url: string; at: number } | null> => {
     try {
       const response = await fetch("/api/auth/telegram-bot/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ next }), credentials: "same-origin" });
-      if (!response.ok) return setError(FAILED);
+      if (!response.ok) {
+        setError(FAILED);
+        return null;
+      }
       const body = (await response.json()) as { id: string; url: string; reused?: boolean };
-      setRequest({ id: body.id, url: body.url });
+      const fresh = { id: body.id, url: body.url, at: Date.now() };
+      setRequest(fresh);
       // This browser's request was still open (the page reloaded while the student was in Telegram): look at once whether
       // Start was pressed, and keep looking, so coming back finishes the sign-in without a second tap.
       if (body.reused) setWaiting(true);
+      return fresh;
     } catch {
       setError(OFFLINE);
+      return null;
     }
   }, [next]);
 
@@ -128,23 +137,36 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
     };
   }, [waiting, check]);
 
-  function openTelegram(event: { preventDefault: () => void }, req: { id: string; url: string }) {
+  function openTelegram(event: { preventDefault: () => void }, req: { id: string; url: string; at: number }) {
     setError(null);
     setBackNoStart(false);
     left.current = false;
     setWaiting(true);
-    const app = isPhone() ? telegramAppUrl(req.url) : null;
-    onPostHog((posthog) => posthog.capture("telegram_login_opened", { request_id: req.id, via: app ? "app" : "web" }));
-    if (!app) return; // desktop: the t.me link in a new tab
+    const phone = isPhone() && telegramAppUrl(req.url) !== null;
+    onPostHog((posthog) => posthog.capture("telegram_login_opened", { request_id: req.id, via: phone ? "app" : "web" }));
+    if (!phone) return; // desktop: the t.me link in a new tab (kept fresh by the timer below)
     event.preventDefault();
     setNotOpened(false);
-    window.location.href = app;
+    // A link made long ago (the page stayed open) would reach the bot expired: make a fresh one first (14 Dec).
+    const go = async () => {
+      const fresh = Date.now() - req.at > STALE_MS ? ((await start()) ?? req) : req;
+      const app = telegramAppUrl(fresh.url);
+      if (app) window.location.href = app;
+    };
+    void go();
     // Still on this page after 2 s: the app did not open (not installed, or the browser blocked it). Offer the web link,
     // which needs a fresh tap (a browser opens a new tab only from a tap).
     window.setTimeout(() => {
       if (document.visibilityState === "visible" && !left.current) setNotOpened(true);
-    }, 2000);
+    }, 2500);
   }
+
+  // An idle page keeps its link fresh (the request lives 15 minutes; 14 Dec, PostHog: expired links reached the bot).
+  useEffect(() => {
+    if (waiting || !request) return;
+    const id = window.setTimeout(() => void start(), Math.max(0, STALE_MS - (Date.now() - request.at)));
+    return () => window.clearTimeout(id);
+  }, [waiting, request, start]);
 
   return (
     <div className="space-y-3" data-testid="telegram-login">

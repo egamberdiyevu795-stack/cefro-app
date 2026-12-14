@@ -122,7 +122,7 @@ export const PART3_LESSON_6: LessonFlow = {
           ? msg(lesson4Take(ctx) ? "✓ Tabriklayman! Part 3 darslari tugadi va natijangiz 4-darsdagidan yaxshiroq." : "✓ Tabriklayman! Part 3 darslari tugadi va yakuniy sinovda hamma tekshiruvlar ✓.", "good")
           : msg("Part 3 darslari tugadi. Ba’zi joylar hali qiyin: “!” belgili joylarni yana bir marta mashq qilib ko’ring."),
         msg("Endi sizda Part 3 uchun to’liq usul bor: skelet, fikrni kengaytirish va imtihon kuni qoidalari."),
-        ...lesson7Items(ctx),
+        ...lesson7Items(ctx, "3"),
       ],
     },
   ],

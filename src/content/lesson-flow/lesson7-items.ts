@@ -4,11 +4,18 @@ import type { Item, LessonContext } from "./types";
 /**
  * Part 2 (9-dars) and Part 3 (6-dars) last screen (owner, 14 Dec: every part's last lesson gives one free scored test):
  * why there is no scored test this time. Only lines Umid already approved for Part 1.1 / 1.2 lesson 7.
- * "ai" adds no line here: those lessons' approved "ai" lines promise a comparison the Part 2 / 3 result page does not show.
- * TODO(owner): a short Kapi line for "ai" ("the next test is scored by the AI, once, free").
+ * "ai": its own line (written by Claude at the owner's request, 14 Dec): the Part 1 lines promise a comparison the Part 2 / 3
+ * result page does not show. Part 2 scores the same card again; Part 3 a new topic.
  */
-export function lesson7Items(ctx: Pick<LessonContext, "lesson7Ai" | "lesson7State">): Item[] {
+export const LESSON7_AI_LINE = {
+  "2": "Endi shu savolga yana bir marta javob bering: bu safar javobingizni AI baholaydi. Bu sinov bir marta bepul.",
+  "3": "Endi yangi mavzu: javobingizni AI baholaydi. Bu sinov bir marta bepul.",
+} as const;
+
+export function lesson7Items(ctx: Pick<LessonContext, "lesson7Ai" | "lesson7State">, part: "2" | "3"): Item[] {
   switch (lesson7StateOf(ctx)) {
+    case "ai":
+      return [{ kind: "msg", text: LESSON7_AI_LINE[part] }];
     case "used":
       return [{ kind: "msg", text: "Bepul AI baholash allaqachon ishlatilgan. Bu safar sinovni o’zingiz tekshirdingiz." }];
     case "limit":

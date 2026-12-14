@@ -78,12 +78,29 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
     }
     setBusy(true);
     try {
-      const response = await fetch(isRegister ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email", {
+      let response = await fetch(isRegister ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         body: JSON.stringify(isRegister ? { email, password, name: "" } : { email, password }),
       });
+      // Sign-up with an email that already has an account (14 Dec, a student's complaint: she came back to "Hisob ochish"
+      // with her email and was only told she could not): try signing in with what she typed. Right password: she is in.
+      let signedInInstead = false;
+      if (isRegister && response.status === 422) {
+        const login = await fetch("/api/auth/sign-in/email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ email, password }),
+        });
+        if (login.ok) {
+          response = login;
+          signedInInstead = true;
+        } else {
+          return fieldError("password", EXISTING_ACCOUNT_WRONG_PASSWORD);
+        }
+      }
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { message?: string; error?: { code?: string; message?: string } } | null;
         // The server's own name check (sign-up; never hit by this form, which sends no name): its message says what to change.
@@ -99,13 +116,13 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
         // The page reloads below, so PostHog is loaded now if the page had not done it yet (1 s at most, then the sign-in
         // goes on without it: features/growth/posthog-client.ts).
         const posthog = await postHogSoon(1000);
-        posthog?.identify(signedIn.userId, { email, role: isRegister ? role : undefined });
-        if (isRegister) posthog?.capture("user_signed_up", { role, method: "email" });
-        else posthog?.capture("user_signed_in", { method: "email" });
+        posthog?.identify(signedIn.userId, { email, role: isRegister && !signedInInstead ? role : undefined });
+        if (isRegister && !signedInInstead) posthog?.capture("user_signed_up", { role, method: "email" });
+        else posthog?.capture("user_signed_in", { method: "email", via: signedInInstead ? "register_form" : undefined });
       }
       // The account exists and is signed in; now its role. A failure here leaves a working student account, and the
       // Account page can still switch it, so it never costs the person their sign-up.
-      if (isRegister && role === "teacher") {
+      if (isRegister && !signedInInstead && role === "teacher") {
         const roleResponse = await fetch("/api/account/role", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -206,6 +223,9 @@ function RoleSegment({ current, onPick, ready }: { current: "student" | "teacher
     </>
   );
 }
+
+/** DRAFT (Claude, 14 Dec): sign-up with an email that already has an account, and a password that does not match it. */
+export const EXISTING_ACCOUNT_WRONG_PASSWORD = "Bu email bilan hisob allaqachon bor, lekin parol mos kelmadi. Pastdagi «Kirish» orqali kiring yoki parolni tiklang.";
 
 function friendlyMessage(status: number, serverMessage: string | undefined, isRegister: boolean): string {
   if (status === 429) return serverMessage ?? "Urinishlar juda ko’p. Bir necha daqiqa kutib, qayta urinib ko’ring.";

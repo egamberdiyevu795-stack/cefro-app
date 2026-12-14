@@ -16,6 +16,8 @@ import type { TelegramIdentity } from "@/server/auth/telegram-verify";
 export const LOGIN_PAYLOAD_PREFIX = "login_";
 export const LOGIN_COOKIE = "cefro_tg_login";
 export const LOGIN_TTL_SECONDS = 15 * 60;
+/** An open request is reused (a reload) only with at least this long left, unless Start already confirmed it. */
+const REUSE_MIN_LEFT_MS = 5 * 60_000;
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
@@ -66,22 +68,26 @@ export async function confirmLoginRequest(db: Db, id: string, identity: Telegram
   return result.rowsAffected === 1;
 }
 
-export type ClaimResult = { state: "pending" } | { state: "invalid" } | { state: "ok"; identity: TelegramIdentity; nextPath?: string | null };
+/** Why a claim was refused (14 Dec: logged to PostHog, so a failed Telegram sign-in says which step broke). */
+export type ClaimRefusal = "bad_input" | "no_request" | "already_used" | "expired" | "other_browser" | "race";
+export type ClaimResult = { state: "pending" } | { state: "invalid"; reason?: ClaimRefusal } | { state: "ok"; identity: TelegramIdentity; nextPath?: string | null };
 
 /** The browser asks "did they press Start?". Ok exactly once, and only with the cookie of the browser that made the request. */
 export async function claimLoginRequest(db: Db, id: string, browserSecret: string | null | undefined, now = new Date()): Promise<ClaimResult> {
-  if (!/^[0-9a-f]{32}$/.test(id) || !browserSecret) return { state: "invalid" };
+  if (!/^[0-9a-f]{32}$/.test(id) || !browserSecret) return { state: "invalid", reason: "bad_input" };
   const row = await db.select().from(telegramLoginRequests).where(eq(telegramLoginRequests.id, id)).get();
-  if (!row || row.usedAt || row.expiresAt <= now.toISOString()) return { state: "invalid" };
+  if (!row) return { state: "invalid", reason: "no_request" };
+  if (row.usedAt) return { state: "invalid", reason: "already_used" };
+  if (row.expiresAt <= now.toISOString()) return { state: "invalid", reason: "expired" };
   const given = Buffer.from(sha256(browserSecret));
-  if (given.length !== row.browserHash.length || !timingSafeEqual(given, Buffer.from(row.browserHash))) return { state: "invalid" };
+  if (given.length !== row.browserHash.length || !timingSafeEqual(given, Buffer.from(row.browserHash))) return { state: "invalid", reason: "other_browser" };
   if (!row.confirmedAt || !row.telegramId) return { state: "pending" };
   const result = await db
     .update(telegramLoginRequests)
     .set({ usedAt: now.toISOString() })
     .where(and(eq(telegramLoginRequests.id, id), isNull(telegramLoginRequests.usedAt)))
     .run();
-  if (result.rowsAffected !== 1) return { state: "invalid" };
+  if (result.rowsAffected !== 1) return { state: "invalid", reason: "race" };
   return { state: "ok", identity: { id: row.telegramId, username: row.telegramUsername, firstName: row.firstName } };
 }
 
@@ -93,11 +99,15 @@ export async function claimLoginRequest(db: Db, id: string, browserSecret: strin
 export async function findOpenLoginRequest(db: Db, browserSecret: string | null | undefined, now = new Date()): Promise<string | null> {
   if (!browserSecret) return null;
   const row = await db
-    .select({ id: telegramLoginRequests.id, expiresAt: telegramLoginRequests.expiresAt })
+    .select({ id: telegramLoginRequests.id, expiresAt: telegramLoginRequests.expiresAt, confirmedAt: telegramLoginRequests.confirmedAt })
     .from(telegramLoginRequests)
     .where(and(eq(telegramLoginRequests.browserHash, sha256(browserSecret)), isNull(telegramLoginRequests.usedAt)))
     .get();
-  return row && row.expiresAt > now.toISOString() ? row.id : null;
+  if (!row || row.expiresAt <= now.toISOString()) return null;
+  // 14 Dec (PostHog: Start reached the bot but the request had expired, so the bot said "old link" and the page never
+  // finished): a request not yet confirmed with under 5 minutes left is not handed out again; a fresh one is made.
+  if (!row.confirmedAt && new Date(row.expiresAt).getTime() - now.getTime() < REUSE_MIN_LEFT_MS) return null;
+  return row.id;
 }
 
 /*
@@ -141,6 +151,6 @@ export async function claimConfirmedLoginRequest(db: Db, id: string, now = new D
     .set({ finishedAt: now.toISOString() })
     .where(and(eq(telegramLoginRequests.id, id), isNull(telegramLoginRequests.finishedAt)))
     .run();
-  if (result.rowsAffected !== 1) return { state: "invalid" };
+  if (result.rowsAffected !== 1) return { state: "invalid", reason: "race" };
   return { state: "ok", identity: { id: row.telegramId, username: row.telegramUsername, firstName: row.firstName }, nextPath: row.nextPath };
 }

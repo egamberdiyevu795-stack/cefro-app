@@ -10,6 +10,9 @@ import type { HistoryAttempt, HistoryMock } from "@/domain/speaking/history";
 import { AccountTab } from "@/features/dashboard/AccountTab";
 import { ExamDate } from "@/features/dashboard/ExamDate";
 import { ExamDatePrompt } from "@/features/dashboard/ExamDatePrompt";
+import { NextStepCard } from "@/features/dashboard/NextStepCard";
+import type { ExamPartId } from "@/domain/speaking/exam-part";
+import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { TrialPill } from "@/features/dashboard/TrialPill";
 import { lessonAccessFor } from "@/server/access/plan";
 import { PLAN, TRIAL } from "@/config/pricing";
@@ -195,6 +198,16 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     resumeAt: Object.fromEntries(Object.entries(lessonProgress?.resume ?? {}).map(([step, r]) => [step, r.at])),
     start: lessonProgress?.start?.part,
   });
+  // Owner, 14 Dec: right after the first lesson, Home's first card is the part the student said is hardest, with one black
+  // button to its next lesson, until they finish a lesson of that part. Mock mode shows it with `?boshlash=<part>`.
+  const demoStart = mock && typeof query.boshlash === "string" && ["1.1", "1.2", "2", "3"].includes(query.boshlash) ? (query.boshlash as ExamPartId) : null;
+  const nextStep = demoStart
+    ? homeLesson({ done: { [SPEAKING_INTRO_STEP]: now.getTime() }, resumeAt: {}, start: demoStart })
+    : !isTeacher && lessonProgress?.start && lesson.kind === "next" && lesson.doneInPart === 0
+      ? lesson
+      : null;
+  // The next-step card holds the page's one black button while it shows.
+  const quietFirst = quietNext || nextStep !== null;
   const recent = recentRows(demoMock ? [...attempts, ...demoMock.attempts] : attempts, mocks, RECENT_ATTEMPT_COUNT).map((row) => ({
     ...row,
     href: row.mock ? (mock ? DEMO_MOCK_HREF : row.href) : link(row.href),
@@ -255,10 +268,22 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
           </header>
 
           <main id="main" className="grid grid-cols-1 gap-4 pb-28 md:pb-0 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)]">
+            {nextStep?.kind === "next" && (
+              <NextStepCard
+                part={nextStep.part}
+                partLabel={nextStep.partLabel}
+                lessonName={nextStep.name}
+                href={mockLink(nextStep.href, mock)}
+                className="order-first lg:col-span-2"
+              />
+            )}
+            {/* Right under it, the exam countdown (and the date question, ExamDatePrompt, for a student without one). */}
+            {nextStep?.kind === "next" && countdown && examSlot("card", "order-first lg:col-span-2")}
             {guest && <GuestCard className="order-first lg:col-span-2" />}
             {/* Owner, 13 Dec: a student with no speaking date is asked for it as Home opens. A brand-new student is asked at
                 the end of the intro instead, so this waits until they have done something (the intro, a lesson or a mock). */}
-            {flags.examCountdown && !mock && signedIn && !isTeacher && (lessonProgress?.start || lessonsDone > 0 || (realAttempts?.length ?? 0) > 0) && (
+            {/* 14 Dec: not while the next-step card shows; its countdown card right below asks for the date in place. */}
+            {flags.examCountdown && !mock && signedIn && !isTeacher && !nextStep && (lessonProgress?.start || lessonsDone > 0 || (realAttempts?.length ?? 0) > 0) && (
               <ExamDatePrompt state={exam} range={lessonProgress?.start?.exam} today={today} max={addDays(today, MAX_DAYS_AHEAD)} nowMs={now.getTime()} />
             )}
             {classes && (
@@ -281,8 +306,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>
-                <PractiseNextCard next={next} quiet={quietNext} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />
-                {countdown && examSlot("card", "order-2 lg:order-none lg:col-start-2 lg:row-start-1")}
+                <PractiseNextCard next={next} quiet={quietFirst} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />
+                {countdown && !nextStep && examSlot("card", "order-2 lg:order-none lg:col-start-2 lg:row-start-1")}
                 <ProgressCard
                   progress={summary}
                   className="lg:col-start-1 lg:row-start-2"
@@ -304,10 +329,10 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                   lessonsFirst={lessonsFirst}
                   lesson={lesson}
                   mock={mock}
-                  quiet={quietNext}
+                  quiet={quietFirst}
                   className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")}
                 />
-                {countdown && examSlot("card", "order-2 lg:order-none lg:col-start-2 lg:row-start-1")}
+                {countdown && !nextStep && examSlot("card", "order-2 lg:order-none lg:col-start-2 lg:row-start-1")}
                 <ProgressPreviewCard preview={progressPreview(attempts, { target, now })} className="order-3 lg:order-none lg:col-start-1 lg:row-start-2" />
                 <ExamPartsCard
                   // Before the first mock the Lessons card already says where to start (Part 1.2, Umid, 9 Dec): no second,

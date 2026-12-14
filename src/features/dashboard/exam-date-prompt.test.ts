@@ -24,21 +24,18 @@ describe("speaking exam date (owner, 13 Dec)", () => {
   });
 });
 
-describe("intro, last screen: the date first, the range only after 'Aniq sanani bilmayman'", () => {
+describe("intro, last screen (14 Dec): no date question; Home asks it on the countdown card", () => {
   const screen = SPEAKING_INTRO.screens.find((s) => s.id === "si-9")!;
   const ctx = (answers: Record<string, string>) => ({ answers, intro: {}, details: {}, extras: {}, roundPeeks: {}, mistakes: {} }) as unknown as LessonContext;
   const kinds = (answers: Record<string, string>) => screen.items(ctx(answers)).map((i) => (i.kind === "choice" ? `choice:${i.id}` : i.kind));
 
-  it("shows the date picker and no range question at first", () => {
-    expect(kinds({})).toContain("exam-date");
-    expect(kinds({})).not.toContain(`choice:${EXAM_CHOICE_ID}`);
-    expect(kinds({ [EXAM_DATE_ID]: EXAM_DATE_UNKNOWN })).toContain(`choice:${EXAM_CHOICE_ID}`);
+  it("has no date picker and no range question, whatever was answered", () => {
+    expect(kinds({})).not.toContain("exam-date");
+    expect(kinds({ [EXAM_DATE_ID]: EXAM_DATE_UNKNOWN })).not.toContain(`choice:${EXAM_CHOICE_ID}`);
   });
 
-  it("goes on with a date (or a range) and a part, never with the part alone", () => {
-    expect(screen.ready!(ctx({ [START_CHOICE_ID]: "2" }))).toBe(false);
-    expect(screen.ready!(ctx({ [EXAM_DATE_ID]: "2027-01-10", [EXAM_CHOICE_ID]: "lt1m", [START_CHOICE_ID]: "2" }))).toBe(true);
-    expect(screen.ready!(ctx({ [EXAM_DATE_ID]: EXAM_DATE_UNKNOWN, [START_CHOICE_ID]: "2" }))).toBe(false);
-    expect(screen.ready!(ctx({ [EXAM_DATE_ID]: EXAM_DATE_UNKNOWN, [EXAM_CHOICE_ID]: "unknown", [START_CHOICE_ID]: "2" }))).toBe(true);
+  it("goes on with the part alone", () => {
+    expect(screen.ready!(ctx({}))).toBe(false);
+    expect(screen.ready!(ctx({ [START_CHOICE_ID]: "2" }))).toBe(true);
   });
 });

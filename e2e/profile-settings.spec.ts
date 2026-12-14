@@ -359,8 +359,9 @@ test.describe("real account", () => {
     page.on("request", (r) => {
       if (r.isNavigationRequest()) navigations.push(r.url());
     });
-    await page.goto("/profile", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeDisabled();
+    // "commit": the page's HTML is arriving; DOMContentLoaded waits for the deferred scripts, which are held.
+    await page.goto("/profile", { waitUntil: "commit" });
+    await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeDisabled({ timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Hisobimni o’chirish" })).toBeDisabled();
     // Enter in a password field before the scripts run sends nothing (the only submit button is disabled).
     await page.getByLabel("Hozirgi parol").fill("typed early");
@@ -372,8 +373,8 @@ test.describe("real account", () => {
 
     await page.unroute("**/_next/static/chunks/**");
     await page.route("**/_next/static/chunks/**", hold());
-    await page.goto(TASK_URL, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeDisabled();
+    await page.goto(TASK_URL, { waitUntil: "commit" });
+    await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeDisabled({ timeout: 30_000 });
     release();
     await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeEnabled({ timeout: 30_000 });
     await page.unroute("**/_next/static/chunks/**");

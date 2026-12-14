@@ -43,16 +43,7 @@ export function examWhenFromDays(days: number): ExamWhen {
   return "gt3m";
 }
 
-// Approved by Umid 13 Dec: the exam question, its options, the lead line and the note for "3 oydan ko‘p".
-const EXAM_LEAD = "Bu darslar imtihoniga oz qolgan va B1 dan B2 yoki C1 ga chiqmoqchi bo‘lganlar uchun eng tez yo‘l.";
-const EXAM_QUESTION = "Imtihoningizga qancha qoldi?";
-const EXAM_OPTIONS: ChoiceOption[] = [
-  { id: "lt2w", label: "2 haftadan kam" },
-  { id: "lt1m", label: "1 oygacha" },
-  { id: "1to3m", label: "1–3 oy" },
-  { id: "gt3m", label: "3 oydan ko‘p" },
-  { id: "unknown", label: "Bilmayman" },
-];
+// The exam question, its options and lead line (approved 13 Dec) left this lesson on 14 Dec: Home asks the date now.
 export const EXAM_FAR_NOTE =
   "Imtihoningizga hali vaqt bor, bu yaxshi. Hozircha umumiy ingliz tilingizni kuchaytirishga e’tibor bering: so‘z boyligi, grammatika, ko‘proq gapirish. Bu darslardagi strukturalar imtihonga oz qolganda eng ko‘p foyda beradi, ularni imtihondan 3–4 hafta oldin boshlang. Vaqti kelganda sizga eslatib qo‘yaman.";
 
@@ -211,18 +202,13 @@ export const SPEAKING_INTRO: LessonFlow = {
       title: "Qaysi partdan boshlaymiz?",
       finish: true,
       startChoice: START_CHOICE_ID,
-      button: () => "Birinchi darsni boshlash",
-      // A date, or "Aniq sanani bilmayman" and then a range; and a part.
-      ready: (ctx) => isExamWhen(ctx.answers[EXAM_CHOICE_ID]) && isStartPart(ctx.answers[START_CHOICE_ID]),
+      // Owner, 14 Dec: the button opens Home (the part's card is first there), not the lesson, so it no longer says
+      // "Birinchi darsni boshlash".
+      button: () => "Davom etish",
+      // Owner, 14 Dec: only the part here. The speaking date is asked on Home, on the countdown card where it is used
+      // (ExamDatePrompt), so this screen is short and ends on the one choice that decides the next lesson.
+      ready: (ctx) => isStartPart(ctx.answers[START_CHOICE_ID]),
       items: (ctx) => [
-        ...msgs(EXAM_LEAD),
-        // Owner, 13 Dec: the exact speaking date first; no Skip. "Aniq sanani bilmayman" (small) opens the range question,
-        // because many students only learn their speaking day about a week before, and a made-up date is worse than none.
-        { kind: "exam-date", id: EXAM_DATE_ID, rangeId: EXAM_CHOICE_ID },
-        ...(ctx.answers[EXAM_DATE_ID] === EXAM_DATE_UNKNOWN
-          ? [...msgs(EXAM_QUESTION), { kind: "choice", id: EXAM_CHOICE_ID, free: true, ordered: true, layout: "stack", options: EXAM_OPTIONS } as const]
-          : []),
-        ...(ctx.answers[EXAM_CHOICE_ID] === "gt3m" ? msgs(EXAM_FAR_NOTE) : []),
         // Approved by Umid 11 Dec: screen 9's question.
         ...msgs("Qaysi partda ko‘proq qiynalasiz? Shu partdan boshlaymiz."),
         { kind: "choice", id: START_CHOICE_ID, free: true, ordered: true, layout: "stack", options: startOptions(ctx) },

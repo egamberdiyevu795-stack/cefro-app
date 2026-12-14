@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getLessonFlow, type LessonContext } from "@/content/lesson-flow";
-import { EXAM_CHOICE_ID, EXAM_FAR_NOTE, FREE_CHECK_LINE, START_CHOICE_ID, START_HREF, START_RECOMMENDED_TAG, SPEAKING_INTRO } from "@/content/lesson-flow/speaking-intro";
+import { EXAM_CHOICE_ID, FREE_CHECK_LINE, START_CHOICE_ID, START_HREF, START_RECOMMENDED_TAG, SPEAKING_INTRO } from "@/content/lesson-flow/speaking-intro";
 import { mergeProgress, parseProgress } from "@/domain/lessons/progress";
 import { homeLesson, lessonName } from "./home-lesson";
 
@@ -58,8 +58,8 @@ describe("Speakingga tanishtiruv", () => {
     expect(getLessonFlow("speaking-intro")).toBe(SPEAKING_INTRO);
     expect(SPEAKING_INTRO.screens).toHaveLength(8);
     const kinds = new Set(SPEAKING_INTRO.screens.flatMap((s) => s.items(ctx())).map((i) => i.kind));
-    // "exam-date": the speaking date on the last screen (a native date picker, no AI, no recording).
-    expect([...kinds].sort()).toEqual(["card", "choice", "exam-date", "msg"]);
+    // 14 Dec: no speaking date here any more (Home asks it on the countdown card).
+    expect([...kinds].sort()).toEqual(["card", "choice", "msg"]);
   });
 
   it("screen 6: three options in the spec's order, Part 1.1 is right", () => {
@@ -80,14 +80,13 @@ describe("Speakingga tanishtiruv", () => {
     expect(FREE_CHECK_LINE).not.toContain("Part 3");
   });
 
-  it("screen 9: five options, the button waits for a pick, each opens its part's lesson 0 (Bilmayman: Part 1.2)", () => {
+  it("screen 9: only the part (14 Dec); the button waits for a pick and says Davom etish (it opens Home)", () => {
     const s = screen("si-9");
     expect(s.startChoice).toBe(START_CHOICE_ID);
-    expect(s.button?.(ctx())).toBe("Birinchi darsni boshlash");
+    expect(s.button?.(ctx())).toBe("Davom etish");
     expect(s.ready?.(ctx())).toBe(false);
-    // Both questions must be answered: how long until the exam (13 Dec) and the part.
-    expect(s.ready?.(ctx({ [START_CHOICE_ID]: "2" }))).toBe(false);
-    expect(s.ready?.(ctx({ [EXAM_CHOICE_ID]: "1to3m", [START_CHOICE_ID]: "2" }))).toBe(true);
+    expect(s.ready?.(ctx({ [START_CHOICE_ID]: "2" }))).toBe(true);
+    expect(JSON.stringify(s.items(ctx({ [START_CHOICE_ID]: "2" })))).not.toContain(EXAM_CHOICE_ID);
     expect(START_HREF).toEqual({
       "1.1": "/learn/part-1-1-lesson-0",
       "1.2": "/learn/part-1-2-lesson-0",
@@ -98,14 +97,6 @@ describe("Speakingga tanishtiruv", () => {
     const tagged = (c: LessonContext) => s.items(c).flatMap((i) => (i.kind === "choice" ? i.options.filter((o) => o.tag) : []));
     expect(tagged(ctx())).toEqual([]);
     expect(tagged(ctx({}, { startRecommended: "2" }))).toEqual([expect.objectContaining({ id: "2", tag: START_RECOMMENDED_TAG })]);
-  });
-
-  it("screen 9: the note for an exam more than 3 months away shows only for that pick", () => {
-    const s = screen("si-9");
-    const texts = (c: LessonContext) => s.items(c).flatMap((i) => (i.kind === "msg" ? [i.text] : []));
-    expect(texts(ctx({ [EXAM_CHOICE_ID]: "gt3m" }))).toContain(EXAM_FAR_NOTE);
-    for (const exam of ["lt2w", "lt1m", "1to3m", "unknown"]) expect(texts(ctx({ [EXAM_CHOICE_ID]: exam }))).not.toContain(EXAM_FAR_NOTE);
-    expect(texts(ctx())).not.toContain(EXAM_FAR_NOTE);
   });
 
   it("uses ‘ and ’ only, never a plain apostrophe", () => {

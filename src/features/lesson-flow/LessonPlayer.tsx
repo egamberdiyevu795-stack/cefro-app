@@ -36,8 +36,7 @@ import { LessonRating } from "@/features/growth/LessonRating";
 import { LessonInvite } from "@/features/growth/LessonInvite";
 import { invitesAfter } from "@/features/growth/lesson-invite";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveStartPart, saveTyped, seedFromServer, watchPending } from "./progress";
-import { EXAM_CHOICE_ID, EXAM_DATE_ID, START_HREF, isExamWhen, isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
-import { isCalendarDay } from "@/domain/exam-date";
+import { isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import { ExamDatePick } from "./ExamDatePick";
 import { coverageText } from "./coverage";
 import { MUTE_KEY, playSound } from "./sounds";
@@ -50,6 +49,13 @@ import { Part12AnswerMap, Part12View, PreloadPairs } from "./Part12Pieces";
 import { part11Open } from "@/content/lesson-flow/part1-1-pieces";
 import { part12Open } from "@/content/lesson-flow/part1-2-pieces";
 
+
+/** Where the first lesson's last button goes (owner, 14 Dec): Home, where the chosen part's card is first. */
+const AFTER_INTRO_HREF = "/dashboard";
+/** In mock mode Home shows that card from `?boshlash=<part>` (nothing is saved). */
+function afterIntroHref(demo: boolean, part: StartPart): string {
+  return demo ? `${mockLink(AFTER_INTRO_HREF, true)}${part !== "unknown" ? `&boshlash=${part}` : "&boshlash=1.2"}` : AFTER_INTRO_HREF;
+}
 /** Every lesson's step, for "is this the part's last lesson" (the invite under a finished lesson). */
 const LESSON_STEPS = LESSON_FLOWS.map((f) => f.step);
 
@@ -836,16 +842,11 @@ function ScreenView({
     const part = screen.startChoice ? ctx.answers[screen.startChoice] : undefined;
     if (!isStartPart(part)) return;
     setLeaving(true);
-    const exam = ctx.answers[EXAM_CHOICE_ID];
-    // The exact speaking date (owner, 13 Dec): kept for this browser's identity, so it joins the account made next. Tried
-    // for up to 8 s and kept for later on a bad network, never holding the student back.
-    const date = ctx.answers[EXAM_DATE_ID];
-    const saves: Promise<unknown>[] = [onStartPart(part, isExamWhen(exam) ? exam : undefined)];
-    if (!demo && isCalendarDay(date)) saves.push(saveReliably("/api/account/exam-date", { date }));
-    await Promise.all(saves);
-    // A visitor with no account signs up first (owner, 11 Dec: so lesson reminders can reach them), then the lesson opens.
-    // The pick is kept for this browser's identity and joins the new account with the rest of its progress.
-    router.push(signedIn || demo ? mockLink(START_HREF[part], demo) : `/register?next=${encodeURIComponent(START_HREF[part])}`);
+    // The speaking date is asked on Home now (owner, 14 Dec); here only the part is kept.
+    await onStartPart(part);
+    // A visitor with no account signs up first (owner, 11 Dec: so lesson reminders can reach them). Then Home, not the
+    // lesson (owner, 14 Dec): the student sees where they are (exam countdown, parts) and the chosen part's card first.
+    router.push(signedIn || demo ? afterIntroHref(demo, part) : `/register?next=${encodeURIComponent(AFTER_INTRO_HREF)}`);
   };
   const finishIntro = async () => {
     setLeaving(true);
@@ -856,7 +857,7 @@ function ScreenView({
   // Speakingga tanishtiruv, last screen: once a part is picked, where its button goes (sign-up for a visitor, else the
   // part's first lesson) is fetched ahead, so the tap opens it at once instead of waiting for the server on mobile data.
   const pickedPart = screen.startChoice ? ctx.answers[screen.startChoice] : undefined;
-  const pickedHref = isStartPart(pickedPart) ? (signedIn || demo ? mockLink(START_HREF[pickedPart], demo) : `/register?next=${encodeURIComponent(START_HREF[pickedPart])}`) : null;
+  const pickedHref = isStartPart(pickedPart) ? (signedIn || demo ? afterIntroHref(demo, pickedPart) : `/register?next=${encodeURIComponent(AFTER_INTRO_HREF)}`) : null;
   useEffect(() => {
     if (pickedHref) router.prefetch(pickedHref);
   }, [pickedHref, router]);

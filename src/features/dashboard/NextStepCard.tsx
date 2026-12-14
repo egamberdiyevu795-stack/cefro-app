@@ -22,9 +22,11 @@ export function NextStepCard({ part, partLabel, lessonName, href, className }: {
         {NEXT_STEP_COPY.title(partLabel)}
       </p>
       <p className="mt-1 text-label text-fg-muted">{lessonName}</p>
-      <PillButton href={href} size="lg" className="mt-4 w-full" data-testid="next-step-start">
-        {NEXT_STEP_COPY.button}
-      </PillButton>
+      <div className="mt-4" data-testid="next-step-start" data-href={href}>
+        <PillButton href={href} size="lg" className="w-full">
+          {NEXT_STEP_COPY.button}
+        </PillButton>
+      </div>
     </Card>
   );
 }

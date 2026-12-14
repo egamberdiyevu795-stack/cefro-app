@@ -73,7 +73,7 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   // Home first: the chosen part's card, its one black button to Part 2 lesson 0, and the countdown card right under it.
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("next-step-card")).toHaveAttribute("data-part", "2");
-  await expect(page.getByTestId("next-step-start")).toHaveAttribute("href", "/learn/part-2-lesson-0");
+  await expect(page.getByTestId("next-step-start").getByRole("link")).toHaveAttribute("href", "/learn/part-2-lesson-0");
   await expect(card).toHaveAttribute("data-lesson", "next");
   await expect(card).toContainText("Part 2 · 0 / 11 tugallandi · keyingisi: 0-dars");
   // The date is asked on the countdown card in place, not in the pop-up, while the next-step card shows.
@@ -96,7 +96,7 @@ test("a visitor with no account does the intro first, signs up after picking a p
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: "Birinchi darsni boshlash" }).click();
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
-  for (let i = 0; i < 6; i++) await next(page);
+  for (let i = 0; i < 4; i++) await next(page); // 14 Dec: part screens two by two, so si-6 is 4 screens in
   await page.getByTestId("option-si-6-easiest-p11").click();
   await expect(page.getByText(/^To‘ppa-to‘g‘ri/)).toBeVisible();
   for (let i = 0; i < 3; i++) await next(page);

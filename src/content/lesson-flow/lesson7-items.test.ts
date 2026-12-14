@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lesson7Items } from "./lesson7-items";
+import { LESSON7_AI_LINE, lesson7Items } from "./lesson7-items";
 import { PART2_LESSON_8, PART2_LESSON7_START } from "./part2-lesson-8";
 import { PART3_LESSON_6, PART3_LESSON7_START } from "./part3-lesson-6";
 import type { LessonContext } from "./types";
@@ -25,11 +25,12 @@ describe("last lesson's free scored test, Part 2 and Part 3", () => {
     expect(PART3_LESSON7_START).toBe("/practice/part3/c1-part3-smartphones-under-14?lesson=7");
   });
 
-  it("says why there is no scored test, with the approved lines only", () => {
-    expect(lesson7Items(ctx("ai"))).toEqual([]);
-    expect(lesson7Items(ctx())).toEqual([]);
-    expect(lesson7Items(ctx("used"))).toHaveLength(1);
-    expect(lesson7Items(ctx("limit"))).toHaveLength(1);
-    expect(lesson7Items(ctx("unavailable"))[0]).toMatchObject({ kind: "card" });
+  it("says why there is no scored test, one line for every state", () => {
+    expect(lesson7Items(ctx("ai"), "2")).toEqual([{ kind: "msg", text: LESSON7_AI_LINE["2"] }]);
+    expect(lesson7Items(ctx("ai"), "3")).toEqual([{ kind: "msg", text: LESSON7_AI_LINE["3"] }]);
+    expect(lesson7Items(ctx(), "2")).toEqual([]);
+    expect(lesson7Items(ctx("used"), "2")).toHaveLength(1);
+    expect(lesson7Items(ctx("limit"), "3")).toHaveLength(1);
+    expect(lesson7Items(ctx("unavailable"), "3")[0]).toMatchObject({ kind: "card" });
   });
 });

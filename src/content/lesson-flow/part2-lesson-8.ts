@@ -72,7 +72,7 @@ export const PART2_LESSON_8: LessonFlow = {
       items: (ctx) => [
         { kind: "final-compare", card: finalCard(ctx) },
         { kind: "msg", text: "Bu tekshiruv javobingiz strukturasini ko’radi. Grammatika va lug’atingizni baholamaydi." },
-        ...lesson7Items(ctx),
+        ...lesson7Items(ctx, "2"),
       ],
     },
   ],

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { ADMIN_COPY } from "@/content/copy/admin";
@@ -10,6 +11,7 @@ const copy = ADMIN_COPY.payments;
 /** Admin → Payments, "Payment card": the card the bot shows to paying students (PUT /api/admin/payment-card). Owner only. */
 export function PaymentCardForm({ initial }: { initial: { number: string; holder: string } | null }) {
   const ready = useHydrated();
+  const router = useRouter();
   const numberId = useId();
   const holderId = useId();
   const [number, setNumber] = useState(initial?.number ?? "");
@@ -33,6 +35,8 @@ export function PaymentCardForm({ initial }: { initial: { number: string; holder
       setNumber(body.card.number);
       setHolder(body.card.holder);
       setMessage({ ok: true, text: copy.cardSaved });
+      // The red "No card set" notice is drawn by the server: re-read the page so it goes away at once.
+      router.refresh();
     } catch {
       setMessage({ ok: false, text: ADMIN_COPY.students.network });
     } finally {

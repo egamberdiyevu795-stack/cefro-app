@@ -149,7 +149,7 @@ export function submitRecording(input: {
   /** Part 3: the points the student ticked on the preparation screen ("F1".."A3"). Feedback only. */
   chosenPoints?: readonly string[] | null;
   /** "8": the lesson 8 Part 2 retest (scored free once per account on the server). */
-  lesson?: "8" | null;
+  lesson?: "8" | "7" | 7 | null;
 }): Promise<{ attempt: AttemptView }> {
   const form = new FormData();
   const extension = input.audio.type.includes("mp4") ? "mp4" : input.audio.type.includes("ogg") ? "ogg" : "webm";
@@ -161,7 +161,7 @@ export function submitRecording(input: {
   form.append("clientAttemptId", input.clientAttemptId);
   if (input.questionOffsetsMs?.length) form.append("questionOffsetsMs", JSON.stringify(input.questionOffsetsMs));
   if (input.chosenPoints?.length) form.append("chosenPoints", JSON.stringify(input.chosenPoints));
-  if (input.lesson) form.append("lesson", input.lesson);
+  if (input.lesson) form.append("lesson", String(input.lesson));
   // Safe to resend thanks to clientAttemptId; slow mobile uploads get a generous timeout per try.
   const startedAt = performance.now();
   return request<{ attempt: AttemptView }>("/api/speaking/attempts", { method: "POST", body: form, timeoutMs: 180_000, retries: 4 }).then((result) => {

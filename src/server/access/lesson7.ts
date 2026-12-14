@@ -21,11 +21,31 @@ import { assertCanSubmitAttempt } from "@/server/limits/usage-limits";
  * Nothing new is stored: "used" is read from the attempts themselves (`paid_with = 'lesson7'`, by the task's part).
  */
 
-export type Lesson7Part = "1.1" | "1.2";
+/** Since 14 Dec (owner: "give every part a free evaluation at the last lesson") Part 2 and Part 3 too. */
+export type Lesson7Part = "1.1" | "1.2" | "2" | "3";
 
-/** That part's lessons 1–6 finished. (Lesson 0 is an intro that is skipped for 1-day plans and returning students, so the later lessons decide.) */
-export const lesson7LessonsFinished = (part: Lesson7Part, progress: Pick<LessonProgress, "done">): boolean =>
-  [1, 2, 3, 4, 5, 6].every((n) => !!progress.done[`part-${part === "1.1" ? "1-1" : "1-2"}-lesson-${n}`]);
+/**
+ * That part's lessons before its last one are finished, so the last lesson's free scored test opens.
+ *  - Part 1.1 / 1.2: lessons 1–6 (lesson 0 is an intro that is skipped for 1-day plans and returning students);
+ *  - Part 2: lesson 7 (its last lesson, "9-dars", is part-2-lesson-8; the 1-day plan skips some earlier ones);
+ *  - Part 3: lesson 5 (its last lesson is part-3-lesson-6; lesson 0 is skipped for 1-day plans).
+ */
+export const lesson7LessonsFinished = (part: Lesson7Part, progress: Pick<LessonProgress, "done">): boolean => {
+  if (part === "2") return !!progress.done["part-2-lesson-7"];
+  if (part === "3") return !!progress.done["part-3-lesson-5"];
+  return [1, 2, 3, 4, 5, 6].every((n) => !!progress.done[`part-${part === "1.1" ? "1-1" : "1-2"}-lesson-${n}`]);
+};
+
+/** The parts whose last lesson has the free scored test, and the step of that lesson. */
+export const LESSON7_STEPS: Record<Lesson7Part, string> = {
+  "1.1": "part-1-1-lesson-7",
+  "1.2": "part-1-2-lesson-7",
+  "2": "part-2-lesson-8",
+  "3": "part-3-lesson-6",
+};
+export const lesson7PartOfStep = (step: string): Lesson7Part | null =>
+  (Object.entries(LESSON7_STEPS).find(([, s]) => s === step)?.[0] as Lesson7Part | undefined) ?? null;
+export const isLesson7Part = (value: unknown): value is Lesson7Part => value === "1.1" || value === "1.2" || value === "2" || value === "3";
 
 /** Part 1.2 lessons 1–6 finished. */
 export const part12LessonsFinished = (progress: Pick<LessonProgress, "done">): boolean => lesson7LessonsFinished("1.2", progress);

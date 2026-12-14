@@ -1,6 +1,8 @@
 import { decodeTake, takePassed } from "@/domain/part3/answer-check";
 import type { Item, LessonContext, LessonFlow, Part3Mode, Screen } from "./types";
 import { card, msg, task } from "./part3-shared";
+import { lesson7Items } from "./lesson7-items";
+import { lesson7StateOf } from "./part1-2-lesson-7";
 
 /** The 1-day plan (the exam is today or tomorrow) practises only the final test. */
 export const oneDay = (ctx: Pick<LessonContext, "intro">): boolean => ctx.intro.exam.kind === "tomorrow" || ctx.intro.exam.kind === "today";
@@ -85,6 +87,13 @@ function topicScreens({ n, card: cardId, mode }: (typeof TOPICS)[number]): Scree
   return screens;
 }
 
+/**
+ * The last lesson's free scored test (owner, 14 Dec): one real Part 3 bank topic the lessons did not practise, AI-scored once
+ * per account (server/access/lesson7.ts). The page opens it from the last button when the state is "ai".
+ */
+export const PART3_LESSON7_TASK = "c1-part3-smartphones-under-14";
+export const PART3_LESSON7_START = `/practice/part3/${PART3_LESSON7_TASK}?lesson=7`;
+
 /** Part 3, lesson 6 (Uzbek, from docs/lessons/part3-screens.md, approved 1 Dec): Mashq va yakuniy sinov. Free, no AI scoring. */
 export const PART3_LESSON_6: LessonFlow = {
   step: "part-3-lesson-6",
@@ -106,13 +115,14 @@ export const PART3_LESSON_6: LessonFlow = {
     {
       id: "p3-6-done",
       finish: true,
-      button: () => "Bosh sahifaga",
+      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "Bosh sahifaga"),
       retry: { label: "Yana urinish", screenId: "p3-6-3-prep", when: (ctx) => !l6Passed(ctx) },
       items: (ctx) => [
         l6Passed(ctx)
           ? msg(lesson4Take(ctx) ? "✓ Tabriklayman! Part 3 darslari tugadi va natijangiz 4-darsdagidan yaxshiroq." : "✓ Tabriklayman! Part 3 darslari tugadi va yakuniy sinovda hamma tekshiruvlar ✓.", "good")
           : msg("Part 3 darslari tugadi. Ba’zi joylar hali qiyin: “!” belgili joylarni yana bir marta mashq qilib ko’ring."),
         msg("Endi sizda Part 3 uchun to’liq usul bor: skelet, fikrni kengaytirish va imtihon kuni qoidalari."),
+        ...lesson7Items(ctx),
       ],
     },
   ],

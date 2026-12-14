@@ -17,7 +17,8 @@ import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
 import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
 import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
 import { lesson7AiOn } from "@/server/access/access-store";
-import { lesson7State as lesson7StateFor } from "@/server/access/lesson7";
+import { lesson7PartOfStep, lesson7State as lesson7StateFor } from "@/server/access/lesson7";
+import { PART3_LESSON7_START } from "@/content/lesson-flow/part3-lesson-6";
 import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { startRecommendationFor } from "@/server/lesson-flow/start-recommendation";
 import { ALWAYS_OPEN_LESSONS } from "@/domain/plan";
@@ -132,11 +133,15 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   // Part 1.1 / 1.2 lesson 7: with the owner's switch on for this student, its last button opens the real scored practice.
   // Part 1.2 lesson 7 (9 Dec) is no longer a test-group switch: every student gets one free scored test once the Part 1.2
   // lessons are finished (server/access/lesson7.ts), and the page says why when it cannot be scored this time.
-  const isLesson7 = flow.step === "part-1-1-lesson-7" || flow.step === "part-1-2-lesson-7";
+  // 14 Dec (owner): the last lesson of Part 2 (9-dars) and Part 3 (6-dars) give the same one free scored test.
+  const lesson7Part = lesson7PartOfStep(flow.step);
   // 11 Dec (owner): Part 1.1 lesson 7 too gives every student one free scored test; the per-student switch still opens it.
-  const lesson7State = isLesson7 && !mock ? await lesson7StateFor(flow.step === "part-1-1-lesson-7" ? "1.1" : "1.2", userId, serverProgress) : undefined;
+  const lesson7State = lesson7Part && !mock ? await lesson7StateFor(lesson7Part, userId, serverProgress) : undefined;
   const lesson7Ai = lesson7State === "ai" || (flow.step === "part-1-1-lesson-7" && !mock && (await lesson7AiOn(userId)));
-  const nextHref = lesson7Ai ? (flow.step === "part-1-1-lesson-7" ? PART11_LESSON7_START : PART12_LESSON7_START) : flow.step === "intro" ? introNext(query) : flow.next.href;
+  // Part 2's test card depends on the student's lesson 6 (in the browser): its lesson flow gives the link (`finishHref`).
+  const LESSON7_START: Partial<Record<string, string>> = { "1.1": PART11_LESSON7_START, "1.2": PART12_LESSON7_START, "3": PART3_LESSON7_START };
+  const lesson7Start = lesson7Part ? LESSON7_START[lesson7Part] : undefined;
+  const nextHref = lesson7Ai && lesson7Start ? lesson7Start : flow.step === "intro" ? introNext(query) : flow.next.href;
 
   const tasks: PinnedTasks = {};
   for (const screen of flow.screens) {

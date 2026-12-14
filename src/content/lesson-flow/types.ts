@@ -320,6 +320,11 @@ export interface LessonFlow {
   number: number | null;
   /** Where the last screen's button goes, and the optional small link. */
   next: { href: string; small?: { label: string; href: string } };
+  /**
+   * Where the last screen's button goes when it depends on this student's lesson (it wins over the page's own `next`):
+   * Part 2's last lesson opens the free scored test on the card the student just answered (14 Dec).
+   */
+  finishHref?: (ctx: LessonContext) => string | undefined;
   screens: Screen[];
   /** What the header counts when screens carry `card` keys ("Mavzu 2/4"); Part 1.1 lesson 3: "Tuzilma 1/5". */
   cardLabel?: string;

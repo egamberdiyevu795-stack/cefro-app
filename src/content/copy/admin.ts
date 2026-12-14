@@ -120,6 +120,11 @@ export const ADMIN_COPY = {
     recentAutomatic: "automatic (invites)",
     managersTitle: "Access managers",
     lesson7Title: "Accounts with AI-scored lesson 7",
+    stalledTitle: "Stopped after the intro",
+    stalledHint: "Finished the speaking intro 12+ hours ago and no lesson after it (last 30 days). Write to them and ask why.",
+    stalledEmpty: "Nobody right now.",
+    stalledNoTelegram: "no Telegram",
+    stalledExam: "exam",
     network: "That did not work. Check the connection and try again.",
   },
 

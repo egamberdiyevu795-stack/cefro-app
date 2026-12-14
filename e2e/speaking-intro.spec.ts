@@ -32,7 +32,7 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await expect(page.getByTestId("lesson-leave")).toHaveCount(0);
 
   // Home before finishing: the lessons card says this is the first lesson (in progress now: "Davom etish").
-  for (const id of ["si-1b", "si-2", "si-3", "si-4", "si-5", "si-6"]) {
+  for (const id of ["si-1b", "si-2", "si-4", "si-6"]) {
     await next(page);
     await expect(screen(page)).toHaveAttribute("data-screen", id);
   }

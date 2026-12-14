@@ -54,9 +54,9 @@ describe("Home's lesson", () => {
 describe("Speakingga tanishtiruv", () => {
   const screen = (id: string) => SPEAKING_INTRO.screens.find((s) => s.id === id)!;
 
-  it("is a registered lesson of 10 screens, with no AI and no recording", () => {
+  it("is a registered lesson of 8 screens (part screens two by two, 14 Dec), with no AI and no recording", () => {
     expect(getLessonFlow("speaking-intro")).toBe(SPEAKING_INTRO);
-    expect(SPEAKING_INTRO.screens).toHaveLength(10);
+    expect(SPEAKING_INTRO.screens).toHaveLength(8);
     const kinds = new Set(SPEAKING_INTRO.screens.flatMap((s) => s.items(ctx())).map((i) => i.kind));
     // "exam-date": the speaking date on the last screen (a native date picker, no AI, no recording).
     expect([...kinds].sort()).toEqual(["card", "choice", "exam-date", "msg"]);

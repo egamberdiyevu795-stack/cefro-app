@@ -479,6 +479,7 @@ export function LessonPlayer({
           <ScreenView
             // A new screen starts fresh: its own delivery and its own scroll, from its first message.
             key={screen.id}
+            fast={!!flow.fastReveal}
             screen={screen}
             revisit={!!completed[screen.id]}
             ctx={ctx}
@@ -588,6 +589,7 @@ function TopBar({
           )}
           <p className={cx("text-caption text-fg-muted", (coverageSeconds !== null || (!!flow.cardLabel && !cardProgress)) && "sr-only")} data-testid="lesson-step">
             {cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
+            {flow.minutes ? ` · ~${flow.minutes} daqiqa` : ""}
           </p>
         </div>
         <button
@@ -739,6 +741,7 @@ function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => vo
 }
 
 function ScreenView({
+  fast,
   screen,
   revisit,
   ctx,
@@ -771,6 +774,8 @@ function ScreenView({
   onBack,
   topBarTitle,
 }: {
+  /** The flow asks for quicker bubbles (`fastReveal`). */
+  fast: boolean;
   screen: Screen;
   /** The student already moved on from this screen (‹ back, or a resumed lesson): shown whole, nothing asked again. */
   revisit: boolean;
@@ -877,13 +882,15 @@ function ScreenView({
   useEffect(() => {
     if (instant || shown >= items.length) return;
     const prev = items[shown - 1];
-    const delay = shown === 0 ? 350 : prev?.kind === "msg" ? 450 + Math.min(prev.text.length * 5, 800) : 500;
+    const delay = fast
+      ? shown === 0 ? 200 : prev?.kind === "msg" ? 250 + Math.min(prev.text.length * 2, 350) : 250
+      : shown === 0 ? 350 : prev?.kind === "msg" ? 450 + Math.min(prev.text.length * 5, 800) : 500;
     const id = window.setTimeout(() => {
       setShown((n) => n + 1);
       playSound("tick", muted);
     }, delay);
     return () => window.clearTimeout(id);
-  }, [shown, items, instant, muted]);
+  }, [shown, items, instant, muted, fast]);
 
   // Scroll to the newest line, unless the student scrolled by hand on this screen or prefers reduced motion. A screen
   // already done opens at its top, like a page read before.
@@ -1077,6 +1084,13 @@ function ScreenView({
           />
         ))}
         {!delivered && <Typing />}
+        {/* A last screen with its own questions (the first lesson's exam date and part): the stars sit apart at the end of
+            the chat, not beside the big button, so rating and moving on are two separate things (14 Dec, session replays). */}
+        {last && rateStep && delivered && screen.startChoice && (
+          <div className="mt-2 border-t border-line pt-4">
+            <LessonRating step={rateStep} />
+          </div>
+        )}
         </div>
       </div>
       {cheatOpen && (
@@ -1097,7 +1111,7 @@ function ScreenView({
       {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
       {(buttonLabel || (screen.finish && smallHref) || screen.later) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
-          {last && rateStep && showButton && <LessonRating step={rateStep} />}
+          {last && rateStep && showButton && !screen.startChoice && <LessonRating step={rateStep} />}
           {buttonLabel && !showButton && (
             <span aria-hidden="true" className="invisible block h-11" />
           )}

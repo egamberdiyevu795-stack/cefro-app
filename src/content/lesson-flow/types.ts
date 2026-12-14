@@ -328,6 +328,10 @@ export interface LessonFlow {
   screens: Screen[];
   /** What the header counts when screens carry `card` keys ("Mavzu 2/4"); Part 1.1 lesson 3: "Tuzilma 1/5". */
   cardLabel?: string;
+  /** About how long the lesson takes, shown beside the step counter ("Qadam 1/8 · ~3 daqiqa"). */
+  minutes?: number;
+  /** Messages appear faster (14 Dec, first lesson: students waited for each bubble, then tapped through without reading). */
+  fastReveal?: boolean;
 }
 
 export const LESSONS_OF_PART = 9;

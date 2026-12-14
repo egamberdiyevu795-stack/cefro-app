@@ -85,6 +85,10 @@ export const SPEAKING_INTRO: LessonFlow = {
   number: null,
   // Only used if the last screen's pick is somehow missing: today's default start.
   next: { href: START_HREF.unknown },
+  // 14 Dec (session replays: students waited for each bubble, then tapped through and rated 1–2 stars): quicker bubbles,
+  // the length in the top bar, and the four part screens shown two by two (no text changed).
+  minutes: 3,
+  fastReveal: true,
   screens: [
     {
       // Umid, 13 Dec: screen 1 was too long, so it is split in two (no text removed). This screen: who the lessons are for.
@@ -93,6 +97,8 @@ export const SPEAKING_INTRO: LessonFlow = {
       button: () => "Davom etish",
       items: () =>
         msgs(
+          // DRAFT (Claude, 14 Dec): what happens now, before the lesson begins. Umid writes the final line.
+          "Hozir birinchi dars boshlanadi: 3 daqiqada speaking imtihonining har bir partida nima baholanishini bilib olasiz.",
           "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",
           // Approved by Umid 13 Dec. "C1" is said once per screen: the founder line already says it, so this one says "shu o‘qituvchi".
           "Bu darslar ingliz tili kamida B1 darajada bo‘lgan o‘quvchilar uchun. Agar siz B1 dasiz va B2 yoki C1 olmoqchi bo‘lsangiz, to‘g‘ri joydasiz.",
@@ -125,47 +131,35 @@ export const SPEAKING_INTRO: LessonFlow = {
       ],
     },
     {
+      // 14 Dec: Part 1.1 and 1.2 on one screen (was si-2 and si-3; text unchanged).
       id: "si-2",
-      title: "Part 1.1",
+      title: "Part 1.1 va 1.2",
       button: () => "Davom etish",
-      items: () =>
-        msgs(
+      items: () => [
+        ...msgs(
           "Part 1.1 da 3 ta savolga javob beramiz. Har biriga 5 soniya tayyorlanish va 30 soniya gapirish vaqti beriladi. (Buni ko’pchilik biladi)",
-          "Bu partga **5 ball** beriladi. 5 dan 5 olish uchun A2 (elementary) darajadan balandroq gapirsak yetarli. O’ylashimcha siz bemalol buni qila olasiz!",
-        ),
-    },
-    {
-      id: "si-3",
-      title: "Part 1.2",
-      button: () => "Davom etish",
-      items: () =>
-        msgs(
+          "Bu partga **5 ball** beriladi. 5 dan 5 olish uchun A2 (elementary) darajadan balandroq gapirsak yetarli. O’ylashimcha siz bemalol buni qila olasiz!"),
+        ...msgs(
           "Part 1.2 da ikkita rasm beriladi. Ular har doim bir-biriga qarama-qarshi bo‘ladi. 3 ta savolga javob beramiz: birinchisi ikkala rasm haqida, keyingi ikkitasi mavzuga doir qo‘shimcha savol (follow-up questions)",
-          "Bu partga ham **5 ball** beriladi. Lekin endi 5 ball olish uchun B1 darajada, ya’ni kuchli B1 da gapirishimiz kerak. Buni ham eplasa bo’ladi. (1.2 darsda batafsil tushuntiriladi)",
-        ),
+          "Bu partga ham **5 ball** beriladi. Lekin endi 5 ball olish uchun B1 darajada, ya’ni kuchli B1 da gapirishimiz kerak. Buni ham eplasa bo’ladi. (1.2 darsda batafsil tushuntiriladi)"),
+      ],
     },
     {
+      // 14 Dec: Part 2 and Part 3 on one screen (was si-4 and si-5; text unchanged).
       id: "si-4",
-      title: "Part 2",
+      title: "Part 2 va 3",
       button: () => "Davom etish",
-      items: () =>
-        msgs(
+      items: () => [
+        ...msgs(
           "Bilasiz, Part 2 da 1 daqiqa tayyorlanib, 2 daqiqa gapiramiz.",
-          "Bunga ham **5 ball** beriladi. Lekin endi B2 darajada gapirishimiz kerak. Ko‘rdingizmi, borgan sari qiyinlashib boryapti. (Part 2 darsda to‘liq taktika tushuntiriladi)",
-        ),
-    },
-    {
-      id: "si-5",
-      title: "Part 3",
-      button: () => "Davom etish",
-      items: () =>
-        msgs(
+          "Bunga ham **5 ball** beriladi. Lekin endi B2 darajada gapirishimiz kerak. Ko‘rdingizmi, borgan sari qiyinlashib boryapti. (Part 2 darsda to‘liq taktika tushuntiriladi)"),
+        ...msgs(
           "Part 3 ni ham bilasiz, sharti oson: ideyalarni o‘zi berib qo‘yadi. 1 daqiqa tayyorlanib, 2 daqiqa gapiramiz.",
           "Bu partga **6 ball** beriladi. Lekin uni olish qiyinroq: C1 darajada gapirishimiz va ichida bog‘lovchilar ishlatishimiz kerak.",
           "Part qiyin demayapman, ball olish qiyinroq. (Part 3 darsida hamma qiladigan xatoni nimaligini va qanday oldini olishni o’rgatiladi.)",
           // Approved by Umid 13 Dec: tells the student the question screen comes next.
-          "Endi sizga bitta savol beraman: qanchalik tushunganingizni tekshirib olamiz.",
-        ),
+          "Endi sizga bitta savol beraman: qanchalik tushunganingizni tekshirib olamiz."),
+      ],
     },
     {
       id: "si-6",

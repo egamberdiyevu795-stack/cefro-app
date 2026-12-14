@@ -344,38 +344,26 @@ test.describe("real account", () => {
     await register(page, uniqueEmail("slow"));
     await page.goto("/profile"); // compiled once, so only the delay below is slow
     await page.goto(TASK_URL);
-    // The page's scripts are HELD until the checks below are done, then released: a fixed delay raced with the page's own
-    // load time (since /profile streams its shell first, the scripts start earlier) and made this test flaky (CI, 13-14 Dec).
-    let release = () => {};
-    const hold = () => {
-      const gate = new Promise<void>((resolve) => (release = resolve));
-      return async (route: import("@playwright/test").Route) => {
-        await gate;
-        await route.continue();
-      };
-    };
-    await page.route("**/_next/static/chunks/**", hold());
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 4_000));
+      await route.continue();
+    });
     const navigations: string[] = [];
     page.on("request", (r) => {
       if (r.isNavigationRequest()) navigations.push(r.url());
     });
-    // "commit": the page's HTML is arriving; DOMContentLoaded waits for the deferred scripts, which are held.
-    await page.goto("/profile", { waitUntil: "commit" });
-    await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeDisabled({ timeout: 30_000 });
+    await page.goto("/profile", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Hisobimni o’chirish" })).toBeDisabled();
     // Enter in a password field before the scripts run sends nothing (the only submit button is disabled).
     await page.getByLabel("Hozirgi parol").fill("typed early");
     await page.getByLabel("Hozirgi parol").press("Enter");
-    release();
     await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeEnabled({ timeout: 30_000 });
     expect(navigations).toHaveLength(1);
     expect(page.url()).not.toContain("typed");
 
-    await page.unroute("**/_next/static/chunks/**");
-    await page.route("**/_next/static/chunks/**", hold());
-    await page.goto(TASK_URL, { waitUntil: "commit" });
-    await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeDisabled({ timeout: 30_000 });
-    release();
+    await page.goto(TASK_URL, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeEnabled({ timeout: 30_000 });
     await page.unroute("**/_next/static/chunks/**");
   });

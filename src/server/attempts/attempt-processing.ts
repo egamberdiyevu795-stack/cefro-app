@@ -20,6 +20,7 @@ import { AudioNotFoundError, getAudioStorage } from "@/server/storage";
 import { getSpeechGuard } from "@/server/audio/speech-guard";
 import { getTranscriptionProvider } from "@/server/transcription";
 import { recordAiCall } from "@/server/cost/ai-cost";
+import { pauseOnBillingRefusal } from "@/server/cost/billing-guard";
 import { detectQuickWins } from "@/server/quick-wins/detect";
 import { recordFirstScoredAnswer } from "@/server/growth/first-answer";
 import * as repo from "./attempt-repository";
@@ -356,6 +357,8 @@ async function runClaimedAttemptTraced(attemptId: string, options: { budgetMs?: 
   } catch (error) {
     const code = toFailureCode(error, stage);
     const processingDurationMs = Date.now() - runStartedAt;
+    // Out of AI money (402): pause scoring for everyone and tell the owner (15 Dec), so nobody else records in vain.
+    await pauseOnBillingRefusal(error);
     logger.error("Attempt processing failed", { ...context, stage, code, processingDurationMs, error });
     // Only the stage and failure code leave the app; the error text can carry provider details.
     postHogLog("error", "Attempt processing failed", {

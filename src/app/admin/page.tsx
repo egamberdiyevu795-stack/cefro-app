@@ -6,7 +6,7 @@ import { KillSwitch } from "@/features/admin/KillSwitch";
 import { ADMIN_METADATA, adminOrNotFound } from "./guard";
 import { accessLimitsOn } from "@/server/access/access-store";
 import { spendStats, usageStats, type SpendStats, type UsageWindow } from "@/server/access/admin";
-import { firstStepsStats, overview, reminderStats } from "@/server/growth/overview";
+import { examDateStats, firstStepsStats, overview, reminderStats } from "@/server/growth/overview";
 import { share, type FirstStepsColumn } from "@/domain/growth/first-steps";
 
 export const metadata: Metadata = { title: "Admin · Overview", ...ADMIN_METADATA };
@@ -21,12 +21,13 @@ const copy = ADMIN_COPY.overview;
 export default async function AdminOverviewPage() {
   const admin = await adminOrNotFound();
   const isOwner = admin.role === "owner";
-  const [stats, spend, usage, steps, reminders] = await Promise.all([
+  const [stats, spend, usage, steps, reminders, exams] = await Promise.all([
     overview(),
     isOwner ? spendStats() : Promise.resolve(null),
     isOwner ? usageStats() : Promise.resolve(null),
     firstStepsStats(),
     reminderStats(),
+    examDateStats(),
   ]);
   const on = accessLimitsOn();
 
@@ -52,6 +53,19 @@ export default async function AdminOverviewPage() {
       </Card>
 
       <FirstStepsCard before={steps.before} after={steps.after} />
+
+      <Card aria-labelledby="exams-title" data-testid="overview-exam-dates">
+        <CardHeader id="exams-title" title="Exam dates (students, last 30 days)" />
+        <dl>
+          <StatRow label="Exam before their free trial ends" value={String(exams.beforeTrialEnds)} />
+          <StatRow label="Exam after their free trial ends" value={String(exams.afterTrialEnds)} />
+          <StatRow label="Exam already passed" value={String(exams.passed)} />
+          <StatRow label="No exact date" value={String(exams.noDate)} />
+          {exams.byMonth.map(([month, n]) => (
+            <StatRow key={month} label={`Exams in ${month}`} value={String(n)} />
+          ))}
+        </dl>
+      </Card>
 
       <Card aria-labelledby="reminders-title" data-testid="overview-reminders">
         <CardHeader id="reminders-title" title={copy.remindersTitle} />

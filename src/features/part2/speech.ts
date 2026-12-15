@@ -48,6 +48,23 @@ export function speechErrorOf(code: string | undefined): SpeechError {
   }
 }
 
+/** Listening is reopened after a silence for at most this long from the tap (a take is never this long). */
+export const MAX_LISTEN_MS = 3 * 60 * 1000;
+/** Reopens in a row that heard nothing new before the take ends by itself (the student stopped talking). */
+export const MAX_EMPTY_REOPENS = 3;
+
+/**
+ * Chrome on Android (and some others) ends listening by itself after a short silence or a pause between sentences, even
+ * with `continuous` (14 Dec, a student: "O’qish stops by itself on the phone"). Until the student taps "To’xtatish",
+ * listening opens again, keeping the words heard, unless: the student stopped it, a permanent error (microphone refused,
+ * no microphone, service off), several reopens in a row heard nothing, or it has gone on for minutes. Pure.
+ */
+export function shouldReopenAfterSilence(s: { stopping: boolean; fatal: boolean; emptyReopens: number; startedAt: number; now: number }): boolean {
+  if (s.stopping || s.fatal) return false;
+  if (s.emptyReopens >= MAX_EMPTY_REOPENS) return false;
+  return s.now - s.startedAt < MAX_LISTEN_MS;
+}
+
 /**
  * The speech check: the browser's own speech recognition. Where it is missing (or fails), `supported` is false and the
  * lesson falls back to tap-to-confirm. Test on Android and iPhone.
@@ -66,6 +83,14 @@ export function useSpeechCheck() {
   const drops = useRef(0);
   const sawNetwork = useRef(false);
   const stopping = useRef(false);
+  /** A refused or missing microphone, or no service: listening never reopens by itself. */
+  const fatal = useRef(false);
+  const startedAt = useRef(0);
+  const emptyReopens = useRef(0);
+  /** The words heard when this run opened: a run that adds none counts as an empty reopen. */
+  const heardAtOpen = useRef("");
+  /** "Nothing heard" is said only when the take really ends (a silence in the middle reopens). */
+  const silentError = useRef<SpeechError | null>(null);
 
   useEffect(() => {
     // Support can only be known in the browser, after mount.
@@ -83,6 +108,7 @@ export function useSpeechCheck() {
     const Ctor = recognitionCtor();
     if (!Ctor) return;
     sawNetwork.current = false;
+    heardAtOpen.current = heard.current;
     const r = new Ctor();
     r.lang = "en-GB";
     r.continuous = true;
@@ -95,8 +121,11 @@ export function useSpeechCheck() {
       onTextRef.current?.(heard.current);
     };
     r.onerror = (event) => {
-      if (event.error === "network") sawNetwork.current = true;
-      else setError(speechErrorOf(event.error));
+      if (event.error === "network") return void (sawNetwork.current = true);
+      const kind = speechErrorOf(event.error);
+      if (kind === "silent") return void (silentError.current = kind);
+      if (kind === "denied" || kind === "no-mic" || kind === "unavailable") fatal.current = true;
+      setError(kind);
     };
     r.onend = () => {
       rec.current = null;
@@ -117,6 +146,14 @@ export function useSpeechCheck() {
         onInterrupted.current = null;
         return;
       }
+      // A silence ended it, not the student: listen again, keeping the words heard so far.
+      emptyReopens.current = heard.current.trim() === heardAtOpen.current.trim() ? emptyReopens.current + 1 : 0;
+      if (shouldReopenAfterSilence({ stopping: stopping.current, fatal: fatal.current, emptyReopens: emptyReopens.current, startedAt: startedAt.current, now: Date.now() })) {
+        base.current = heard.current;
+        reopen.current();
+        return;
+      }
+      if (silentError.current && heard.current.trim() === "") setError(silentError.current);
       setListening(false);
       onDone.current?.(heard.current);
       onDone.current = null;
@@ -157,6 +194,10 @@ export function useSpeechCheck() {
       base.current = "";
       drops.current = 0;
       stopping.current = false;
+      fatal.current = false;
+      startedAt.current = Date.now();
+      emptyReopens.current = 0;
+      silentError.current = null;
       onDone.current = done;
       onInterrupted.current = onNetworkStop ?? null;
       onTextRef.current = onText;

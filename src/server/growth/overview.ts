@@ -10,6 +10,7 @@ import { INVITE_REWARD_ACTOR } from "./invites";
 import { REMINDER_EVENTS, REMINDER_SENT, REMINDERS_STOPPED, finishedALesson } from "@/server/telegram/reminders";
 import { FIRST_STEPS_DAYS, firstSteps, type FirstStepsColumn } from "@/domain/growth/first-steps";
 import { parseProgress } from "@/domain/lessons/progress";
+import { trialEndsAt } from "@/domain/plan";
 import { stoppedAfterIntro, type StalledStudent } from "@/domain/growth/stalled";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -205,4 +206,41 @@ export async function stoppedAfterIntroList(now = new Date()): Promise<StalledSt
       .map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), progress: parseProgress(r.progress) })),
     now,
   );
+}
+
+export interface ExamDateStats {
+  /** Real students (registered, last 30 days) by their exam date against their own trial end. */
+  beforeTrialEnds: number;
+  afterTrialEnds: number;
+  passed: number;
+  noDate: number;
+  /** Exam dates by month ("2026-12": 14), soonest first. */
+  byMonth: [string, number][];
+}
+
+/** Admin → Overview "Exam dates" (owner, 15 Dec: how many exams come before the trial ends, and after). */
+export async function examDateStats(now = new Date()): Promise<ExamDateStats> {
+  const db = await getDb();
+  const since = new Date(now.getTime() - FIRST_STEPS_DAYS * DAY_MS);
+  const rows = await db
+    .select({ email: users.email, createdAt: users.createdAt, examDate: users.examDate, role: users.role })
+    .from(users)
+    .where(and(eq(users.kind, "registered"), sql`${users.mergedIntoUserId} is null`, gte(users.createdAt, since)))
+    .all();
+  const today = new Date(now.getTime() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const stats: ExamDateStats = { beforeTrialEnds: 0, afterTrialEnds: 0, passed: 0, noDate: 0, byMonth: [] };
+  const months = new Map<string, number>();
+  for (const r of rows) {
+    if (/@example\.com$/i.test(r.email ?? "") || r.role !== "student") continue;
+    if (!r.examDate || !/^\d{4}-\d{2}-\d{2}$/.test(r.examDate)) {
+      stats.noDate += 1;
+      continue;
+    }
+    if (r.examDate < today) stats.passed += 1;
+    else if (r.examDate < new Date(trialEndsAt(r.createdAt).getTime() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10)) stats.beforeTrialEnds += 1;
+    else stats.afterTrialEnds += 1;
+    if (r.examDate >= today) months.set(r.examDate.slice(0, 7), (months.get(r.examDate.slice(0, 7)) ?? 0) + 1);
+  }
+  stats.byMonth = [...months.entries()].sort(([a], [b]) => a.localeCompare(b));
+  return stats;
 }

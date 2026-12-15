@@ -169,9 +169,11 @@ export function telegramLogin(db: Db): BetterAuthPlugin {
         }
         ctx.setCookie(LOGIN_COOKIE, "", { httpOnly: true, path: "/api/auth", maxAge: 0 });
         try {
-          const done = await finishTelegramSignIn(ctx, db, claim.identity);
+          const { userId, isNewUser } = await signInTelegramIdentity(ctx, db, claim.identity);
           logClaim("signed_in");
-          return done;
+          // 15 Dec: sign-ups through this page were missing from PostHog (only the bot's button was counted).
+          await capturePostHogEvent(userId, isNewUser ? "user_signed_up" : "user_signed_in", { method: "telegram", via: "claim" }).catch(() => undefined);
+          return ctx.json({ user: { id: userId }, newUser: isNewUser });
         } catch (error) {
           logClaim("sign_in_failed", error instanceof APIError ? String(error.body?.code ?? error.status) : "error");
           throw error;

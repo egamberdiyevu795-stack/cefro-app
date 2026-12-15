@@ -184,6 +184,9 @@ test("registration: a duplicate email signs in only with its own password; a too
   await page.getByLabel("Parol").fill(PASSWORD);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
   await expect.poll(() => accountState(page)).toBe("authenticated");
+  // Let the page finish its own move after signing in before going to the Account page.
+  await expect(page).not.toHaveURL(/\/register/);
+  await page.waitForLoadState("networkidle");
   await logOut(page);
   await page.goto("/register");
 

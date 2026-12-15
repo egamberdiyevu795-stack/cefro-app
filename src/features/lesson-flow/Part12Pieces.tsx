@@ -898,10 +898,17 @@ export interface Heard {
   interrupted?: boolean;
   /** When each watched phrase was first heard (seconds from the start). */
   at: Record<string, number>;
+  /** Recognition errors in this take, and how often it was reopened (diagnostics, 15 Dec). */
+  errors?: string[];
+  reopens?: number;
 }
 
 interface TimedRun {
   active: boolean;
+  /** Recognition errors seen in this take (for the speech_check_outcome event). */
+  errors: string[];
+  /** How many times recognition was reopened after Chrome ended it by itself. */
+  reopens: number;
   /** Network drops in this take: the first is reopened by itself (words kept), the second ends listening (STT-1). */
   drops: number;
   /** The connection cut listening short: the free check is not used for this take, the student self-checks. */
@@ -912,6 +919,10 @@ interface TimedRun {
   watch: string[];
   t0: number;
   onEnd: (() => void) | null;
+}
+
+function isAndroid(): boolean {
+  return typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 }
 
 /** Starts one recognition into `run`; Chrome stops by itself after a silence, so it opens again until the take ends. */
@@ -932,6 +943,7 @@ function openRecognition(rec: React.RefObject<Recognition | null>, run: React.Re
     for (const phrase of s.watch) if (s.at[phrase] === undefined && said(s.text, phrase)) s.at[phrase] = t;
   };
   r.onerror = (event) => {
+    if (event.error && run.current.errors.length < 6) run.current.errors.push(event.error);
     if (event.error === "network") {
       // A weak connection is not a browser that cannot check speech: never switch the check off for the session.
       const s = run.current;
@@ -953,6 +965,7 @@ function openRecognition(rec: React.RefObject<Recognition | null>, run: React.Re
     rec.current = null;
     if (s.active) {
       s.base = s.text;
+      s.reopens += 1;
       openRecognition(rec, run, onFail);
       return;
     }
@@ -976,7 +989,7 @@ function useTimedSpeech() {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
   const rec = useRef<Recognition | null>(null);
-  const run = useRef<TimedRun>({ active: false, drops: 0, interrupted: false, base: "", text: "", at: {}, watch: [], t0: 0, onEnd: null });
+  const run = useRef<TimedRun>({ active: false, errors: [], reopens: 0, drops: 0, interrupted: false, base: "", text: "", at: {}, watch: [], t0: 0, onEnd: null });
 
   useEffect(() => {
     // Support can only be known in the browser, after mount.
@@ -1000,7 +1013,7 @@ function useTimedSpeech() {
       } catch {
         // Nothing playing.
       }
-      run.current = { active: true, drops: 0, interrupted: false, base: "", text: "", at: {}, watch, t0: performance.now(), onEnd: null };
+      run.current = { active: true, errors: [], reopens: 0, drops: 0, interrupted: false, base: "", text: "", at: {}, watch, t0: performance.now(), onEnd: null };
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         // Offline: no free check for this take (the student self-checks); said plainly before it, logged here.
         run.current.interrupted = true;
@@ -1016,7 +1029,7 @@ function useTimedSpeech() {
       new Promise<Heard>((resolve) => {
         const s = run.current;
         s.active = false;
-        const finish = () => resolve({ text: s.text, at: { ...s.at }, interrupted: s.interrupted });
+        const finish = () => resolve({ text: s.text, at: { ...s.at }, interrupted: s.interrupted, errors: [...s.errors], reopens: s.reopens });
         if (!rec.current) return finish();
         const timer = window.setTimeout(finish, 1500);
         s.onEnd = () => {
@@ -1028,7 +1041,7 @@ function useTimedSpeech() {
     [],
   );
 
-  return { ready: available !== null, usable: available === true && !failed, start, stop };
+  return { ready: available !== null, supported: available === true, usable: available === true && !failed, start, stop };
 }
 
 type TakePhase = "idle" | "prep" | "speak" | "end";
@@ -1056,6 +1069,7 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
   const online = useOnline();
   const began = useRef(0);
   const ending = useRef(false);
+  const recordingToo = useRef(true);
   const latest = useRef({ onEnd, recorder, speech });
   useEffect(() => {
     latest.current = { onEnd, recorder, speech };
@@ -1068,12 +1082,25 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
     setElapsed(seconds);
     setPhase("end");
     const { recorder: rec, speech: sp } = latest.current;
-    const [heard, recording] = await Promise.all([sp.stop(), rec.stop().catch(() => null)]);
+    const [heard, recording] = await Promise.all([sp.stop(), recordingToo.current ? rec.stop().catch(() => null) : Promise.resolve(null)]);
     setInterrupted(Boolean(heard.interrupted));
     const playback = recording?.blob ? URL.createObjectURL(recording.blob) : null;
     rec.discard();
     rec.releaseStream();
-    latest.current.onEnd({ seconds, heard, checked: sp.usable && heard.text.trim() !== "" && !heard.interrupted, interrupted: Boolean(heard.interrupted), playback });
+    const checked = sp.usable && heard.text.trim() !== "" && !heard.interrupted;
+    // 15 Dec (a student's screenshot: "Ovoz tekshiruvi ishlamadi" on Android): why each take ended in a self-check.
+    track("speech_check_outcome", {
+      properties: {
+        outcome: checked ? "checked" : "self_check",
+        reason: checked ? null : !sp.usable ? (sp.supported ? "failed" : "unsupported") : heard.interrupted ? "network" : "nothing_heard",
+        words: heard.text.trim() === "" ? 0 : heard.text.trim().split(/\s+/).length,
+        seconds: Math.round(seconds),
+        errors: (heard.errors ?? []).join(",") || null,
+        reopens: heard.reopens ?? 0,
+        recorded_too: recordingToo.current,
+      },
+    });
+    latest.current.onEnd({ seconds, heard, checked, interrupted: Boolean(heard.interrupted), playback });
   }, [speak]);
 
   const beginSpeaking = useCallback(async () => {
@@ -1082,7 +1109,11 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
     setPhase("speak");
     const { recorder: rec, speech: sp } = latest.current;
     sp.start(watch);
-    if (await rec.requestMicrophone()) rec.start();
+    // Android: Chrome's speech recognition and a recording cannot share the microphone well; with both, recognition
+    // can hear nothing ("Ovoz tekshiruvi ishlamadi", 15 Dec). There, record only where recognition is not available
+    // (the recording is for "Yozuvimni tinglash" in the self-check).
+    recordingToo.current = !(isAndroid() && sp.usable);
+    if (recordingToo.current && (await rec.requestMicrophone())) rec.start();
   }, [watch]);
 
   useEffect(() => {

@@ -28,10 +28,21 @@ export const PLAN: PricingPlan = { id: "oylik", name: "CEFRO 30 kun", price: 19_
  * Owner, 14 Dec: one full mock on its own, for a student who wants a mock without the plan (the plan stays the only way to
  * open lessons). `days: 0`: lessons are not opened or extended.
  */
-export const MOCK_PACK: PricingPlan = { id: "mock1", name: "1 ta mock", price: 5_000, days: 0, mocks: 1 };
+export const MOCK_PRICE = 5_000;
+/** Owner, 15 Dec: the student picks how many mocks (1–5) with − and + on /pricing; each count is its own product. */
+export const MOCK_MAX = 5;
+export const MOCK_PACKS: readonly PricingPlan[] = Array.from({ length: MOCK_MAX }, (_, i) => ({
+  id: `mock${i + 1}`,
+  name: `${i + 1} ta mock`,
+  price: MOCK_PRICE * (i + 1),
+  days: 0,
+  mocks: i + 1,
+}));
+export const MOCK_PACK: PricingPlan = MOCK_PACKS[0];
+export const isMockPack = (id: string | null | undefined): boolean => MOCK_PACKS.some((p) => p.id === id);
 
 /** Everything the bot can sell, by its id in the Telegram link. */
-export const PRODUCTS: readonly PricingPlan[] = [PLAN, MOCK_PACK];
+export const PRODUCTS: readonly PricingPlan[] = [PLAN, ...MOCK_PACKS];
 export const productById = (id: string | null | undefined): PricingPlan | undefined => PRODUCTS.find((p) => p.id === id);
 
 export const TRIAL = {

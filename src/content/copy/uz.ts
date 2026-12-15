@@ -68,7 +68,7 @@ export const PRICING_COPY = {
   buy: "Telegram orqali sotib olish",
   // DRAFT (Claude, 14 Dec, from Umid's points): one mock on its own.
   mockTitle: "Faqat mock kerakmi?",
-  mockName: "1 ta to‘liq mock",
+  mockName: "To‘liq mock imtihon",
   mockBenefits: [
     "Imtihondagidek: 4 qism, xuddi imtihon formatida",
     "Har partda nega 5 emas, 4 olganingizni aniq ko‘rsatadi",
@@ -77,8 +77,15 @@ export const PRICING_COPY = {
   ],
   // Owner approved, 14 Dec: the founder's own result as a fact, not a promise (to be replaced by students' real results).
   mockFounderNote: "Asoschimizning tajribasi: mock — 62, imtihon — 65",
-  mockBuy: "1 ta mockni sotib olish",
-  mockNote: "Darslar ochilmaydi, hisobingizga faqat 1 ta mock qo‘shiladi.",
+  mockBuy: (n: number) => `${n} ta mockni sotib olish`,
+  mockNote: (n: number) => `Darslar ochilmaydi, hisobingizga faqat ${n} ta mock qo‘shiladi.`,
+  // 15 Dec (owner): how many mocks, with − and +.
+  mockCount: "Nechta mock?",
+  mockCountLess: "Bitta kamroq",
+  mockCountMore: "Bitta ko‘proq",
+  /** From 4 mocks the plan costs less (and opens the lessons): said, not hidden. */
+  mockPlanHint: (n: number, price: string, planPrice: string, planMocks: number, planDays: number) =>
+    `${n} ta mock ${price} so‘m. Obuna ${planPrice} so‘m: ${planMocks} ta mock va hamma darslar ${planDays} kun.`,
   /** Not signed in: the plan is given to an account, so sign-up comes first. */
   signUp: "Hisob ochish",
   signUpNote: "Obuna hisobingizga beriladi. Avval hisob oching, keyin shu sahifaga qaytasiz.",

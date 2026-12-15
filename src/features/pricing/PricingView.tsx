@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { onPostHog } from "@/features/growth/posthog-client";
 import { Card, Icon, PillAction, PillButton } from "@/components/ds";
 import type { PricingPlan } from "@/config/pricing";
@@ -18,19 +19,18 @@ export type PricingStatus = { kind: "trial"; daysLeft: number } | { kind: "plan"
  */
 export function PricingView({
   plan,
-  mockPack,
+  mockPacks,
   reason,
   source,
   status,
   href,
-  mockHref,
+  mockHrefs,
   signUpHref,
 }: {
   plan: PricingPlan;
-  /** One mock on its own (config/pricing.ts MOCK_PACK). */
-  mockPack: PricingPlan;
-  /** The Telegram link for one mock, or null while the bot is not configured. */
-  mockHref: string | null;
+  /** Mocks on their own, 1 to 5 (config/pricing.ts MOCK_PACKS), and each one's Telegram link (null: bot not configured). */
+  mockPacks: readonly PricingPlan[];
+  mockHrefs: readonly (string | null)[];
   reason: PricingReason | null;
   /** Which screen or link brought the student here (analytics only). */
   source: PricingSource;
@@ -43,6 +43,10 @@ export function PricingView({
   const why = reason ? copy.reasons[reason] : null;
   // Out of mocks (`?sabab=mock`): the single mock comes first and gets the black button; otherwise it sits under the plan.
   const mockFirst = reason === "mock";
+  const [count, setCount] = useState(1);
+  const mockPack = mockPacks[count - 1] ?? mockPacks[0];
+  const mockHref = mockHrefs[count - 1] ?? null;
+  const planCheaper = mockPack.price >= plan.price;
   const buyClick = (product: PricingPlan) => () => {
     // Kept on /admin/payments before Telegram opens (keepalive: the page may be left at once).
     void fetch("/api/account/purchase-request", {
@@ -59,9 +63,44 @@ export function PricingView({
       <h2 id="mock-title" className="mt-1 text-title font-medium text-fg">
         {copy.mockName}
       </h2>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="text-body font-medium text-fg" id="mock-count-label">
+          {copy.mockCount}
+        </p>
+        <div role="group" aria-labelledby="mock-count-label" className="flex items-center rounded-full bg-well p-1" data-testid="mock-count">
+          <button
+            type="button"
+            onClick={() => setCount((n) => Math.max(1, n - 1))}
+            disabled={count <= 1}
+            aria-label={copy.mockCountLess}
+            data-testid="mock-count-less"
+            className="flex size-11 items-center justify-center rounded-full text-fg transition-colors hover:bg-card disabled:text-fg-subtle disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <span aria-hidden="true" className="text-title leading-none">−</span>
+          </button>
+          <output aria-live="polite" className="w-8 text-center text-title font-semibold tabular-nums text-fg" data-testid="mock-count-value">
+            {count}
+          </output>
+          <button
+            type="button"
+            onClick={() => setCount((n) => Math.min(mockPacks.length, n + 1))}
+            disabled={count >= mockPacks.length}
+            aria-label={copy.mockCountMore}
+            data-testid="mock-count-more"
+            className="flex size-11 items-center justify-center rounded-full text-fg transition-colors hover:bg-card disabled:text-fg-subtle disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <span aria-hidden="true" className="text-title leading-none">+</span>
+          </button>
+        </div>
+      </div>
       <p className="mt-2 text-heading font-semibold text-fg" data-testid="mock-price">
         {copy.somAmount(formatSom(mockPack.price))}
       </p>
+      {planCheaper && (
+        <p role="status" className="mt-2 rounded-tile bg-well px-3 py-2 text-label text-fg" data-testid="mock-plan-hint">
+          {copy.mockPlanHint(count, formatSom(mockPack.price), formatSom(plan.price), plan.mocks, plan.days)}
+        </p>
+      )}
       <ul className="mt-3 grid gap-2">
         {copy.mockBenefits.map((item) => (
           <li key={item} className="flex items-start gap-2.5 text-body text-fg">
@@ -79,14 +118,14 @@ export function PricingView({
           </PillButton>
         ) : mockHref ? (
           <PillButton href={mockHref} size="lg" variant={mockFirst ? "primary" : "quiet"} className="w-full" onClick={buyClick(mockPack)}>
-            {copy.mockBuy}
+            {copy.mockBuy(count)}
           </PillButton>
         ) : (
           <PillAction size="lg" disabled variant="quiet" className="w-full">
-            {copy.mockBuy}
+            {copy.mockBuy(count)}
           </PillAction>
         )}
-        <p className="text-label text-fg-muted">{copy.mockNote}</p>
+        <p className="text-label text-fg-muted">{copy.mockNote(count)}</p>
         <p className="text-caption text-fg-subtle" data-testid="mock-founder-note">
           {copy.mockFounderNote}
         </p>

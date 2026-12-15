@@ -38,7 +38,9 @@ export const OFFER_COPY = {
   badgeTelegram: "Bepul · Telegram orqali",
   badgePaid: "Paketda",
   tileFreeLine: (left: number) => `Bugun ${left} ta bepul urinish`,
-  tilePaidLine: "Pullik paketda ochiladi",
+  // 15 Dec (owner): students read "Pullik paketda ochiladi" as "the lessons are paid". It is the AI check that is paid.
+  tilePaidLine: "AI tekshiruv pullik",
+  tileLessonsLink: "Bu qismning darslari →",
 
   // 2. The invite under a finished lesson. {every} = friends per free full mock (Admin → New users).
   lessonInviteTitle: "Darslar foydali bo‘lyaptimi? Do‘stingizga ham yuboring😉",

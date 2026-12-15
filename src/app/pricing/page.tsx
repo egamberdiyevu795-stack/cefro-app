@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { DemoLabel } from "@/components/ds";
 import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
-import { MOCK_PACK, PLAN, PRICING } from "@/config/pricing";
+import { MOCK_PACKS, PLAN, PRICING } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
 import { pricingSource, tashkentDay, telegramHref, userCode } from "@/domain/pricing/offer";
 import { isMockQuery } from "@/features/demo/demo-mode";
@@ -74,12 +74,12 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
       )}
       <PricingView
         plan={PLAN}
-        mockPack={MOCK_PACK}
+        mockPacks={MOCK_PACKS}
         reason={reason}
         source={source}
         status={status}
         href={telegramHref(PRICING.botUsername, PLAN.id, code)}
-        mockHref={telegramHref(PRICING.botUsername, MOCK_PACK.id, code)}
+        mockHrefs={MOCK_PACKS.map((pack) => telegramHref(PRICING.botUsername, pack.id, code))}
         signUpHref={signUpHref}
       />
     </AppShell>

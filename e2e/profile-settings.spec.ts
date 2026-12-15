@@ -48,8 +48,9 @@ async function auditPhone(page: Page, current: "Hisob" | "Mashq", blacks = curre
   const tab = page.getByRole("navigation", { name: "Asosiy" }).locator('[aria-current="page"]');
   await expect(tab).toHaveCount(1);
   await expect(tab).toHaveAttribute("aria-label", current);
-  await expect(tab).toHaveClass(/bg-well/);
-  await expect(tab).not.toHaveClass(/bg-primary/);
+  // The grey square is the icon inside the tab (15 Dec: the tab's name sits under it on phones).
+  await expect(tab.locator("span.bg-well")).toHaveCount(1);
+  await expect(tab.locator(".bg-primary")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const report = await page.evaluate(() => {
     const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);

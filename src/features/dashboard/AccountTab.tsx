@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Icon, cx, styles } from "@/components/ds";
+import { NAV_LINK, NavGlyph } from "@/components/ds/Navigation";
 import { mockLink } from "@/features/demo/demo-mode";
 
 type State = "loading" | "anonymous" | "authenticated";
@@ -38,9 +38,9 @@ export function AccountTab({ source, active = false, href }: { source: "mock" | 
         aria-label="Hisob"
         aria-current={active ? "page" : undefined}
         title="Hisob"
-        className={cx(styles.NAV_ITEM, active ? styles.NAV_ITEM_ACTIVE : styles.NAV_ITEM_IDLE)}
+        className={NAV_LINK}
       >
-        <Icon name="user" size={20} />
+        <NavGlyph icon="user" label="Hisob" active={active} />
       </Link>
     </div>
   );

@@ -192,7 +192,7 @@ export const ADMIN_COPY = {
     openTitle: "Waiting",
     doneTitle: "Approved",
     purchase: "Buy plan",
-    purchaseMock: "Buy 1 mock",
+    purchaseMock: (n: number) => `Buy ${n} mock${n === 1 ? "" : "s"}`,
     access: "Asked for access",
     viaSite: "Tapped Buy on the site",
     viaTelegram: "Pressed Start in the bot",

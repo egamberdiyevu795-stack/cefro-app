@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
-import { NAV_ITEM, NAV_ITEM_ACTIVE, NAV_ITEM_IDLE, TEXT_ACTION } from "./styles";
+import { FOCUS_RING, NAV_ITEM_ACTIVE, NAV_ITEM_IDLE, TEXT_ACTION } from "./styles";
 
 export type NavItem = { href: string; label: string; icon: IconName };
 
@@ -10,17 +10,30 @@ export type NavItem = { href: string; label: string; icon: IconName };
  * black button is the only black control on screen); inactive = grey glyph.
  */
 export function SidebarItem({ item, active }: { item: NavItem; active: boolean }) {
-  const activeClass = NAV_ITEM_ACTIVE;
   return (
-    <Link
-      href={item.href}
-      aria-label={item.label}
-      aria-current={active ? "page" : undefined}
-      title={item.label}
-      className={cx(NAV_ITEM, active ? activeClass : NAV_ITEM_IDLE)}
-    >
-      <Icon name={item.icon} size={20} />
+    <Link href={item.href} aria-label={item.label} aria-current={active ? "page" : undefined} title={item.label} className={NAV_LINK}>
+      <NavGlyph icon={item.icon} label={item.label} active={active} />
     </Link>
+  );
+}
+
+/** The link around a nav item: on phones an icon with its name under it, from 768 px the icon alone (the rail). */
+export const NAV_LINK = cx("flex min-w-11 flex-col items-center gap-0.5 rounded-icon", FOCUS_RING);
+
+/**
+ * The icon square and, on phones, its name (owner, 15 Dec: students took Mashq's locked AI practice for the lessons; with
+ * icons alone the two tabs cannot be told apart).
+ */
+export function NavGlyph({ icon, label, active }: { icon: IconName; label: string; active: boolean }) {
+  return (
+    <>
+      <span className={cx("flex size-9 items-center justify-center rounded-icon transition-colors md:size-11", active ? NAV_ITEM_ACTIVE : NAV_ITEM_IDLE)} aria-hidden="true">
+        <Icon name={icon} size={20} />
+      </span>
+      <span aria-hidden="true" className={cx("text-[11px] leading-none md:hidden", active ? "font-semibold text-fg" : "text-fg-muted")}>
+        {label}
+      </span>
+    </>
   );
 }
 

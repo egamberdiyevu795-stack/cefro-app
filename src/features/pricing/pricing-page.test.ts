@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PRICING_COPY } from "@/content/copy/uz";
-import { MOCK_PACK, PLAN } from "@/config/pricing";
+import { MOCK_PACKS, PLAN } from "@/config/pricing";
 import { PricingView, type PricingReason, type PricingStatus } from "./PricingView";
 
 const nbsp = " ";
@@ -14,8 +14,8 @@ function render(options: { reason?: PricingReason | null; status?: PricingStatus
   return renderToStaticMarkup(
     createElement(PricingView, {
       plan: PLAN,
-      mockPack: MOCK_PACK,
-      mockHref: options.href === null ? null : "https://t.me/Cefrobot?start=mock1-ab12cd34",
+      mockPacks: MOCK_PACKS,
+      mockHrefs: MOCK_PACKS.map((p) => (options.href === null ? null : `https://t.me/Cefrobot?start=${p.id}-ab12cd34`)),
       reason: options.reason ?? null,
       source: "direct",
       status: options.status ?? null,
@@ -133,5 +133,24 @@ describe("the plan screen", () => {
       expect(text, file).not.toMatch(/\b(19_?000|4_?900|9_?900|39_?900|69_?900)\b/);
       expect(text, file).not.toMatch(/\b(Sinov|Tezkor|Jiddiy)\b/);
     }
+  });
+});
+
+describe("how many mocks (owner, 15 Dec)", () => {
+  it("starts at 1 with − off and + on; 1 to 5 mocks are products of 5 000 so‘m each", () => {
+    const html = render();
+    expect(html).toContain('data-testid="mock-count-value">1</output>');
+    expect(html).toMatch(/disabled=""[^>]*data-testid="mock-count-less"/);
+    expect(html).toContain(PRICING_COPY.mockBuy(1));
+    expect(MOCK_PACKS.map((p) => [p.id, p.price, p.mocks])).toEqual([
+      ["mock1", 5000, 1],
+      ["mock2", 10000, 2],
+      ["mock3", 15000, 3],
+      ["mock4", 20000, 4],
+      ["mock5", 25000, 5],
+    ]);
+    // From 4 mocks the plan is cheaper: the card says so.
+    expect(MOCK_PACKS[3].price).toBeGreaterThanOrEqual(PLAN.price);
+    expect(MOCK_PACKS[2].price).toBeLessThan(PLAN.price);
   });
 });

@@ -7,7 +7,8 @@ import { WELCOME_PATH } from "@/features/entry/welcome";
 import { capturePostHogEvent } from "@/server/analytics/track";
 import { getEnv } from "@/server/config/env";
 import type { Db } from "@/server/db/client";
-import { users } from "@/server/db/schema";
+import { authSessions, purchaseRequests, speakingAttempts, users } from "@/server/db/schema";
+import { mergeProgress, parseProgress } from "@/domain/lessons/progress";
 import {
   LOGIN_COOKIE,
   LOGIN_PAYLOAD_PREFIX,
@@ -60,7 +61,11 @@ async function signInTelegramIdentity(ctx: AuthCtx, db: Db, identity: TelegramId
   const linked = await db.select({ id: users.id }).from(users).where(eq(users.telegramId, id)).get();
   const current = await getSessionFromCtx(ctx).catch(() => null);
   if (current && linked && linked.id !== current.user.id) {
-    throw new APIError("CONFLICT", { code: "telegram_already_linked", message: "Bu Telegram hisobi boshqa CEFRO hisobiga ulangan. O’sha hisob bilan kiring." });
+    // 15 Dec (PostHog: one student retried 6 times, stuck before the next lesson): a bare Telegram-only account (made by the
+    // bot's button, nothing paid, no scored answer) gives its Telegram and its lesson progress to the account signed in here.
+    if (!(await releaseBareTelegramAccount(db, linked.id, id, current.user.id))) {
+      throw new APIError("CONFLICT", { code: "telegram_already_linked", message: "Bu Telegram hisobi boshqa CEFRO hisobiga ulangan. O’sha hisob bilan kiring." });
+    }
   }
   let user = current ? await ctx.context.internalAdapter.findUserById(current.user.id) : linked ? await ctx.context.internalAdapter.findUserById(linked.id) : null;
   let isNewUser = false;
@@ -78,6 +83,40 @@ async function signInTelegramIdentity(ctx: AuthCtx, db: Db, identity: TelegramId
   if (!session) throw new APIError("INTERNAL_SERVER_ERROR", { message: "Kirib bo’lmadi." });
   await setSessionCookie(ctx, { session, user });
   return { userId: user.id, isNewUser };
+}
+
+/**
+ * A Telegram account opened by mistake (a second account for the same student): only Telegram's placeholder email, no plan,
+ * no mocks granted, no scored answer, no speaking attempt, no payment request. Its Telegram moves to `intoUserId`, its lesson
+ * progress and exam date join that account, it is signed out everywhere and left as a tombstone. False (and nothing changed)
+ * for any other account: then the student must sign in with that account.
+ */
+export async function releaseBareTelegramAccount(db: Db, fromUserId: string, telegramId: string, intoUserId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const from = await tx.select().from(users).where(eq(users.id, fromUserId)).get();
+    const into = await tx.select().from(users).where(eq(users.id, intoUserId)).get();
+    if (!from || !into || from.mergedIntoUserId || into.mergedIntoUserId) return false;
+    const bare =
+      from.email === telegramEmail(telegramId) &&
+      !from.planUntil &&
+      from.mocksGranted === 0 &&
+      !from.mocksUnlimited &&
+      !from.firstScoredAt &&
+      from.role === "student";
+    if (!bare) return false;
+    const attempt = await tx.select({ id: speakingAttempts.id }).from(speakingAttempts).where(eq(speakingAttempts.userId, fromUserId)).get();
+    const purchase = await tx.select({ id: purchaseRequests.id }).from(purchaseRequests).where(eq(purchaseRequests.userId, fromUserId)).get();
+    if (attempt || purchase) return false;
+    await tx.update(users).set({ telegramId: null, telegramUsername: null, mergedIntoUserId: intoUserId }).where(eq(users.id, fromUserId)).run();
+    const patch: Partial<typeof users.$inferInsert> = {};
+    if (from.lessonProgress) {
+      patch.lessonProgress = JSON.stringify(into.lessonProgress ? mergeProgress(parseProgress(into.lessonProgress), parseProgress(from.lessonProgress)) : parseProgress(from.lessonProgress));
+    }
+    if (!into.examDate && !into.examDateSkippedAt && from.examDate) patch.examDate = from.examDate;
+    if (Object.keys(patch).length > 0) await tx.update(users).set(patch).where(eq(users.id, intoUserId)).run();
+    await tx.delete(authSessions).where(eq(authSessions.userId, fromUserId)).run();
+    return true;
+  });
 }
 
 type AuthCtx = GenericEndpointContext;

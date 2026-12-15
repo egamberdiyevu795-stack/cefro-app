@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MOCK_PACK } from "@/config/pricing";
+import { isMockPack, productById } from "@/config/pricing";
 import { Card, CardHeader } from "@/components/ds";
 import { ADMIN_COPY } from "@/content/copy/admin";
 import { AdminFrame } from "@/features/admin/AdminFrame";
@@ -63,7 +63,7 @@ function Rows({ rows, approve = false }: { rows: PurchaseRequestRow[]; approve?:
             <p className="text-body font-semibold text-fg">{r.name || r.telegramName || r.email || r.userId}</p>
             {r.email && <p className="text-label text-fg">{r.email}</p>}
             <p className="mt-1 text-label text-fg-muted">
-              {r.kind === "access" ? copy.access : r.packageId === MOCK_PACK.id ? copy.purchaseMock : copy.purchase} · {dateTime(r.updatedAt)} · {copy.taps(r.taps)}
+              {r.kind === "access" ? copy.access : isMockPack(r.packageId) ? copy.purchaseMock(productById(r.packageId)?.mocks ?? 1) : copy.purchase} · {dateTime(r.updatedAt)} · {copy.taps(r.taps)}
               {r.reason ? ` · ${copy.reason(r.reason)}` : ""}
             </p>
             <p className="text-label text-fg-muted">

@@ -47,6 +47,7 @@ export const PRICING_SOURCES = {
   "mock-natija": "mock_result",
   footer: "footer",
   "sinov-home": "trial_home",
+  "sinov-bot": "trial_bot",
 } as const;
 export type PricingSource = (typeof PRICING_SOURCES)[keyof typeof PRICING_SOURCES] | "direct";
 

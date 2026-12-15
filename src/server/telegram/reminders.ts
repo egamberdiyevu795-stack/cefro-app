@@ -15,7 +15,8 @@ import { logger } from "@/server/logging/logger";
  * 13:00 UTC = 18:00 Tashkent) the bot writes to a student who signed in with Telegram and has not finished a lesson yet:
  *   1st message: at least 20 hours after sign-up (an account up to 7 days old);
  *   2nd and last: at least 3 days after sign-up and 44 hours after the 1st, if still no lesson is finished.
- * Never more than 2 messages to one account, ever. "/stop" to the bot ends them for good. Nothing is stored in a new table:
+ *   then (owner, 15 Dec: "keep sending"): one a week while the exam has not passed, up to 8 weeks after sign-up.
+ * "/stop" to the bot ends them for good. Nothing is stored in a new table:
  * each message and each "/stop" is a row in `analytics_events` (deleted with the account). A failed send (the student never
  * pressed Start in the bot, or blocked it) counts as sent, so nobody is tried again and again.
  */
@@ -24,7 +25,9 @@ export const REMINDER_SENT = "telegram_reminder_sent";
 export const REMINDERS_STOPPED = "telegram_reminders_stopped";
 /** Server bookkeeping, not a student's activity: left out of "active today" (server/growth/overview.ts). */
 export const REMINDER_COMEBACK_SENT = "telegram_comeback_sent";
-export const REMINDER_EVENTS = [REMINDER_SENT, REMINDERS_STOPPED, REMINDER_COMEBACK_SENT] as const;
+/** "Your free trial ends" (server/telegram/trial-reminders.ts): server bookkeeping too. */
+export const TRIAL_REMINDER_SENT = "telegram_trial_reminder_sent";
+export const REMINDER_EVENTS = [REMINDER_SENT, REMINDERS_STOPPED, REMINDER_COMEBACK_SENT, TRIAL_REMINDER_SENT] as const;
 export { REMINDER_SOURCE };
 
 /**
@@ -42,6 +45,9 @@ export const FIRST_UNTIL_MS = 7 * 24 * HOUR;
 export const SECOND_AFTER_MS = 68 * HOUR; // "3 days" for a daily job that runs at a fixed hour
 export const SECOND_GAP_MS = 44 * HOUR;
 export const SECOND_UNTIL_MS = 10 * 24 * HOUR;
+/** Weekly reminders after the 2nd (a week for a daily job that runs at a fixed hour), for accounts up to 8 weeks old. */
+export const WEEKLY_GAP_MS = 164 * HOUR;
+export const WEEKLY_UNTIL_MS = 56 * 24 * HOUR;
 /** The speaking intro every new student starts with; its last screen asks which part to begin. */
 export const INTRO_STEP = SPEAKING_INTRO_STEP;
 /** Each part's first lesson. A student who picked no part goes to Part 1.2 (the new student's Home button, PR #87). */
@@ -55,7 +61,14 @@ export const REMINDER_COPY = {
   intro: `${HELLO} CEFRO’da hisob ochdingiz, lekin birinchi darsni hali boshlamadingiz. Birinchi dars atigi 3 daqiqa: speakingda qaysi partdan ball olish osonligini bilib olasiz. Darslar bepul.`,
   part: (part: ChosenPart) => `${HELLO} Tanishtiruv darsini tugatdingiz, zo‘r! Endi o‘zingiz tanlagan Part ${part} darsini boshlang: birinchi dars bir necha daqiqa xolos.`,
   resume: `${HELLO} CEFRO’dagi darsingiz yarmida qolib ketibti😭 Imtihonga ham ko’p qolgani yo’q. Iltimos, to‘xtagan joyingizdan davom eting, hali raxmat aytasiz😁`,
-  second: "Imtihongacha ozgina qoldi😨 Bugun 10 daqiqa ajratib, hech bo’lmasa bitta dars ko’rib qo’ying oliy janoblari! Albatta foydali bo’ladi🤓\n\nBu oxirgi eslatma.",
+  // 15 Dec: "Bu oxirgi eslatma." removed (weekly reminders follow).
+  second: "Imtihongacha ozgina qoldi😨 Bugun 10 daqiqa ajratib, hech bo’lmasa bitta dars ko’rib qo’ying oliy janoblari! Albatta foydali bo’ladi🤓",
+  // Weekly, approved by Umid 15 Dec; `examDays` only for a student whose exam date is known.
+  weekly: [
+    "Bir haftadan beri ko‘rinmayapsiz😢 Speaking o‘z-o‘zidan yaxshilanib qolmaydi-da, oliy janoblari! Bugun bitta dars, atigi 10 daqiqa💪",
+    "CEFRO sizni sog‘indi🥲 To‘xtagan joyingiz saqlanib turibdi, bir bosishda davom etasiz👇",
+  ],
+  examDays: (days: number) => `Imtihoningizga ${days} kun qoldi⏳ Har kuni bitta dars ham katta farq qiladi. Qani, bugun boshlaymizmi?😎`,
   // Approved by Umid 13 Dec: the one reminder for a student who said the exam is more than 3 months away (about 8 weeks later).
   comeback: `${HELLO} Bir necha hafta oldin imtihoningizga 3 oydan ko‘p vaqt borligini aytgan edingiz. Agar imtihoningizga 3–4 hafta qolgan bo‘lsa, darslarni boshlash vaqti keldi. Darslar bepul.`,
   button: "Darsni ochish",
@@ -69,6 +82,8 @@ export interface ReminderCandidate {
   createdAt: Date;
   lessonProgress: string | null;
   firstScoredAt: string | null;
+  /** "YYYY-MM-DD" (Tashkent), or null. */
+  examDate?: string | null;
 }
 
 export interface ReminderHistory {
@@ -76,7 +91,8 @@ export interface ReminderHistory {
   stopped: boolean;
 }
 
-export type ReminderPlan = { n: 1 | 2; next: NextStep } | null;
+/** n: 1 and 2 as before; 3 and on are the weekly ones. `examDays`: days to a known exam (the weekly text that counts them). */
+export type ReminderPlan = { n: number; next: NextStep; examDays?: number } | null;
 
 export type NextStep =
   | { kind: "resume"; step: string }
@@ -107,20 +123,40 @@ export function finishedALesson(progressRaw: string | null): boolean {
 }
 
 /** Which reminder (if any) this student gets now. Pure. */
+/** Days from today (Tashkent) to the exam: null when unknown; negative when it has passed. */
+export function daysToExam(examDate: string | null | undefined, now: Date): number | null {
+  if (!examDate || !/^\d{4}-\d{2}-\d{2}$/.test(examDate)) return null;
+  const today = new Date(now.getTime() + 5 * HOUR).toISOString().slice(0, 10);
+  return Math.round((Date.parse(`${examDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / (24 * HOUR));
+}
+
 export function planReminder(c: ReminderCandidate, history: ReminderHistory, now: Date): ReminderPlan {
-  if (history.stopped || history.sentAt.length >= 2) return null;
+  if (history.stopped) return null;
   if (c.firstScoredAt || finishedALesson(c.lessonProgress)) return null;
   const age = now.getTime() - c.createdAt.getTime();
   const next = nextLesson(c.lessonProgress);
-  if (history.sentAt.length === 0) return age >= FIRST_AFTER_MS && age <= FIRST_UNTIL_MS ? { n: 1, next } : null;
+  const sent = history.sentAt.length;
+  if (sent === 0) return age >= FIRST_AFTER_MS && age <= FIRST_UNTIL_MS ? { n: 1, next } : null;
   const last = Math.max(...history.sentAt.map((t) => new Date(t).getTime()));
-  if (age >= SECOND_AFTER_MS && age <= SECOND_UNTIL_MS && now.getTime() - last >= SECOND_GAP_MS) return { n: 2, next };
-  return null;
+  if (sent === 1) return age >= SECOND_AFTER_MS && age <= SECOND_UNTIL_MS && now.getTime() - last >= SECOND_GAP_MS ? { n: 2, next } : null;
+  // Weekly (15 Dec): not after the exam day (the student is done, not lost), not past 8 weeks.
+  const days = daysToExam(c.examDate, now);
+  if (days !== null && days < 0) return null;
+  if (age > WEEKLY_UNTIL_MS || now.getTime() - last < WEEKLY_GAP_MS) return null;
+  return { n: sent + 1, next, ...(days !== null ? { examDays: days } : {}) };
 }
 
 export function reminderText(plan: NonNullable<ReminderPlan>): string {
   const { next } = plan;
-  const body = plan.n === 2 ? REMINDER_COPY.second : next.kind === "resume" ? REMINDER_COPY.resume : next.kind === "intro" ? REMINDER_COPY.intro : REMINDER_COPY.part(next.part);
+  let body: string;
+  if (plan.n >= 3) {
+    // The weekly texts take turns: a, (b: days to a known exam), c.
+    const [a, c] = REMINDER_COPY.weekly;
+    const turns = plan.examDays !== undefined && plan.examDays > 0 ? [a, REMINDER_COPY.examDays(plan.examDays), c] : [a, c];
+    body = turns[(plan.n - 3) % turns.length];
+  } else {
+    body = plan.n === 2 ? REMINDER_COPY.second : next.kind === "resume" ? REMINDER_COPY.resume : next.kind === "intro" ? REMINDER_COPY.intro : REMINDER_COPY.part(next.part);
+  }
   return `${body}\n\n${REMINDER_COPY.stopLine}`;
 }
 
@@ -200,7 +236,7 @@ export async function sendDueReminders(now = new Date(), db?: Db): Promise<Remin
   if (!token || !origin) return { checked: 0, sent: 0, failed: 0, skipped: "no-bot" };
   const database = db ?? (await getDb());
   const candidates = await database
-    .select({ userId: users.id, telegramId: users.telegramId, createdAt: users.createdAt, lessonProgress: users.lessonProgress, firstScoredAt: users.firstScoredAt })
+    .select({ userId: users.id, telegramId: users.telegramId, createdAt: users.createdAt, lessonProgress: users.lessonProgress, firstScoredAt: users.firstScoredAt, examDate: users.examDate })
     .from(users)
     .where(
       and(
@@ -209,7 +245,7 @@ export async function sendDueReminders(now = new Date(), db?: Db): Promise<Remin
         isNotNull(users.telegramId),
         isNull(users.mergedIntoUserId),
         isNull(users.firstScoredAt),
-        gte(users.createdAt, new Date(now.getTime() - SECOND_UNTIL_MS)),
+        gte(users.createdAt, new Date(now.getTime() - WEEKLY_UNTIL_MS)),
         lte(users.createdAt, new Date(now.getTime() - FIRST_AFTER_MS)),
       ),
     )

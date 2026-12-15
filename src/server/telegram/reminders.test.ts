@@ -65,12 +65,13 @@ describe("which lesson a reminder links", () => {
     const progress = JSON.stringify({ done: { intro: 1 }, resume: { "part-2-lesson-1": resume(100), "part-1-2-lesson-1": resume(200) } });
     expect(nextLesson(progress)).toEqual({ kind: "resume", step: "part-1-2-lesson-1" });
   });
-  it("each case gets its own text, the 2nd message the last one, and every one the /stop line", () => {
+  it("each case gets its own text, and every one the /stop line", () => {
     expect(reminderText({ n: 1, next: { kind: "intro", step: "intro" } })).toContain(REMINDER_COPY.intro);
     expect(reminderText({ n: 1, next: { kind: "part", step: "part-3-lesson-0", part: "3" } })).toContain("Part 3 darsini");
     expect(reminderText({ n: 1, next: { kind: "resume", step: "part-2-lesson-1" } })).toContain(REMINDER_COPY.resume);
     const last = reminderText({ n: 2, next: { kind: "intro", step: "intro" } });
-    expect(last).toContain("Bu oxirgi eslatma.");
+    expect(last).toContain(REMINDER_COPY.second);
+    expect(last).not.toContain("Bu oxirgi eslatma."); // 15 Dec: weekly reminders follow
     expect(last.endsWith(REMINDER_COPY.stopLine)).toBe(true);
   });
 });
@@ -82,11 +83,27 @@ describe("planReminder", () => {
     expect(planReminder(c(21), { sentAt: [], stopped: false }, NOW)?.n).toBe(1);
     expect(planReminder(c(24 * 8), { sentAt: [], stopped: false }, NOW)).toBeNull();
   });
-  it("sends the 2nd only after 3 days and 44 hours after the 1st, and never a 3rd", () => {
+  it("sends the 2nd only after 3 days and 44 hours after the 1st", () => {
     expect(planReminder(c(48), { sentAt: [ago(24).toISOString()], stopped: false }, NOW)).toBeNull();
     expect(planReminder(c(72), { sentAt: [ago(24).toISOString()], stopped: false }, NOW)).toBeNull();
     expect(planReminder(c(72), { sentAt: [ago(48).toISOString()], stopped: false }, NOW)?.n).toBe(2);
-    expect(planReminder(c(120), { sentAt: [ago(96).toISOString(), ago(48).toISOString()], stopped: false }, NOW)).toBeNull();
+  });
+  it("15 Dec: then one a week, until the exam day passes or 8 weeks after sign-up", () => {
+    const two = (lastHoursAgo: number) => ({ sentAt: [ago(lastHoursAgo + 48).toISOString(), ago(lastHoursAgo).toISOString()], stopped: false });
+    expect(planReminder(c(120), two(48), NOW)).toBeNull(); // not a week yet
+    expect(planReminder(c(24 * 12), two(24 * 7), NOW)).toMatchObject({ n: 3 });
+    expect(planReminder(c(24 * 60), two(24 * 7), NOW)).toBeNull(); // past 8 weeks
+    expect(planReminder({ ...c(24 * 12), examDate: "2026-12-01" }, two(24 * 7), NOW)).toBeNull(); // exam passed
+    expect(planReminder({ ...c(24 * 12), examDate: "2026-12-31" }, two(24 * 7), NOW)?.examDays).toBeGreaterThan(0);
+    expect(planReminder(c(24 * 12), { ...two(24 * 7), stopped: true }, NOW)).toBeNull();
+  });
+  it("the weekly texts take turns, counting the days only when the exam date is known", () => {
+    const next = { kind: "intro", step: "speaking-intro" } as const;
+    expect(reminderText({ n: 3, next })).toContain(REMINDER_COPY.weekly[0]);
+    expect(reminderText({ n: 4, next })).toContain(REMINDER_COPY.weekly[1]);
+    expect(reminderText({ n: 4, next, examDays: 9 })).toContain("Imtihoningizga 9 kun qoldi");
+    expect(reminderText({ n: 5, next, examDays: 2 })).toContain(REMINDER_COPY.weekly[1]);
+    expect(reminderText({ n: 6, next }).endsWith(REMINDER_COPY.stopLine)).toBe(true);
   });
   it("stops for /stop, a finished lesson (the intros do not count) or a scored answer", () => {
     expect(planReminder(c(30, { done: { "speaking-intro": 1 }, resume: {} }), { sentAt: [], stopped: false }, NOW)?.n).toBe(1);

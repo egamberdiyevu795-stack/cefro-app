@@ -388,3 +388,10 @@ export async function tellStudentPlanApproved(chatId: string, until: Date | null
 export function adminChatConfigured(): boolean {
   return Boolean(getEnv().TELEGRAM_ADMIN_CHAT_ID);
 }
+
+/** A short alert to the owner's Telegram (TELEGRAM_ADMIN_CHAT_ID), e.g. the AI provider refusing for billing. */
+export async function tellOwner(text: string): Promise<boolean> {
+  const env = getEnv();
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_ADMIN_CHAT_ID) return false;
+  return call(env.TELEGRAM_BOT_TOKEN, "sendMessage", { chat_id: env.TELEGRAM_ADMIN_CHAT_ID, text });
+}

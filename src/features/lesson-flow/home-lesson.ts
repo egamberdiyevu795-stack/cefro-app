@@ -75,3 +75,16 @@ export function homeLesson({ done, resumeAt, start }: HomeLessonInput): HomeLess
   if (!next) return { kind: "all-done", part, partLabel: examPartLabel(part), total: full.length };
   return { kind: "next", step: next.step, href: `/learn/${next.step}`, name: lessonName(next.step), part, partLabel: examPartLabel(part), doneInPart, total: full.length };
 }
+
+/**
+ * One part's lessons for its Home tile (owner, 15 Dec): done / total and the next lesson to open in that part (its first
+ * lesson when none is done; the part's last lesson when all are). Pure.
+ */
+export function partLessonsTile(part: ExamPartId, done: Record<string, number>): { done: number; total: number; href: string; started: boolean } {
+  const full = MAPS.find(([p]) => p === part)![1];
+  const doneCount = full.filter((l) => done[l.step]).length;
+  const past = full.slice(1).some((l) => done[l.step]);
+  const map = past && !done[full[0].step] ? full.slice(1) : full;
+  const next = map.find((l) => !done[l.step]) ?? full[full.length - 1];
+  return { done: doneCount, total: full.length, href: `/learn/${next.step}`, started: doneCount > 0 };
+}

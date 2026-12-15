@@ -251,13 +251,14 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {lock === "no_mocks" || lock === "no_retries" ? (
+          // Owner, 15 Dec (Telegram's way): the free lessons are the main way on; the price is a small link, not the black button.
           <>
-            <PillButton href={keep("/pricing?sabab=mock")} size="lg" className="w-full sm:w-auto">
-              {CREDITS_COPY.seePrices}
-            </PillButton>
-            <PillButton href={keep(lessonsHref)} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+            <PillButton href={keep(lessonsHref)} size="lg" icon="book" className="w-full sm:w-auto">
               Dars o’qish
             </PillButton>
+            <Link href={keep("/pricing?sabab=mock")} className="text-label font-medium text-fg-muted underline underline-offset-2" data-testid="locked-prices-link">
+              {CREDITS_COPY.seePrices}
+            </Link>
           </>
         ) : WAIT_LOCKS.includes(lock) ? (
           <PillButton href={keep(lessonsHref)} size="lg" icon="book" className="w-full sm:w-auto">
@@ -275,13 +276,14 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
         ) : ACCESS_LOCKS.includes(lock) ? (
           // No answer left (owner, 11 Dec): the plan screen WITH the price is the black button, never a bare jump to the
           // bot; the lessons stay as the second button.
+          // Owner, 15 Dec (was: prices as the black button, 11 Dec): lessons first, the price a small link.
           <>
-            <PillButton href={keep("/pricing?sabab=balans")} size="lg" className="w-full sm:w-auto">
-              {CREDITS_COPY.seePrices}
-            </PillButton>
-            <PillButton href={keep(lessonsHref)} variant="quiet" size="lg" icon="book" className="w-full sm:w-auto">
+            <PillButton href={keep(lessonsHref)} size="lg" icon="book" className="w-full sm:w-auto">
               Dars o’qish
             </PillButton>
+            <Link href={keep("/pricing?sabab=balans")} className="text-label font-medium text-fg-muted underline underline-offset-2" data-testid="locked-prices-link">
+              {CREDITS_COPY.seePrices}
+            </Link>
           </>
         ) : ACCOUNT_LOCKS.includes(lock) ? (
           <>

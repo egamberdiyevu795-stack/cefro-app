@@ -18,7 +18,7 @@ export function SidebarItem({ item, active }: { item: NavItem; active: boolean }
 }
 
 /** The link around a nav item: on phones an icon with its name under it, from 768 px the icon alone (the rail). */
-export const NAV_LINK = cx("flex flex-col items-center gap-0.5 rounded-icon", FOCUS_RING);
+export const NAV_LINK = cx("flex min-w-11 flex-col items-center gap-0.5 rounded-icon", FOCUS_RING);
 
 /**
  * The icon square and, on phones, its name (owner, 15 Dec: students took Mashq's locked AI practice for the lessons; with

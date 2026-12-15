@@ -27,3 +27,20 @@ describe("Stopped after the intro (owner, 14 Dec)", () => {
     expect(telegramLink({ telegramUsername: "bad name!", telegramId: null })).toBeNull();
   });
 });
+
+describe("grouped by the day they joined (owner, 15 Dec)", () => {
+  it("one group per Tashkent day, newest day first", async () => {
+    const { groupByJoinDay } = await import("./stalled");
+    const s = (id: string, createdAt: string, introDoneAt: string) => ({ id, name: null, email: null, telegramId: null, telegramUsername: null, createdAt, introDoneAt, examDate: null });
+    const groups = groupByJoinDay([
+      s("a", "2026-12-14T20:30:00.000Z", "2026-12-14T21:00:00.000Z"), // 15 Dec 01:30 in Tashkent
+      s("b", "2026-12-14T10:00:00.000Z", "2026-12-14T10:10:00.000Z"),
+      s("c", "2026-12-13T08:00:00.000Z", "2026-12-13T08:10:00.000Z"),
+    ]);
+    expect(groups.map((g) => [g.day, g.students.map((x) => x.id)])).toEqual([
+      ["2026-12-15", ["a"]],
+      ["2026-12-14", ["b"]],
+      ["2026-12-13", ["c"]],
+    ]);
+  });
+});

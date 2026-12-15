@@ -43,3 +43,25 @@ export function telegramLink(s: Pick<StalledStudent, "telegramId" | "telegramUse
   if (s.telegramId && /^\d+$/.test(s.telegramId)) return `tg://user?id=${s.telegramId}`;
   return null;
 }
+
+const TASHKENT_OFFSET_MS = 5 * HOUR_MS;
+
+/** The Tashkent calendar day (YYYY-MM-DD) of an ISO time. */
+export function tashkentDayOf(iso: string): string {
+  return new Date(new Date(iso).getTime() + TASHKENT_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * Owner, 15 Dec: "Stopped after the intro" split by the day each student joined (Tashkent), like cohorts, so students
+ * brought in today are seen apart from earlier ones. Newest day first; inside a day, newest first. Pure.
+ */
+export function groupByJoinDay(students: readonly StalledStudent[]): { day: string; students: StalledStudent[] }[] {
+  const days = new Map<string, StalledStudent[]>();
+  for (const s of students) {
+    const day = tashkentDayOf(s.createdAt);
+    days.set(day, [...(days.get(day) ?? []), s]);
+  }
+  return [...days.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([day, list]) => ({ day, students: list.sort((a, b) => b.introDoneAt.localeCompare(a.introDoneAt)) }));
+}

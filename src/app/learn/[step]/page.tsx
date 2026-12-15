@@ -23,6 +23,7 @@ import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { startRecommendationFor } from "@/server/lesson-flow/start-recommendation";
 import { ALWAYS_OPEN_LESSONS } from "@/domain/plan";
 import { lessonsLocked } from "@/server/access/plan";
+import { telegramGateHref, telegramRequiredFor } from "@/server/access/telegram-gate";
 
 export function generateStaticParams() {
   return LESSON_FLOWS.map((flow) => ({ step: flow.step }));
@@ -106,6 +107,8 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     if (flow.step !== "intro" && flow.step !== SPEAKING_INTRO_STEP) {
       if (!userId || !(await hasSeenIntro(userId))) redirect(`/learn/intro?next=${encodeURIComponent(`/learn/${flow.step}`)}`);
     }
+    // Telegram first (owner, 13 Dec): after the open intro lessons, a visitor signs in and an email account links Telegram.
+    if (await telegramRequiredFor(userId, flow.step)) redirect(telegramGateHref(flow.step));
     // The 10 free days are over and no plan runs (owner, 11 Dec): the plan screen, with why. The intro lessons stay open.
     if (!ALWAYS_OPEN_LESSONS.has(flow.step) && (await lessonsLocked(userId))) redirect("/pricing?sabab=darslar");
   }

@@ -223,3 +223,18 @@ export const MISTAKE_FALLBACK = { grammar: "Grammatik xato", vocabulary: "So’z
  *  12. Model prices in src/server/evaluation/pricing.ts: gemini-3.8-flash and gpt-4o-transcribe are unverified;
  *      claude-opus-5-5 is the Anthropic list price.
  */
+
+/**
+ * The Telegram gate before lessons (owner, 13 Dec; /telegram?sabab=darslar). DRAFT: Umid writes the final Uzbek.
+ * `visitor`: no account yet; `email`: signed in with email, Telegram not linked.
+ */
+export const TELEGRAM_GATE_COPY = {
+  visitor: {
+    title: "Davom etish uchun Telegram orqali ro‘yxatdan o‘ting", // DRAFT v2: not "continue in Telegram" (sounds like a mini app)
+    body: "Natijalaringiz saqlanadi, eslatmalar va javoblar Telegram’ingizga keladi.", // DRAFT
+  },
+  email: {
+    title: "Hisobingizni Telegram’ga ulang", // DRAFT
+    body: "Darslarni davom ettirish uchun bir marta Telegram’ni ulang. Hamma natijalaringiz shu hisobda qoladi.", // DRAFT
+  },
+} as const;

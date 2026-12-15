@@ -263,17 +263,13 @@ describe("sign in and Hisob ochish", () => {
   });
 });
 
-describe("Hisob ochish: Telegram first (owner, 12 Dec)", () => {
-  it("with Telegram login on: the Telegram button first, the email form folded behind one small link", async () => {
+describe("Hisob ochish: Telegram only (owner, 13 Dec)", () => {
+  it("with Telegram login on: only the Telegram button, no email form", async () => {
     state.bot = "Cefrobot";
     const markup = await render(RegisterPage(props({ next: "/learn/part-2-lesson-1" })));
-    const telegram = markup.indexOf('data-testid="telegram-login"');
-    const details = markup.indexOf('data-testid="register-email"');
-    expect(telegram).toBeGreaterThan(-1);
-    expect(details).toBeGreaterThan(telegram);
-    expect(markup).toMatch(/<details[^>]*data-testid="register-email"(?![^>]*\bopen\b)[^>]*>/);
-    expect(text(markup)).toContain(REGISTER.emailLink);
-    expect(text(markup)).not.toContain("yoki email bilan");
+    expect(markup).toContain('data-testid="telegram-login"');
+    expect(markup).not.toContain('data-testid="register-email"');
+    expect(markup).not.toContain('type="email"');
   });
 
   it("with Telegram login off: the email form shows straight away, no fold", async () => {

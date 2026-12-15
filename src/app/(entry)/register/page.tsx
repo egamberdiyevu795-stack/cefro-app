@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Card, DemoLabel, styles } from "@/components/ds";
-import { cx } from "@/components/ds/cx";
+import { Card, DemoLabel } from "@/components/ds";
 import { AuthForm } from "@/features/account/AuthForm";
 import { TelegramLoginButton } from "@/features/account/TelegramLoginButton";
 import { telegramBotName } from "@/server/auth/telegram-plugin";
@@ -14,7 +13,7 @@ import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFra
 export const metadata: Metadata = { title: "Hisob ochish" };
 
 /**
- * Create account ("Natijalaringizni saqlang"). Owner, 12 Dec: Telegram first. While Telegram login is on, the big blue
+ * Create account ("Natijalaringizni saqlang"). Owner, 13 Dec: Telegram only (was: Telegram first, 12 Dec). While Telegram login is on, the big blue
  * "Telegram orqali kirish" is the one main action and the email form waits behind a small link (REGISTER.emailLink), so a
  * new student signs up the way reminders and results can reach them. With Telegram login off (or in mock mode) the email
  * form shows straight away. Email form: email and password ("Kamida 8 ta belgi."), the black "Hisob ochish". No
@@ -37,23 +36,9 @@ export default async function Page(props: PageProps<"/register">) {
       </section>
       <Card>
         {bot ? (
-          <div className="space-y-4">
-            <TelegramLoginButton bot={bot} next={next} />
-            {/* A plain <details>: opens without scripts on a slow connection; keyboard and screen readers get it for free. */}
-            <details className="group" data-testid="register-email">
-              <summary
-                className={cx(
-                  "mx-auto block w-fit cursor-pointer list-none rounded-full px-3 py-2 text-center text-label text-fg-muted underline underline-offset-4 hover:text-fg [&::-webkit-details-marker]:hidden group-open:hidden",
-                  styles.FOCUS_RING,
-                )}
-              >
-                {REGISTER.emailLink}
-              </summary>
-              <div className="pt-2">
-                <AuthForm mode="register" next={next} mock={mock} forgotHref={mock || emailAvailable() ? entryHref("/forgot-password", { mock }) : undefined} />
-              </div>
-            </details>
-          </div>
+          // Owner, 13 Dec: new accounts only through Telegram (students here do not use email). Email sign-in stays on /login
+          // for the accounts made before; those link Telegram before their next lesson (server/access/telegram-gate.ts).
+          <TelegramLoginButton bot={bot} next={next} />
         ) : (
           <AuthForm mode="register" next={next} mock={mock} forgotHref={mock || emailAvailable() ? entryHref("/forgot-password", { mock }) : undefined} />
         )}

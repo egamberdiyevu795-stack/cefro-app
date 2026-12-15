@@ -176,7 +176,8 @@ test("registration: a duplicate email signs in only with its own password; a too
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Parol").fill(`${PASSWORD}-not-it`);
   await page.getByRole("button", { name: "Hisob ochish" }).click();
-  await expect(page.locator("form").getByRole("alert")).toContainText("hisob allaqachon bor");
+  await expect(page.locator("form").getByRole("alert")).toContainText("hisobingiz bor ekan");
+  await expect(page.getByTestId("existing-account-links").getByRole("link", { name: "Kirish" })).toBeVisible();
   expect(await accountState(page)).toBe("anonymous");
 
   // The same email with its own password: signed in to that account, not refused (a student's complaint, 14 Dec).

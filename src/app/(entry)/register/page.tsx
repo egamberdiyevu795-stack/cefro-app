@@ -8,6 +8,7 @@ import { safeNextPath } from "@/features/account/safe-next";
 import { WELCOME_PATH } from "@/features/entry/welcome";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { REGISTER, entryHref } from "@/features/entry/content";
+import { emailAvailable } from "@/server/email/email";
 import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFrame";
 
 export const metadata: Metadata = { title: "Hisob ochish" };
@@ -49,12 +50,12 @@ export default async function Page(props: PageProps<"/register">) {
                 {REGISTER.emailLink}
               </summary>
               <div className="pt-2">
-                <AuthForm mode="register" next={next} mock={mock} />
+                <AuthForm mode="register" next={next} mock={mock} forgotHref={mock || emailAvailable() ? entryHref("/forgot-password", { mock }) : undefined} />
               </div>
             </details>
           </div>
         ) : (
-          <AuthForm mode="register" next={next} mock={mock} />
+          <AuthForm mode="register" next={next} mock={mock} forgotHref={mock || emailAvailable() ? entryHref("/forgot-password", { mock }) : undefined} />
         )}
       </Card>
       <EntrySwitch text={REGISTER.switchText} link={REGISTER.switchLink} href={entryHref("/login", { next: query.next === undefined ? "/" : next, mock })} />

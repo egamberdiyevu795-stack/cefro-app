@@ -160,6 +160,19 @@ export function AuthForm({ mode, next, mock = false, forgotHref }: { mode: "logi
         aria-invalid={errorField === "password" || undefined}
       />
       {error && errorField === "password" && <Notice tone="alert">{error}</Notice>}
+      {isRegister && error === EXISTING_ACCOUNT_WRONG_PASSWORD && (
+        <div className="flex gap-4 text-label font-semibold" data-testid="existing-account-links">
+          <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-fg underline">
+            {EXISTING_ACCOUNT_LINKS.signIn}
+          </Link>
+          {/* Only where this server can send the reset email (server/email/email.ts). */}
+          {forgotHref && (
+            <Link href={forgotHref} className="text-fg underline">
+              {EXISTING_ACCOUNT_LINKS.reset}
+            </Link>
+          )}
+        </div>
+      )}
       {isRegister && (
         <fieldset className="space-y-3">
           <legend className="text-caption font-semibold text-fg">CEFRO’dan foydalanaman…</legend>
@@ -225,7 +238,9 @@ function RoleSegment({ current, onPick, ready }: { current: "student" | "teacher
 }
 
 /** DRAFT (Claude, 14 Dec): sign-up with an email that already has an account, and a password that does not match it. */
-export const EXISTING_ACCOUNT_WRONG_PASSWORD = "Bu email bilan hisob allaqachon bor, lekin parol mos kelmadi. Pastdagi «Kirish» orqali kiring yoki parolni tiklang.";
+export const EXISTING_ACCOUNT_WRONG_PASSWORD = "Bu email bilan hisobingiz bor ekan, lekin parol mos kelmadi. «Kirish»ni bosing va to‘g‘ri parolni yozing.";
+/** DRAFT (Claude, 14 Dec): the two ways on, as links right under that message. */
+export const EXISTING_ACCOUNT_LINKS = { signIn: "Kirish", reset: "Parolni tiklash" } as const;
 
 function friendlyMessage(status: number, serverMessage: string | undefined, isRegister: boolean): string {
   if (status === 429) return serverMessage ?? "Urinishlar juda ko’p. Bir necha daqiqa kutib, qayta urinib ko’ring.";

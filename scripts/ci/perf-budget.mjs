@@ -23,8 +23,8 @@ import { gzipSync } from "node:zlib";
 
 /** KB, gzip. 13 Dec: 154 KB after making PostHog lazy (was 287 KB). */
 const JS_BUDGET_KB = 175;
-/** KB, gzip. 14 Dec: 5 KB for the home page with the stylesheet as a cached file (was 43 KB while it was inlined, #102). */
-const HTML_BUDGET_KB = 15; // was 55 while the stylesheet was inlined three times (#102); 5 KB measured 14 Dec
+/** KB, gzip. 15 Dec: about 43 KB for the home page with the stylesheet inlined (faster first paint on Android than a separate file, measured). */
+const HTML_BUDGET_KB = 55;
 const PAGES = ["/", "/nega-bepul"];
 const PORT = Number(process.env.PERF_BUDGET_PORT ?? 3199);
 /** A string only the PostHog browser SDK contains. */

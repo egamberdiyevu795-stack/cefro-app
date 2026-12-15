@@ -45,10 +45,11 @@ const nextConfig: NextConfig = {
       fallback: [],
     };
   },
-  // No inlineCss (it was on 12–14 Dec, #102). Measured 14 Dec: Next put the whole stylesheet (85 KB) into every page THREE
-  // times (a <style> tag plus twice in the RSC payload), so the home page's HTML was 282 KB (42 KB gzip) for 8 KB of
-  // markup, re-downloaded on every visit and every page. A separate stylesheet is downloaded once and then cached
-  // (immutable, /_next/static), which is what returning students (3 of 4 page loads on Android) need.
+  // inlineCss back on (15 Dec). It was turned off on 14 Dec (#124) because the stylesheet sat in each page three times
+  // (42 KB gzip HTML), but measured on real Android phones the separate stylesheet was slower: first paint median went
+  // from 1.9 s to 2.8 s on the home page and got worse on every page (186 loads after vs 309 before). One more blocking
+  // request costs more on Uzbek mobile networks than the extra HTML bytes. Kept until we can inline it only once.
+  experimental: { inlineCss: true },
   // Required to support PostHog's trailing-slash API requests
   skipTrailingSlashRedirect: true,
   async headers() {

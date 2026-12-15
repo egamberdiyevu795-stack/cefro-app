@@ -279,6 +279,15 @@ export function ProgressPreviewCard({ preview, className }: { preview: ProgressP
   );
 }
 
+/** DRAFT (Claude, 15 Dec), for Umid to rewrite: the part tile built on its lessons. */
+export const PART_TILE_COPY = {
+  lessons: (done: number, total: number) => `${done} / ${total} dars`,
+  start: "Darsni boshlash",
+  continue: "Davom etish",
+  mock: "AI mock →",
+  mockFree: "AI mock · bugun bepul →",
+} as const;
+
 /** One exam part tile: its latest level and band, or "Boshlash" when nothing is scored in it yet; "Tez kunda" with no task yet. */
 export type ExamPartTileView = {
   part: string;
@@ -291,6 +300,8 @@ export type ExamPartTileView = {
   recommendation?: string;
   /** What this part offers today (free, used, paid…), as a label on the tile (domain/part-offer.ts; owner, 12 Dec). */
   offer?: PartOffer;
+  /** The part's lessons (owner, 15 Dec): the tile leads to them; the AI mock is a small link. */
+  lessons?: { done: number; total: number; href: string; started: boolean };
 };
 
 /** Exam part tiles. `wide` lays the four tiles in one row on larger screens (first visit, full-width card). */
@@ -310,6 +321,37 @@ export function ExamPartsCard({ parts, wide = false, className }: { parts: reado
               </li>
             );
           }
+          // Owner, 15 Dec (Telegram's way with paid things): the tile is the part's FREE lessons, with their progress and one
+          // button; the AI mock is a small link, and its price is said only where it is used, not on every tile.
+          if (p.lessons) {
+            const l = p.lessons;
+            return (
+              <li key={p.part} className="flex flex-col rounded-tile bg-well p-3" data-testid="part-tile" data-lessons-done={l.done}>
+                <h3 className="text-caption font-semibold text-fg">
+                  {p.part} <span className="font-normal text-fg-muted">· {p.name}</span>
+                </h3>
+                {tried && p.bandLabel && (
+                  <p className="text-label text-fg-muted" data-testid="tile-level">
+                    {levelOfBand(p.bandLabel)} · Ball {p.band}
+                  </p>
+                )}
+                <p className="mt-3 text-label font-medium text-fg" data-testid="tile-lessons">
+                  {PART_TILE_COPY.lessons(l.done, l.total)}
+                </p>
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-card" aria-hidden="true">
+                  <div className="h-full rounded-full bg-fg" style={{ width: `${Math.round((l.done / Math.max(1, l.total)) * 100)}%` }} />
+                </div>
+                <div className="mt-auto space-y-2 pt-3">
+                  <PillButton href={l.href} variant="light" size="sm" label={`${l.started ? PART_TILE_COPY.continue : PART_TILE_COPY.start} ${p.part}`}>
+                    {l.started ? PART_TILE_COPY.continue : PART_TILE_COPY.start}
+                  </PillButton>
+                  <Link href={p.href} className="block text-label font-medium text-fg-muted underline underline-offset-2" data-testid="tile-mock-link">
+                    {p.offer?.kind === "free" ? PART_TILE_COPY.mockFree : PART_TILE_COPY.mock}
+                  </Link>
+                </div>
+              </li>
+            );
+          }
           return (
             <li key={p.part} className="flex flex-col rounded-tile bg-well p-3" data-testid="part-tile">
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -320,17 +362,11 @@ export function ExamPartsCard({ parts, wide = false, className }: { parts: reado
               {/* The level leads (as on Home and History); the exam band is the smaller line under it. */}
               <p className="mt-3 text-title font-medium tracking-[-0.01em] text-fg">{tried && p.bandLabel ? levelOfBand(p.bandLabel) : "Daraja yo’q"}</p>
               <p className="text-label text-fg-muted">{tried ? `Ball ${p.band} · ${p.bandLabel}` : (p.recommendation ?? "Hali sinab ko’rilmagan")}</p>
-              {/* Today's free tries, or that the part opens with a package: said on the tile, before the tap (owner, 12 Dec). */}
               {tileOfferLine(p.offer) && (
                 <p className={cx("mt-1 flex items-center gap-1 text-label font-medium", p.offer?.kind === "paid" ? "text-fg-muted" : "text-fg")} data-testid="tile-offer">
                   {p.offer?.kind === "paid" && <Icon name="lock" size={12} className="shrink-0" />}
                   {tileOfferLine(p.offer)}
                 </p>
-              )}
-              {p.offer?.kind === "paid" && (
-                <Link href="/lessons" className="mt-1 text-label font-medium text-fg underline underline-offset-2" data-testid="tile-lessons-link">
-                  {OFFER_COPY.tileLessonsLink}
-                </Link>
               )}
               <div className="mt-auto pt-3">
                 <PillButton href={p.href} variant="light" size="sm" label={`${tried ? "Mashq qilish" : "Boshlash"} ${p.part}`}>

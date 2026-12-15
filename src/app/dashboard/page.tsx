@@ -20,7 +20,7 @@ import { PRICING_COPY } from "@/content/copy/uz";
 import { formatSom, tashkentDay } from "@/domain/pricing/offer";
 import { ContinueMockCard } from "@/features/full-mock/screens";
 import { LessonsCard } from "@/features/lesson-flow/LessonsCard";
-import { homeLesson } from "@/features/lesson-flow/home-lesson";
+import { homeLesson, partLessonsTile } from "@/features/lesson-flow/home-lesson";
 import { FeedbackCard } from "@/features/growth/FeedbackCard";
 import { GrowthLinks } from "@/features/growth/GrowthLinks";
 import { InviteCard } from "@/features/growth/InviteCard";
@@ -185,7 +185,15 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const next = builtNext && { ...builtNext, href: link(builtNext.href) };
   // Each tile says what the part offers today, so a student knows which part is free before tapping (owner, 12 Dec).
   const offers = !isTeacher && access && access.registered ? partOffers(access) : null;
-  const tiles: ExamPartTileView[] = partTiles(attempts).map((t) => ({ ...t, part: t.partLabel, href: t.href && link(t.href), offer: offers?.[t.part] }));
+  // Owner, 15 Dec: each tile leads to its part's lessons (free), the AI mock is a small link on it.
+  const lessonDone = lessonProgress?.done ?? {};
+  const tiles: ExamPartTileView[] = partTiles(attempts).map((t) => ({
+    ...t,
+    part: t.partLabel,
+    href: t.href && link(t.href),
+    offer: offers?.[t.part],
+    lessons: t.href && !isTeacher ? (({ href, ...rest }) => ({ ...rest, href: link(href) }))(partLessonsTile(t.part, lessonDone)) : undefined,
+  }));
   const view = dashboardView(attempts);
   // Recent attempts: a mock is one row opening the mock result, like History (its parts still count in the numbers above).
   const demoMock = mock && !demoTeacher ? await demoMockHistory(now) : null;

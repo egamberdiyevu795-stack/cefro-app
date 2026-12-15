@@ -43,7 +43,9 @@ async function expectComingSoonTiles(page: Page) {
     await expect(tiles.nth(i).getByRole("link")).toHaveCount(0);
     await expect(tiles.nth(i)).not.toContainText("Boshlash");
   }
-  await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice#part-2");
+  // Owner, 15 Dec: the tile leads to the part's lessons; the AI mock (the task list) is a small link on it.
+  await expect(tiles.nth(2).getByTestId("tile-mock-link")).toHaveAttribute("href", "/practice#part-2");
+  await expect(tiles.nth(2).getByRole("link", { name: /Part 2$/ })).toHaveAttribute("href", /^\/learn\/part-2-lesson-/);
 }
 
 /** A tap area at least 36 px high (like Save). */
@@ -97,7 +99,7 @@ test("new student: the first visit, with the exam date question; saving a date s
   await expect(blacks(page)).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Birinchi mashqingizni boshlang" })).toBeVisible();
   await expectComingSoonTiles(page);
-  await expect(page.getByTestId("part-tile").nth(2).getByRole("link")).toHaveText("Boshlash");
+  await expect(page.getByTestId("part-tile").nth(2).getByRole("link", { name: /Part 2$/ })).toHaveText("Darsni boshlash");
   // The empty Speaking rivoji card: the skills map is visible before the first practice, with no level in it.
   const preview = page.getByTestId("progress-preview");
   await expect(preview.getByRole("heading", { name: "Speaking rivoji" })).toBeVisible();
@@ -110,7 +112,7 @@ test("new student: the first visit, with the exam date question; saving a date s
   await auditPhone(page);
 
   // The Part 2 tile opens the Part 2 task list with all its tasks.
-  await page.getByTestId("part-tile").nth(2).getByRole("link").click();
+  await page.getByTestId("part-tile").nth(2).getByTestId("tile-mock-link").click();
   await expect(page).toHaveURL(/\/practice#part-2$/);
   const part2 = page.getByRole("region", { name: "Part 2 · Uzun javob" });
   await expect(part2).toBeVisible();
@@ -282,9 +284,8 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
   // Imtihon qismlari: Part 2 has a band, the others say Start.
   const tiles = page.getByTestId("part-tile");
   await expect(tiles.nth(2)).toContainText(/Ball [0-5]/);
-  await expect(tiles.nth(2).getByRole("link")).toHaveText("Mashq qilish");
-  // The Part 2 tile opens the Part 2 task list, where the student picks a task.
-  await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice#part-2");
+  // The Part 2 tile's AI mock link opens the Part 2 task list, where the student picks a task (owner, 15 Dec).
+  await expect(tiles.nth(2).getByTestId("tile-mock-link")).toHaveAttribute("href", "/practice#part-2");
   await expectComingSoonTiles(page);
 
   // Asosiy tuzatish from that answer; with one answer there is nothing to compare ("Still in" hidden).

@@ -327,6 +327,11 @@ export function ExamPartsCard({ parts, wide = false, className }: { parts: reado
                   {tileOfferLine(p.offer)}
                 </p>
               )}
+              {p.offer?.kind === "paid" && (
+                <Link href="/lessons" className="mt-1 text-label font-medium text-fg underline underline-offset-2" data-testid="tile-lessons-link">
+                  {OFFER_COPY.tileLessonsLink}
+                </Link>
+              )}
               <div className="mt-auto pt-3">
                 <PillButton href={p.href} variant="light" size="sm" label={`${tried ? "Mashq qilish" : "Boshlash"} ${p.part}`}>
                   {tried ? "Mashq qilish" : "Boshlash"}

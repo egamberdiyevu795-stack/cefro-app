@@ -284,8 +284,6 @@ export const PART_TILE_COPY = {
   lessons: (done: number, total: number) => `${done} / ${total} dars`,
   start: "Darsni boshlash",
   continue: "Davom etish",
-  mock: "AI mock →",
-  mockFree: "AI mock · bugun bepul →",
 } as const;
 
 /** One exam part tile: its latest level and band, or "Boshlash" when nothing is scored in it yet; "Tez kunda" with no task yet. */
@@ -300,7 +298,7 @@ export type ExamPartTileView = {
   recommendation?: string;
   /** What this part offers today (free, used, paid…), as a label on the tile (domain/part-offer.ts; owner, 12 Dec). */
   offer?: PartOffer;
-  /** The part's lessons (owner, 15 Dec): the tile leads to them; the AI mock is a small link. */
+  /** The part's lessons (owner, 15 Dec): the tile leads to them (the AI mock is on the Mashq tab). */
   lessons?: { done: number; total: number; href: string; started: boolean };
 };
 
@@ -322,32 +320,27 @@ export function ExamPartsCard({ parts, wide = false, className }: { parts: reado
             );
           }
           // Owner, 15 Dec (Telegram's way with paid things): the tile is the part's FREE lessons, with their progress and one
-          // button; the AI mock is a small link, and its price is said only where it is used, not on every tile.
+          // button; prices are said only where they are used, not on every tile.
           if (p.lessons) {
             const l = p.lessons;
+            // Owner, 15 Dec: every tile the same four lines (part, topic, progress, one button). No level, no mock link:
+            // the AI mock is on the Mashq tab.
             return (
               <li key={p.part} className="flex flex-col rounded-tile bg-well p-3" data-testid="part-tile" data-lessons-done={l.done}>
-                <h3 className="text-caption font-semibold text-fg">
-                  {p.part} <span className="font-normal text-fg-muted">· {p.name}</span>
-                </h3>
-                {tried && p.bandLabel && (
-                  <p className="text-label text-fg-muted" data-testid="tile-level">
-                    {levelOfBand(p.bandLabel)} · Ball {p.band}
-                  </p>
-                )}
-                <p className="mt-3 text-label font-medium text-fg" data-testid="tile-lessons">
-                  {PART_TILE_COPY.lessons(l.done, l.total)}
-                </p>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-card" aria-hidden="true">
+                <h3 className="text-caption font-semibold text-fg">{p.part}</h3>
+                <p className="truncate text-caption text-fg-muted">{p.name}</p>
+                <div className="mt-4 flex items-baseline justify-between gap-2">
+                  <span className="text-label font-medium text-fg" data-testid="tile-lessons">
+                    {PART_TILE_COPY.lessons(l.done, l.total)}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-card" aria-hidden="true">
                   <div className="h-full rounded-full bg-fg" style={{ width: `${Math.round((l.done / Math.max(1, l.total)) * 100)}%` }} />
                 </div>
-                <div className="mt-auto space-y-2 pt-3">
-                  <PillButton href={l.href} variant="light" size="sm" label={`${l.started ? PART_TILE_COPY.continue : PART_TILE_COPY.start} ${p.part}`}>
+                <div className="mt-auto pt-4">
+                  <PillButton href={l.href} variant="light" size="sm" className="w-full" label={`${l.started ? PART_TILE_COPY.continue : PART_TILE_COPY.start} ${p.part}`}>
                     {l.started ? PART_TILE_COPY.continue : PART_TILE_COPY.start}
                   </PillButton>
-                  <Link href={p.href} className="block text-label font-medium text-fg-muted underline underline-offset-2" data-testid="tile-mock-link">
-                    {p.offer?.kind === "free" ? PART_TILE_COPY.mockFree : PART_TILE_COPY.mock}
-                  </Link>
                 </div>
               </li>
             );

@@ -76,7 +76,7 @@ export function SelfCheckCard({
             <label className="flex min-h-11 items-start gap-3 py-1 text-body">
               <input
                 type="checkbox"
-                className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]"
+                className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)]"
                 checked={item.checked}
                 onChange={(e) => item.onChange(e.target.checked)}
                 data-testid={item.testId}

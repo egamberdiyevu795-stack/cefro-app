@@ -56,7 +56,8 @@ export function PillButton({
       prefetch={prefetch}
       aria-label={label}
       className={cx(
-        "inline-flex items-center justify-center rounded-full font-medium transition-colors",
+        // 15 Dec (owner's motion reference): a tap is felt, the pill sinks a little.
+        "inline-flex items-center justify-center rounded-full font-medium transition-[colors,transform] duration-150 active:scale-[0.97]",
         SIZES[size],
         FOCUS_RING,
         VARIANTS[variant],

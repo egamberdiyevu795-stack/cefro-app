@@ -625,7 +625,7 @@ function TopBar({
         >
           {cardProgress.segments.map((share, i) => (
             <span key={i} className="block h-0.5 flex-1 overflow-hidden rounded-full bg-well">
-              {share > 0 && <span className="block h-full rounded-full bg-fg-subtle" style={{ width: `${Math.round(share * 100)}%` }} />}
+              {share > 0 && <span className="block h-full rounded-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${Math.round(share * 100)}%` }} />}
             </span>
           ))}
         </div>
@@ -647,8 +647,8 @@ function TopBar({
 function LessonBar({ value, label }: { value: number; label: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-0.5 w-full overflow-hidden rounded-full bg-well" data-testid="lesson-bar">
-      <div className="h-full rounded-full bg-fg-subtle" style={{ width: `${pct}%` }} />
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-1 w-full overflow-hidden rounded-full bg-well" data-testid="lesson-bar">
+      <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -1628,7 +1628,7 @@ function ItemView({
                   // One choice style (P1.1-U2): full-width, bordered, the whole card is the target; a row layout looks the same.
                   "w-full",
                   // Right answer: the soft green fill. A pick that only moves on: a grey well. A wrong pick: faded, with the thin amber line.
-                  chosen ? "border-fg bg-well" : faded ? "border-mark bg-card" : "border-fg-subtle bg-card hover:bg-well",
+                  chosen ? "border-accent bg-accent-soft" : faded ? "border-mark bg-card" : "border-fg-subtle bg-card hover:bg-well",
                   faded && "opacity-50",
                   "disabled:cursor-not-allowed",
                 )}
@@ -1638,9 +1638,9 @@ function ItemView({
                   <span
                     aria-hidden="true"
                     data-testid={`option-radio-${option.id}`}
-                    className={cx("flex size-5 shrink-0 items-center justify-center rounded-full border-2", chosen ? "border-fg" : "border-fg-subtle")}
+                    className={cx("flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors", chosen ? "border-accent" : "border-fg-subtle")}
                   >
-                    {chosen && <span className="size-2.5 rounded-full bg-fg" />}
+                    {chosen && <span className="check-pop size-2.5 rounded-full bg-accent" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     {option.label}

@@ -434,11 +434,11 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
             data-testid={`p11-quiz-${part === "Sabab yoki fikr" ? "sabab" : part.toLowerCase()}`}
             className={cx(
               "flex w-full items-center gap-3 rounded-tile border border-line bg-card px-4 py-3 text-left text-lead font-medium hover:bg-well disabled:cursor-default",
-              pick === part && (part === item.missing ? "border-fg bg-well" : "border-mark"),
+              pick === part && (part === item.missing ? "border-accent bg-accent-soft" : "border-mark"),
             )}
           >
-            <span aria-hidden="true" className={cx("flex size-5 shrink-0 items-center justify-center rounded-full border-2", pick === part ? "border-fg" : "border-fg-subtle")}>
-              {pick === part && <span className="size-2.5 rounded-full bg-fg" />}
+            <span aria-hidden="true" className={cx("flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors", pick === part ? "border-accent" : "border-fg-subtle")}>
+              {pick === part && <span className="check-pop size-2.5 rounded-full bg-accent" />}
             </span>
             {part}
           </button>

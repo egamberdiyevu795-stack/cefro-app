@@ -7,11 +7,12 @@ vi.hoisted(() => {
 });
 vi.mock("next/headers", async () => (await import("../../../test/next-headers-mock")).nextHeadersMock);
 
+import { eq } from "drizzle-orm";
 import { GET } from "@/app/api/auth/[...all]/route";
 import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
 import { authVerifications, users } from "@/server/db/schema";
 import { resetAuthLimitersForTesting } from "@/server/auth/auth-limits";
-import { authRequest } from "../../../test/auth-helpers";
+import { authRequest, signUp } from "../../../test/auth-helpers";
 import { SESSION_COOKIE, applySetCookies, jar } from "../../../test/next-headers-mock";
 import { TELEGRAM_COPY, handleUpdate } from "./bot";
 import { LOGIN_COOKIE, createLoginRequest, findOpenLoginRequest, loginFinishIdentifier } from "./bot-login";
@@ -59,6 +60,43 @@ function openButton(url: string, cookie?: string) {
 }
 
 const sessionCookie = (response: Response) => response.headers.getSetCookie().find((c) => c.startsWith(SESSION_COOKIE));
+
+describe("15 Dec: Telegram already on a second, bare account", () => {
+  async function telegramAccountInTelegramsBrowser() {
+    const { id } = await start();
+    await pressStart(id);
+    jar.clear();
+    const opened = await openButton(sent.at(-1)!.reply_markup!.inline_keyboard[0][0].url, "");
+    expect(sessionCookie(opened)).toBeTruthy();
+    jar.clear();
+    return (await db.select().from(users).where(eq(users.telegramId, "777")).get())!;
+  }
+
+  it("moves Telegram and the lessons done there to the account signed in here", async () => {
+    const bare = await telegramAccountInTelegramsBrowser();
+    await db.update(users).set({ lessonProgress: JSON.stringify({ done: { "speaking-intro": 1_700_000_000_000 }, resume: {} }) }).where(eq(users.id, bare.id)).run();
+    expect((await signUp("aziza@mail.uz")).status).toBe(200);
+    const { id } = await start();
+    await pressStart(id);
+    const claimed = await authRequest("/telegram-bot/claim", { id }, { ip: freshIp() });
+    expect(claimed.status).toBe(200);
+    const main = (await db.select().from(users).where(eq(users.email, "aziza@mail.uz")).get())!;
+    expect(main.telegramId).toBe("777");
+    expect(JSON.parse(main.lessonProgress!).done["speaking-intro"]).toBe(1_700_000_000_000);
+    expect((await db.select().from(users).where(eq(users.id, bare.id)).get())).toMatchObject({ telegramId: null, mergedIntoUserId: main.id });
+  });
+
+  it("an account with anything paid or granted keeps its Telegram: sign in with that one", async () => {
+    const other = await telegramAccountInTelegramsBrowser();
+    await db.update(users).set({ mocksGranted: 1 }).where(eq(users.id, other.id)).run();
+    expect((await signUp("aziza@mail.uz")).status).toBe(200);
+    const { id } = await start();
+    await pressStart(id);
+    const claimed = await authRequest("/telegram-bot/claim", { id }, { ip: freshIp() });
+    expect(claimed.status).toBe(409);
+    expect((await db.select().from(users).where(eq(users.id, other.id)).get())?.telegramId).toBe("777");
+  });
+});
 
 describe("Telegram bot login survives a reload and finishes in any browser", () => {
   it("14 Dec: the button goes to the lesson the student picked, and the first browser still signs in afterwards", async () => {

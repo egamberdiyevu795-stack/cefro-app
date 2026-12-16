@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { mergeProgress, parseProgress, type LessonProgress } from "@/domain/lessons/progress";
@@ -7,8 +8,13 @@ import { DemoLabel, Icon, ProgressBar, cx } from "@/components/ds";
 import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, timeLeftText, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
 import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
-import { MyAnswersSheet } from "./Part11Answers";
 import type { StartPart } from "@/content/lesson-flow/speaking-intro";
+
+/*
+ * "Mening javoblarim" opens only on a tap, so its code (the Part 1.1 lesson pieces, the recorder and their content, about
+ * 70 KB compressed) loads then, not with every page that shows the lessons card or map (dashboard, Darslar).
+ */
+const MyAnswersSheet = dynamic(() => import("./Part11Answers").then((m) => m.MyAnswersSheet), { ssr: false });
 
 /** The shape `useProgressRaw` compares: finished lessons, when each unfinished one was left, and the chosen start part. */
 function serialize(s: { done: Record<string, number>; resume: Record<string, { at?: number }>; start?: { part: StartPart } }): string {

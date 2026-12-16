@@ -13,7 +13,6 @@ import {
   StatRow,
   cx,
   styles,
-  WordmarkLink,
 } from "@/components/ds";
 import type { FeatureFlags } from "@/config/features";
 import { mockLink } from "@/features/demo/demo-mode";
@@ -452,21 +451,7 @@ export function BiggestFixCard({ fix, className }: { fix: DashboardFix; classNam
   );
 }
 
-export function Wordmark({
-  className = "flex",
-  mock = false,
-  href,
-  variant,
-}: {
-  className?: string;
-  mock?: boolean;
-  href?: string;
-  variant?: "full" | "mark";
-}) {
-  return (
-    <WordmarkLink href={href ?? mockLink("/dashboard", mock)} className={className} variant={variant} />
-  );
-}
+export { Wordmark } from "@/features/shell/shell-links";
 
 /** The tile's line under the level for a part not tried yet: today's free tries, or that it opens with a package. */
 function tileOfferLine(offer: PartOffer | undefined): string | null {

@@ -716,14 +716,7 @@ export function FailedResult({
   );
 }
 
-export function BackLink({ mock = false, href, label = "Bosh sahifa" }: { mock?: boolean; href?: string; label?: string }) {
-  return (
-    <Link href={href ?? mockLink("/dashboard", mock)} className={cx("inline-flex min-h-11 items-center gap-1 text-label text-fg-muted hover:text-fg", styles.FOCUS_RING)}>
-      <Icon name="chevronDown" size={14} className="rotate-90" />
-      {label}
-    </Link>
-  );
-}
+export { BackLink } from "@/features/shell/shell-links";
 
 
 /**

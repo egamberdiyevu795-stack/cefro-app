@@ -11,7 +11,7 @@ import { MOCK_LEVELS, UPGRADE_TEXT, joinLinkPath } from "@/domain/teacher/rules"
 import type { TeacherMockRating } from "./mock-view";
 import { useMarkRated } from "./ReviewProgress";
 import { teacherHref, teacherLinks } from "./links";
-import { bandOptionLabel, ratingText, type TeacherRating } from "./view-model";
+import { bandOptionLabel, ratingText, type TeacherRating } from "./rating-text";
 
 /*
  * The Teacher view's controls. `demo` (mock mode): every action changes the page only; nothing is sent. Otherwise the

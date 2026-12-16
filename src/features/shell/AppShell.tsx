@@ -2,8 +2,7 @@ import { Sidebar } from "@/components/ds";
 import type { FeatureFlags } from "@/config/features";
 import { AccountTab } from "@/features/dashboard/AccountTab";
 import { navItemsFor } from "@/features/dashboard/mock-data";
-import { Wordmark } from "@/features/dashboard/sections";
-import { BackLink } from "@/features/result/sections";
+import { BackLink, Wordmark } from "@/features/shell/shell-links";
 import { asDemoTeacher } from "@/features/teacher/links";
 
 /**

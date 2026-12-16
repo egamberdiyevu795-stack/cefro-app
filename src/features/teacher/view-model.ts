@@ -10,7 +10,7 @@ import { formatDate, mockBands, mockRow, toHistoryRows, type HistoryRow } from "
 import { estimateMockSpeaking } from "@/domain/speaking/mock-score";
 import { lastMockText } from "./mock-view";
 import { lessonForResult } from "@/features/lessons/choose";
-import { GOAL_LABEL, goalOutcomeOf, type BandLabel } from "@/features/result/view-model";
+import { GOAL_LABEL, goalOutcomeOf } from "@/features/result/view-model";
 
 /** One student as their teacher sees them: the name they chose for this class and their shared attempts, newest first. */
 export interface SharedStudent {
@@ -236,22 +236,11 @@ export function studentDetail(student: SharedStudent): StudentDetail {
 
 /* ---------------------------------------------------------------------------------------------- ratings (T5) */
 
-/** "Band 4 · Higher B2": a band with the part's own label. */
-export function bandOptionLabel(band: BandLabel): string {
-  return `Ball ${band.band} · ${band.label}`;
-}
+/* bandOptionLabel, TeacherRating and ratingText live in ./rating-text (browser code imports them without this module). */
+export { bandOptionLabel, ratingText, type TeacherRating } from "./rating-text";
 
 /** "CEFRO: Part 2 · Band 3 · Lower B2" */
 export function appVerdictText(part: number | string, band: number, label: string): string {
   return `CEFRO: Part ${part} · Ball ${band} · ${label}`;
 }
 
-/** The teacher's saved view, as stored: Agree, or their own band. */
-export type TeacherRating = { agrees: true } | { agrees: false; band: number };
-
-/** "Siz: Roziman" or "You: Higher B2 (Band 4)". */
-export function ratingText(rating: TeacherRating, bands: readonly BandLabel[]): string {
-  if (rating.agrees) return "Siz: Roziman";
-  const label = bands.find((b) => b.band === rating.band)?.label;
-  return label ? `Siz: ${label} (Ball ${rating.band})` : `Siz: Ball ${rating.band}`;
-}

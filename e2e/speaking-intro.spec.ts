@@ -57,7 +57,7 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
 
   await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-8");
-  await expect(page.getByText(/Part 1\.1 va 1\.2 ning oxirgi darsida/)).toBeVisible();
+  await expect(page.getByText(/Har bir partning oxirgi darsida/)).toBeVisible();
   await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
 

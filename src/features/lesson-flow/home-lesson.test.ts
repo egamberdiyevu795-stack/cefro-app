@@ -76,8 +76,11 @@ describe("Speakingga tanishtiruv", () => {
 
   it("screen 8: the free check line names only parts with a free AI-scored last lesson", () => {
     expect(JSON.stringify(screen("si-8").items(ctx()))).toContain(FREE_CHECK_LINE);
-    expect(FREE_CHECK_LINE).toContain("Part 1.1 va 1.2");
-    expect(FREE_CHECK_LINE).not.toContain("Part 3");
+    // 16 Dec: every part's last lesson; no promise of a comparison (only Part 1.1 / 1.2 results show it).
+    expect(FREE_CHECK_LINE).toContain("Har bir partning oxirgi darsida");
+    expect(FREE_CHECK_LINE).not.toContain("solishtiradi");
+    expect(JSON.stringify(screen("si-1").items(ctx()))).toContain("Maqsad: iloji boricha kamroq dars qilib");
+    expect(JSON.stringify(screen("si-8").items(ctx()))).not.toContain("Maqsad:");
   });
 
   it("screen 9: only the part (14 Dec); the button waits for a pick and says Davom etish (it opens Home)", () => {

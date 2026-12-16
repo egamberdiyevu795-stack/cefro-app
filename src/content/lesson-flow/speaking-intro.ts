@@ -65,7 +65,9 @@ const RIGHT = "To‘ppa-to‘g‘ri, Part 1.1 dan ball olish osonroq. Hamma part
 const WRONG = "Aslida Part 1.1 dan ball olish osonroq. Hamma partga deyarli bir xil ball beriladi, lekin mashaqqati har xil.";
 
 // Approved by Umid 11 Dec
-export const FREE_CHECK_LINE = "🎁 Part 1.1 va 1.2 ning oxirgi darsida javobingizni sun’iy intellekt **bepul** baholaydi va birinchi natijangiz bilan solishtiradi.";
+// 16 Dec (owner): every part's last lesson gives the free AI score now (#129), not only Part 1.1 and 1.2. "Compares with your
+// first result" is dropped: only Part 1.1 / 1.2 results show that comparison today.
+export const FREE_CHECK_LINE = "🎁 Har bir partning oxirgi darsida javobingizni sun’iy intellekt **bepul** baholaydi.";
 
 const startOptions = (ctx: LessonContext): ChoiceOption[] =>
   START_OPTIONS.map((o) => (o.id === ctx.startRecommended ? { ...o, tag: START_RECOMMENDED_TAG } : o));
@@ -88,8 +90,8 @@ export const SPEAKING_INTRO: LessonFlow = {
       button: () => "Davom etish",
       items: () =>
         msgs(
-          // DRAFT (Claude, 14 Dec): what happens now, before the lesson begins. Umid writes the final line.
-          "Hozir birinchi dars boshlanadi: 3 daqiqada speaking imtihonining har bir partida nima baholanishini bilib olasiz.",
+          // Owner, 16 Dec: the goal line opens the intro (it was on screen 8; 16% of students leave on screen 1).
+          "**Maqsad: iloji boricha kamroq dars qilib, ko‘proq natija olish.**",
           "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",
           // Approved by Umid 13 Dec. "C1" is said once per screen: the founder line already says it, so this one says "shu o‘qituvchi".
           "Bu darslar ingliz tili kamida B1 darajada bo‘lgan o‘quvchilar uchun. Agar siz B1 dasiz va B2 yoki C1 olmoqchi bo‘lsangiz, to‘g‘ri joydasiz.",
@@ -190,10 +192,9 @@ export const SPEAKING_INTRO: LessonFlow = {
       items: () => [
         ...msgs(
           "Men o‘rgatadigan texnikalar bilan hammasi oson. Har bir partni bittalab oson yo’l bilan tushuntirib beraman. Siz faqat darslarni qilib, mashqlarni bajarib borishingiz kerak.",
-          "**Maqsad: iloji boricha kamroq dars qilib, ko‘proq natija olish.** Tushunaman, sizni ham vaqtingiz tig’iz, imtihonga oz vaqt qolgan. Lekin darslarni barchasini ko’rib chiqqaningizda esa, butunlay boshqa odamga aylanasiz.",
+          "Tushunaman, sizni ham vaqtingiz tig’iz, imtihonga oz vaqt qolgan. Lekin darslarni barchasini ko’rib chiqqaningizda esa, butunlay boshqa odamga aylanasiz.",
         ),
-        // Approved by Umid 11 Dec: the free check line. It names only the parts whose last lesson really has a free AI score
-        // today (Part 1.1 and 1.2 lesson 7); Part 2's last lesson has free checks without AI, and Part 3 has no lesson 7 yet.
+        // The free check line (owner 11 Dec; every part since 16 Dec).
         { kind: "card", lines: [{ text: FREE_CHECK_LINE }] },
       ],
     },

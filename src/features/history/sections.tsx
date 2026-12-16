@@ -171,8 +171,9 @@ function RetryLine({ goal }: { goal: "Maqsadga erishildi" | "Hali yo’q" | null
     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted">
       <span className="rounded-full bg-well px-2 font-medium text-fg">Qayta urinish</span>
       {goal && (
-        <span className="inline-flex items-center gap-1 text-fg">
-          <Icon name={goal === "Maqsadga erishildi" ? "check" : "partly"} size={12} className="text-fg-subtle" />
+        // 15 Dec (owner's reference): a reached goal is the soft green pill, like the reference's "+12%" badge; the icon stays, so not colour alone.
+        <span className={cx("inline-flex items-center gap-1", goal === "Maqsadga erishildi" ? "rounded-full bg-good px-2 font-medium text-fg" : "text-fg")}>
+          <Icon name={goal === "Maqsadga erishildi" ? "check" : "partly"} size={12} className={goal === "Maqsadga erishildi" ? "text-key" : "text-fg-subtle"} />
           {goal}
         </span>
       )}

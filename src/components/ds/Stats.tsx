@@ -23,7 +23,7 @@ export function ProgressBar({ value, label, className }: { value: number; label:
       aria-valuenow={pct}
       className={cx("h-1 w-full overflow-hidden rounded-full bg-well", className)}
     >
-      <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+      <div className="bar-fill h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
     </div>
   );
 }

@@ -28,9 +28,9 @@
   --text-stat--line-height: 1;
 
   /* Surfaces (grey levels, darkest last) */
-  --color-page: #e9e9ec; /* behind everything */
+  --color-page: #ededeb; /* behind everything (15 Dec: the reference's warm light grey) */
   --color-shell: #f4f4f5; /* the large rounded frame on desktop */
-  --color-card: #fcfcfc; /* cards */
+  --color-card: #ffffff; /* cards (15 Dec: pure white, as in the reference) */
   --color-well: #ececee; /* quiet fills inside a card: goal pill, quiet button, bar track */
   --color-line: #e7e7e9; /* thin dividers */
 
@@ -45,6 +45,7 @@
 
   /* Accent (the only hue): charts and progress */
   --color-accent: #1f3be8;
+  --color-accent-soft: #eef1ff; /* 15 Dec (owner's reference): picked choices, checked rows */
   --color-radar-core: #2f7bff; /* radar fill, centre */
   --color-radar-edge: #d9ecff; /* radar fill, edge */
 

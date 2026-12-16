@@ -116,6 +116,27 @@ body {
   animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
 }
 
+/*
+ * Motion from the owner's reference (15 Dec, a motion kit video): bars fill from the left when they appear, a check pops
+ * in, a picked choice settles. All of it stops under "reduce motion" (above).
+ */
+@keyframes bar-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.bar-fill {
+  transform-origin: left center;
+  animation: bar-fill 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes check-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.check-pop {
+  animation: check-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
 /* Lesson chat (features/lesson-flow): a message arrives with a short fade-in; it stops under "reduce motion" (above). */
 @keyframes lesson-pop {
   from {

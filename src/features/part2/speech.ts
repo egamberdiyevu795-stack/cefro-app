@@ -257,6 +257,25 @@ export function speak(text: string, rate = 0.85): void {
 
 export type SpeakState = "idle" | "loading" | "speaking" | "failed";
 
+type VoiceLike = { lang: string; localService: boolean; name: string; default?: boolean };
+
+/**
+ * 19 Dec (replays: "Ovoz yuklanmadi" on slow internet, then the student left): an English voice that lives on the phone,
+ * so "Tinglash" needs no internet. British first, then any English; `null` when the phone has none (the browser picks).
+ */
+export function pickLocalEnglishVoice<V extends VoiceLike>(voices: readonly V[]): V | null {
+  const local = voices.filter((v) => v.localService && /^en[-_]/i.test(v.lang));
+  return local.find((v) => /^en[-_]GB$/i.test(v.lang)) ?? local.find((v) => /^en[-_]US$/i.test(v.lang)) ?? local[0] ?? null;
+}
+
+function localEnglishVoice(): SpeechSynthesisVoice | null {
+  try {
+    return pickLocalEnglishVoice(window.speechSynthesis.getVoices());
+  } catch {
+    return null;
+  }
+}
+
 /** Everything any voice button started: leaving the page (or the app going to the background) stops it. */
 let pageHideHooked = false;
 function stopVoiceOnLeave(): void {
@@ -285,6 +304,7 @@ export function useSpeak() {
   const timer = useRef<number | null>(null);
   const ticker = useRef<number | null>(null);
   const active = useRef(false);
+  const sayRef = useRef<((text: string, rate?: number, retried?: boolean) => void) | null>(null);
   const clear = useCallback(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     if (ticker.current !== null) window.clearInterval(ticker.current);
@@ -317,7 +337,7 @@ export function useSpeak() {
     [clear],
   );
   const say = useCallback(
-    (text: string, rate = 0.85) => {
+    (text: string, rate = 0.85, retried = false) => {
       clear();
       stopVoiceOnLeave();
       try {
@@ -329,6 +349,22 @@ export function useSpeak() {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = "en-GB";
         u.rate = rate;
+        // A voice on the phone first (no download); the second try always uses one if the phone has any.
+        const local = localEnglishVoice();
+        if (local) {
+          u.voice = local;
+          u.lang = local.lang;
+        }
+        // One quiet second try before "Ovoz yuklanmadi": a stalled or failed voice is retried once by itself.
+        const failOrRetry = () => {
+          if (!retried) {
+            track("speak_retry", { properties: { local_voice: local !== null } });
+            sayRef.current?.(text, rate, true);
+            return;
+          }
+          track("speak_failed", { properties: { local_voice: local !== null } });
+          setState("failed");
+        };
         // About 14 characters a second at rate 1: the progress line moves on time where the browser reports no words.
         const expectedMs = Math.max(1000, (text.length / 14 / rate) * 1000);
         let startedAt = 0;
@@ -356,14 +392,15 @@ export function useSpeak() {
           clear();
           active.current = false;
           // A cancel (the student tapped again, or left) is not a failure.
-          setState(e.error === "canceled" || e.error === "interrupted" ? "idle" : "failed");
+          if (e.error === "canceled" || e.error === "interrupted") setState("idle");
+          else failOrRetry();
         };
         setState("loading");
         timer.current = window.setTimeout(() => {
           window.speechSynthesis.cancel();
           active.current = false;
-          setState("failed");
-        }, 8000);
+          failOrRetry();
+        }, retried ? 8000 : 6000);
         active.current = true;
         window.speechSynthesis.speak(u);
       } catch {
@@ -372,5 +409,9 @@ export function useSpeak() {
     },
     [clear],
   );
-  return { state, progress, say, stop };
+  useEffect(() => {
+    sayRef.current = say;
+  }, [say]);
+  const sayOnce = useCallback((text: string, rate?: number) => say(text, rate), [say]);
+  return { state, progress, say: sayOnce, stop };
 }

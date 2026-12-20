@@ -7,7 +7,7 @@ import { accessGrants, analyticsEvents, practiceSessions, speakingAttempts, user
 import { spendSince } from "@/server/cost/ai-cost";
 import { readStoredKillSwitch } from "@/server/cost/ai-cost";
 import { INVITE_REWARD_ACTOR } from "./invites";
-import { REMINDER_EVENTS, REMINDER_SENT, REMINDERS_STOPPED, finishedALesson } from "@/server/telegram/reminders";
+import { NEXT_DAY_SENT, REMINDER_EVENTS, REMINDER_SENT, REMINDERS_STOPPED, finishedALesson } from "@/server/telegram/reminders";
 import { FIRST_STEPS_DAYS, firstSteps, type FirstStepsColumn } from "@/domain/growth/first-steps";
 import { parseProgress } from "@/domain/lessons/progress";
 import { trialEndsAt } from "@/domain/plan";
@@ -149,9 +149,9 @@ export async function reminderStats(now = new Date()): Promise<ReminderStats> {
   const rows = await db
     .select({ userId: analyticsEvents.userId, name: analyticsEvents.name, properties: analyticsEvents.properties, occurredAt: analyticsEvents.occurredAt })
     .from(analyticsEvents)
-    .where(and(inArray(analyticsEvents.name, [REMINDER_SENT, REMINDERS_STOPPED]), gte(analyticsEvents.occurredAt, since)))
+    .where(and(inArray(analyticsEvents.name, [REMINDER_SENT, NEXT_DAY_SENT, REMINDERS_STOPPED]), gte(analyticsEvents.occurredAt, since)))
     .all();
-  const sent = rows.filter((r) => r.name === REMINDER_SENT);
+  const sent = rows.filter((r) => r.name === REMINDER_SENT || r.name === NEXT_DAY_SENT);
   const ok = (r: (typeof rows)[number]) => (r.properties as { ok?: boolean } | null)?.ok !== false;
   const firstDelivered = new Map<string, number>();
   for (const r of sent) {

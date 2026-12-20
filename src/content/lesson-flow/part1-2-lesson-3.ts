@@ -3,7 +3,7 @@ import { msgs } from "./shared";
 import type { LessonContext, LessonFlow, Screen } from "./types";
 
 /**
- * Part 1.2, lesson 3 · Uchta savol turi (~20 min): qo’shimcha savollar (5 va 6). Pair A stays on top of every screen
+ * Part 1.2, lesson 3 · Uchta savol turi (~8 min): qo’shimcha savollar (5 va 6). Pair A stays on top of every screen
  * with the question being answered. Answer map (speaking screens only): 4-savol ✓, 5-savol in progress.
  */
 
@@ -34,7 +34,7 @@ const patternScreens: Screen[] = PATTERNS.map((pattern, i) => ({
   ],
 }));
 
-/** 3.4: the ladder for each pattern in turn (“Qolip 1/3”): 3 levels, 3 times each; a stop point after each. */
+/** 3.4: the ladder for each pattern in turn (“Qolip 1/3”): 3 levels, once each; a stop point after each. */
 const roundScreens: Screen[] = PATTERNS.map((pattern, i) => ({
   id: `p12-3-4-${pattern.key}`,
   title: `Qolip ${i + 1}/3`,

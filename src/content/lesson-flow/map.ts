@@ -55,8 +55,8 @@ export const PART11_MAP: readonly MapLesson[] = [
 export const PART12_MAP: readonly MapLesson[] = [
   { step: "part-1-2-lesson-0", label: "0-dars", title: "Part 1.2 haqida", minutes: 1 },
   { step: "part-1-2-lesson-1", label: "1-dars", title: "Ikki sir", minutes: 4 },
-  { step: "part-1-2-lesson-2", label: "2-dars", title: "Rasm skeleti", minutes: 14 },
-  { step: "part-1-2-lesson-3", label: "3-dars", title: "Uchta savol turi", minutes: 12 },
+  { step: "part-1-2-lesson-2", label: "2-dars", title: "Rasm skeleti", minutes: 10 },
+  { step: "part-1-2-lesson-3", label: "3-dars", title: "Uchta savol turi", minutes: 8 },
   { step: "part-1-2-lesson-4", label: "4-dars", title: "To’liq 1.2", minutes: 5 },
   { step: "part-1-2-lesson-5", label: "5-dars", title: "Imtihon kuni qoidalari", minutes: 2 },
   { step: "part-1-2-lesson-6", label: "6-dars", title: "Mashq va yakuniy sinov", minutes: 12 },

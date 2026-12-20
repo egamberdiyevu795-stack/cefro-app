@@ -15,7 +15,7 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { TrialPill } from "@/features/dashboard/TrialPill";
 import { lessonAccessFor } from "@/server/access/plan";
-import { PLAN, TRIAL } from "@/config/pricing";
+import { PLAN } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
 import { formatSom, tashkentDay } from "@/domain/pricing/offer";
 import { ContinueMockCard } from "@/features/full-mock/screens";
@@ -256,7 +256,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             {signedIn && !isTeacher && lessonAccess?.kind === "trial" && (
               <TrialPill
                 daysLeft={lessonAccess.daysLeft}
-                totalDays={TRIAL.days}
+                totalDays={lessonAccess.totalDays}
                 until={PRICING_COPY.dayMonth(tashkentDay(new Date(lessonAccess.endsAt.getTime() - 1)))}
                 price={PRICING_COPY.somAmount(formatSom(PLAN.price))}
                 planDays={PLAN.days}

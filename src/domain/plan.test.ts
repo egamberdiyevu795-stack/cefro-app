@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TRIAL } from "@/config/pricing";
-import { ALWAYS_OPEN_LESSONS, PART_LESSONS, daysLeft, earnedMocks, extendPlan, finishedPart, lessonAccess, trialEndsAt } from "./plan";
+import { ALWAYS_OPEN_LESSONS, PART_LESSONS, daysLeft, earnedMocks, extendPlan, finishedPart, lessonAccess, trialDays, trialEndsAt } from "./plan";
 import { getLessonFlow } from "@/content/lesson-flow";
 
 const LAUNCH = new Date(TRIAL.startsAt);
@@ -17,6 +17,15 @@ describe("trialEndsAt", () => {
   });
   it("uses the launch when the sign-up date is unknown", () => {
     expect(trialEndsAt(null)).toEqual(at(LAUNCH, 10));
+  });
+  it("gives accounts made from 21 Dec only 3 days; older ones keep 10", () => {
+    const short = new Date(TRIAL.shortFrom);
+    expect(trialEndsAt(short)).toEqual(at(short, 3));
+    const justBefore = new Date(short.getTime() - 60_000);
+    expect(trialEndsAt(justBefore)).toEqual(at(justBefore, 10));
+    expect(trialDays(short)).toBe(3);
+    expect(lessonAccess({ now: short, createdAt: short, planUntil: null, exempt: false })).toMatchObject({ kind: "trial", daysLeft: 3, totalDays: 3 });
+    expect(lessonAccess({ now: at(short, 3), createdAt: short, planUntil: null, exempt: false })).toMatchObject({ kind: "locked" });
   });
 });
 

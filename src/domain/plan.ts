@@ -3,6 +3,7 @@
  * database in server/access/plan.ts.
  *
  *  - Lessons are free for TRIAL.days from sign-up (or from TRIAL.startsAt for accounts made before the trial went live).
+ *    Accounts made before TRIAL.shortFrom keep TRIAL.legacyDays (10); newer ones get TRIAL.days (3, owner 20 Dec).
  *  - After that, lessons are open only while the account has a plan (`planUntil` in the future). The owner approves a
  *    payment in the Telegram bot, which adds PLAN.days (counted from the end of a plan still running) and PLAN.mocks.
  *  - Admins and accounts with unlimited mocks (given on /admin) are never locked. With ACCESS_LIMITS off (Preview, dev) nothing is.
@@ -15,15 +16,24 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export type LessonAccess =
   /** Nobody is limited here (ACCESS_LIMITS off), or an admin / unlimited account. */
   | { kind: "open" }
-  | { kind: "trial"; endsAt: Date; daysLeft: number }
+  | { kind: "trial"; endsAt: Date; daysLeft: number; totalDays: number }
   | { kind: "plan"; until: Date }
   | { kind: "locked"; trialEndedAt: Date; planEndedAt: Date | null };
 
-/** When this account's free days end: TRIAL.days after sign-up, or after TRIAL.startsAt if it signed up before. */
-export function trialEndsAt(createdAt: Date | null, trial: { days: number; startsAt: string } = TRIAL): Date {
+type TrialRule = { days: number; startsAt: string; shortFrom?: string; legacyDays?: number };
+
+/** How many free days this account gets: the old 10 if it was made before TRIAL.shortFrom, else TRIAL.days. */
+export function trialDays(createdAt: Date | null, trial: TrialRule = TRIAL): number {
+  const shortFrom = trial.shortFrom ? Date.parse(trial.shortFrom) : NaN;
+  if (trial.legacyDays && Number.isFinite(shortFrom) && (!createdAt || createdAt.getTime() < shortFrom)) return trial.legacyDays;
+  return trial.days;
+}
+
+/** When this account's free days end: its trialDays after sign-up, or after TRIAL.startsAt if it signed up before. */
+export function trialEndsAt(createdAt: Date | null, trial: TrialRule = TRIAL): Date {
   const launch = Date.parse(trial.startsAt);
   const start = Math.max(createdAt?.getTime() ?? launch, Number.isFinite(launch) ? launch : 0);
-  return new Date(start + trial.days * DAY_MS);
+  return new Date(start + trialDays(createdAt, trial) * DAY_MS);
 }
 
 /** Whole days left, rounded up: 9 days and 1 hour is "10". Never below 1 while time is left. */
@@ -36,7 +46,7 @@ export function lessonAccess(input: { now: Date; createdAt: Date | null; planUnt
   const { now, planUntil } = input;
   if (planUntil && planUntil.getTime() > now.getTime()) return { kind: "plan", until: planUntil };
   const endsAt = trialEndsAt(input.createdAt);
-  if (endsAt.getTime() > now.getTime()) return { kind: "trial", endsAt, daysLeft: daysLeft(endsAt, now) };
+  if (endsAt.getTime() > now.getTime()) return { kind: "trial", endsAt, daysLeft: daysLeft(endsAt, now), totalDays: trialDays(input.createdAt) };
   return { kind: "locked", trialEndedAt: endsAt, planEndedAt: planUntil };
 }
 

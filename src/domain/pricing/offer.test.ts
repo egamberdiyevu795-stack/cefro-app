@@ -5,7 +5,8 @@ import { cleanBotUsername, formatSom, planEventProperties, pricingSource, telegr
 describe("the plan", () => {
   it("is one plan: 19 000 so’m, 30 days of lessons and 2 full mocks; 10 free days; the Cefrobot bot", () => {
     expect(PLAN).toEqual({ id: "oylik", name: "CEFRO 30 kun", price: 19000, days: 30, mocks: 2 });
-    expect(TRIAL.days).toBe(10);
+    expect(TRIAL.days).toBe(3);
+    expect(TRIAL.legacyDays).toBe(10);
     expect(Number.isFinite(Date.parse(TRIAL.startsAt))).toBe(true);
     expect(PRICING.botUsername).toBe("Cefrobot");
   });

@@ -12,6 +12,12 @@ const progress = (lessonAt: number | null) =>
 const none = { sent: [], stopped: false };
 
 describe("free trial ends: messages", () => {
+  it("a 3-day trial (accounts from 21 Dec) gets no 2-days message, only the last-day one", () => {
+    const short = new Date("2026-12-22T10:00:00Z"); // trial ends 25 Dec 15:00 Tashkent
+    const lesson = progress(at8("2026-12-23").getTime() - 3_600_000);
+    expect(planTrialReminder({ createdAt: short, planUntil: null, lessonProgress: lesson }, none, at8("2026-12-23"))).toBeNull();
+    expect(planTrialReminder({ createdAt: short, planUntil: null, lessonProgress: lesson }, none, at8("2026-12-25"))).toEqual({ kind: "last-day-active", lessons: 2 });
+  });
   it("2 days before, only to a student active in the last 7 days, with how many lessons they did", () => {
     const now = at8("2026-12-19");
     expect(planTrialReminder({ createdAt: created, planUntil: null, lessonProgress: progress(now.getTime() - 86_400_000) }, none, now)).toEqual({ kind: "two-days", lessons: 2 });

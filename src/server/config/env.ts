@@ -101,7 +101,7 @@ const envSchema = z.object({
    * How much the Gemini evaluator reasons before answering. "high" by default: assessment quality matters more than a
    * few seconds of waiting. Only valid for models that support thinking levels.
    */
-  GEMINI_THINKING_LEVEL: z.enum(["minimal", "low", "medium", "high"]).default("high"),
+  GEMINI_THINKING_LEVEL: z.enum(["minimal", "low", "medium", "high"]).default("medium"),
   /**
    * Sampling temperature for the Gemini evaluator. 0 (the lowest the API accepts) by default, so the same transcript
    * gives the same judgements as often as possible. Google suggests 1.0 for Gemini 3 thinking models (lower values can

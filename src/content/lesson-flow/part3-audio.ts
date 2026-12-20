@@ -1,6 +1,6 @@
 /*
- * Part 3 recordings. UMID PROVIDES EVERY RECORDING; nothing here is generated. Each entry is a placeholder: the lesson
- * plays /audio/part3/<file> once that file exists in public/audio/part3/ (the play button is disabled until then).
+ * Part 3 recordings. UMID PROVIDES EVERY RECORDING. Each entry is a placeholder: the lesson plays
+ * /audio/part3/<file> once that file exists in public/audio/part3/; until then the browser's own voice reads the same text.
  * The English text shown under each card is the transcript Umid records from.
  */
 export interface Part3Audio {

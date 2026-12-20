@@ -87,10 +87,31 @@ export function slotText(s: Seg, a: MyAnswer): string {
   return a.slots[slotKey(s.text)]?.trim() || s.text;
 }
 
+/**
+ * A student often types the whole sentence into the field ("My home is a flat" for "My home is a {flat}"), which read as
+ * "My home is a My home is a flat" (15 Dec recording). The opening they repeated (two words or more) is left out.
+ */
+export function withoutOpening(typed: string, before: string): string {
+  const words = typed.trim().split(/\s+/);
+  const opening = before.trim().split(/\s+/).filter(Boolean);
+  const same = (a: string, b: string) => a.toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?]/g, "") === b.toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?]/g, "");
+  if (opening.length < 2 || words.length <= opening.length || !opening.every((w, i) => same(w, words[i]))) return typed;
+  return words.slice(opening.length).join(" ");
+}
+
 /** The three sentences with the slots filled; `mine` marks the student's words (brand chips). */
 export type BuiltSeg = { kind: "text" | "bold" | "mine"; text: string };
+/** One bank sentence with the student's words in it. */
+export function buildSentence(sentence: string, a: MyAnswer): BuiltSeg[] {
+  let before = "";
+  return segments(sentence).map((s): BuiltSeg => {
+    const seg: BuiltSeg = s.kind === "slot" ? { kind: "mine", text: withoutOpening(slotText(s, a), before) } : { kind: s.kind, text: s.text };
+    before += seg.text;
+    return seg;
+  });
+}
 export const builtSentences = (q: BankQuestion, a: MyAnswer): BuiltSeg[][] =>
-  chosen(q, a).map((sentence) => segments(sentence).map((s): BuiltSeg => (s.kind === "slot" ? { kind: "mine", text: slotText(s, a) } : { kind: s.kind, text: s.text })));
+  chosen(q, a).map((sentence) => buildSentence(sentence, a));
 
 const plain = (parts: BuiltSeg[]) => parts.map((p) => p.text).join("").replace(/\s+/g, " ").trim();
 export const plainSentences = (q: BankQuestion, a: MyAnswer): string[] => builtSentences(q, a).map(plain);

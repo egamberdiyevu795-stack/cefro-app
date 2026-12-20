@@ -8,6 +8,7 @@ import {
   BANK_PARTS,
   answerComplete,
   bankQuestion,
+  buildSentence,
   builtSentences,
   decodeHidden,
   decodePicks,
@@ -17,9 +18,7 @@ import {
   newAnswer,
   plainAnswer,
   prefill,
-  segments,
   slotInputs,
-  slotText,
   strongPhrases,
   ANSWER_ORDER,
   type AnswerResult,
@@ -199,13 +198,13 @@ export function BuildAnswer({ q, saved, onDone, onReset }: { q: number; saved?: 
                 className={cx("w-full rounded-tile border px-4 py-3 text-left text-body hover:bg-well", on ? "border-fg bg-card ring-1 ring-fg" : "border-line bg-card")}
               >
                 <span lang="en">
-                  {segments(sentence).map((s, j) =>
+                  {buildSentence(sentence, a).map((s, j) =>
                     s.kind === "bold" ? (
                       <strong key={j}>{s.text}</strong>
-                    ) : s.kind === "slot" ? (
+                    ) : s.kind === "mine" ? (
                       // P1.1-B4: the option shows the student's own words, as the built answer will.
                       <mark key={j} className="rounded bg-accent/10 px-0.5 font-semibold text-fg">
-                        {slotText(s, a)}
+                        {s.text}
                       </mark>
                     ) : (
                       <span key={j}>{s.text}</span>

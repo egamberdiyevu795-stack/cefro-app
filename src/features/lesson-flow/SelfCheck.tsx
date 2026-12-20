@@ -2,6 +2,8 @@
 
 import { Card, Icon, PillAction, cx } from "@/components/ds";
 import { SELF_CHECK_COPY } from "@/content/lesson-flow/placeholder-copy";
+import { useMicBlocked } from "@/features/part2/speech";
+import { SELF_CHECK_MIC_BLOCKED } from "./LessonHelp";
 
 /**
  * The self-check card, one for every part (P1.1-U14). It shows when the speech check could not run, so the student marks
@@ -22,10 +24,11 @@ export interface SelfCheckItem {
 
 /** The card's first line (why it shows) and "Yozuvimni tinglash" above the items. */
 export function SelfCheckIntro({ playback, playbackTestId = "selfcheck-playback" }: { playback?: string | null; playbackTestId?: string }) {
+  const blocked = useMicBlocked();
   return (
     <>
-      <p className="text-label text-fg-muted" data-testid="selfcheck-why">
-        {SELF_CHECK_COPY.why}
+      <p className={cx("text-label", blocked ? "text-fg" : "text-fg-muted")} data-testid="selfcheck-why" data-reason={blocked ? "mic-blocked" : "check-failed"}>
+        {blocked ? SELF_CHECK_MIC_BLOCKED : SELF_CHECK_COPY.why}
       </p>
       {playback && (
         <div>

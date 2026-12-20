@@ -16,6 +16,9 @@ import type { RecorderErrorKind } from "@/features/speaking-practice/hooks/useAu
 /** How to allow the microphone again on Android Chrome (most students), the one place it is set. */
 const ALLOW_MIC = "Manzil satridagi 🔒 belgisini bosing → “Ruxsatlar” → “Mikrofon” → “Ruxsat berish”, keyin sahifani yangilang.";
 
+/** The self-check card's first line when the microphone is blocked (the same words as the round's own message). DRAFT (Umid to approve) */
+export const SELF_CHECK_MIC_BLOCKED = `Mikrofonga ruxsat berilmagan, shuning uchun ovozingiz tekshirilmadi. ${ALLOW_MIC} Hozircha nima qilganingizni o’zingiz belgilang.`;
+
 /** The speech check of a memorising round (StartRound): why it does not hear, and the tap-to-confirm way through. */
 export function speechMessage(error: SpeechError | null, available: boolean, emptyTries: number): string | null {
   if (!available) return "Bu brauzer ovozni tekshira olmaydi. Har bir gapni ovoz chiqarib ayting va pastda belgilang. (Android’da Chrome’da ochsangiz, tekshiruv ishlaydi.)";

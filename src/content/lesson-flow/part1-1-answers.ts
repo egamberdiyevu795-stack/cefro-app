@@ -4,8 +4,7 @@ import { STRUCTURES, type Facts } from "./part1-1-pieces";
 /*
  * Part 1.1 lesson 4: the student's own answers, built from the sentence bank. Pure data and helpers, no React.
  * A built answer = one sentence per formula part (the first preselected) + the student's facts for the slots of the chosen
- * sentences. What the student types never leaves this browser tab (session storage, see Part11Pieces); only the three
- * picks (digits) are saved with the lesson progress.
+ * sentences. What the student types is saved with the lesson progress (domain/lessons/own-words.ts).
  */
 
 /** Part 1 = home + first teacher (questions 1, 2, 3, 4, 8). Part 2 = daily life + food (5, 6, 7, 10, 9). */

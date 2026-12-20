@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, ne } from "drizzle-orm";
+import { PART_LESSONS } from "@/domain/plan";
 import type { Lesson7State } from "@/content/lesson-flow/part1-2-lesson-7";
 import { getAnySpeakingTask } from "@/content/speaking";
 import type { LessonProgress } from "@/domain/lessons/progress";
@@ -33,7 +34,7 @@ export type Lesson7Part = "1.1" | "1.2" | "2" | "3";
 export const lesson7LessonsFinished = (part: Lesson7Part, progress: Pick<LessonProgress, "done">): boolean => {
   if (part === "2") return !!progress.done["part-2-lesson-7"];
   if (part === "3") return !!progress.done["part-3-lesson-5"];
-  return [1, 2, 3, 4, 5, 6].every((n) => !!progress.done[`part-${part === "1.1" ? "1-1" : "1-2"}-lesson-${n}`]);
+  return PART_LESSONS[part].slice(0, -1).every((step) => !!progress.done[step]);
 };
 
 /** The parts whose last lesson has the free scored test, and the step of that lesson. */

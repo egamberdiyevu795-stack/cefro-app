@@ -94,7 +94,7 @@ export const PART11_LESSON_3: LessonFlow = {
   number: 3,
   cardLabel: "Tuzilma",
   // Lesson 4 (Mening javoblarim) comes with the next part of Part 1.1: until then the last button goes home.
-  next: { href: "/learn/part-1-1-lesson-4", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
+  next: { href: "/learn/part-1-1-lesson-4a", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
       id: "p11-3-1",

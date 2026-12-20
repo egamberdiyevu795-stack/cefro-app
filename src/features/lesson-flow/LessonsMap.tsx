@@ -7,7 +7,7 @@ import { mergeProgress, parseProgress, type LessonProgress } from "@/domain/less
 import { DemoLabel, Icon, ProgressBar, cx } from "@/components/ds";
 import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, timeLeftText, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
-import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
+import { PROGRESS_EVENT, readStore, seedFromServer, setWordsOwner } from "./progress";
 import type { StartPart } from "@/content/lesson-flow/speaking-intro";
 
 /*
@@ -52,7 +52,10 @@ export function useLessonProgress(
   server?: LessonProgress,
 ): { done: Record<string, number>; started: Set<string>; resumeAt: Record<string, number>; start?: StartPart } | null {
   // The server's copy (it follows the student to any device) joins this browser's once the page is here.
-  useEffect(() => seedFromServer(owner, server), [owner, server]);
+  useEffect(() => {
+    setWordsOwner(owner);
+    seedFromServer(owner, server);
+  }, [owner, server]);
   const raw = useProgressRaw(owner, server);
   if (!raw) return null;
   const v = JSON.parse(raw) as { done: Record<string, number>; resume: Record<string, number>; start?: StartPart };

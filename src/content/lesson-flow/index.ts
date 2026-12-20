@@ -4,7 +4,7 @@ import { PART11_LESSON_0 } from "./part1-1-lesson-0";
 import { PART11_LESSON_1 } from "./part1-1-lesson-1";
 import { PART11_LESSON_2 } from "./part1-1-lesson-2";
 import { PART11_LESSON_3 } from "./part1-1-lesson-3";
-import { PART11_LESSON_4 } from "./part1-1-lesson-4";
+import { PART11_LESSON_4A, PART11_LESSON_4B } from "./part1-1-lesson-4";
 import { PART11_LESSON_5 } from "./part1-1-lesson-5";
 import { PART11_LESSON_6 } from "./part1-1-lesson-6";
 import { PART12_LESSON_0 } from "./part1-2-lesson-0";
@@ -53,7 +53,8 @@ export const LESSON_FLOWS: readonly LessonFlow[] = [
   PART11_LESSON_1,
   PART11_LESSON_2,
   PART11_LESSON_3,
-  PART11_LESSON_4,
+  PART11_LESSON_4A,
+  PART11_LESSON_4B,
   PART11_LESSON_5,
   PART11_LESSON_6,
   PART11_LESSON_7,

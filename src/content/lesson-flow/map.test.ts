@@ -36,9 +36,9 @@ describe("the Darslar map", () => {
 
 describe("time left on the Darslar maps", () => {
   it("adds the roadmap minutes of unfinished lessons; lessons without a time (the scored test) are left out", () => {
-    expect(minutesLeft({}, [PART11_MAP])).toBe(46);
-    expect(minutesLeft({}, [PART11_MAP, PART12_MAP])).toBe(88);
-    expect(minutesLeft({ "part-1-1-lesson-4": 1, "part-1-1-lesson-7": 1 }, [PART11_MAP])).toBe(28);
+    expect(minutesLeft({}, [PART11_MAP])).toBe(43);
+    expect(minutesLeft({}, [PART11_MAP, PART12_MAP])).toBe(85);
+    expect(minutesLeft({ "part-1-1-lesson-4a": 1, "part-1-1-lesson-4b": 1, "part-1-1-lesson-7": 1 }, [PART11_MAP])).toBe(28);
     expect(minutesLeft(Object.fromEntries(PART11_MAP.map((l) => [l.step, 1])), [PART11_MAP])).toBe(0);
   });
 

@@ -6,7 +6,7 @@ import type { IntroExam, Item, LessonContext } from "./types";
  * The Uzbek and English text is copied word for word from the approved spec ("CEFRO Part 1.1 lessons: all screens",
  * docs/lessons/part1-1-screens.html on the spec branch). Audio is the browser's voice until Umid sends recordings.
  * Everything a student does is checked for free in the browser (no AI calls) and kept as a short answer string next to
- * the existing lesson progress (no new tables). What the student says is never kept; the facts they type live in this tab only.
+ * the existing lesson progress (no new tables). What the student says is never kept; the facts they type are kept with their progress.
  */
 
 /** The Part 1.1 lesson steps progress is kept for (lesson 7 is the final test: AI-scored only where the owner switched it on). */
@@ -15,7 +15,8 @@ export const PART11_STEPS: readonly string[] = [
   "part-1-1-lesson-1",
   "part-1-1-lesson-2",
   "part-1-1-lesson-3",
-  "part-1-1-lesson-4",
+  "part-1-1-lesson-4a",
+  "part-1-1-lesson-4b",
   "part-1-1-lesson-5",
   "part-1-1-lesson-6",
   "part-1-1-lesson-7",

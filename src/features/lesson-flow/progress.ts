@@ -1,5 +1,7 @@
 import { growthEvent } from "@/features/growth/events";
 import { mergeProgress, parseProgress, type LessonProgress, type Resume, type StartChoice } from "@/domain/lessons/progress";
+import { LESSON_4, LESSON_4A, LESSON_4B, splitLesson4 } from "@/domain/lessons/lesson-4-halves";
+import { mergeOwn, type OwnWords } from "@/domain/lessons/own-words";
 import type { ExamWhen, StartPart } from "@/content/lesson-flow/speaking-intro";
 import type { ExtraDetails, StartDetails } from "@/domain/part2/start-details";
 import type { AnswerCheck, Lesson6Record } from "@/content/lesson-flow/types";
@@ -26,6 +28,8 @@ interface Store {
   resume: Record<string, Resume>;
   /** The part chosen at the end of "Speakingga tanishtiruv" (where Home starts). */
   start?: StartChoice;
+  /** Part 1.1: what the student typed into their own answers. */
+  own?: OwnWords;
   details?: StartDetails;
   extras?: ExtraDetails;
   lesson6?: Lesson6Record;
@@ -64,7 +68,9 @@ export function readStore(owner: string): Store {
     const raw = window.localStorage.getItem(key(owner));
     if (!raw) return { ...EMPTY, done: {}, resume: {} };
     const v = JSON.parse(raw) as Partial<Store>;
-    return { done: v.done ?? {}, resume: v.resume ?? {}, start: v.start, details: v.details, extras: v.extras, lesson6: v.lesson6, finishedAnswers: v.finishedAnswers ?? {}, finishedResults: v.finishedResults ?? {} };
+    const results = v.finishedResults ?? {};
+    const old4 = results[LESSON_4];
+    return splitLesson4({ done: v.done ?? {}, resume: v.resume ?? {}, start: v.start, own: v.own, details: v.details, extras: v.extras, lesson6: v.lesson6, finishedAnswers: v.finishedAnswers ?? {}, finishedResults: old4 ? { [LESSON_4A]: old4, [LESSON_4B]: old4, ...results } : results });
   } catch {
     return { ...EMPTY, done: {}, resume: {} };
   }
@@ -85,7 +91,7 @@ export const PROGRESS_EVENT = "cefro-lesson-progress";
 /** The server's copy (passed by the page) merged into this browser's: done lessons from both, the newer place wins. */
 export function seedFromServer(owner: string, server: LessonProgress | undefined): void {
   if (!server) return;
-  writeStore(owner, (s) => ({ ...s, ...mergeProgress(parseProgress({ done: s.done, resume: s.resume, start: s.start }), server) }));
+  writeStore(owner, (s) => ({ ...s, ...mergeProgress(parseProgress({ done: s.done, resume: s.resume, start: s.start, own: s.own }), server) }));
 }
 
 /** "Speakingga tanishtiruv", last screen: the part the student starts with. Kept in this browser and for the student on the server. */
@@ -123,6 +129,39 @@ export function saveResume(owner: string, step: string, resume: Resume): void {
   if (!flushHooked) {
     flushHooked = true;
     window.addEventListener("pagehide", flushResumes);
+  }
+}
+
+/* Part 1.1: the student's own words. The answers are read deep inside the lesson's pieces, so the owner is set once. */
+
+let wordsOwner: string | undefined;
+export function setWordsOwner(owner: string): void {
+  wordsOwner = owner;
+}
+export const readOwn = (): OwnWords => (wordsOwner === undefined ? {} : (readStore(wordsOwner).own ?? {}));
+
+let ownWaiting: OwnWords | undefined;
+let ownTimer: number | undefined;
+let ownHooked = false;
+function flushOwn(): void {
+  window.clearTimeout(ownTimer);
+  const own = ownWaiting;
+  ownWaiting = undefined;
+  if (own) void saveReliably(PROGRESS_URL, { own });
+}
+
+/** Kept in this browser at once, and for the student on the server 1.5 s after the last key (or when the page is left). */
+export function saveOwn(change: OwnWords): void {
+  const owner = wordsOwner;
+  if (owner === undefined) return;
+  writeStore(owner, (s) => ({ ...s, own: mergeOwn(s.own, change) }));
+  if (!syncs(owner)) return;
+  ownWaiting = mergeOwn(ownWaiting, change);
+  window.clearTimeout(ownTimer);
+  ownTimer = window.setTimeout(flushOwn, 1500);
+  if (!ownHooked) {
+    ownHooked = true;
+    window.addEventListener("pagehide", flushOwn);
   }
 }
 

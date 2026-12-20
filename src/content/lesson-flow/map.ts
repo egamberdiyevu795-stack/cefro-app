@@ -39,13 +39,14 @@ export const PART3_MAP: readonly MapLesson[] = [
   { step: "part-3-lesson-6", label: "6-dars", title: "Mashq va yakuniy sinov", minutes: 15 },
 ];
 
-/** The Part 1.1 "Darslar" map: lessons 0–6 in order, with the names and times of lesson 0's roadmap (lesson 7 comes later). */
+/** The Part 1.1 "Darslar" map: lessons 0–7 in order (lesson 4 has two parts). */
 export const PART11_MAP: readonly MapLesson[] = [
   { step: "part-1-1-lesson-0", label: "0-dars", title: "Part 1.1 haqida", minutes: 1 },
   { step: "part-1-1-lesson-1", label: "1-dars", title: "Ikki sir", minutes: 3 },
   { step: "part-1-1-lesson-2", label: "2-dars", title: "Javob formulasi", minutes: 6 },
   { step: "part-1-1-lesson-3", label: "3-dars", title: "5 ta kuchli tuzilma", minutes: 8 },
-  { step: "part-1-1-lesson-4", label: "4-dars", title: "Mening javoblarim", minutes: 18 },
+  { step: "part-1-1-lesson-4a", label: "4-dars", part: "1-qism", title: "Uy, shahar, ustoz", minutes: 8 },
+  { step: "part-1-1-lesson-4b", label: "4-dars", part: "2-qism", title: "Kundalik hayot, ovqat", minutes: 7 },
   { step: "part-1-1-lesson-5", label: "5-dars", title: "Imtihon kuni qoidalari", minutes: 2 },
   { step: "part-1-1-lesson-6", label: "6-dars", title: "Mashq va yakuniy sinov", minutes: 8 },
   { step: "part-1-1-lesson-7", label: "7-dars", title: "Yakuniy sinov" },

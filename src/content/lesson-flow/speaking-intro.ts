@@ -92,7 +92,7 @@ export const SPEAKING_INTRO: LessonFlow = {
         msgs(
           // Owner, 16 Dec: the goal line opens the intro (it was on screen 8; 16% of students leave on screen 1).
           "**Maqsad: iloji boricha kamroq dars qilib, ko‘proq natija olish.**",
-          "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslarni hozircha hammasi bepul, sizga maroqli o’qish tilayman!",
+          "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslar 10 kun bepul, sizga maroqli o’qish tilayman!",
           // Approved by Umid 13 Dec. "C1" is said once per screen: the founder line already says it, so this one says "shu o‘qituvchi".
           "Bu darslar ingliz tili kamida B1 darajada bo‘lgan o‘quvchilar uchun. Agar siz B1 dasiz va B2 yoki C1 olmoqchi bo‘lsangiz, to‘g‘ri joydasiz.",
           "Darslarni sun’iy intellekt emas, shu o‘qituvchi tuzgan. Usullar o‘quvchilar bilan sinalgan va rasmiy baholash mezonlariga asoslangan. Sun’iy intellekt faqat javobingizni baholashda yordam beradi.",

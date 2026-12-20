@@ -21,7 +21,7 @@ test("390 px, trial ended: why, the one plan at 19 000 so‘m for 30 days, one b
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/pricing?mock=1&sabab=darslar");
   await expect(page.getByTestId("demo-label")).toBeVisible();
-  await expect(page.getByTestId("pricing-reason")).toContainText("10 kunlik bepul kirish tugadi");
+  await expect(page.getByTestId("pricing-reason")).toContainText("Bepul kirish tugadi");
   await expect(page.getByTestId("plan-price")).toContainText("19 000 so‘m");
   await expect(page.getByTestId("plan-price")).toContainText("30 kun");
   await expect(page.getByTestId("plan")).toContainText("2 ta to‘liq mock");
@@ -62,7 +62,7 @@ test("Darslar tab: free days left, ended, and the free mock for finishing a part
   await page.goto("/lessons?mock=1&holat=trial");
   await expect(page.getByTestId("plan-banner")).toContainText("Bepul kirish: yana 7 kun");
   await page.goto("/lessons?mock=1&holat=locked&sovga=1");
-  await expect(page.getByTestId("plan-banner")).toContainText("10 kunlik bepul kirish tugadi");
+  await expect(page.getByTestId("plan-banner")).toContainText("Bepul kirish tugadi");
   await expect(page.getByTestId("free-mock")).toContainText("Bepul mock ochildi");
   await page.getByRole("link", { name: "Obunani ko‘rish" }).click();
   await expect(page).toHaveURL(/\/pricing\?manba=darslar-banner&mock=1$/);

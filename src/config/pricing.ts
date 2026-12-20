@@ -46,8 +46,11 @@ export const PRODUCTS: readonly PricingPlan[] = [PLAN, ...MOCK_PACKS];
 export const productById = (id: string | null | undefined): PricingPlan | undefined => PRODUCTS.find((p) => p.id === id);
 
 export const TRIAL = {
-  /** Free days of lessons. */
-  days: 10,
+  /** Free days of lessons for accounts made on or after `shortFrom` (owner, 20 Dec: 3 days, was 10). */
+  days: 3,
+  /** Accounts made before this keep the old 10 days. */
+  shortFrom: "2026-12-21T00:00:00+05:00",
+  legacyDays: 10,
   /**
    * The day the trial went live, with the Asia/Tashkent offset (+05:00). An account made before it gets its 10 days from
    * here, not from its sign-up. Set to the release day when this ships.

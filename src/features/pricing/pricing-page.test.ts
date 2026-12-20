@@ -65,7 +65,7 @@ describe("the plan screen", () => {
       expect(html).toContain(`data-reason="${reason}"`);
       expect(html).toContain(PRICING_COPY.reasons[reason].title);
     }
-    expect(render({ reason: "darslar" })).toContain("10 kunlik bepul kirish tugadi");
+    expect(render({ reason: "darslar" })).toContain("Bepul kirish tugadi");
     expect(render()).not.toContain("pricing-reason");
   });
 

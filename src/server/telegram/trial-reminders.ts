@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { parseProgress } from "@/domain/lessons/progress";
-import { trialEndsAt } from "@/domain/plan";
+import { trialDays, trialEndsAt } from "@/domain/plan";
 import { capturePostHogEvent } from "@/server/analytics/track";
 import { getEnv } from "@/server/config/env";
 import { getDb, type Db } from "@/server/db/client";
@@ -64,6 +64,8 @@ export function planTrialReminder(
     const kind = active ? "last-day-active" : "last-day-quiet";
     return history.sent.some((k) => k.startsWith("last-day")) ? null : { kind, lessons: done.length };
   }
+  // A 3-day trial (owner, 20 Dec) gets no "2 days left": it would land on day 1, next to the next-day lesson reminder.
+  if (trialDays(s.createdAt) < 5) return null;
   if (endDay === uzDay(now.getTime() + 2 * DAY) && active && !history.sent.includes("two-days")) return { kind: "two-days", lessons: done.length };
   return null;
 }

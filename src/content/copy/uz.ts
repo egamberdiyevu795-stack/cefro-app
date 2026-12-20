@@ -26,7 +26,7 @@ export const PRICING_COPY = {
   /** Why the student is here (`?sabab=`): the 10 free days ended, no mock left, or no single answer left. */
   reasons: {
     darslar: {
-      title: "10 kunlik bepul kirish tugadi",
+      title: "Bepul kirish tugadi",
       text: "Darslarni davom ettirish uchun obunani oling. Natijalaringiz va darsdagi joyingiz saqlanib qoladi.",
     },
     mock: {
@@ -53,7 +53,7 @@ export const PRICING_COPY = {
   dayMonth: (date: { day: number; month: number }) => `${date.day}-${MONTHS[date.month - 1] ?? ""}`,
   planActive: (date: { day: number; month: number }) => `Obunangiz ${date.day}-${MONTHS[date.month - 1] ?? ""}gacha faol`,
   /** The Darslar tab's line about the trial or the plan, and the free mock for finishing a part. */
-  bannerLocked: "10 kunlik bepul kirish tugadi. Darslarni davom ettirish uchun obuna kerak.",
+  bannerLocked: "Bepul kirish tugadi. Darslarni davom ettirish uchun obuna kerak.",
   bannerSeePlan: "Obunani ko‘rish",
   freeMockTitle: "🎁 Bepul mock ochildi",
   freeMockText: "Bitta partning barcha darslarini tugatdingiz. Endi imtihondagidek to‘liq mockni bepul topshiring.",
@@ -127,7 +127,7 @@ export const COST_COPY = {
   telegramButton: "Telegram orqali kirish",
   /** The grey line under them. */
   // DRAFT (Claude, 11 Dec): lessons are free for 10 days, then with the plan (no longer "cheklovsiz").
-  waitHint: "Kutayotganingizda darslarni o‘qishingiz mumkin: ular 10 kun bepul, keyin obunada ochiq.",
+  waitHint: "Kutayotganingizda darslarni o‘qishingiz mumkin: ular 3 kun bepul, keyin obunada ochiq.",
 } as const;
 
 /** Credits (domain/credits.ts): the mock balance and the retry balance. */

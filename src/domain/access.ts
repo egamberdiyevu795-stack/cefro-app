@@ -33,6 +33,12 @@ export interface AccessSettings {
   inviteEvery: number;
   /** The support Telegram username, without "@". */
   supportTelegram: string;
+  /**
+   * The free full mock for NEW students (month plan, 20 Dec; Umid 21 Dec: built now, switched on only after the lessons are
+   * fixed): when the owner switches it on, every account made from that moment gets one free full mock. Null: off. Older
+   * accounts never get it, so switching it on costs nothing for the students already here.
+   */
+  newStudentFreeMockFrom: string | null;
 }
 
 /** Owner, 9 Dec 2026: every account gets ONE free full mock, one time only, and no free practice answers a day (migration 0024 stores the same). */
@@ -43,6 +49,7 @@ export const DEFAULT_ACCESS_SETTINGS: AccessSettings = {
   freeRetries: 0,
   inviteEvery: DEFAULT_INVITE_EVERY,
   supportTelegram: "eu_o5",
+  newStudentFreeMockFrom: null,
 };
 
 /** The keys of `app_settings` rows. */
@@ -54,6 +61,8 @@ export const SETTING_KEYS = {
   freeRetries: "free_retries",
   inviteEvery: "invite_every",
   supportTelegram: "support_telegram",
+  /** An ISO time, or "" for off. */
+  newStudentFreeMockFrom: "new_student_free_mock_from",
 } as const;
 
 /** The highest number the admin panel accepts for an amount. */
@@ -175,7 +184,21 @@ export function settingsFromRows(rows: readonly { key: string; value: string }[]
     freeRetries: parseAmount(get(SETTING_KEYS.freeRetries)) ?? DEFAULT_ACCESS_SETTINGS.freeRetries,
     inviteEvery: parseInviteEvery(get(SETTING_KEYS.inviteEvery)) ?? DEFAULT_ACCESS_SETTINGS.inviteEvery,
     supportTelegram: normaliseTelegram(get(SETTING_KEYS.supportTelegram)) ?? DEFAULT_ACCESS_SETTINGS.supportTelegram,
+    newStudentFreeMockFrom: parseInstant(get(SETTING_KEYS.newStudentFreeMockFrom)),
   };
+}
+
+/** A stored ISO time, or null (empty, missing or broken). */
+function parseInstant(value: string | undefined): string | null {
+  if (!value) return null;
+  const t = Date.parse(value);
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
+
+/** 1 when this account was made after the owner switched the new-student free mock on, else 0. */
+export function newStudentMocks(settings: Pick<AccessSettings, "newStudentFreeMockFrom">, createdAt: Date | null): number {
+  if (!settings.newStudentFreeMockFrom || !createdAt) return 0;
+  return createdAt.toISOString() >= settings.newStudentFreeMockFrom ? 1 : 0;
 }
 
 /** What one change on the admin panel may do to one account. Every field is optional; at least one must be set. */

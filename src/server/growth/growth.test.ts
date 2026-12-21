@@ -253,7 +253,7 @@ describe("defaults for new accounts", () => {
   });
 
   it("the settings keep the new keys and their defaults (10 Dec: no free full mock, 0 practice answers a day, 0 retries)", async () => {
-    expect(DEFAULT_ACCESS_SETTINGS).toEqual({ freeMocks: 0, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
+    expect(DEFAULT_ACCESS_SETTINGS).toEqual({ freeMocks: 0, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null });
     expect((await readAccessSettings()).inviteEvery).toBe(5);
   });
 

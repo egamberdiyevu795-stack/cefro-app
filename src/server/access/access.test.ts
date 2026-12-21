@@ -73,9 +73,9 @@ describe("access limits", () => {
   it("mocks: none free by default (owner, 10 Dec), a free one set by the owner is open; with none free, a given one can be started once, then the next is refused; a visitor needs an account", async () => {
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBe("no_mocks");
     expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBe("practice_limit"); // no free practice answers a day
-    await saveAccessSettings(OWNER, { freeMocks: 1, freePracticeByPart: perPart(() => 0), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
+    await saveAccessSettings(OWNER, { freeMocks: 1, freePracticeByPart: perPart(() => 0), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null }, NOW);
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBeNull();
-    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: perPart(() => 0), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
+    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: perPart(() => 0), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null }, NOW);
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBe("no_mocks");
     await expect(startOrResumeMock(STUDENT, NOW.getTime())).rejects.toMatchObject({ status: 403, code: "mock_access_needed" });
     await changeAccess(owner, STUDENT, { addMocks: 1 }, NOW);
@@ -88,7 +88,7 @@ describe("access limits", () => {
   });
 
   it("practice: the free amount a day (Tashkent days), mock parts not counted; the account's own number and unlimited", async () => {
-    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: { "1.1": 2, "1.2": 2, "2": 2, "3": 2 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
+    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: { "1.1": 2, "1.2": 2, "2": 2, "3": 2 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null }, NOW);
     await answer(STUDENT, new Date("2026-11-29T18:30:00Z")); // yesterday in Tashkent (23:30)
     await answer(STUDENT, new Date("2026-11-30T05:00:00Z"));
     await db.insert(practiceSessions).values({ id: "m1", userId: STUDENT, kind: "full_mock", status: "in_progress" }).run();
@@ -110,7 +110,7 @@ describe("access limits", () => {
   });
 
   it("practice per part: Part 1.1 free and Part 1.2 not; each part is counted on its own", async () => {
-    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: { "1.1": 1, "1.2": 0, "2": 0, "3": 2 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" }, NOW);
+    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: { "1.1": 1, "1.2": 0, "2": 0, "3": 2 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null }, NOW);
     expect(await accessLockFor(STUDENT, { practice: "1.1" }, NOW)).toBeNull();
     expect(await accessLockFor(STUDENT, { practice: "1.2" }, NOW)).toBe("practice_limit");
     expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBe("practice_limit");
@@ -124,8 +124,8 @@ describe("access limits", () => {
   });
 
   it("the settings are saved and read back; the defaults until then", async () => {
-    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" });
-    const next = { freeMocks: 1, freePracticeByPart: { "1.1": 10, "1.2": 0, "2": 3, "3": 1 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help" };
+    expect(await readAccessSettings()).toEqual({ freeMocks: 0, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null });
+    const next = { freeMocks: 1, freePracticeByPart: { "1.1": 10, "1.2": 0, "2": 3, "3": 1 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "cefro_help", newStudentFreeMockFrom: "2026-11-30T00:00:00.000Z" };
     await saveAccessSettings(OWNER, next, NOW);
     expect(await readAccessSettings()).toEqual(next);
     expect(await accessLockFor(STUDENT, "mock", NOW)).toBeNull();

@@ -136,9 +136,11 @@ export function LessonsMap({
         <ol className="mt-4 space-y-2" aria-label={`${title} darslari`}>
           {MAP.map((lesson, i) => {
             const isFocus = lesson.step === focused;
-            // The focused lesson opens now, whatever its place; the course's own "current" keeps its look but not the button.
-            const state: MapState = isFocus && states[i] === "next" ? "current" : states[i];
-            const showButton = state === "current" && (!focused || isFocus);
+            // From a report (Umid, 21 Dec): the focused lesson is the "current" one; every other unfinished lesson is grey
+            // (not needed now) but still opens on a tap, and none of them says "Navbatda": they are not next in line.
+            const state: MapState = focused ? (isFocus ? "current" : states[i] === "done" ? "done" : "next") : states[i];
+            const showButton = state === "current";
+            const openGrey = Boolean(focused) && state === "next";
             const started = progress?.started.has(lesson.step) ?? false;
             const body = (
               <>
@@ -163,7 +165,7 @@ export function LessonsMap({
                       {TEACHER_REPORT_COPY.focusTag}
                     </span>
                   )}
-                  <span className="sr-only">. {STATE_TEXT[state]}</span>
+                  {!openGrey && <span className="sr-only">. {STATE_TEXT[state]}</span>}
                 </span>
                 {showButton && (
                   <span className="inline-flex h-9 shrink-0 items-center rounded-full bg-primary px-4 text-label font-medium text-on-primary">{started ? "Davom etish" : "Boshlash"}</span>
@@ -173,21 +175,29 @@ export function LessonsMap({
                     <Icon name="retry" size={14} /> Qayta ochish
                   </span>
                 )}
-                {state === "next" && <span className="shrink-0 text-caption text-fg-muted">Navbatda</span>}
+                {state === "next" && !openGrey && <span className="shrink-0 text-caption text-fg-muted">Navbatda</span>}
               </>
             );
             const row = "flex min-h-16 items-center gap-3 rounded-tile px-3 py-2.5";
             return (
               <li key={lesson.step} data-step={lesson.step} data-state={state} data-focus={isFocus ? "1" : undefined}>
-                {state === "next" ? (
+                {state === "next" && !openGrey ? (
                   <div className={cx(row, "bg-card/60")}>{body}</div>
+                ) : openGrey ? (
+                  <Link
+                    href={href(lesson.step)}
+                    className={cx(row, "bg-card/60 transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent")}
+                    data-testid={`map-${lesson.step}`}
+                  >
+                    {body}
+                  </Link>
                 ) : (
                   <Link
                     href={href(lesson.step)}
                     className={cx(
                       row,
                       "bg-card shadow-card transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                      state === "current" && !isFocus && !focused && "ring-1 ring-fg",
+                      state === "current" && !focused && "ring-1 ring-fg",
                       isFocus && "ring-2 ring-accent",
                     )}
                     data-testid={`map-${lesson.step}`}

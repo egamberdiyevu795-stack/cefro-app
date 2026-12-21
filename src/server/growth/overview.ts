@@ -8,6 +8,7 @@ import { spendSince } from "@/server/cost/ai-cost";
 import { readStoredKillSwitch } from "@/server/cost/ai-cost";
 import { INVITE_REWARD_ACTOR } from "./invites";
 import { REMINDER_EVENTS, REMINDER_SENT, REMINDERS_STOPPED, finishedALesson } from "@/server/telegram/reminders";
+import { BROADCAST_SENT } from "@/server/telegram/broadcast";
 import { FIRST_STEPS_DAYS, firstSteps, type FirstStepsColumn } from "@/domain/growth/first-steps";
 import { parseProgress } from "@/domain/lessons/progress";
 import { trialEndsAt } from "@/domain/plan";
@@ -48,7 +49,7 @@ export async function overview(now = new Date()): Promise<Overview> {
   const [answered, evented, mocks, spent, stored, invited, invitedScored, rewards] = await Promise.all([
     db.selectDistinct({ id: speakingAttempts.userId }).from(speakingAttempts).where(gte(speakingAttempts.createdAt, todayIso)).all(),
     // The bot's reminder bookkeeping is not the student being active.
-    db.selectDistinct({ id: analyticsEvents.userId }).from(analyticsEvents).where(and(isNotNull(analyticsEvents.userId), gte(analyticsEvents.occurredAt, todayIso), notInArray(analyticsEvents.name, [...REMINDER_EVENTS]))).all(),
+    db.selectDistinct({ id: analyticsEvents.userId }).from(analyticsEvents).where(and(isNotNull(analyticsEvents.userId), gte(analyticsEvents.occurredAt, todayIso), notInArray(analyticsEvents.name, [...REMINDER_EVENTS, BROADCAST_SENT]))).all(),
     db.select({ n: count() }).from(practiceSessions).where(and(eq(practiceSessions.kind, "full_mock"), gte(practiceSessions.createdAt, todayIso))).get(),
     spendSince(today),
     readStoredKillSwitch(),

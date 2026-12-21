@@ -14,6 +14,7 @@ export const ADMIN_COPY = {
     feedback: "Feedback",
     review: "Review answers",
     payments: "Payments",
+    broadcast: "Bot message",
   },
   limitsOn: "Limits are on: everyone gets the defaults plus anything you gave them.",
   limitsOff: "Limits are off (preview or ACCESS_LIMITS=off): nobody is limited right now.",
@@ -222,5 +223,27 @@ export const ADMIN_COPY = {
     noComment: "No comment",
     listTitle: "Latest feedback",
     deletedAccount: "deleted account",
+  },
+
+  // Bot message (server/telegram/broadcast.ts)
+  broadcast: {
+    title: "Message to quiet students, through the bot",
+    rules: [
+      "Goes to students who signed in with Telegram and did no lesson in the last 3 days.",
+      "Left out: /stop, accounts under 2 days old, exam date already passed, anyone the bot wrote to today, anyone who got a bot message from here in the last 3 days.",
+      "Your text goes word for word, then the /stop line and a “Darsni ochish” button that signs them in and opens their next lesson.",
+      "Sent by the bot, not your own Telegram account, so your account is not at risk.",
+    ],
+    noAdminChat: "The admin chat is not set (TELEGRAM_ADMIN_CHAT_ID), so the test cannot be sent.",
+    textLabel: "Message (Uzbek, your own words)",
+    textHint: "Up to 1 500 characters. Use ‘ and ’, not a plain apostrophe.",
+    test: "Send test to me",
+    testSent: "Test sent to the admin chat. Check it in Telegram, then send.",
+    testFailed: "The bot could not send it. Try again in a minute.",
+    send: (n: number) => `Send to ${n} student${n === 1 ? "" : "s"}`,
+    confirm: (n: number) => `Send this message to ${n} student${n === 1 ? "" : "s"} now? This cannot be undone.`,
+    progress: (sent: number, failed: number, left: number) => `Sent ${sent}, failed ${failed}, ${left} left…`,
+    done: (sent: number, failed: number) => `Done: ${sent} sent, ${failed} failed (they never pressed Start or blocked the bot).`,
+    nobody: "Nobody to send to right now: everyone is active, was written to today, or already got a message.",
   },
 } as const;

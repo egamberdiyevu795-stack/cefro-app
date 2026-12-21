@@ -13,6 +13,7 @@ export const ADMIN_PAGES = [
   { href: "/admin/share-links", label: ADMIN_COPY.nav.shareLinks, owner: true },
   { href: "/admin/feedback", label: ADMIN_COPY.nav.feedback, owner: true },
   { href: "/admin/payments", label: ADMIN_COPY.nav.payments, owner: true },
+  { href: "/admin/broadcast", label: ADMIN_COPY.nav.broadcast, owner: true },
   { href: "/admin/tekshiruv", label: ADMIN_COPY.nav.review, owner: true },
 ] as const;
 

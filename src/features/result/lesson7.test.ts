@@ -21,7 +21,7 @@ describe("lesson 7 comparison", () => {
   });
   it("the biggest fix links to a lesson of the same part, titled as in the map", () => {
     expect(lesson7FixLesson("1.1", { kind: "question_coverage", question_id: 2 })).toEqual({ step: "part-1-1-lesson-2", title: "2-dars · Javob formulasi" });
-    expect(lesson7FixLesson("1.1", { kind: "own_words" }).step).toBe("part-1-1-lesson-4");
+    expect(lesson7FixLesson("1.1", { kind: "own_words" }).step).toBe("part-1-1-lesson-4a");
     expect(lesson7FixLesson("1.2", { kind: "question_coverage", question_id: 1 }).step).toBe("part-1-2-lesson-3");
     expect(lesson7FixLesson("1.2", { kind: "own_words" }).step).toBe("part-1-2-lesson-2");
   });

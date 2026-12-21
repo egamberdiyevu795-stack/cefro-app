@@ -23,13 +23,13 @@ export function lesson7Outcome(before: { band: number; max: number } | null, aft
 
 /** The lesson of the part that teaches this fix (its step and the map's own title). */
 export function lesson7FixLesson(part: Lesson7Part, fix: BiggestFix): { step: string; title: string } {
-  const lessonNo =
+  const step =
     part === "1.1"
-      ? // 2 = answer formula, 3 = strong structures, 4 = own answers
-        fix.kind === "question_coverage" ? 2 : fix.kind === "feature" ? 3 : 4
+      ? // 2 = answer formula, 3 = strong structures, 4a = own answers
+        fix.kind === "question_coverage" ? "part-1-1-lesson-2" : fix.kind === "feature" ? "part-1-1-lesson-3" : "part-1-1-lesson-4a"
       : // 3 = three question types, 4 = the whole 1.2, 2 = picture skeleton
-        fix.kind === "question_coverage" ? 3 : fix.kind === "feature" ? 4 : 2;
-  const entry = (part === "1.1" ? PART11_MAP : PART12_MAP)[lessonNo]!;
+        fix.kind === "question_coverage" ? "part-1-2-lesson-3" : fix.kind === "feature" ? "part-1-2-lesson-4" : "part-1-2-lesson-2";
+  const entry = (part === "1.1" ? PART11_MAP : PART12_MAP).find((l) => l.step === step)!;
   return { step: entry.step, title: `${entry.label} · ${entry.title}` };
 }
 

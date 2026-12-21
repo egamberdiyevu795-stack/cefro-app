@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import type { Item } from "@/content/lesson-flow";
 import {
@@ -28,6 +28,7 @@ import { formatClock } from "@/domain/part2/answer";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import { useSpeechCheck } from "@/features/part2/speech";
 import { Banner, Clock, Rounds, Row, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
+import { loadFacts, saveFacts } from "./own-facts";
 import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
 import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 import { BuildAnswer, Compare6, Hidden4, Rules11, Set6, Take4 } from "./Part11Answers";
@@ -47,21 +48,12 @@ export const PART11_MAP_PARTS = [
 
 type Part11Item = Extract<Item, { kind: "p11" }>;
 
-/** The student's facts (typed in lesson 3). They live in this tab only (session storage): nothing the student says or types is sent anywhere. */
-const FACTS_KEY = "cefro-p11-facts";
-function loadFacts(): Facts {
-  try {
-    return JSON.parse(window.sessionStorage.getItem(FACTS_KEY) ?? "{}") as Facts;
-  } catch {
-    return {};
-  }
-}
-function saveFacts(facts: Facts): void {
-  try {
-    window.sessionStorage.setItem(FACTS_KEY, JSON.stringify(facts));
-  } catch {
-    // Not remembered; the sentences use Sherbek's words again.
-  }
+/** The first screen of lesson 4b needs the student's kept words, which only the browser has: shown right after mount. */
+function AfterMount({ children }: { children: React.ReactNode }) {
+  const [on, setOn] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the server render cannot know this browser's words
+  useEffect(() => setOn(true), []);
+  return on ? <>{children}</> : null;
 }
 const clean = (text: string) => text.replace(/[{}]/g, "");
 
@@ -85,7 +77,11 @@ export function Part11View({ item, onDone, onReset, saved, answers, finished }: 
     case "recall":
       return <Rounds text={recallText(loadFacts())} rounds={p.rounds} stop={p.stop} saved={saved} onDone={onDone} />;
     case "build4":
-      return <BuildAnswer q={p.q} saved={saved} onDone={onDone} onReset={onReset} />;
+      return (
+        <AfterMount>
+          <BuildAnswer q={p.q} saved={saved} onDone={onDone} onReset={onReset} />
+        </AfterMount>
+      );
     case "take4":
       return <Take4 q={p.q} round={p.round} saved={saved} onDone={onDone} onReset={onReset} />;
     case "hidden":

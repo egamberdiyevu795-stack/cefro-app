@@ -76,12 +76,12 @@ describe("Part 1.1 lessons 0–3: registration", () => {
     expect(LESSONS[0].next.href).toBe("/learn/part-1-1-lesson-1");
     expect(LESSONS[1].next).toMatchObject({ href: "/learn/part-1-1-lesson-2", small: { href: "/dashboard" } });
     expect(LESSONS[2].next).toMatchObject({ href: "/learn/part-1-1-lesson-3", small: { href: "/dashboard" } });
-    expect(LESSONS[3].next).toMatchObject({ href: "/learn/part-1-1-lesson-4", small: { href: "/dashboard" } });
+    expect(LESSONS[3].next).toMatchObject({ href: "/learn/part-1-1-lesson-4a", small: { href: "/dashboard" } });
     for (const f of LESSONS) expect(LESSON_FLOWS.includes(f)).toBe(true);
   });
   it("is progress-tracked and has unique screen ids", () => {
     for (const s of PART11_STEPS) expect(isProgressStep(s)).toBe(true);
-    expect(PART11_STEPS).toHaveLength(8);
+    expect(PART11_STEPS).toHaveLength(9);
     for (const f of LESSONS) {
       const ids = f.screens.map((s) => s.id);
       expect(new Set(ids).size).toBe(ids.length);
@@ -94,7 +94,8 @@ describe("Part 1.1 lessons 0–3: registration", () => {
       ["1-dars", "Ikki sir", 3],
       ["2-dars", "Javob formulasi", 6],
       ["3-dars", "5 ta kuchli tuzilma", 8],
-      ["4-dars", "Mening javoblarim", 18],
+      ["4-dars", "Uy, shahar, ustoz", 8],
+      ["4-dars", "Kundalik hayot, ovqat", 7],
       ["5-dars", "Imtihon kuni qoidalari", 2],
       ["6-dars", "Mashq va yakuniy sinov", 8],
       ["7-dars", "Yakuniy sinov", undefined],

@@ -8,7 +8,8 @@ describe("invitesAfter", () => {
   it("lessons 2 and 4 and the last of each part", () => {
     const shown = steps.filter((s) => invitesAfter(s, steps));
     expect(shown).toContain("part-1-1-lesson-2");
-    expect(shown).toContain("part-1-1-lesson-4");
+    expect(shown).toContain("part-1-1-lesson-4b"); // the end of lesson 4, not its first half
+    expect(shown).not.toContain("part-1-1-lesson-4a");
     expect(shown).toContain("part-1-2-lesson-7");
     expect(shown).toContain("part-2-lesson-8");
     expect(shown).not.toContain("part-2-lesson-7");

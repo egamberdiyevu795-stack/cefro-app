@@ -42,6 +42,25 @@ describe("lesson progress is kept on the server", () => {
     await expect(saveLessonProgress(A, { step: "part-2-lesson-1" })).rejects.toMatchObject({ status: 400 });
   });
 
+  it("keeps the student's own words, and loses nothing when saves arrive together", async () => {
+    const own = { answers: { "1": { p: "012", s: { tashkent: "Chirchiq" }, at: Date.now() - 50 } } };
+    await Promise.all([
+      saveLessonProgress(A, { own }),
+      saveLessonProgress(A, { step: "part-1-1-lesson-4b", resume: resume(3) }),
+      saveLessonProgress(A, { step: "part-1-1-lesson-4a", done: true }),
+    ]);
+    const p = await readLessonProgress(A);
+    expect(p.own).toEqual(own);
+    expect(p.resume["part-1-1-lesson-4b"].index).toBe(3);
+    expect(Object.keys(p.done)).toEqual(["part-1-1-lesson-4a"]);
+    await expect(saveLessonProgress(A, { own: {} })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("a save from a page opened before lesson 4 became two counts for its halves", async () => {
+    await saveLessonProgress(A, { step: "part-1-1-lesson-4", done: true });
+    expect(Object.keys((await readLessonProgress(A)).done).sort()).toEqual(["part-1-1-lesson-4a", "part-1-1-lesson-4b"]);
+  });
+
   it("keeps the start part with how long until the exam; an unknown exam answer is ignored", async () => {
     await saveLessonProgress(A, { start: "2", exam: "gt3m" });
     expect((await readLessonProgress(A)).start).toMatchObject({ part: "2", exam: "gt3m" });

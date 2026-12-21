@@ -14,6 +14,7 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { findCurrentUserId, isSignedIn } from "@/server/identity/current-user";
 import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
+import { LESSON_4, LESSON_4A, LESSON_4B } from "@/domain/lessons/lesson-4-halves";
 import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
 import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
 import { lesson7AiOn } from "@/server/access/access-store";
@@ -91,6 +92,13 @@ const PART2_SAVING = new Set(["part-2-lesson-2", "part-2-lesson-3a", "part-2-les
  */
 export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   const [{ step }, query] = await Promise.all([props.params, props.searchParams]);
+  // Lesson 4 of Part 1.1 is two lessons since 21 Dec: an old link (a bot message, an open tab) goes to the student's half.
+  if (step === LESSON_4) {
+    if (!isMockQuery(query)) await connection();
+    const reader = isMockQuery(query) ? null : await findCurrentUserId();
+    const done = reader ? (await readLessonProgress(reader)).done : {};
+    redirect(mockLink(`/learn/${done[LESSON_4A] && !done[LESSON_4B] ? LESSON_4B : LESSON_4A}`, isMockQuery(query)));
+  }
   const flow = getLessonFlow(step);
   // A shortcut's practice screens only run inside the result's sheet, never as a lesson page of their own.
   if (!flow || step.startsWith("shortcut:")) notFound();

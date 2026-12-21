@@ -45,6 +45,7 @@ import {
   questionText,
 } from "./part1-1-practice";
 import { beatsLesson2 } from "./part1-1-lesson-6";
+import { newPlace } from "@/domain/lessons/lesson-4-halves";
 import { part1Passed, part2Passed } from "./part1-1-lesson-4";
 import { encodeTake11, part11Open, STRUCTURES } from "./part1-1-pieces";
 import { PART11_G2_SPEC_TEXT } from "./part1-1-spec-text-g2";
@@ -60,7 +61,9 @@ const ctx = (answers: Record<string, string> = {}, extra: Partial<LessonContext>
   ...extra,
 });
 const flow = (step: string) => getLessonFlow(step)!;
-const G2 = ["part-1-1-lesson-4", "part-1-1-lesson-5", "part-1-1-lesson-6"];
+const G2 = ["part-1-1-lesson-4a", "part-1-1-lesson-5", "part-1-1-lesson-6"];
+const L4B = "part-1-1-lesson-4b";
+const ALL = [G2[0], L4B, G2[1], G2[2]];
 
 const ok = (q: number, first = true, strong = true, peeks = 0) => encodeResult({ first, strong, peeks });
 const hiddenId = (rs: Array<[boolean, boolean, number]>) => rs.map(([f, s, k]) => ok(0, f, s, k)).join("-");
@@ -68,44 +71,47 @@ const PASS5 = hiddenId([[true, true, 0], [true, true, 0], [true, true, 0], [true
 
 describe("Part 1.1 lessons 4–6: registration and map", () => {
   it("registers lessons 4, 5 and 6 with their titles, numbers and next links", () => {
-    expect(G2.map((s) => flow(s).title)).toEqual(["Part 1.1 · 4-dars", "Part 1.1 · 5-dars", "Part 1.1 · 6-dars"]);
-    expect(G2.map((s) => flow(s).number)).toEqual([4, 5, 6]);
-    expect(flow(G2[0]).next).toMatchObject({ href: "/learn/part-1-1-lesson-5", small: { href: "/dashboard" } });
+    expect(ALL.map((s) => flow(s).title)).toEqual(["Part 1.1 · 4-dars", "Part 1.1 · 4-dars", "Part 1.1 · 5-dars", "Part 1.1 · 6-dars"]);
+    expect(ALL.map((s) => flow(s).number)).toEqual([4, 4, 5, 6]);
+    expect(flow(G2[0]).next).toMatchObject({ href: `/learn/${L4B}`, small: { href: "/dashboard" } });
+    expect(flow(L4B).next).toMatchObject({ href: "/learn/part-1-1-lesson-5", small: { href: "/dashboard" } });
     expect(flow(G2[1]).next).toMatchObject({ href: "/learn/part-1-1-lesson-6", small: { href: "/dashboard" } });
     expect(flow(G2[2]).next).toMatchObject({ href: "/learn/part-1-1-lesson-7", small: { label: "To’liq baho olish: Part 1 mock" } });
     expect(flow(G2[0]).cardLabel).toBe("Savol");
     expect(flow(G2[2]).cardLabel).toBe("Mavzu");
-    for (const s of G2) {
+    for (const s of ALL) {
       expect(isProgressStep(s)).toBe(true);
       expect(LESSON_FLOWS.includes(flow(s))).toBe(true);
       const ids = flow(s).screens.map((sc) => sc.id);
       expect(new Set(ids).size).toBe(ids.length);
     }
-    expect(PART11_MAP.map((l) => l.step)).toEqual(["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-3", ...G2, "part-1-1-lesson-7"]);
+    expect(PART11_MAP.map((l) => l.step)).toEqual(["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-3", ...ALL, "part-1-1-lesson-7"]);
   });
   it("lesson 3's last button goes to lesson 4", () => {
     const last = flow("part-1-1-lesson-3").screens.at(-1)!;
     expect(last.button?.(ctx())).toBe("4-darsga o’tish");
-    expect(flow("part-1-1-lesson-3").next.href).toBe("/learn/part-1-1-lesson-4");
+    expect(flow("part-1-1-lesson-3").next.href).toBe("/learn/part-1-1-lesson-4a");
   });
-  it("lesson 4 has the intro, 3 screens per question, a hidden round and a stop point per part", () => {
-    const screens = flow(G2[0]).screens;
-    expect(screens).toHaveLength(1 + 10 * 3 + 2 * 2);
-    expect(screens[0].button?.(ctx())).toBe("Birinchi savol");
-    const d1 = screens.find((s) => s.id === "p11-4-d1")!;
-    expect(d1).toMatchObject({ later: true, laterHref: "/dashboard", myAnswers: true });
+  it("lesson 4 is two lessons of 14 and 12 screens; only the first question is said with its text visible", () => {
+    const halves = [flow(G2[0]).screens, flow(L4B).screens];
+    expect(halves.map((h) => h.length)).toEqual([14, 12]);
+    expect(halves[0][0].button?.(ctx())).toBe("Birinchi savol");
+    expect(halves.flat().filter((s) => s.id.endsWith("-r1")).map((s) => s.id)).toEqual(["p11-4-q1-r1"]);
+    // Timed takes: one per say screen, five in each hidden round.
+    expect(halves.map((h) => h.filter((s) => /-r[12]$/.test(s.id)).length + 5)).toEqual([11, 10]);
+    const d1 = halves[0].at(-1)!;
+    expect(d1).toMatchObject({ id: "p11-4-d1", finish: true, myAnswers: true });
     expect(d1.button?.(ctx())).toBe("2-qism");
-    expect(screens.find((s) => s.id === "p11-4-done")!.finish).toBe(true);
-    // The header counts 5 questions in each part.
+    expect(halves[1].at(-1)).toMatchObject({ id: "p11-4-done", finish: true });
+    // The header counts 5 questions in each half.
     for (const [i, part] of ANSWER_PARTS.entries()) {
-      const cards = new Set(screens.filter((s) => s.cardGroup === `part-${i + 1}` && s.card).map((s) => s.card));
-      expect(cards.size).toBe(5);
+      const cards = new Set(halves[i].filter((s) => s.card).map((s) => s.card));
       expect([...cards]).toEqual(part.map((q) => `q${q}`));
     }
   });
   it("every question screen of lesson 4 holds the black button until its piece is done", () => {
-    const screens = flow(G2[0]).screens.filter((s) => /^p11-4-q\d+-/.test(s.id) || /^p11-4-h/.test(s.id));
-    expect(screens).toHaveLength(32);
+    const screens = [...flow(G2[0]).screens, ...flow(L4B).screens].filter((s) => /^p11-4-(q\d+-|h)/.test(s.id));
+    expect(screens).toHaveLength(23);
     for (const s of screens) {
       const items = s.items(ctx());
       expect(part11Open(items, ctx(), false)).toBe(true);
@@ -113,6 +119,18 @@ describe("Part 1.1 lessons 4–6: registration and map", () => {
       expect(ids).toHaveLength(1);
       expect(part11Open(items, ctx({ [ids[0]]: "done" }), false)).toBe(false);
     }
+  });
+  it("places kept before the split open on the same question in the new halves", () => {
+    const at = (old: number) => {
+      const { step, index } = newPlace(old);
+      return flow(step).screens[index].id;
+    };
+    const old = ["p11-4-1", ...ANSWER_PARTS[0].flatMap((q) => ["b", "r1", "r2"].map((r) => `p11-4-q${q}-${r}`)), "p11-4-h1", "p11-4-d1", ...ANSWER_PARTS[1].flatMap((q) => ["b", "r1", "r2"].map((r) => `p11-4-q${q}-${r}`)), "p11-4-h2"];
+    expect(old).toHaveLength(34);
+    old.forEach((id, i) => {
+      const want = id === "p11-4-d1" ? "p11-4-q5-b" : id === "p11-4-q1-r1" ? id : id.replace("-r1", "-r2");
+      expect(at(i), id).toBe(want);
+    });
   });
   it("lesson 6 skips the practice sets on a 1-day plan; the final test stays", () => {
     const one = ctx({}, { intro: { exam: { kind: "today" } } as LessonContext["intro"] });
@@ -125,16 +143,16 @@ describe("Part 1.1 lessons 4–6: registration and map", () => {
 describe("Part 1.1 lessons 4–6: spec text word for word", () => {
   const src = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
   const shown = JSON.stringify([
-    G2.map((s) => flow(s).screens.flatMap((sc) => [sc.items(ctx()), sc.items(ctx({ "p11-4-h1": PASS5, "p11-4-h2": PASS5 })), sc.button?.(ctx()), sc.retry?.label])),
+    ALL.map((s) => flow(s).screens.flatMap((sc) => [sc.items(ctx()), sc.items(ctx({ "p11-4-h1": PASS5, "p11-4-h2": PASS5 })), sc.button?.(ctx()), sc.retry?.label])),
     flow("part-1-1-lesson-3").screens.map((s) => s.button?.(ctx())),
-    flow(G2[0]).screens.map((s) => s.items(ctx({ "p11-4-h1": "x", "p11-4-h2": "x" }))),
+    [...flow(G2[0]).screens, ...flow(L4B).screens].map((s) => s.items(ctx({ "p11-4-h1": "x", "p11-4-h2": "x" }))),
     flow(G2[2]).screens.map((s) => s.items(ctx({ "p11-2-base": encodeTake11({ seconds: 14, first: true, strong: 0, three: false, heard: true }), "p11-6-final": encodeSet([{ first: true, strong: 2, peeks: 0, seconds: 26 }, { first: true, strong: 1, peeks: 0, seconds: 24 }, { first: true, strong: 2, peeks: 0, seconds: 27 }]) }))),
     BANK,
     PART11_RULES,
     // "Bosh sahifaga" now ends lesson 7 (its self-check ending); lesson 6's last button leads to lesson 7.
     flow("part-1-1-lesson-7").screens.map((sc) => sc.button?.(ctx())),
     flow(G2[2]).next,
-    flow(G2[0]).next,
+    flow(L4B).next,
   ]);
   const all = (shown + src("src/features/lesson-flow/Part11Answers.tsx") + src("src/content/lesson-flow/part1-1-practice.ts") + src("src/features/lesson-flow/LessonPlayer.tsx") + src("src/features/lesson-flow/Part12Pieces.tsx")).replace(/\*\*/g, "");
   it.each(PART11_G2_SPEC_TEXT.map((t) => [t]))("shows %s", (text) => {
@@ -238,7 +256,7 @@ describe("Part 1.1 lesson 4: the sentence bank", () => {
   });
   it("a hidden-round retry clears only that part's result; the final test retry clears its answer", () => {
     const r = { answers: { "p11-4-h1": "a", "p11-4-h2": "b", "p11-6-s1": "c", "p11-6-final": "d" }, roundPeeks: {}, practice: {} } as never;
-    const answers = (id: string, step = "part-1-1-lesson-4") => (clearLessonRetryResults(step, id, r) as { answers: Record<string, string> }).answers;
+    const answers = (id: string, step = "part-1-1-lesson-4b") => (clearLessonRetryResults(step, id, r) as { answers: Record<string, string> }).answers;
     expect(answers("p11-4-h1")).toEqual({ "p11-4-h2": "b", "p11-6-s1": "c", "p11-6-final": "d" });
     expect(answers("p11-4-h2")).toEqual({ "p11-4-h1": "a", "p11-6-s1": "c", "p11-6-final": "d" });
     expect(answers("p11-6-final", "part-1-1-lesson-6")).toEqual({ "p11-4-h1": "a", "p11-4-h2": "b", "p11-6-s1": "c" });

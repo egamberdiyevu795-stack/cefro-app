@@ -1,0 +1,118 @@
+import type { ExamPartId } from "@/domain/speaking/exam-part";
+import { focusLessonHref } from "./href";
+import { lessonForSignal, type LessonPick } from "./lesson-rule";
+import type { QuickWin } from "./quick-wins";
+import type { Explanation } from "./types";
+
+/*
+ * The teacher report (task C, Umid's layout decisions of 20 Dec): what a paid teacher would say after an answer.
+ *   - the MAIN problem first, open: one line on what holds the score, the student's own words, one action, the better answer
+ *     behind a tap, retry, and a lesson button;
+ *   - the other problems below, collapsed (tap to open), each with its own lesson button;
+ *   - every lesson button opens the part's course page with that lesson highlighted (21 Dec), never the lesson alone.
+ * The words are Umid's approved sentences (quick-win-copy.ts, copy.ts): the first sentence is the problem, the rest the action.
+ * The model's own Uzbek advice replaces them only with TEACHER_REPORT_AI_TEXT on (`aiText`). Pure and browser-safe.
+ */
+
+export interface ReportItem {
+  /** A quick win's id, or "reason:<cap kind>" for a language or structure reason with no quick win. */
+  key: string;
+  /** What holds the score back: one line. */
+  problem: string;
+  /** The student's own words; null when there are none (a question not answered at all). */
+  quote: string | null;
+  /** The one thing to do; null when the approved sentence has no second part. */
+  action: string | null;
+  lesson: LessonPick;
+  /** The part's course page with `lesson` highlighted. */
+  lessonHref: string;
+}
+
+export interface TeacherReport {
+  part: ExamPartId;
+  main: ReportItem & {
+    /** "Yaxshiroq javob": what the student could have said (English); null when there is none to show. */
+    better: string | null;
+    /** True when the problem and action lines are the model's own Uzbek (TEACHER_REPORT_AI_TEXT). */
+    aiText: boolean;
+  };
+  /** The other problems, collapsed: at most `MAX_OTHERS`. */
+  others: ReportItem[];
+  /** No quick win: the task was done as the exam asks, and the main problem is the level (QUICK_WIN_UI.none says so). */
+  taskDone: boolean;
+}
+
+export const MAX_OTHERS = 2;
+
+/** "First sentence. The rest." → problem + action. A sentence ends at ". " / "! " / "? " (not inside 'quotes…'). */
+export function splitSentence(text: string): { problem: string; action: string | null } {
+  const t = text.trim();
+  const m = /^(.+?[.!?])\s+(?=[A-ZÀ-ÿ‘’'“"O‘G‘])(.+)$/su.exec(t);
+  return m ? { problem: m[1].trim(), action: m[2].trim() } : { problem: t, action: null };
+}
+
+function lessonOf(e: Explanation, q: Pick<QuickWin, "id" | "question"> | null): LessonPick {
+  const exact = q ? lessonForSignal(e.analysis.part, q.id, q.question) : null;
+  return exact ?? e.lessons[0];
+}
+
+function itemOfQuickWin(e: Explanation, q: QuickWin, demo: boolean): ReportItem {
+  const { problem, action } = splitSentence(q.text);
+  const lesson = lessonOf(e, q);
+  return { key: `${q.id}:${q.question ?? 0}`, problem, quote: q.quote, action, lesson, lessonHref: focusLessonHref(e.analysis.part, lesson.step, demo) };
+}
+
+/**
+ * The report for one scored part, or null when there is nothing to fix (the part is on target and has no quick win) or no
+ * lesson to point at. `aiText`: show the model's stored Uzbek advice for the main problem when there is one.
+ */
+export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiText?: boolean } = {}): TeacherReport | null {
+  const demo = options.demo ?? false;
+  if (e.lessons.length === 0) return null;
+  const stored = e.storedQuickWins;
+  const reasonFor = (cap: string) => e.reasons.find((r) => r.kind === cap) ?? null;
+  let main: ReportItem;
+  let better: string | null;
+  if (e.quickWins.length > 0) {
+    const q = e.quickWins[0];
+    main = itemOfQuickWin(e, q, demo);
+    better = stored?.better ?? reasonFor(q.cap)?.modelAnswer ?? null;
+  } else if (e.reasons.length > 0 && !e.analysis.meetsTarget) {
+    const r = e.reasons[0];
+    // "3 of 3 answered" but a questions cap: no honest line without a quick win to say why.
+    if (r.kind === "questions" && !r.rule && e.analysis.band > 0) return null;
+    // A language problem goes to the lesson that teaches the language (Part 2: the middle), never back to "answer the 3 questions".
+    const lesson = (r.kind === "language" ? lessonForSignal(e.analysis.part, "grammar_range") : null) ?? e.lessons[0];
+    main = { key: `reason:${r.kind}`, problem: r.rule ?? r.fix, quote: r.quote?.text ?? null, action: r.rule ? r.fix : null, lesson, lessonHref: focusLessonHref(e.analysis.part, lesson.step, demo) };
+    better = stored?.better ?? r.modelAnswer;
+  } else {
+    return null;
+  }
+  const aiText = Boolean(options.aiText && stored?.advice);
+  if (aiText && stored?.advice) main = { ...main, problem: stored.advice.blocker, action: stored.advice.action };
+  const others = e.quickWins.slice(1, 1 + MAX_OTHERS).map((q) => itemOfQuickWin(e, q, demo));
+  // The approved "you did everything the exam asks" line only when the main problem is the language itself.
+  const taskDone = e.quickWins.length === 0 && main.key === "reason:language";
+  return { part: e.analysis.part, main: { ...main, better, aiText }, others, taskDone };
+}
+
+/**
+ * The full mock's report: the main problem of the part with the biggest point gain (or, with no quick win anywhere, the part
+ * furthest below its target), open; each other part's own main problem below it, collapsed, named by its part. Every lesson
+ * button opens that part's course page.
+ */
+export function mockTeacherReportOf(
+  parts: readonly { part: ExamPartId; explanation: Explanation | null }[],
+  mainPart: ExamPartId | null,
+  options: { demo?: boolean; aiText?: boolean; partLabel?: (part: ExamPartId) => string } = {},
+): TeacherReport | null {
+  const label = options.partLabel ?? ((p: ExamPartId) => `Part ${p}`);
+  const reports = parts.flatMap((p) => {
+    const r = p.explanation ? teacherReportOf(p.explanation, options) : null;
+    return r ? [r] : [];
+  });
+  if (reports.length === 0) return null;
+  const main = reports.find((r) => r.part === mainPart) ?? reports[0];
+  const others = reports.filter((r) => r !== main).map((r): ReportItem => ({ ...r.main, key: `${r.part}:${r.main.key}`, problem: `${label(r.part)} · ${r.main.problem}` }));
+  return { part: main.part, main: main.main, others, taskDone: main.taskDone };
+}

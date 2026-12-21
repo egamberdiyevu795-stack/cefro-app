@@ -8,6 +8,7 @@ import { audioRetentionNote } from "@/domain/audio-retention";
 import { mockLink } from "@/features/demo/demo-mode";
 import { practiceHref as practiceLink } from "@/features/speaking-practice/lib/practice-flow";
 import { ExplanationCard } from "@/features/explain/ExplanationCard";
+import { teacherReportOf } from "@/features/explain/teacher-report";
 import { FixCardCard, LessonPhrasesCard, RetestCard } from "./lesson-cards";
 import { usedLessonPhrases } from "./lesson-phrases";
 import { FeedbackHelpful, type FeedbackHelpfulTarget } from "./FeedbackHelpful";
@@ -137,11 +138,13 @@ export function ScoredResult({
         {retest && !teacher && <RetestCard onCompareEntry={retest.onCompareEntry} homeHref={retest.homeHref} className="order-2 lg:order-none" />}
         {explain && view.explanation?.title && !teacher ? (
           <div className="order-2 lg:order-none" data-testid="explanation-slot">
-            <ExplanationCard explanation={view.explanation} demo={demo} quickWins={quickWins} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
+            <ExplanationCard explanation={view.explanation} demo={demo} quickWins={quickWins} retry={quickWins ? (retryHref ?? practiceHref(task)) : null} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Action target={retryHref ?? practiceHref(task)} icon="retry" className="w-full sm:w-auto">
-                Shu maqsad bilan qayta urinish
-              </Action>
+              {!(quickWins && teacherReportOf(view.explanation)) && (
+                <Action target={retryHref ?? practiceHref(task)} icon="retry" className="w-full sm:w-auto">
+                  Shu maqsad bilan qayta urinish
+                </Action>
+              )}
               {retryNote && <span className="text-label text-fg-muted" data-testid="retry-note">{retryNote}</span>}
             </div>
           </div>

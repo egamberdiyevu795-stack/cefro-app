@@ -9,6 +9,7 @@ import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, t
 import { mockLink } from "@/features/demo/demo-mode";
 import { PROGRESS_EVENT, readStore, seedFromServer } from "./progress";
 import type { StartPart } from "@/content/lesson-flow/speaking-intro";
+import { TEACHER_REPORT_COPY } from "@/features/explain/teacher-report-copy";
 
 /*
  * "Mening javoblarim" opens only on a tap, so its code (the Part 1.1 lesson pieces, the recorder and their content, about
@@ -65,7 +66,27 @@ const STATE_TEXT: Record<MapState, string> = { done: "Tugallangan", current: "Ho
  * "Darslar": Part 2 lessons 0–8 (or Part 1.2 lessons 0–6) as done / current / next. Finished lessons open again at any time; the current one opens
  * where it was left; the next ones are listed, in order, but open once the ones before them are done.
  */
-export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = false }: { owner: string; demo: boolean; backHref: string; server?: LessonProgress; part?: 2 | 3 | "1.1" | "1.2"; oneDay?: boolean }) {
+export function LessonsMap({
+  owner,
+  demo,
+  backHref,
+  server,
+  part = 2,
+  oneDay = false,
+  focus = null,
+}: {
+  owner: string;
+  demo: boolean;
+  backHref: string;
+  server?: LessonProgress;
+  part?: 2 | 3 | "1.1" | "1.2";
+  oneDay?: boolean;
+  /**
+   * `?dars=<step>` from a result's lesson button (21 Dec, Umid): that lesson is highlighted, tagged and open now, even when
+   * the lessons before it are not done: a student who already does what they teach goes straight to the one they need.
+   */
+  focus?: string | null;
+}) {
   const progress = useLessonProgress(owner, server);
   const [answersOpen, setAnswersOpen] = useState(false);
   const title = `Part ${part}`;
@@ -75,6 +96,10 @@ export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = f
   const MAP =
     part === 3 ? PART3_MAP.filter((l) => l.step !== welcome || (!oneDay && (!returning || !!progress?.done[welcome]))) : part === "1.2" ? PART12_MAP : part === "1.1" ? PART11_MAP : PART2_MAP;
   const states = mapStates(progress?.done ?? {}, MAP);
+  const focused = focus && MAP.some((l) => l.step === focus) ? focus : null;
+  useEffect(() => {
+    if (focused) document.querySelector(`[data-step="${CSS.escape(focused)}"]`)?.scrollIntoView({ block: "center" });
+  }, [focused]);
   const doneCount = states.filter((s) => s === "done").length;
   const timeLeft = progress ? timeLeftText(minutesLeft(progress.done, [MAP])) : null;
   const href = (step: string) => mockLink(`/learn/${step}`, demo);
@@ -110,7 +135,10 @@ export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = f
 
         <ol className="mt-4 space-y-2" aria-label={`${title} darslari`}>
           {MAP.map((lesson, i) => {
-            const state = states[i];
+            const isFocus = lesson.step === focused;
+            // The focused lesson opens now, whatever its place; the course's own "current" keeps its look but not the button.
+            const state: MapState = isFocus && states[i] === "next" ? "current" : states[i];
+            const showButton = state === "current" && (!focused || isFocus);
             const started = progress?.started.has(lesson.step) ?? false;
             const body = (
               <>
@@ -130,9 +158,14 @@ export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = f
                     {lesson.minutes !== undefined && ` · ${lesson.minutes} daqiqa`}
                   </span>
                   <span className={cx("block truncate text-body font-semibold", state === "next" && "text-fg-muted")}>{lesson.title}</span>
+                  {isFocus && (
+                    <span className="mt-1 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-caption font-semibold text-accent" data-testid="map-focus-tag">
+                      {TEACHER_REPORT_COPY.focusTag}
+                    </span>
+                  )}
                   <span className="sr-only">. {STATE_TEXT[state]}</span>
                 </span>
-                {state === "current" && (
+                {showButton && (
                   <span className="inline-flex h-9 shrink-0 items-center rounded-full bg-primary px-4 text-label font-medium text-on-primary">{started ? "Davom etish" : "Boshlash"}</span>
                 )}
                 {state === "done" && (
@@ -145,7 +178,7 @@ export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = f
             );
             const row = "flex min-h-16 items-center gap-3 rounded-tile px-3 py-2.5";
             return (
-              <li key={lesson.step} data-step={lesson.step} data-state={state}>
+              <li key={lesson.step} data-step={lesson.step} data-state={state} data-focus={isFocus ? "1" : undefined}>
                 {state === "next" ? (
                   <div className={cx(row, "bg-card/60")}>{body}</div>
                 ) : (
@@ -154,7 +187,8 @@ export function LessonsMap({ owner, demo, backHref, server, part = 2, oneDay = f
                     className={cx(
                       row,
                       "bg-card shadow-card transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                      state === "current" && "ring-1 ring-fg",
+                      state === "current" && !isFocus && !focused && "ring-1 ring-fg",
+                      isFocus && "ring-2 ring-accent",
                     )}
                     data-testid={`map-${lesson.step}`}
                   >

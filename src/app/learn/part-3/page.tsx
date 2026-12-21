@@ -4,6 +4,7 @@ import { examFromDays } from "@/content/lesson-flow";
 import type { LessonProgress } from "@/domain/lessons/progress";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonsMap } from "@/features/lesson-flow/LessonsMap";
+import { FOCUS_PARAM } from "@/features/explain/href";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { introExamFor } from "@/server/lesson-flow/intro-exam";
@@ -33,5 +34,6 @@ export default async function Part3MapPage(props: PageProps<"/learn/part-3">) {
     if (userId) server = await readLessonProgress(userId);
     kind = (await introExamFor(userId)).kind;
   }
-  return <LessonsMap owner={owner} demo={mock} part={3} oneDay={kind === "tomorrow" || kind === "today"} backHref={mockLink("/lessons", mock)} server={server} />;
+  const focus = Array.isArray(query[FOCUS_PARAM]) ? query[FOCUS_PARAM][0] : query[FOCUS_PARAM];
+  return <LessonsMap owner={owner} demo={mock} part={3} oneDay={kind === "tomorrow" || kind === "today"} backHref={mockLink("/lessons", mock)} server={server} focus={focus ?? null} />;
 }

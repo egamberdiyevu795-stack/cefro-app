@@ -103,7 +103,7 @@ export interface AttemptView {
    * the language weaknesses. Null/absent when it did not run, failed, or the attempt is older than the feature. Validated again
    * where it is read (features/explain/quick-wins.ts).
    */
-  quickWins?: { quickWins: { id: string; quote: string; question?: number }[]; weaknesses: string[] } | null;
+  quickWins?: { quickWins: { id: string; quote: string; question?: number }[]; weaknesses: string[]; better?: string; advice?: { blocker: string; action: string } } | null;
 }
 
 /** Compact attempt row for history lists. */

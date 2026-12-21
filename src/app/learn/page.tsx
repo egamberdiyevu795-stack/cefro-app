@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { Part1Index } from "@/features/lessons/Part1Index";
 import { LessonsMap } from "@/features/lesson-flow/LessonsMap";
+import { FOCUS_PARAM } from "@/features/explain/href";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
@@ -35,5 +36,6 @@ export default async function LessonsMapPage(props: PageProps<"/learn">) {
     return <Part1Index owner={owner} server={server} demo={mock} backHref={mockLink("/lessons", mock)} part11Href={mockLink("/learn?part=1.1", mock)} part12Href={mockLink("/learn?part=1.2", mock)} />;
   }
   const part = wanted === "1.2" ? "1.2" : wanted === "1.1" ? "1.1" : 2;
-  return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} server={server} part={part} />;
+  const focus = Array.isArray(query[FOCUS_PARAM]) ? query[FOCUS_PARAM][0] : query[FOCUS_PARAM];
+  return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} server={server} part={part} focus={focus ?? null} />;
 }

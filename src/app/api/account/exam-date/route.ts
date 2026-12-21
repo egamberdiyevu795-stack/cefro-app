@@ -1,5 +1,6 @@
 import { HttpError } from "@/server/errors";
-import { removeExamDate, saveExamDate, skipExamDate } from "@/server/exam-date/exam-date-store";
+import { setExamDatePerson } from "@/server/analytics/exam-date-person";
+import { readExamDate, removeExamDate, saveExamDate, skipExamDate } from "@/server/exam-date/exam-date-store";
 import { withErrorHandling } from "@/server/http";
 import { getCurrentUserId } from "@/server/identity/current-user";
 
@@ -15,5 +16,6 @@ export const PUT = withErrorHandling(async (request: Request) => {
   if (body.remove === true) await removeExamDate(userId);
   else if (body.skip === true) await skipExamDate(userId);
   else await saveExamDate(userId, body.date);
+  await setExamDatePerson(userId, await readExamDate(userId));
   return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 });

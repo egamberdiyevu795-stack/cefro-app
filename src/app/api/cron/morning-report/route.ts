@@ -1,5 +1,6 @@
 import { getEnv } from "@/server/config/env";
 import { isAuthorisedCron } from "@/server/cron-auth";
+import { syncAllExamDates } from "@/server/analytics/exam-date-person";
 import { sendMorningReport } from "@/server/growth/morning-report";
 import { errorResponse, withErrorHandling } from "@/server/http";
 
@@ -15,5 +16,7 @@ export const GET = withErrorHandling(async (request: Request) => {
   if (!isAuthorisedCron(request.headers.get("authorization"), getEnv().CRON_SECRET)) {
     return errorResponse(401, "unauthorised", "Ruxsat yo’q.");
   }
-  return Response.json(await sendMorningReport(), { headers: { "Cache-Control": "no-store" } });
+  const report = await sendMorningReport();
+  const examDatesSynced = await syncAllExamDates(); // exam date as a PostHog person property, for retention by exam date
+  return Response.json({ ...report, examDatesSynced }, { headers: { "Cache-Control": "no-store" } });
 });

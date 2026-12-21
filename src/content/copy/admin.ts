@@ -136,6 +136,8 @@ export const ADMIN_COPY = {
     intro: "What a new account gets. Changes apply to everyone right away, accounts that already exist included.",
     freeMocksBefore: "Every new account gets",
     freeMocksAfter: "free full mocks.",
+    newStudentMock: "New students get 1 free full mock (only accounts made after you switch this on).",
+    newStudentMockSince: (date: string) => `On since ${date}.`,
     freeTestsTitle: "Free single-part tests a day, for each part",
     freeTestsNote: "Each part is counted on its own. Put 0 to keep a part paid, for example 1 for Part 1.1 and 0 for Part 1.2.",
     freeTestsPart: (part: string) => `Part ${part}`,

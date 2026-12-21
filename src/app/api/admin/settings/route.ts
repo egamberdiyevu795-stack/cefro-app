@@ -8,7 +8,7 @@ import { requireAdmin } from "@/server/access/admin";
 
 /**
  * The defaults every account gets (domain/access.ts) and the invite rule: `GET`, and
- * `PUT { freeMocks, freePracticeByPart: { "1.1", "1.2", "2", "3" }, freeRetries, inviteEvery, supportTelegram }`. Owner only; 404 for anyone else.
+ * `PUT { freeMocks, freePracticeByPart: { "1.1", "1.2", "2", "3" }, freeRetries, inviteEvery, supportTelegram, newStudentFreeMock }`. Owner only; 404 for anyone else.
  */
 export const GET = withErrorHandling(async () => {
   await requireAdmin("owner");
@@ -28,7 +28,11 @@ export const PUT = withErrorHandling(async (request: Request) => {
   if (inviteEvery === null) throw new HttpError(400, "invalid_invite_every", `Friends per full mock: a whole number from 1 to ${MAX_INVITE_EVERY}.`);
   if (!supportTelegram) throw new HttpError(400, "invalid_telegram", "Enter a Telegram username, for example @eu_o5.");
   const freePracticeByPart = perPart((part) => practice[part] as number);
-  const settings = { freeMocks, freePracticeByPart, freeRetries, inviteEvery, supportTelegram };
+  // The new-student free mock: switching it on stamps "from now"; keeping it on keeps the first stamp; off clears it.
+  const current = await readAccessSettings();
+  const wantsFreeMock = body?.newStudentFreeMock === true;
+  const newStudentFreeMockFrom = wantsFreeMock ? (current.newStudentFreeMockFrom ?? new Date().toISOString()) : null;
+  const settings = { freeMocks, freePracticeByPart, freeRetries, inviteEvery, supportTelegram, newStudentFreeMockFrom };
   await saveAccessSettings(admin.userId, settings);
   return Response.json({ settings }, { headers: { "Cache-Control": "no-store" } });
 });

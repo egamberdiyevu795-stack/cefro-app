@@ -288,15 +288,15 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
     expect(PART12_MAP.map((l) => [l.step, l.label, l.title, l.minutes])).toEqual([
       ["part-1-2-lesson-0", "0-dars", "Part 1.2 haqida", 1],
       ["part-1-2-lesson-1", "1-dars", "Ikki sir", 4],
-      ["part-1-2-lesson-2", "2-dars", "Rasm skeleti", 14],
-      ["part-1-2-lesson-3", "3-dars", "Uchta savol turi", 12],
+      ["part-1-2-lesson-2", "2-dars", "Rasm skeleti", 10],
+      ["part-1-2-lesson-3", "3-dars", "Uchta savol turi", 8],
       ["part-1-2-lesson-4", "4-dars", "To’liq 1.2", 5],
       ["part-1-2-lesson-5", "5-dars", "Imtihon kuni qoidalari", 2],
       ["part-1-2-lesson-6", "6-dars", "Mashq va yakuniy sinov", 12],
       ["part-1-2-lesson-7", "7-dars", "Yakuniy sinov", undefined],
     ]);
     expect(PART12_MAP.map((l) => l.step)).toEqual(LESSON_FLOWS.filter((f) => f.step.startsWith("part-1-2")).map((f) => f.step));
-    expect(PART12_MAP.reduce((m, l) => m + (l.minutes ?? 0), 0)).toBe(50);
+    expect(PART12_MAP.reduce((m, l) => m + (l.minutes ?? 0), 0)).toBe(42);
     expect(mapStates({ "part-1-2-lesson-0": 1, "part-1-2-lesson-1": 1 }, PART12_MAP).slice(0, 4)).toEqual(["done", "done", "current", "next"]);
     expect(previousLesson("part-1-2-lesson-0")).toBeNull();
     expect(PART12_MAP.slice(1).map((l) => previousLesson(l.step))).toEqual(PART12_MAP.slice(0, -1).map((l) => l.step));

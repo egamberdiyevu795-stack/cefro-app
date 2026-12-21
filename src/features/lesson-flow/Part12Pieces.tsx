@@ -10,6 +10,7 @@ import { track } from "@/features/speaking-practice/lib/analytics";
 import type { Item, LessonContext } from "@/content/lesson-flow";
 import {
   BETTER_WORDS,
+  BETTER_WORDS_TASK,
   FOLLOW_WATCH,
   KEYS_TO_PASS,
   KEY_PHRASES,
@@ -521,15 +522,15 @@ function RoundLine({ tokens, open, classic }: { tokens: Token[]; open: boolean; 
 
 const TRIES_BEFORE_CONTINUE = 3;
 
-/** The counter of a run: "O’qish 1/3" (read aloud) on level 1, "Aytish 1/3" (say it) on levels 2 and 3. */
-const runLabel = (level: 1 | 2 | 3, rep: number): string => `${level === 1 ? "O’qish" : "Aytish"} ${rep + 1}/${LADDER_REPEATS}`;
+/** What a run asks for: "O’qish" (read aloud) on level 1, "Aytish" (say it) on levels 2 and 3; counted only when repeated. */
+const runLabel = (level: 1 | 2 | 3, rep: number): string => `${level === 1 ? "O’qish" : "Aytish"}${LADDER_REPEATS > 1 ? ` ${rep + 1}/${LADDER_REPEATS}` : ""}`;
 
 /**
- * The memorise ladder (A.5): each level in `rounds` is done 3 times (3 levels = 9 steps): level 1 the full text read aloud,
- * level 2 some skeleton words hidden (other words each of the 3 times, never a detail), level 3 only the first letters of the
+ * The memorise ladder (A.5): each level in `rounds` is done once (20 Dec; before: 3 times): level 1 the full text read aloud,
+ * level 2 about half of the skeleton words hidden (never a detail), level 3 only the first letters of the
  * skeleton words. A run counts after one pass with no peek; a run with a peek ends with “Ko’rishsiz yana bir marta”, and after
  * 3 tries “Davom etish” appears too. The speech check passes a sentence at ~80% of its words heard; where it cannot listen,
- * the student taps “Hammasini aytdim”. Details always stay visible; the Uzbek translation is never shown here.
+ * the student taps “Hammasini aytdim”. After level 3 a light “Yana mashq qilish” offers one more run of it. Details always stay visible; the Uzbek translation is never shown here.
  */
 export function Ladder({ text, rounds, stop, saved, onDone }: { text: string; rounds: Array<1 | 2 | 3>; stop?: boolean; saved?: string; onDone: (result: string) => void }) {
   const speech = useSpeechCheck();
@@ -548,6 +549,7 @@ export function Ladder({ text, rounds, stop, saved, onDone }: { text: string; ro
   const [tried, setTried] = useState(false);
   const [tapOnly, setTapOnly] = useState(false);
   const [repeatOffer, setRepeatOffer] = useState(false);
+  const [extra, setExtra] = useState(false);
   const level = rounds[at];
   const hidden = plan[rep] ?? plan[0];
 
@@ -572,7 +574,8 @@ export function Ladder({ text, rounds, stop, saved, onDone }: { text: string; ro
     } else {
       setDone(true);
       setPassed(sentences.map(() => true));
-      onDone(`peek-${total}`);
+      // An extra run ("Yana mashq qilish") never changes the result already kept.
+      if (!extra) onDone(`peek-${total}`);
     }
   };
 
@@ -587,6 +590,16 @@ export function Ladder({ text, rounds, stop, saved, onDone }: { text: string; ro
       return;
     }
     next(total);
+  };
+
+  /** "Yana mashq qilish": the last level once more, if the student wants to. */
+  const practiseMore = () => {
+    setExtra(true);
+    setAt(rounds.length - 1);
+    setRep(LADDER_REPEATS - 1);
+    setTries(0);
+    resetRun();
+    setDone(false);
   };
 
   const check = (heard: string) => {
@@ -632,8 +645,13 @@ export function Ladder({ text, rounds, stop, saved, onDone }: { text: string; ro
       {done ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="flex items-center gap-1 px-1 text-label font-medium" data-testid="p12-round-passed">
-            <Icon name="check" size={14} /> {lastLevel}-bosqich · {LADDER_REPEATS}/{LADDER_REPEATS}
+            <Icon name="check" size={14} /> {lastLevel}-bosqich{LADDER_REPEATS > 1 && ` · ${LADDER_REPEATS}/${LADDER_REPEATS}`}
           </p>
+          {lastLevel === 3 && (
+            <PillAction variant="light" icon="retry" onClick={practiseMore} testId="p12-round-more">
+              Yana mashq qilish
+            </PillAction>
+          )}
           {stop && <StopLink />}
         </div>
       ) : repeatOffer ? (
@@ -2399,14 +2417,14 @@ function Say2({ children, tone, testId }: { children: React.ReactNode; tone?: "g
  */
 function BetterWordsTask({ saved, onDone }: { saved?: string; onDone: (result: string) => void }) {
   const [seed, setSeed] = useState<string | null>(null);
-  const [at, setAt] = useState(saved ? BETTER_WORDS.length : 0);
+  const [at, setAt] = useState(saved ? BETTER_WORDS_TASK.length : 0);
   const [wrong, setWrong] = useState<string[]>([]);
   useEffect(() => {
     // The student's shuffle seed lives in this browser: known only after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSeed(studentSeed());
   }, []);
-  const word = BETTER_WORDS[at];
+  const word = BETTER_WORDS_TASK[at];
   const options = word && seed ? shuffleFor(seed, `p12-bw-${word.plain}`, [word.better, ...shuffleFor(seed, `p12-bw-o-${word.plain}`, BETTER_WORDS.filter((w) => w.better !== word.better).map((w) => w.better)).slice(0, 2)]) : [];
   const pick = (better: string) => {
     if (!word) return;
@@ -2416,13 +2434,14 @@ function BetterWordsTask({ saved, onDone }: { saved?: string; onDone: (result: s
     }
     setWrong([]);
     setAt(at + 1);
-    if (at + 1 === BETTER_WORDS.length) onDone("done");
+    if (at + 1 === BETTER_WORDS_TASK.length) onDone("done");
   };
   return (
-    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p12-better-words" data-done={at >= BETTER_WORDS.length}>
+    <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="p12-better-words" data-done={at >= BETTER_WORDS_TASK.length}>
       <h2 className="mb-2 text-body font-semibold">Oddiy → yaxshiroq</h2>
       <ul className="space-y-2" lang="en">
-        {BETTER_WORDS.slice(0, at).map((w) => (
+        {/* Finished: the whole list of seven stays as a card. */}
+        {(word ? BETTER_WORDS_TASK.slice(0, at) : BETTER_WORDS).map((w) => (
           <li key={w.better} data-testid="p12-word-done">
             <div className="flex items-center gap-2">
               <p className="min-w-0 flex-1 text-body">

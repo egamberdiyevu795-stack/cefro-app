@@ -79,10 +79,10 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
 
   // Lesson 2 · Rasm skeleti
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-2");
-  // 2.1: pick the better word for each of the 7 plain words (a wrong pick shows a line, never the answer).
+  // 2.1: pick the better word for each of 4 plain words (a wrong pick shows a line, never the answer).
   await page.getByTestId("p12-bw-option").first().click();
   await expect(page.getByTestId("p12-bw-wrong")).toBeVisible();
-  for (let i = 0; i < 7; i++) await page.getByTestId("p12-bw-option-right").click();
+  for (let i = 0; i < 4; i++) await page.getByTestId("p12-bw-option-right").click();
   await expect(page.getByTestId("p12-better-words")).toHaveAttribute("data-done", "true");
   await noHorizontalOverflow(page);
   await next(page);
@@ -101,17 +101,25 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await expect(page.getByTestId("p12-examples")).toHaveAttribute("data-shown", "2");
   await next(page);
 
-  // The 9-step ladder: 3 runs at each level; no O’zbekcha row on a memorise round.
+  // The 3-step ladder: one run at each level; no O’zbekcha row on a memorise round.
   for (const [screen, level] of [["p12-2-4-r1", "1"], ["p12-2-4-r2", "2"], ["p12-2-4-r3", "3"]] as const) {
     await onScreen(page, screen);
     await expect(page.getByTestId("lesson-next")).toHaveCount(0);
     await expect(page.locator("details")).toHaveCount(0);
-    for (const rep of ["1", "2", "3"]) {
+    for (const rep of ["1"]) {
       await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-round", level);
       await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-rep", rep);
       await roundTap(page);
     }
     if (level === "3") await expect(page.getByTestId("p12-stop")).toBeVisible();
+    if (level === "3") {
+      // "Yana mashq qilish": one more run of level 3, and the black button stays.
+      await page.getByTestId("p12-round-more").click();
+      await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-round", "3");
+      await expect(page.getByTestId("lesson-next")).toBeVisible();
+      await roundTap(page);
+      await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-round", "done");
+    } else await expect(page.getByTestId("p12-round-more")).toHaveCount(0);
     await next(page);
   }
 
@@ -160,7 +168,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await expect(page.getByTestId("lesson-next")).toContainText("3-bosqichni takrorlash");
   await next(page);
   await onScreen(page, "p12-2-4-r3");
-  for (let i = 0; i < 3; i++) await roundTap(page);
+  await roundTap(page);
   await next(page);
   await onScreen(page, "p12-2-6");
   await page.getByTestId("p12-prep-start").click();
@@ -218,7 +226,7 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   for (let i = 1; i <= 3; i++) {
     await expect(page.getByRole("heading", { name: `Qolip ${i}/3` })).toBeVisible();
     for (const level of ["1", "2", "3"]) {
-      for (const rep of ["1", "2", "3"]) {
+      for (const rep of ["1"]) {
         await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-round", level);
         await expect(page.getByTestId("p12-rounds")).toHaveAttribute("data-rep", rep);
         await roundTap(page);

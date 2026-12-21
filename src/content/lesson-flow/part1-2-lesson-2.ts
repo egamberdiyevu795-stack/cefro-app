@@ -15,7 +15,7 @@ import { msgs } from "./shared";
 import type { LessonContext, LessonFlow } from "./types";
 
 /**
- * Part 1.2, lesson 2 · Rasm skeleti (~20 min): rasm savoli (4-savol) only. Pair A (indoor vs outdoor sports) with its
+ * Part 1.2, lesson 2 · Rasm skeleti (~10 min): rasm savoli (4-savol) only. Pair A (indoor vs outdoor sports) with its
  * question on 2.2–2.5, pair H on 2.6 (and pairs I and J as the two examples in 2.3). The answer map shows 4-SAVOL in
  * progress from 2.2.
  */
@@ -74,7 +74,7 @@ export const PART12_LESSON_2: LessonFlow = {
       button: () => "Davom etish",
       items: () => [
         ON_A,
-        ...msgs("Endi skeletni 3 marta ovoz chiqarib o’qing. Keyin uni xotiradan aytasiz, shuning uchun diqqat bilan o’qing."),
+        ...msgs("Endi skeletni ovoz chiqarib o’qing. Keyin uni xotiradan aytasiz, shuning uchun diqqat bilan o’qing."),
         piece({ type: "rounds", text: MODEL_A, rounds: [1] }, "p12-2-r1"),
       ],
     },
@@ -84,7 +84,7 @@ export const PART12_LESSON_2: LessonFlow = {
       button: () => "Davom etish",
       items: () => [
         ON_A,
-        ...msgs("Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirildi. Har safar boshqa so’zlar yashiriladi: 3 marta ayting."),
+        ...msgs("Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirildi. Xotiradan ayting."),
         piece({ type: "rounds", text: MODEL_A, rounds: [2] }, "p12-2-r2"),
       ],
     },
@@ -94,7 +94,7 @@ export const PART12_LESSON_2: LessonFlow = {
       button: () => "Davom etish",
       items: () => [
         ON_A,
-        { kind: "msg", tone: "good", text: "✓ 2-bosqich tayyor! Oxirgi bosqich: faqat bosh harflar qoldi. 3 marta xotiradan ayting." },
+        { kind: "msg", tone: "good", text: "✓ 2-bosqich tayyor! Oxirgi bosqich: faqat bosh harflar qoldi. Xotiradan ayting." },
         // A stop point after level 3 (“Keyinroq davom etaman”).
         piece({ type: "rounds", text: MODEL_A, rounds: [3], stop: true }, "p12-2-r3"),
       ],

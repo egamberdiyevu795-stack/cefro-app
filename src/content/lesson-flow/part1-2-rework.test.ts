@@ -39,14 +39,14 @@ const screen = (step: string, id: string) => flow(step).screens.find((s) => s.id
 const pieces = (step: string, c = ctx()) => flow(step).screens.flatMap((sc) => sc.items(c)).flatMap((i: Item) => (i.kind === "p12" ? [i] : []));
 const L = (n: number) => `part-1-2-lesson-${n}`;
 
-describe("Part 1.2 rework: the 9-step memorise ladder", () => {
-  it("is 3 levels × 3 runs; lesson 2 and every pattern in lesson 3 use all three levels", () => {
-    expect(LADDER_REPEATS).toBe(3);
+describe("Part 1.2 rework: the 3-step memorise ladder", () => {
+  it("is 3 levels, once each (20 Dec; before: 3 times); lesson 2 and every pattern in lesson 3 use all three levels", () => {
+    expect(LADDER_REPEATS).toBe(1);
     expect(pieces(L(2)).flatMap((i) => (i.piece.type === "rounds" ? [i.piece.rounds] : []))).toEqual([[1], [2], [3]]);
     expect(pieces(L(3)).flatMap((i) => (i.piece.type === "rounds" ? [i.piece.rounds] : []))).toEqual([[1, 2, 3], [1, 2, 3], [1, 2, 3]]);
   });
 
-  it("level 2 hides different skeleton words each run, never the details, and runs never share a word", () => {
+  it("level 2 hides about half of the skeleton words, never the details", () => {
     const marked = [MODEL_A, ...PATTERNS.map((p) => p.model)];
     for (const text of marked) {
       const candidates = hideableWords(text);
@@ -57,8 +57,9 @@ describe("Part 1.2 rework: the 9-step memorise ladder", () => {
       for (let seed = 1; seed <= 25; seed++) {
         let x = seed;
         const random = () => ((x = (x * 16807) % 2147483647) / 2147483647);
-        const sets = hiddenWordSets(candidates, 3, random);
-        expect(sets).toHaveLength(3);
+        const sets = hiddenWordSets(candidates, 1, random);
+        expect(sets).toHaveLength(1);
+        expect(sets[0].size).toBe(Math.round(candidates.length / 2));
         const seen = new Set<number>();
         for (const set of sets) {
           expect(set.size).toBeGreaterThan(0);

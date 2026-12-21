@@ -2,7 +2,7 @@
 
 import { PillButton } from "@/components/ds";
 import { PracticeButton } from "@/features/shortcuts/ShortcutActions";
-import { lessonStepHref } from "./href";
+import { focusLessonHref, lessonStepHref, partOfStep } from "./href";
 import type { Reason } from "./types";
 
 /** The lesson button of a reason: the shortcut's practice sheet ("Mashq qilish") when an approved shortcut fits, else the binding-cap lesson. */
@@ -17,9 +17,11 @@ export function LessonAction({ reason, demo = false, taskId = null, lessonButton
     );
   }
   if (!lessonButton) return null;
+  const part = partOfStep(reason.lesson.step);
+  const href = part ? focusLessonHref(part, reason.lesson.step, demo) : lessonStepHref(reason.lesson.step, demo);
   return (
     <div data-testid="reason-lesson" data-step={reason.lesson.step}>
-      <PillButton href={lessonStepHref(reason.lesson.step, demo)} variant="quiet" icon="book" className="w-full sm:w-auto" label={reason.lesson.title}>
+      <PillButton href={href} variant="quiet" icon="book" className="w-full sm:w-auto" label={reason.lesson.title}>
         {reason.lesson.title}
       </PillButton>
     </div>

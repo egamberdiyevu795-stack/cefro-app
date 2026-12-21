@@ -127,3 +127,15 @@ describe("the extra call in the scoring pipeline", () => {
     expect(await detectQuickWins({ userId: USER, attemptId: "x", task: (await import("@/content/speaking")).getAnySpeakingTask("b2-part2-advice-from-someone")!, result: {} as never, transcript: ANSWER, durationMs: 1000, questionSeconds: null })).toBeNull();
   });
 });
+
+describe("teacher report fields (21 Dec)", () => {
+  const ctx = { part: "2" as const, transcript: "I like football a lot", questionCount: 3 };
+  it("keeps the better answer and the Uzbek advice when within limits", () => {
+    const out = parseQuickWinOutput(JSON.stringify({ quickWins: [], weaknesses: [], better: " I think money helps. ", advice: { blocker: "3-savolga javob yo‘q.", action: "“I think people…” bilan boshlang." } }), ctx);
+    expect(out).toEqual({ quickWins: [], weaknesses: [], better: "I think money helps.", advice: { blocker: "3-savolga javob yo‘q.", action: "“I think people…” bilan boshlang." } });
+  });
+  it("drops a too long or half advice, and still keeps the rest", () => {
+    const out = parseQuickWinOutput(JSON.stringify({ quickWins: [], weaknesses: ["fluency"], better: "x".repeat(401), advice: { blocker: "A" } }), ctx);
+    expect(out).toEqual({ quickWins: [], weaknesses: ["fluency"] });
+  });
+});

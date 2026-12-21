@@ -7,6 +7,7 @@ import { examPartOf } from "@/domain/speaking/exam-part";
 import type { HistoryAttempt } from "@/domain/speaking/history";
 import type { SpeechMetrics } from "@/domain/speaking/metrics";
 import type { AttemptRow, EvaluationRow, QuickWinsRow, RecordingRow, TranscriptRow } from "./attempt-repository";
+import { forStudentPage } from "@/server/explain/ai-text";
 
 /** Providers whose results are not real assessments (shown with a warning in the UI). */
 const DEVELOPMENT_PROVIDERS = new Set(["mock"]);
@@ -32,6 +33,8 @@ export function toAttemptView(
     transcript: TranscriptRow | undefined;
     evaluation: EvaluationRow | undefined;
     quickWins?: QuickWinsRow | undefined;
+    /** The owner's review: keep the model's Uzbek advice whatever TEACHER_REPORT_AI_TEXT says. */
+    keepAdvice?: boolean;
   },
 ): AttemptView {
   const { recording, transcript, evaluation } = related;
@@ -77,7 +80,8 @@ export function toAttemptView(
     completedAt: attempt.completedAt,
     feedbackHelpful: attempt.feedbackHelpful ?? null,
     // Only a finished attempt carries them (they belong to its evaluation); read back and validated by the explain layer.
-    quickWins: attempt.status === "completed" ? ((related.quickWins?.result as AttemptView["quickWins"]) ?? null) : null,
+    // The model's Uzbek advice only with TEACHER_REPORT_AI_TEXT on, or for the owner's review (`keepAdvice`).
+    quickWins: attempt.status === "completed" ? forStudentPage((related.quickWins?.result as AttemptView["quickWins"]) ?? null, related.keepAdvice) : null,
   };
 }
 

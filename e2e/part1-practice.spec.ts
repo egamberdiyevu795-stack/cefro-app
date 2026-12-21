@@ -136,9 +136,9 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await expect(page.getByText("Cohesion")).toHaveCount(0);
   // The approved p11_unanswered shortcut (6 Dec) replaces the generic "biggest fix" card: Q3 was not answered.
   await expect(page.getByText("Savolga javob berilmadi yoki bitta so’z bilan javob berildi")).toBeVisible();
-  await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
+  await auditPhone(page, ["Qayta topshirish"]);
 
-  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ }).click();
   await expect(page.getByText("Speaking · Part 1.1 · Qayta urinish")).toBeVisible();
   await expect(page.getByTestId("goal-card")).toContainText("3-savolga javob bering");
   await auditPhone(page, ["Boshlash"]);
@@ -170,7 +170,7 @@ test("Part 1.2 mock: pictures from Question 4, questions 4–6, 'talk about both
   await expect(page.getByText("4-savol", { exact: true })).toBeVisible();
   await expect(page.getByText(/talk about both pictures/).first()).toBeVisible();
   await expect(page.getByText("Cohesion")).toBeVisible();
-  await auditPhone(page, ["Shu maqsad bilan qayta urinish"]);
+  await auditPhone(page, ["Qayta topshirish"]);
   expect(api).toEqual([]);
 });
 

@@ -8,9 +8,18 @@ import { fetchMockResult } from "@/features/speaking-practice/lib/api-client";
 import type { MockResultSource } from "./part-source";
 import { buildMockResultView, type FixView, type LevelTile, type MockQuickWinsView, type MockResultView, type MockRowView } from "./view-model";
 import { PlanCard } from "@/features/explain/PlanCard";
-import { lessonStepHref } from "@/features/explain/href";
+import { focusLessonHref, withMockLinks } from "@/features/explain/href";
+import { TeacherReportCard } from "@/features/explain/TeacherReportCard";
+import type { TeacherReport } from "@/features/explain/teacher-report";
+import { examPartLabel } from "@/domain/speaking/exam-part";
+
 import { QUICK_WIN_UI } from "@/features/explain/quick-win-copy";
 import { PracticeButton } from "@/features/shortcuts/ShortcutActions";
+
+/** Mock mode keeps every lesson link in mock mode. */
+function withDemoLinks(report: TeacherReport): TeacherReport {
+  return withMockLinks(report);
+}
 
 /** How often a mock with parts still being scored asks for news. Each poll is one small read of the student's own mock. */
 const POLL_MS = 3000;
@@ -91,7 +100,7 @@ export function MockResult({
       <div className="grid gap-4">
         {view.scoring ? <WaitingCard view={view} /> : <LevelCard view={view} />}
         {view.plan && <PlanCard plan={view.plan} demo={demo} steps={!showQuickWins} />}
-        {showQuickWins && view.quickWins && <QuickWinsCards view={view.quickWins} demo={demo} />}
+        {showQuickWins && view.quickWins && (view.quickWins.report ? <TeacherReportCard report={demo ? withDemoLinks(view.quickWins.report) : view.quickWins.report} partLabel={examPartLabel(view.quickWins.report.part)} /> : <QuickWinsCards view={view.quickWins} demo={demo} />)}
         <PartsCard rows={view.rows} quickWins={showQuickWins} />
       </div>
       <div className="grid gap-4">
@@ -404,7 +413,7 @@ function QuickWinsCards({ view, demo }: { view: MockQuickWinsView; demo: boolean
         <Card aria-label={`${view.lesson.partLabel} · ${QUICK_WIN_UI.lessonTitle}`} data-testid="mock-lesson" data-step={view.lesson.lesson.step} data-kind={view.lesson.lesson.kind}>
           <CardHeader title={`${view.lesson.partLabel} · ${QUICK_WIN_UI.lessonTitle}`} />
           <p className="text-body text-fg">{view.lesson.line}</p>
-          <PillButton href={lessonStepHref(view.lesson.lesson.step, demo)} variant="quiet" icon="book" className="mt-3 w-full sm:w-auto" label={view.lesson.lesson.title}>
+          <PillButton href={focusLessonHref(view.lesson.part, view.lesson.lesson.step, demo)} variant="quiet" icon="book" className="mt-3 w-full sm:w-auto" label={view.lesson.lesson.title}>
             {view.lesson.lesson.title}
           </PillButton>
         </Card>

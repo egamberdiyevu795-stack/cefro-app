@@ -57,7 +57,7 @@ export async function loadReviewRecords(): Promise<ReviewRecord[]> {
       const row = attempts.find((a) => a.sessionId === session.id && examPartOfTask(a.taskId) === part);
       if (!row) continue;
       const [recording, transcript, evaluation] = await Promise.all([repo.findRecording(row.id), repo.findLatestTranscript(row.id), repo.findLatestEvaluation(row.id)]);
-      const view = toAttemptView(row, { recording, transcript, evaluation, quickWins: quickWinRows.get(row.id) });
+      const view = toAttemptView(row, { recording, transcript, evaluation, quickWins: quickWinRows.get(row.id), keepAdvice: true });
       const source = partSourceOfAttempt(part, view, null, { done: doneOf.get(session.userId) });
       const result = view.evaluation?.result ?? null;
       const analysis = result && isMultilevelQ8(result) ? analyseQ8(result) : result && isMultilevel(result) ? analyseMultilevel(result, part) : null;

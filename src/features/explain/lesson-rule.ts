@@ -7,10 +7,13 @@ import type { Weakness } from "./quick-wins";
 
 /*
  * The lesson rule (docs/quick-wins.md, "Lesson rule (never a wrong lesson)"). It replaces the guessed cap -> lesson mapping.
- * Each lesson declares what it fixes; a part's lesson is then one of three, and no fallback ever reaches another part:
- *   1. the student has not finished the part's course -> the first unfinished lesson of THAT part ("full");
- *   2. finished, and a lesson declares the student's quick win or weakness -> that lesson ("exact");
- *   3. finished, nothing declared -> the part's practice lesson ("practice").
+ * Each lesson declares what it fixes; a part's lesson is then one of three, and no fallback ever reaches another part.
+ * Order changed 21 Dec (Umid): a student who already does what the exam asks is never sent back to the lessons that teach it.
+ *   1. a lesson declares the student's quick win or weakness -> that lesson ("exact"), finished course or not;
+ *   2. nothing declared, the part's course not finished -> the first unfinished lesson of THAT part ("full");
+ *   3. nothing declared, course finished -> the part's practice lesson ("practice").
+ * Every lesson button opens the part's course page with the picked lesson highlighted (href.ts), so the student sees the
+ * whole course and why this lesson, not a lesson out of context.
  * Pure and browser-safe; reads only the student's finished lesson steps.
  */
 
@@ -124,8 +127,6 @@ export function questionsOf(quickWins: readonly { id: QuickWinId; question?: num
 }
 
 export function lessonsFor(part: ExamPartId, done: Readonly<Record<string, unknown>>, signals: LessonSignals): LessonPick[] {
-  const firstUnfinished = courseSteps(part).find((step) => !done[step]);
-  if (firstUnfinished) return [pick(firstUnfinished, "full")];
   const declared = LESSON_FIXES[part];
   const exact: LessonPick[] = [];
   for (const signal of [...signals.quickWins, ...signals.weaknesses]) {
@@ -134,5 +135,14 @@ export function lessonsFor(part: ExamPartId, done: Readonly<Record<string, unkno
     if (lesson && !exact.some((e) => e.step === lesson.step)) exact.push(pick(lesson.step, "exact"));
     if (exact.length === MAX_PART_LESSONS) break;
   }
-  return exact.length > 0 ? exact : [pick(PRACTICE_LESSON[part], "practice")];
+  if (exact.length > 0) return exact;
+  const firstUnfinished = courseSteps(part).find((step) => !done[step]);
+  return [firstUnfinished ? pick(firstUnfinished, "full") : pick(PRACTICE_LESSON[part], "practice")];
+}
+
+/** The lesson that fixes one signal (a quick win, with its question when known, or a weakness); null when no lesson declares it. */
+export function lessonForSignal(part: ExamPartId, signal: QuickWinId | Weakness, question?: number | null): LessonPick | null {
+  const missed = part === "2" && signal === "QW-2-MISSQ" ? PART2_MISSED_QUESTION_LESSON[question ?? 0] : undefined;
+  const lesson = missed ? { step: missed } : LESSON_FIXES[part].find((l) => l.fixes.includes(signal));
+  return lesson ? pick(lesson.step, "exact") : null;
 }

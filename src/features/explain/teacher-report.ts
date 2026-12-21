@@ -44,6 +44,10 @@ export interface TeacherReport {
 
 export const MAX_OTHERS = 2;
 
+function usable(r: Explanation["reasons"][number], band: number): boolean {
+  return !(r.kind === "questions" && !r.rule && band > 0);
+}
+
 /** "First sentence. The rest." → problem + action. A sentence ends at ". " / "! " / "? " (not inside 'quotes…'). */
 export function splitSentence(text: string): { problem: string; action: string | null } {
   const t = text.trim();
@@ -77,10 +81,9 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
     const q = e.quickWins[0];
     main = itemOfQuickWin(e, q, demo);
     better = stored?.better ?? reasonFor(q.cap)?.modelAnswer ?? null;
-  } else if (e.reasons.length > 0 && !e.analysis.meetsTarget) {
-    const r = e.reasons[0];
-    // "3 of 3 answered" but a questions cap: no honest line without a quick win to say why.
-    if (r.kind === "questions" && !r.rule && e.analysis.band > 0) return null;
+  } else if (e.reasons.some((x) => usable(x, e.analysis.band))) {
+    // "3 of 3 answered" but a questions cap has no honest line without a quick win to say why: the next reason leads.
+    const r = e.reasons.find((x) => usable(x, e.analysis.band))!;
     // A language problem goes to the lesson that teaches the language (Part 2: the middle), never back to "answer the 3 questions".
     const lesson = (r.kind === "language" ? lessonForSignal(e.analysis.part, "grammar_range") : null) ?? e.lessons[0];
     main = { key: `reason:${r.kind}`, problem: r.rule ?? r.fix, quote: r.quote?.text ?? null, action: r.rule ? r.fix : null, lesson, lessonHref: focusLessonHref(e.analysis.part, lesson.step, demo) };

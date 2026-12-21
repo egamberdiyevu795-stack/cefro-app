@@ -102,7 +102,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await expectMockLinks(page);
 
   // Retry with the goal, to "Maqsadga erishildi".
-  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await expect(demo).toHaveText(DEMO_MODE);
   await expectMockLinks(page);

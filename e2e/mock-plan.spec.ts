@@ -25,13 +25,14 @@ test("the plan card sits at the top: good parts ticked, weak parts in order, raw
   await expect(good).toHaveText(/^Part [\d.]+( · [\d.]+)*: maqsadda$/);
   await expect(good.getByTestId("plan-lessons")).toHaveCount(0); // parts on target have no lesson
   await expect(plan.getByTestId("reason-flag")).toHaveCount(0); // "Bu noto’g’ri" stays on each part page
-  // Quick wins replace the per-part steps on the mock page: ONE quick win and ONE lesson, each naming its part.
+  // The teacher report replaces the per-part steps on the mock page (task C, 21 Dec): ONE card, its title names the part;
+  // its lesson button opens that part's course page at the lesson; the other parts' problems are collapsed, each named.
   await expect(page.getByTestId("plan-steps")).toHaveCount(0);
-  await expect(page.getByTestId("mock-quick-win")).toHaveCount(1);
-  await expect(page.getByTestId("mock-lesson")).toHaveCount(1);
-  await expect(page.getByTestId("mock-quick-win")).toHaveAttribute("aria-label", /^Part [\d.]+ · /);
-  await expect(page.getByTestId("mock-lesson")).toHaveAttribute("aria-label", /^Part [\d.]+ · /);
-  await expect(page.getByTestId("mock-lesson").getByRole("link")).toHaveAttribute("href", /mock=1/);
+  const report = page.getByTestId("teacher-report");
+  await expect(report).toHaveCount(1);
+  await expect(report.getByRole("heading")).toHaveText(/^Part [\d.]+ · Asosiy to‘siq$/);
+  await expect(report.getByRole("link", { name: /^\d+-dars: / }).first()).toHaveAttribute("href", /dars=part-.*mock=1|mock=1.*dars=part-/);
+  for (const item of await report.locator("[data-report-item]").all()) await expect(item.getByRole("button")).toHaveText(/^Part [\d.]+ · /);
   await expect(page.getByTestId("mock-fix")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await audit(page, 1);
@@ -40,7 +41,7 @@ test("the plan card sits at the top: good parts ticked, weak parts in order, raw
 
 test("a weak part's own page: 'Nega X, Y emas?' with the lesson button, 'Bu noto’g’ri' and the ladder line", async ({ page }) => {
   await page.goto(RESULT);
-  const label = (await page.getByTestId("mock-quick-win").getAttribute("aria-label"))!;
+  const label = (await page.getByTestId("teacher-report").getByRole("heading").innerText())!;
   const part = label.match(/^Part ([\d.]+)/)![1];
   await page.getByTestId("part-details").nth(["1.1", "1.2", "2", "3"].indexOf(part)).click();
   const card = page.getByTestId("explanation");
@@ -50,14 +51,15 @@ test("a weak part's own page: 'Nega X, Y emas?' with the lesson button, 'Bu noto
   const cardBox = await card.boundingBox();
   const below = page.getByRole("heading", { name: /^(Savollar|Fikrlaringiz)$/ }).first();
   expect(cardBox!.y).toBeLessThan((await below.boundingBox())!.y);
-  // At most 3 quick wins and 2 lessons; each lesson button names the lesson ("1-dars: Ikki sir"); point codes never show.
-  const block = card.getByTestId("quick-wins-block");
-  await expect(block).toBeVisible();
-  expect(await block.locator("[data-quick-win]").count()).toBeLessThanOrEqual(3);
-  const lessons = block.locator("[data-step]");
-  expect(await lessons.count()).toBeGreaterThanOrEqual(1);
-  expect(await lessons.count()).toBeLessThanOrEqual(2);
-  for (const text of await lessons.getByRole("link").allInnerTexts()) expect(text).toMatch(/^\d+-dars: /);
+  // The teacher report sits above it: the main problem open, at most 2 more collapsed; the lesson button names the lesson
+  // ("1-dars: Ikki sir") and opens the part's course page at it; point codes never show.
+  const report = page.getByTestId("teacher-report");
+  await expect(report).toBeVisible();
+  expect((await report.boundingBox())!.y).toBeLessThan(cardBox!.y);
+  expect(await report.locator("[data-report-item]").count()).toBeLessThanOrEqual(2);
+  const lesson = report.getByRole("link", { name: /^\d+-dars: / }).first();
+  await expect(lesson).toHaveAttribute("href", /dars=part-/);
+  expect(await report.innerText()).not.toMatch(/\b[FA][1-3]\b/);
   expect(await card.innerText()).not.toMatch(/\b[FA][1-3]\b/);
   expect(await card.getByTestId("explanation-reasons").locator("[data-reason]").count()).toBeLessThanOrEqual(2);
   await expect(card.getByTestId("explanation-ladder")).toBeVisible();

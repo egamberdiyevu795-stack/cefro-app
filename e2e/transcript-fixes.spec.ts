@@ -111,7 +111,7 @@ test("keyboard: the sentence is a real button (Enter opens it); the page's one b
   await first.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("fix-panel")).toBeVisible();
-  await expect(page.locator(":is(a, button).bg-primary.text-on-primary")).toHaveText("Shu maqsad bilan qayta urinish");
+  await expect(page.locator(":is(a, button).bg-primary.text-on-primary")).toHaveText(/^(Shu maqsad bilan qayta urinish|Qayta topshirish)$/);
 });
 
 test("never a full rewritten or model answer in 'Javobingiz'", async ({ page }) => {

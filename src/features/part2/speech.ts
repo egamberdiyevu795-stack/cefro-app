@@ -12,6 +12,7 @@ interface Recognition {
   onend: (() => void) | null;
   start(): void;
   stop(): void;
+  abort?(): void;
 }
 type RecognitionCtor = new () => Recognition;
 
@@ -47,6 +48,19 @@ export function speechErrorOf(code: string | undefined): SpeechError {
       return "failed";
   }
 }
+
+/**
+ * Whether the latest speech check of any lesson ended because the microphone was refused, so the self-check card can say
+ * so instead of "the check did not work" (20 Dec: a student did 18 takes in a row with the microphone blocked).
+ */
+let micRefused = false;
+export const noteMicRefused = (refused: boolean): void => {
+  micRefused = refused;
+};
+export const wasMicRefused = (): boolean => micRefused;
+
+/** After "To’xtatish", a browser that does not close its recognition within this time is ended by the app. */
+export const STOP_GRACE_MS = 2000;
 
 /** Listening is reopened after a silence for at most this long from the tap (a take is never this long). */
 export const MAX_LISTEN_MS = 3 * 60 * 1000;
@@ -91,6 +105,7 @@ export function useSpeechCheck() {
   const heardAtOpen = useRef("");
   /** "Nothing heard" is said only when the take really ends (a silence in the middle reopens). */
   const silentError = useRef<SpeechError | null>(null);
+  const stopTimer = useRef<number | null>(null);
 
   useEffect(() => {
     // Support can only be known in the browser, after mount.
@@ -98,6 +113,7 @@ export function useSpeechCheck() {
     setSupported(Boolean(recognitionCtor()));
     return () => {
       stopping.current = true;
+      if (stopTimer.current !== null) window.clearTimeout(stopTimer.current);
       rec.current?.stop();
     };
   }, []);
@@ -124,11 +140,14 @@ export function useSpeechCheck() {
       if (event.error === "network") return void (sawNetwork.current = true);
       const kind = speechErrorOf(event.error);
       if (kind === "silent") return void (silentError.current = kind);
+      if (kind === "denied") noteMicRefused(true);
       if (kind === "denied" || kind === "no-mic" || kind === "unavailable") fatal.current = true;
       setError(kind);
     };
     r.onend = () => {
       rec.current = null;
+      if (stopTimer.current !== null) window.clearTimeout(stopTimer.current);
+      stopTimer.current = null;
       if (sawNetwork.current && !stopping.current) {
         if (drops.current < 1) {
           // First drop: start again by itself, the words heard stay.
@@ -190,6 +209,9 @@ export function useSpeechCheck() {
         // Nothing playing.
       }
       setError(null);
+      noteMicRefused(false);
+      if (stopTimer.current !== null) window.clearTimeout(stopTimer.current);
+      stopTimer.current = null;
       heard.current = "";
       base.current = "";
       drops.current = 0;
@@ -209,7 +231,33 @@ export function useSpeechCheck() {
 
   const stop = useCallback(() => {
     stopping.current = true;
-    rec.current?.stop();
+    const r = rec.current;
+    try {
+      r?.stop();
+    } catch {
+      // Already stopped: the timer below ends the take.
+    }
+    // Some phones never report the end (14 Dec: a student tapped "To’xtatish" about 50 times and left). The take then
+    // ends here, with the words heard so far. Closed normally, `onend` has already cleared `rec` and nothing is left to do.
+    if (stopTimer.current !== null || (r && rec.current !== r)) return;
+    stopTimer.current = window.setTimeout(() => {
+      stopTimer.current = null;
+      if (rec.current !== r) return;
+      if (r) {
+        r.onresult = null;
+        r.onerror = null;
+        r.onend = null;
+        try {
+          r.abort?.();
+        } catch {
+          // Gone already.
+        }
+      }
+      rec.current = null;
+      setListening(false);
+      onDone.current?.(heard.current);
+      onDone.current = null;
+    }, STOP_GRACE_MS);
   }, []);
   return {
     ready: supported !== null,
@@ -222,6 +270,33 @@ export function useSpeechCheck() {
     start,
     stop,
   };
+}
+
+/**
+ * True when the microphone is blocked for this site: the latest check was refused, or the browser says so. Read once the
+ * self-check card shows; false until then and where the browser cannot tell.
+ */
+export function useMicBlocked(): boolean {
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    // Only known in the browser, after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (wasMicRefused()) setBlocked(true);
+    // Not every browser knows "microphone" here (it rejects or throws): then only the check's own error counts.
+    try {
+      void navigator.permissions?.query({ name: "microphone" as PermissionName }).then(
+        (p) => alive && p.state === "denied" && setBlocked(true),
+        () => undefined,
+      );
+    } catch {
+      // No permissions API.
+    }
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return blocked;
 }
 
 /** Live "is the phone online" (navigator.onLine): true on the server and before the first check. */

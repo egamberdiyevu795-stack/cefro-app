@@ -74,7 +74,7 @@ import { DETAIL_CHIP, FoldedUz, StructureText } from "./StructurePieces";
 import { matchShare, PASS_SHARE } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
 import { withMock } from "@/features/demo/demo-mode";
-import { useSpeechCheck } from "@/features/part2/speech";
+import { noteMicRefused, useSpeechCheck } from "@/features/part2/speech";
 import { useAudioRecorder } from "@/features/speaking-practice/hooks/useAudioRecorder";
 import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
 import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
@@ -975,6 +975,7 @@ function openRecognition(rec: React.RefObject<Recognition | null>, run: React.Re
     }
     if (event.error === "not-allowed" || event.error === "service-not-allowed" || event.error === "audio-capture") {
       run.current.active = false;
+      if (event.error === "not-allowed") noteMicRefused(true);
       onFail();
     }
   };
@@ -1031,6 +1032,8 @@ function useTimedSpeech() {
       } catch {
         // Nothing playing.
       }
+      // A refused microphone stays refused until the page is reloaded (`failed`): later takes keep the same reason.
+      if (!failed) noteMicRefused(false);
       run.current = { active: true, errors: [], reopens: 0, drops: 0, interrupted: false, base: "", text: "", at: {}, watch, t0: performance.now(), onEnd: null };
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         // Offline: no free check for this take (the student self-checks); said plainly before it, logged here.
@@ -1038,7 +1041,7 @@ function useTimedSpeech() {
         track("speech_network_stop", { properties: { restarted: false, offline: true, heard_words: 0 } });
       } else if (recognitionCtor()) listen();
     },
-    [listen],
+    [listen, failed],
   );
 
   /** Ends listening; resolves with what was heard once the last results are in (at most ~1.5 s). */

@@ -138,6 +138,10 @@ test.describe.serial("Journeys B and C: converting anonymous practice into an ac
     await page.getByLabel("Parol").fill(PASSWORD);
     await page.getByRole("button", { name: "Kirish" }).click();
     await expect(header(page)).toHaveAttribute("data-state", "authenticated");
+
+    // Already signed in (an old link opened again): no second sign-in, straight to the app.
+    await page.goto("/login");
+    await expect(page).not.toHaveURL(/\/login/);
   });
 });
 

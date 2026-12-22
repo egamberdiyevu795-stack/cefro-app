@@ -586,7 +586,7 @@ function Mark({ ok }: { ok: boolean }) {
  */
 export function FinalCompare({ card, now, before }: { card: string; now?: AnswerCheck; before?: AnswerCheck }) {
   if (!now) return null;
-  const columns = [...(before ? [{ id: "before", title: "6-dars", sub: ladderCard(before.card).short, check: before }] : []), { id: "now", title: "Yakuniy sinov", sub: ladderCard(card).short, check: now }];
+  const columns = [...(before ? [{ id: "before", title: "Mashq", sub: ladderCard(before.card).short, check: before }] : []), { id: "now", title: "Yakuniy sinov", sub: ladderCard(card).short, check: now }];
   return (
     <Card className="lesson-pop max-w-[95%] !p-4 sm:!p-4" data-testid="final-compare">
       <table className="w-full text-body">

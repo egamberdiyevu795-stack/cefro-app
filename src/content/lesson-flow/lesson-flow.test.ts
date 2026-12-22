@@ -25,10 +25,10 @@ describe("lesson flows", () => {
       "part-2-lesson-3b",
       "part-2-lesson-4",
       "part-2-lesson-5",
+      "part-2-lesson-8",
       "part-2-lesson-bridge",
       "part-2-lesson-6",
       "part-2-lesson-7",
-      "part-2-lesson-8",
     ]);
     const next = (step: string) => getLessonFlow(step)!.next.href;
     expect(["part-2-lesson-1", "part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4"].map(next)).toEqual([
@@ -90,18 +90,18 @@ describe("lesson flows", () => {
     expect(examPlan({ kind: "skipped" })).toEqual({ kind: "none" });
   });
 
-  it("lesson 1: the right answers are Q3, 'Yo’q', B and B, and each task fixes its wrong picks", () => {
+  it("lesson 1: the right answers are Q3, 'Yo’q' and B, and each task fixes its wrong picks", () => {
     const screens = getLessonFlow("part-2-lesson-1")!.screens;
     const choices = screens.flatMap((s) => s.items(ctx()).filter((i) => i.kind === "choice"));
     const correct = choices.map((c) => (c.kind === "choice" ? c.options.find((o) => o.correct)?.id : undefined));
-    expect(correct).toEqual(["q3", "no", "b", "b"]);
+    expect(correct).toEqual(["q3", "no", "b"]);
     for (const c of choices) {
       if (c.kind === "choice" && c.retry) for (const o of c.options) expect(o.correct ? o.right : o.wrong).toBeTruthy();
     }
   });
 
   it("lesson 1 feedback follows the pick; the result line follows the retries", () => {
-    const [, , fb, , fb2, , , done] = getLessonFlow("part-2-lesson-1")!.screens;
+    const [, , fb, , fb2, , done] = getLessonFlow("part-2-lesson-1")!.screens;
     const tone = (items: ReturnType<typeof fb.items>) => items.find((i) => i.kind === "msg")?.tone;
     expect(tone(fb.items(ctx({ "l1-2": "q3" })))).toBe("good");
     expect(tone(fb.items(ctx({ "l1-2": "q1" })))).toBe("mistake");
@@ -110,8 +110,8 @@ describe("lesson flows", () => {
     const line = (c: LessonContext) => JSON.stringify(done.items(c));
     const allRight = { "l1-2": "q3", "l1-4": "no" };
     // U-21 (approved): one line however many retries there were.
-    expect(line(ctx(allRight))).toContain("4 ta topshiriqning hammasi bajarildi.");
-    expect(line(ctx(allRight, { "l1-6": 1 }))).toContain("4 ta topshiriqning hammasi bajarildi.");
+    expect(line(ctx(allRight))).toContain("3 ta topshiriqning hammasi bajarildi.");
+    expect(line(ctx(allRight, { "l1-6": 1 }))).toContain("3 ta topshiriqning hammasi bajarildi.");
   });
 
   it("example students are always Sherbek and Dilnoza (1 Dec): no Jasur or Aziz in lessons 1 and 2", () => {
@@ -138,10 +138,10 @@ describe("lesson flows", () => {
       "3-dars (2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi.",
       "4-dars — **Javob oxiri**. Bitta javobni har xil savolga moslashtirasiz.",
       "5-dars — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz.",
-      "6-dars — **Ko’prik topish**. Hikoyangizni qiyin mavzularga ham moslashtirasiz.",
-      "7-dars — **Mashq**. Osondan qiyinga.",
-      "8-dars — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.",
-      "9-dars — **Yakuniy sinov**. Hammasini imtihondagidek bir marta sinab ko’rasiz.",
+      "6-dars — **Bepul AI sinov**. Hammasini imtihondagidek bir marta sinab ko’rasiz.",
+      "7-dars — **Ko’prik topish**. Hikoyangizni qiyin mavzularga ham moslashtirasiz.",
+      "8-dars — **Mashq**. Osondan qiyinga.",
+      "9-dars — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.",
     ]);
     expect(msgs[10]).toBe("Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi.");
     expect(msgs.join("\n")).not.toMatch(/^\d ·|\d · /m);
@@ -159,8 +159,8 @@ describe("lesson flows", () => {
     );
     // No ☐/▢ symbol anywhere in the lesson text: gaps are shown by their labels.
     expect(flow.screens.flatMap((s) => s.items(ctx())).some((i) => i.kind === "msg" && /[☐▢]/.test(i.text))).toBe(false);
-    expect(msgs(5)).toEqual(["Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirin. 3 marta aytasiz, har safar har xil so’zlar yashiriladi."]);
-    expect(msgs(6)).toEqual(["✓ 2-bosqich tayyor!", "Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi."]);
+    expect(msgs(5)).toEqual(["Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirildi. Xotiradan ayting."]);
+    expect(msgs(6)).toEqual(["✓ 2-bosqich tayyor!", "Oxirgi bosqich: faqat bosh harflar qoldi. Xotiradan ayting."]);
     expect(msgs(7)).toHaveLength(4); // + the notebook message
     const rounds = flow.screens.flatMap((s) => s.items(ctx()).flatMap((it) => (it.kind === "round" ? [it] : [])));
     expect(rounds.map((r) => r.round)).toEqual([1, 2, 3]);
@@ -251,8 +251,8 @@ describe("lesson flows", () => {
     // Every chunk lesson: same messages in each.
     for (const step of ["part-2-lesson-2", "part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4"]) {
       const texts = msgTexts(step);
-      expect(texts, step).toContain("Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirin. 3 marta aytasiz, har safar har xil so’zlar yashiriladi.");
-      expect(texts, step).toContain("Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi.");
+      expect(texts, step).toContain("Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirildi. Xotiradan ayting.");
+      expect(texts, step).toContain("Oxirgi bosqich: faqat bosh harflar qoldi. Xotiradan ayting.");
       const r2 = flowItems(step).find((i) => i.kind === "round" && i.round === 2);
       expect(r2 && r2.kind === "round" && r2.afterPass, step).toEqual(["Ajoyib! Oxirgi bosqich qoldi: so’zlarning faqat bosh harflari qoladi."]);
       for (const text of texts) expect(text).not.toMatch(/yarmi yashirin|faqat bosh harflar\./);

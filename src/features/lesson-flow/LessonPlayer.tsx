@@ -329,6 +329,9 @@ export function LessonPlayer({
       setCompleted(Object.fromEntries(screens.map((s) => [s.id, true] as const)));
     } else if (resume && resume.index > 0 && resume.index < screens.length) {
       at = resume.index;
+      // Part 2 practice lost five of its seven topics (23 Dec): a place saved before that opens at the first screen not done
+      // yet, so an old, larger index never lands on the summary and finishes the lesson by itself.
+      if (step === "part-2-lesson-6") at = visible.find((v) => !resume.completed.includes(screens[v].id)) ?? at;
       setCompleted(Object.fromEntries(resume.completed.map((id) => [id, true] as const)));
       setAnswers(resume.answers ?? {});
       setMistakes(resume.mistakes ?? {});

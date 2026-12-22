@@ -9,17 +9,17 @@ const flow = getLessonFlow("part-2-lesson-bridge")!;
 const text = (screenId: string) => JSON.stringify(flow.screens.find((screen) => screen.id === screenId)!.items(ctx));
 
 describe("Part 2 lesson 6: Ko’prik topish", () => {
-  it("registers between lesson 5 and practice without changing the existing practice step", () => {
+  it("registers between the AI test and practice without changing the existing practice step", () => {
     const steps = LESSON_FLOWS.map((lesson) => lesson.step);
-    expect(steps.indexOf("part-2-lesson-bridge")).toBe(steps.indexOf("part-2-lesson-5") + 1);
+    expect(steps.indexOf("part-2-lesson-bridge")).toBe(steps.indexOf("part-2-lesson-8") + 1);
     expect(steps.indexOf("part-2-lesson-6")).toBe(steps.indexOf("part-2-lesson-bridge") + 1);
-    expect(getLessonFlow("part-2-lesson-5")!.next.href).toBe("/learn/part-2-lesson-bridge");
+    expect(getLessonFlow("part-2-lesson-8")!.next.href).toBe("/learn/part-2-lesson-bridge");
     expect(flow.next.href).toBe("/learn/part-2-lesson-6");
     expect(PART2_MAP.slice(-4).map((lesson) => [lesson.step, lesson.label, lesson.title])).toEqual([
-      ["part-2-lesson-bridge", "6-dars", "Ko’prik topish"],
-      ["part-2-lesson-6", "7-dars", "Mashq"],
-      ["part-2-lesson-7", "8-dars", "Imtihon kuni qoidalari"],
-      ["part-2-lesson-8", "9-dars", "Yakuniy sinov"],
+      ["part-2-lesson-8", "6-dars", "Bepul AI sinov"],
+      ["part-2-lesson-bridge", "7-dars", "Ko’prik topish"],
+      ["part-2-lesson-6", "8-dars", "Mashq"],
+      ["part-2-lesson-7", "9-dars", "Imtihon kuni qoidalari"],
     ]);
   });
 

@@ -1,18 +1,13 @@
-import { LADDER, TIER_LABEL, ladderCard, ladderIncludes } from "@/domain/part2/ladder";
+import { LADDER, LESSON_KEYS, TIER_LABEL, ladderCard } from "@/domain/part2/ladder";
 import { PLACEHOLDER_COPY } from "./placeholder-copy";
 import { milestoneMessage, msgs } from "./shared";
-import type { Item, LessonContext, LessonFlow, Screen } from "./types";
+import type { Item, LessonFlow, Screen } from "./types";
 
 /** Lessons 6–8: the whole answer is built (2:00). The tracker is full and the timer reads 2:00 / 2:00. */
 const T = { boshi: "done", ortasi: "done", oxiri: "done", savol3: "done", timer: 120 } as const satisfies Partial<Screen>;
 
-/** The 1-day plan (the exam is today or tomorrow) practises one card per level; every other plan all seven. */
-export const oneDay = (ctx: LessonContext): boolean => ctx.intro.exam.kind === "tomorrow" || ctx.intro.exam.kind === "today";
-const skipCard = (key: string) => (ctx: LessonContext) => !ladderIncludes(key, oneDay(ctx));
-
-/** The cards this student practises, in lesson order (3 on the 1-day plan, else all 7). */
-const CARD_ORDER = ["happy", "failing", "advice", "goal", "decision", "team", "tradition"] as const;
-export const cardsFor = (ctx: LessonContext): string[] => CARD_ORDER.filter((key) => ladderIncludes(key, oneDay(ctx)));
+/** The cards of this lesson, easy then hard (23 Dec: 2, were 7; the others stay in Mashq). */
+export const cardsFor = (): string[] => [...LESSON_KEYS];
 
 /** A card's own screens: the answer map starts again for each card (grey parts, 0:00). */
 const C = (key: string) => ({ card: key, timer: 0 }) as const satisfies Partial<Screen>;
@@ -28,7 +23,6 @@ function practiceScreens(key: string): Screen[] {
       id: `l6-${key}-prep`,
       ...C(key),
       pinned: { taskId },
-      skip: skipCard(key),
       button: () => "Gapirishni boshlash",
       items: () => [
         { kind: "msg", text: "Tayyorlanish: 1 daqiqa. O’ylab oling: qaysi so’z almashadi, va 3-savolga fikringiz qanday?" },
@@ -39,10 +33,9 @@ function practiceScreens(key: string): Screen[] {
       id: `l6-${key}-speak`,
       ...SPEAK(key),
       pinned: { taskId },
-      skip: skipCard(key),
       button: () => "Davom etish",
       items: (ctx): Item[] => {
-        const cards = cardsFor(ctx);
+        const cards = cardsFor();
         return [
           { kind: "msg", text: hard ? "Endi to’liq javobingizni ayting: 2 daqiqagacha. Qo’shilgan gaplar pastda." : "Endi to’liq javobingizni ayting: 2 daqiqagacha." },
           { kind: "practice", id: `${key}-speak`, card: key },
@@ -55,15 +48,13 @@ function practiceScreens(key: string): Screen[] {
 }
 
 /** Show the unmatched story, then let the student prepare and speak before the example. */
-function adaptationScreens(key: "team" | "tradition"): Screen[] {
+function adaptationScreens(key: "team"): Screen[] {
   const { taskId } = ladderCard(key);
-  const skip = skipCard(key);
   return [
     {
       id: `l6-${key}-show`,
       ...C(key),
       pinned: { taskId, marks: ["cross", "cross", "check"] },
-      skip,
       button: () => PLACEHOLDER_COPY.startPrep,
       items: (): Item[] => [
         { kind: "msg", text: "Endi qiyinroq savol. Keling, strukturamizni shu savolga qo’yib ko’rib chiqamiz:" },
@@ -73,13 +64,11 @@ function adaptationScreens(key: "team" | "tradition"): Screen[] {
   ];
 }
 
-const flat = (keys: string[]) => keys.flatMap(practiceScreens);
-
 /** Part 2, lesson 6 text (Uzbek): the practice ladder (6.1–6.11). */
 export const PART2_LESSON_6: LessonFlow = {
   step: "part-2-lesson-6",
-  title: "Part 2 · 7-dars",
-  number: 7,
+  title: "Part 2 · 8-dars",
+  number: 8,
   next: { href: "/learn/part-2-lesson-7", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
@@ -87,22 +76,19 @@ export const PART2_LESSON_6: LessonFlow = {
       // Fresh state (P2-B1): the practice starts with an empty answer map, not the finished one from lesson 5.
       timer: 0,
       button: () => "Birinchi savol",
-      items: (ctx): Item[] => [
-        ...msgs(PLACEHOLDER_COPY.topicsCount(cardsFor(ctx).length)),
+      items: (): Item[] => [
+        ...msgs(PLACEHOLDER_COPY.topicsCount(cardsFor().length)),
         ...msgs("Endi to’liq javobingizni haqiqiy savollarda sinaymiz.", "Avval oson savollar: faqat bir nechta so’z almashadi. Keyin qiyinroqlari."),
         {
           kind: "card",
-          lines: (["easy", "normal", "hard"] as const).map((tier) => ({ text: `${TIER_LABEL[tier]} · ${LADDER.filter((c) => c.tier === tier).map((c) => c.short).join(", ")}` })),
+          lines: (["easy", "normal", "hard"] as const).filter((tier) => LADDER.some((c) => c.tier === tier && LESSON_KEYS.includes(c.key))).map((tier) => ({ text: `${TIER_LABEL[tier]} · ${LADDER.filter((c) => c.tier === tier && LESSON_KEYS.includes(c.key)).map((c) => c.short).join(", ")}` })),
         },
         ...msgs("Har bir savolda imtihondagi kabi: 1 daqiqa tayyorlanish, 2 daqiqa gapirish."),
-        ...(oneDay(ctx) ? msgs("Sizda 1 kun bor: har bir darajadan bitta savol, jami 3 ta.") : []),
       ],
     },
-    ...flat(["happy", "failing", "advice", "goal", "decision"]),
+    ...practiceScreens("failing"),
     ...adaptationScreens("team"),
     ...practiceScreens("team"),
-    ...adaptationScreens("tradition"),
-    ...practiceScreens("tradition"),
     {
       id: "l6-summary",
       ...T,
@@ -110,11 +96,11 @@ export const PART2_LESSON_6: LessonFlow = {
       button: () => "Darhol bilib olish",
       retry: {
         label: "Yana urinish",
-        screenId: (ctx) => `l6-${cardsFor(ctx).find((key) => ctx.practice?.[key] === undefined) ?? "happy"}-speak`,
-        when: (ctx) => cardsFor(ctx).some((key) => ctx.practice?.[key] === undefined),
+        screenId: (ctx) => `l6-${cardsFor().find((key) => ctx.practice?.[key] === undefined) ?? "failing"}-speak`,
+        when: (ctx) => cardsFor().some((key) => ctx.practice?.[key] === undefined),
       },
       items: (ctx): Item[] => [
-        milestoneMessage(cardsFor(ctx).every((key) => ctx.practice?.[key] !== undefined), "Zo’r! Bitta javob bilan 3 xil darajadagi savollarga javob berdingiz."),
+        milestoneMessage(cardsFor().every((key) => ctx.practice?.[key] !== undefined), "Zo’r! Bitta javob bilan 2 xil darajadagi savollarga javob berdingiz."),
         {
           kind: "card",
           title: "Bajarilgan savollar",

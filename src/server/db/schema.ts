@@ -761,7 +761,7 @@ export const purchaseRequests = sqliteTable(
   {
     id: text("id").primaryKey(),
     userId: text("user_id").notNull(),
-    /** "purchase" (the plan) or "access" ("Admin bilan bog’lanish" on a locked screen). */
+    /** "purchase" (the plan) or "access" (the support link, /support). */
     kind: text("kind").$type<"purchase" | "access">().notNull(),
     /** What a purchase is for (config/pricing.ts PRODUCTS: "oylik" the plan, "mock1" one mock). Null = the plan (older rows). */
     packageId: text("package_id"),

@@ -4,7 +4,7 @@ import { normaliseUserCode } from "@/domain/credits";
 /**
  * What a student sends the CEFRO bot. The app opens `https://t.me/<bot>?start=<payload>`:
  *  - `<productId>-<userCode>`  from the paywall ("oylik-ab12cd34", "mock1-ab12cd34"): a purchase (config/pricing.ts PRODUCTS),
- *  - `access-<userCode>`        from "Admin bilan bog’lanish" on a locked practice screen: a request for access.
+ *  - `access-<userCode>`        from the support link (/support) when the support Telegram is this bot: a request for access.
  * Anything else (a plain /start, a typed message) is `none`: the bot asks the student to open it from the app.
  */
 export type StartRequest =

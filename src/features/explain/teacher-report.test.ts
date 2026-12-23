@@ -9,6 +9,7 @@ import { focusLessonHref, partOfStep } from "./href";
 import { QUICK_WIN_TEXT } from "./quick-win-copy";
 import { mockTeacherReportOf, splitSentence, teacherReportOf } from "./teacher-report";
 import { TEACHER_REPORT_COPY } from "./teacher-report-copy";
+import { BoldMarked } from "./TeacherReportCard";
 import type { StoredQuickWins } from "./quick-wins";
 
 function ml(over: { topicCap?: number; languageCap?: number; statuses?: string[]; evidence?: string[]; onTopic?: number } = {}): MultilevelResult {
@@ -49,10 +50,23 @@ describe("teacher report (task C)", () => {
     expect(report.main.aiText).toBe(false);
   });
 
-  it("the better answer comes from the stored report, else the question's model answer", () => {
-    const stored: StoredQuickWins = { quickWins: [], weaknesses: [], better: "I think money helps, but people need friends more." };
-    expect(teacherReportOf(explainMultilevel(missed(), "2", [], { quickWins: stored }))!.main.better).toBe(stored.better);
-    expect(teacherReportOf(explainMultilevel(missed(), "2"))!.main.better).not.toBe(stored.better);
+  it("the better answer is the student's own words one step up; no AI rewrite and an answer of theirs: no button", () => {
+    const stored: StoredQuickWins = { quickWins: [], weaknesses: [], better: "I like football **because it keeps me healthy**." };
+    expect(teacherReportOf(explainMultilevel(missed(), "2", [], { quickWins: stored }))!.main).toMatchObject({ better: stored.better, betterKind: "own" });
+    expect(teacherReportOf(explainMultilevel(missed(), "2"))!.main).toMatchObject({ better: null, betterKind: null }); // never a full model answer in its place
+  });
+
+  it("a skipped question (nothing to raise) shows a model answer, under its own label", () => {
+    const e = explainMultilevel(missed(), "2");
+    const skipped = { ...e, quickWins: [{ ...e.quickWins[0], quote: null as unknown as string }], reasons: e.reasons.map((r) => ({ ...r, modelAnswer: "In general, people need friends more than money." })) };
+    expect(teacherReportOf(skipped)!.main).toMatchObject({ better: "In general, people need friends more than money.", betterKind: "model" });
+  });
+
+  it("the card bolds only the changed words", () => {
+    const stored: StoredQuickWins = { quickWins: [], weaknesses: [], better: "I like football **because it keeps me healthy**." };
+    const html = renderToStaticMarkup(createElement(BoldMarked, { text: stored.better! }));
+    expect(html).toBe("<span>I like football </span><strong class=\"font-semibold\">because it keeps me healthy</strong><span>.</span>");
+    expect(renderToStaticMarkup(createElement(BoldMarked, { text: "odd ** mark" }))).toBe("odd  mark");
   });
 
   it("the model's Uzbek advice replaces the approved lines only when it reached the page (TEACHER_REPORT_AI_TEXT)", () => {

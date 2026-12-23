@@ -24,27 +24,27 @@ describe("trialEndsAt", () => {
     const justBefore = new Date(short.getTime() - 60_000);
     expect(trialEndsAt(justBefore)).toEqual(at(justBefore, 10));
     expect(trialDays(short)).toBe(3);
-    expect(lessonAccess({ now: short, createdAt: short, planUntil: null, exempt: false })).toMatchObject({ kind: "trial", daysLeft: 3, totalDays: 3 });
-    expect(lessonAccess({ now: at(short, 3), createdAt: short, planUntil: null, exempt: false })).toMatchObject({ kind: "locked" });
+    expect(lessonAccess({ now: short, createdAt: short, planUntil: null, exempt: false }, false)).toMatchObject({ kind: "trial", daysLeft: 3, totalDays: 3 });
+    expect(lessonAccess({ now: at(short, 3), createdAt: short, planUntil: null, exempt: false }, false)).toMatchObject({ kind: "locked" });
   });
 });
 
 describe("lessonAccess", () => {
   const signUp = at(LAUNCH, 1);
   it("is the trial with days left (rounded up) for 10 days", () => {
-    expect(lessonAccess({ now: signUp, createdAt: signUp, planUntil: null, exempt: false })).toMatchObject({ kind: "trial", daysLeft: 10 });
-    expect(lessonAccess({ now: at(signUp, 9.5), createdAt: signUp, planUntil: null, exempt: false })).toMatchObject({ kind: "trial", daysLeft: 1 });
+    expect(lessonAccess({ now: signUp, createdAt: signUp, planUntil: null, exempt: false }, false)).toMatchObject({ kind: "trial", daysLeft: 10 });
+    expect(lessonAccess({ now: at(signUp, 9.5), createdAt: signUp, planUntil: null, exempt: false }, false)).toMatchObject({ kind: "trial", daysLeft: 1 });
   });
   it("locks on day 11 without a plan", () => {
-    expect(lessonAccess({ now: at(signUp, 10), createdAt: signUp, planUntil: null, exempt: false })).toMatchObject({ kind: "locked" });
+    expect(lessonAccess({ now: at(signUp, 10), createdAt: signUp, planUntil: null, exempt: false }, false)).toMatchObject({ kind: "locked" });
   });
   it("is open while a plan runs, and locks again when it ends", () => {
     const until = at(signUp, 40);
-    expect(lessonAccess({ now: at(signUp, 20), createdAt: signUp, planUntil: until, exempt: false })).toEqual({ kind: "plan", until });
-    expect(lessonAccess({ now: at(signUp, 41), createdAt: signUp, planUntil: until, exempt: false })).toMatchObject({ kind: "locked", planEndedAt: until });
+    expect(lessonAccess({ now: at(signUp, 20), createdAt: signUp, planUntil: until, exempt: false }, false)).toEqual({ kind: "plan", until });
+    expect(lessonAccess({ now: at(signUp, 41), createdAt: signUp, planUntil: until, exempt: false }, false)).toMatchObject({ kind: "locked", planEndedAt: until });
   });
   it("never locks an exempt account (admin, unlimited)", () => {
-    expect(lessonAccess({ now: at(signUp, 100), createdAt: signUp, planUntil: null, exempt: true })).toEqual({ kind: "open" });
+    expect(lessonAccess({ now: at(signUp, 100), createdAt: signUp, planUntil: null, exempt: true }, false)).toEqual({ kind: "open" });
   });
 });
 

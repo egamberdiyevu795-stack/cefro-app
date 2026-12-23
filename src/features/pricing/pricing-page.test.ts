@@ -10,10 +10,11 @@ import { PricingView, type PricingReason, type PricingStatus } from "./PricingVi
 const nbsp = " ";
 const LINK = "https://t.me/Cefrobot?start=oylik-ab12cd34";
 
-function render(options: { reason?: PricingReason | null; status?: PricingStatus; href?: string | null; signUp?: boolean } = {}) {
+function render(options: { reason?: PricingReason | null; status?: PricingStatus; href?: string | null; signUp?: boolean; sellPlan?: boolean } = {}) {
   return renderToStaticMarkup(
     createElement(PricingView, {
       plan: PLAN,
+      sellPlan: options.sellPlan ?? true,
       mockPacks: MOCK_PACKS,
       mockHrefs: MOCK_PACKS.map((p) => (options.href === null ? null : `https://t.me/Cefrobot?start=${p.id}-ab12cd34`)),
       reason: options.reason ?? null,
@@ -45,6 +46,18 @@ describe("one mock on its own (owner, 14 Dec)", () => {
     expect(html.match(/bg-primary text-on-primary/g)).toHaveLength(1);
     const black = /<a[^>]*bg-primary text-on-primary[^>]*>/.exec(html)?.[0] ?? "";
     expect(black).toContain("start=mock1-ab12cd34");
+  });
+});
+
+describe("while every lesson is free (LESSONS_FREE)", () => {
+  it("sells only the mock and never asks for the plan", () => {
+    for (const reason of [null, "darslar", "mock", "balans"] as const) {
+      const html = render({ sellPlan: false, reason });
+      expect(html).toContain('data-testid="mock-pack"');
+      expect(html).not.toContain('data-testid="plan"');
+      expect(html).not.toMatch(/obuna/i);
+      expect(html.match(/bg-primary text-on-primary/g)).toHaveLength(1);
+    }
   });
 });
 

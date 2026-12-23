@@ -9,12 +9,12 @@
  *  - Admins and accounts with unlimited mocks (given on /admin) are never locked. With ACCESS_LIMITS off (Preview, dev) nothing is.
  *  - One free full mock, once, for finishing every lesson of any one part.
  */
-import { PLAN, TRIAL } from "@/config/pricing";
+import { LESSONS_FREE, PLAN, TRIAL } from "@/config/pricing";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type LessonAccess =
-  /** Nobody is limited here (ACCESS_LIMITS off), or an admin / unlimited account. */
+  /** Nobody is limited here (ACCESS_LIMITS off, or LESSONS_FREE), or an admin / unlimited account. */
   | { kind: "open" }
   | { kind: "trial"; endsAt: Date; daysLeft: number; totalDays: number }
   | { kind: "plan"; until: Date }
@@ -41,10 +41,12 @@ export function daysLeft(until: Date, now: Date): number {
   return Math.max(1, Math.ceil((until.getTime() - now.getTime()) / DAY_MS));
 }
 
-export function lessonAccess(input: { now: Date; createdAt: Date | null; planUntil: Date | null; exempt: boolean }): LessonAccess {
+/** `lessonsFree`: the owner's switch (config/pricing.ts). A plan that was bought still shows as a plan. */
+export function lessonAccess(input: { now: Date; createdAt: Date | null; planUntil: Date | null; exempt: boolean }, lessonsFree: boolean = LESSONS_FREE): LessonAccess {
   if (input.exempt) return { kind: "open" };
   const { now, planUntil } = input;
   if (planUntil && planUntil.getTime() > now.getTime()) return { kind: "plan", until: planUntil };
+  if (lessonsFree) return { kind: "open" };
   const endsAt = trialEndsAt(input.createdAt);
   if (endsAt.getTime() > now.getTime()) return { kind: "trial", endsAt, daysLeft: daysLeft(endsAt, now), totalDays: trialDays(input.createdAt) };
   return { kind: "locked", trialEndedAt: endsAt, planEndedAt: planUntil };

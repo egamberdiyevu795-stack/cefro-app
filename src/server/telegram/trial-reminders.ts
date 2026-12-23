@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { LESSONS_FREE } from "@/config/pricing";
 import { parseProgress } from "@/domain/lessons/progress";
 import { trialDays, trialEndsAt } from "@/domain/plan";
 import { capturePostHogEvent } from "@/server/analytics/track";
@@ -96,7 +97,9 @@ async function send(token: string, chatId: string, text: string, keyboard: { tex
 }
 
 /** The daily job. Safe to run twice a day: each message goes once per account. */
-export async function sendTrialReminders(now = new Date(), db?: Db): Promise<{ checked: number; sent: number; failed: number; skipped: string | null }> {
+export async function sendTrialReminders(now = new Date(), db?: Db, lessonsFree: boolean = LESSONS_FREE): Promise<{ checked: number; sent: number; failed: number; skipped: string | null }> {
+  // Nothing ends while the lessons are free for everyone (owner, 23 Dec): the texts would not be true.
+  if (lessonsFree) return { checked: 0, sent: 0, failed: 0, skipped: "lessons-free" };
   const env = getEnv();
   if (env.TELEGRAM_REMINDERS === "off") return { checked: 0, sent: 0, failed: 0, skipped: "off" };
   const token = env.TELEGRAM_BOT_TOKEN;

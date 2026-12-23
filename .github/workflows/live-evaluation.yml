@@ -97,7 +97,7 @@ jobs:
           EVAL_REPEAT: ${{ inputs.repeat }}
           SUITE: ${{ inputs.suite }}
         run: |
-          if [ "$SUITE" = "voice" ]; then npx vitest run --config vitest.live.config.mts test/live/voice-; else npm run eval:live; fi
+          if [ "$SUITE" = "voice" ]; then npx vitest run --config vitest.live.config.mts test/live/voice-chat.live.test.ts; else npm run eval:live; fi
 
       # The artifact host may be unreachable from some environments, so also print the report in
       # the log. Output is wrapped in stop-commands so model-generated text can never be

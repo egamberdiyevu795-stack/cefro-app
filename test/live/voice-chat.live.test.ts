@@ -83,6 +83,11 @@ describe.skipIf(!apiKey)("Cefro's voice, live", () => {
       );
       expect(said.pcm.length).toBeGreaterThan(24_000);
     }
+    // Correct English must not be "corrected": read these by eye.
+    for (const line of ["The world has changed a lot since my parents were young.", "I have been learning English for three years, and my teacher advised me to read more books.", "He goes to school every day, but he don't like it."]) {
+      const recording = wav((await speech(learner, line)).pcm);
+      for (let n = 0; n < 3; n++) report.push(`- "${line}" → ${(await cefro.reply({ audio: recording, mimeType: "audio/wav", question: null, turns: [] })).say}`);
+    }
     // The faster voice, for comparison, and what a listener hears in Cefro's Uzbek.
     const lite = await speech(maker("gemini-3.8-flash-lite-tts", "Puck"), turns[0].said);
     writeFileSync("eval-reports/cefro-1-lite.wav", wav(lite.pcm));

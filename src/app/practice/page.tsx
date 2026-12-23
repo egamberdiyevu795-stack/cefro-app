@@ -220,12 +220,8 @@ export default async function PracticePage(props: PageProps<"/practice">) {
             />
           ) : undefined
         }
-        mockCard={
-          <>
-            <MockExamCard state={mockState} quietLock={offers !== null && mockState.kind === "locked"} />
-            {talk && <VoiceChatCard />}
-          </>
-        }
+        mockCard={<MockExamCard state={mockState} quietLock={offers !== null && mockState.kind === "locked"} />}
+        talkCard={talk ? <VoiceChatCard /> : undefined}
       />
     </AppShell>
   );

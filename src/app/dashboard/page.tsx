@@ -15,6 +15,8 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { TrialPill } from "@/features/dashboard/TrialPill";
 import { lessonAccessFor } from "@/server/access/plan";
+import { VoiceChatCard } from "@/features/voice-chat/VoiceChatCard";
+import { canTalkToCefro } from "@/server/voice-chat/access";
 import { PLAN } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
 import { formatSom, tashkentDay } from "@/domain/pricing/offer";
@@ -124,7 +126,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Signed out (an anonymous browser, or nobody yet): the guest card on top. Mock mode is the demo account.
   // The reads below do not depend on each other, only on who is asking: start them together, not one after another
   // (each is a round trip to the database, and they used to add up before the page could show anything).
-  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven, access, lessonAccess] = await Promise.all([
+  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven, access, lessonAccess, talk] = await Promise.all([
     mock ? true : isSignedIn(),
     userId && teacherLive() ? userRole(userId) : null,
     userId && fullMockLive() ? findInProgressMock(userId) : null,
@@ -136,6 +138,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     userId && accessLimitsOn() && fullMockLive() ? accessSummary(userId) : null,
     // The free days left, for the Home trial pill (owner, 14 Dec).
     userId && !mock ? lessonAccessFor(userId, now) : null,
+    // Cefro bilan suhbat: only who may use it sees the card (server/voice-chat/access.ts).
+    !mock && canTalkToCefro(userId),
   ]);
   // The one free full mock is this student's free scoring (no free practice answer left): the first button opens it.
   const freeMock = access !== null && access.practiceLeft === 0 && access.mocksLeft !== 0;
@@ -304,6 +308,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             )}
             {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
             {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className="order-first lg:col-span-2" />}
+            {talk && !isTeacher && <VoiceChatCard className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>
                 <PractiseNextCard next={next} quiet={quietFirst} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />

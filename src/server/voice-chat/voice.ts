@@ -47,7 +47,7 @@ export class GeminiVoiceModel implements VoiceModel {
           maxOutputTokens: 2_000,
           responseMimeType: "application/json",
           responseJsonSchema: REPLY_SCHEMA,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           abortSignal: signal,
         },
         ...aiCallParams("voice_reply"),

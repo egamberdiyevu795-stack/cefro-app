@@ -134,8 +134,11 @@ describe("teacher report fields (21 Dec)", () => {
     const out = parseQuickWinOutput(JSON.stringify({ quickWins: [], weaknesses: [], better: " I think money helps. ", advice: { blocker: "3-savolga javob yo‘q.", action: "“I think people…” bilan boshlang." } }), ctx);
     expect(out).toEqual({ quickWins: [], weaknesses: [], better: "I think money helps.", advice: { blocker: "3-savolga javob yo‘q.", action: "“I think people…” bilan boshlang." } });
   });
+  it("drops a better answer whose bold marks do not pair up", () => {
+    expect(parseQuickWinOutput(JSON.stringify({ quickWins: [], weaknesses: [], better: "I **think people" }), ctx)).toEqual({ quickWins: [], weaknesses: [] });
+  });
   it("drops a too long or half advice, and still keeps the rest", () => {
-    const out = parseQuickWinOutput(JSON.stringify({ quickWins: [], weaknesses: ["fluency"], better: "x".repeat(401), advice: { blocker: "A" } }), ctx);
+    const out = parseQuickWinOutput(JSON.stringify({ quickWins: [], weaknesses: ["fluency"], better: "x".repeat(651), advice: { blocker: "A" } }), ctx);
     expect(out).toEqual({ quickWins: [], weaknesses: ["fluency"] });
   });
 });

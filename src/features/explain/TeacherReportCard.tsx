@@ -50,7 +50,7 @@ export function TeacherReportCard({ report, retry = null, partLabel = null }: { 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {main.better && (
           <PillAction variant="quiet" testId="report-better-toggle" onClick={() => setShowBetter((v) => !v)} className="w-full sm:w-auto">
-            {TEACHER_REPORT_COPY.better} <Icon name="chevronDown" size={16} className={cx("transition-transform", showBetter && "rotate-180")} />
+            {main.betterKind === "model" ? TEACHER_REPORT_COPY.modelAnswer : TEACHER_REPORT_COPY.better} <Icon name="chevronDown" size={16} className={cx("transition-transform", showBetter && "rotate-180")} />
           </PillAction>
         )}
         {retry && typeof retry === "string" && (
@@ -66,10 +66,10 @@ export function TeacherReportCard({ report, retry = null, partLabel = null }: { 
       </div>
       {main.better && showBetter && (
         <div className="mt-3 flex items-start justify-between gap-2 rounded-tile bg-good px-3 py-2" data-testid="report-better">
-          <p lang="en" className="text-body italic text-fg">
-            {main.better}
+          <p lang="en" className="text-body text-fg" data-better-kind={main.betterKind ?? undefined}>
+            <BoldMarked text={main.better} />
           </p>
-          <ListenButton text={main.better} />
+          <ListenButton text={main.better.replaceAll("**", "")} />
         </div>
       )}
       <LessonLink item={main} className="mt-3" />
@@ -121,5 +121,24 @@ function OtherItem({ item }: { item: ReportItem }) {
         </div>
       )}
     </li>
+  );
+}
+
+/** "I **think** people…": the parts the AI changed in bold, the student's own words plain. */
+export function BoldMarked({ text }: { text: string }) {
+  const parts = text.split("**");
+  if (parts.length % 2 === 0) return <>{text.replaceAll("**", "")}</>;
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <strong key={i} className="font-semibold">
+            {part}
+          </strong>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
   );
 }

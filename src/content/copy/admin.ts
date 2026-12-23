@@ -15,6 +15,14 @@ export const ADMIN_COPY = {
     review: "Review answers",
     payments: "Payments",
     broadcast: "Bot message",
+    voice: "Voice",
+  },
+  // Admin → Voice: the screen the owner films. The two Uzbek buttons on it are the lessons' own words.
+  voice: {
+    back: "← Admin",
+    choose: "Choose voice file",
+    noMicrophone: "The microphone is blocked. Allow it in the browser and try again.",
+    cannotPlay: "This file can't be played. Choose an MP3 or M4A file.",
   },
   limitsOn: "Limits are on: everyone gets the defaults plus anything you gave them.",
   limitsOff: "Limits are off (preview or ACCESS_LIMITS=off): nobody is limited right now.",

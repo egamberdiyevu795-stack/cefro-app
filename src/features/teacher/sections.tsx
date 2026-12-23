@@ -238,7 +238,7 @@ export function StudentView({
           {detail.name}
         </h1>
         <p className="mt-3 text-caption text-fg-muted">Hozirgi darajasi</p>
-        <p className="text-stat font-light tracking-[-0.02em] text-fg" data-testid="student-level">
+        <p className="text-stat font-semibold tracking-[-0.02em] text-fg" data-testid="student-level">
           {detail.level}
         </p>
         <p className="mt-1 text-caption text-fg-muted">Faqat ulashilgan javoblardan</p>

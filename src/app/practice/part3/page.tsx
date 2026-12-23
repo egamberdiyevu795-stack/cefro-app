@@ -29,7 +29,7 @@ export default async function Part3ListPage(props: PageProps<"/practice/part3">)
         <DemoLabel variant="mode" className="bg-card" />
         <Card aria-labelledby="part3-title">
           <p className="text-caption text-fg-muted">Speaking · Part 3 · C1</p>
-          <h1 id="part3-title" className="mt-1 text-stat font-light tracking-[-0.03em] text-fg">
+          <h1 id="part3-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
             Ikki tomonlama fikr
           </h1>
           <p className="mt-3 text-body text-fg">

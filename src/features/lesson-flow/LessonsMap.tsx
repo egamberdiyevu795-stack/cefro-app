@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { mergeProgress, parseProgress, type LessonProgress } from "@/domain/lessons/progress";
-import { DemoLabel, Icon, ProgressBar, cx } from "@/components/ds";
+import { DemoLabel, Icon, SegmentBar, cx } from "@/components/ds";
 import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, timeLeftText, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
 import { PROGRESS_EVENT, readStore, seedFromServer, setWordsOwner } from "./progress";
@@ -128,15 +128,16 @@ export function LessonsMap({
               {progress ? `${doneCount} / ${MAP.length} tugallandi` : " "}
             </span>
           </p>
+          {/* Only the next lesson's minutes (23 Dec): the whole part's time read like a long queue. Kept for screen readers. */}
           {timeLeft && (
-            <p className="mt-0.5 text-caption text-fg-muted" data-testid="map-time-left">
+            <p className="sr-only" data-testid="map-time-left">
               {timeLeft}
             </p>
           )}
-          <ProgressBar value={doneCount / MAP.length} label={`${title} darslari`} className="mt-2" />
+          <SegmentBar filled={doneCount} total={MAP.length} className="mt-3" />
         </section>
 
-        <ol className="mt-4 space-y-2" aria-label={`${title} darslari`}>
+        <ol className="mt-4 space-y-1 rounded-card bg-card p-2 shadow-card" aria-label={`${title} darslari`}>
           {MAP.map((lesson, i) => {
             const isFocus = lesson.step === focused;
             // From a report (Umid, 21 Dec): the focused lesson is the "current" one; every other unfinished lesson is grey
@@ -150,7 +151,7 @@ export function LessonsMap({
                 <span
                   className={cx(
                     "flex size-9 shrink-0 items-center justify-center rounded-full text-label font-semibold",
-                    state === "done" ? "bg-good text-fg" : state === "current" ? "bg-primary text-on-primary" : "bg-well text-fg-muted",
+                    state === "done" ? "bg-accent text-white" : state === "current" ? "bg-primary text-on-primary" : "bg-well text-fg-muted",
                   )}
                   aria-hidden="true"
                 >
@@ -164,7 +165,7 @@ export function LessonsMap({
                   </span>
                   <span className={cx("block truncate text-body font-semibold", state === "next" && "text-fg-muted")}>{lesson.title}</span>
                   {isFocus && (
-                    <span className="mt-1 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-caption font-semibold text-accent" data-testid="map-focus-tag">
+                    <span className="mt-1 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-caption font-semibold text-accent-strong" data-testid="map-focus-tag">
                       {TEACHER_REPORT_COPY.focusTag}
                     </span>
                   )}
@@ -178,18 +179,17 @@ export function LessonsMap({
                     <Icon name="retry" size={14} /> Qayta ochish
                   </span>
                 )}
-                {state === "next" && !openGrey && <span className="shrink-0 text-caption text-fg-muted">Navbatda</span>}
               </>
             );
             const row = "flex min-h-16 items-center gap-3 rounded-tile px-3 py-2.5";
             return (
               <li key={lesson.step} data-step={lesson.step} data-state={state} data-focus={isFocus ? "1" : undefined}>
                 {state === "next" && !openGrey ? (
-                  <div className={cx(row, "bg-card/60")}>{body}</div>
+                  <div className={row}>{body}</div>
                 ) : openGrey ? (
                   <Link
                     href={href(lesson.step)}
-                    className={cx(row, "bg-card/60 transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent")}
+                    className={cx(row, "transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent")}
                     data-testid={`map-${lesson.step}`}
                   >
                     {body}
@@ -199,8 +199,8 @@ export function LessonsMap({
                     href={href(lesson.step)}
                     className={cx(
                       row,
-                      "bg-card shadow-card transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                      state === "current" && !focused && "ring-1 ring-fg",
+                      "transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                      state === "current" && !focused && "bg-accent-soft hover:bg-accent-soft",
                       isFocus && "ring-2 ring-accent",
                     )}
                     data-testid={`map-${lesson.step}`}

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
+import { NavPill } from "./NavPill";
 import { FOCUS_RING, NAV_ITEM_ACTIVE, NAV_ITEM_IDLE, TEXT_ACTION } from "./styles";
 
 export type NavItem = { href: string; label: string; icon: IconName };
 
 /**
- * One navigation icon, always a real link. Active = grey rounded square with a dark glyph (never black: the page's own
+ * One navigation icon, always a real link. Active = grey pill with a dark glyph (never black: the page's own
  * black button is the only black control on screen); inactive = grey glyph.
  */
 export function SidebarItem({ item, active }: { item: NavItem; active: boolean }) {
@@ -27,8 +28,9 @@ export const NAV_LINK = cx("flex min-w-11 flex-col items-center gap-0.5 rounded-
 export function NavGlyph({ icon, label, active }: { icon: IconName; label: string; active: boolean }) {
   return (
     <>
-      <span className={cx("flex size-9 items-center justify-center rounded-icon transition-colors md:size-11", active ? NAV_ITEM_ACTIVE : NAV_ITEM_IDLE)} aria-hidden="true">
-        <Icon name={icon} size={20} />
+      <span className={cx("relative flex h-8 w-14 items-center justify-center rounded-full transition-colors md:size-11", active ? NAV_ITEM_ACTIVE : NAV_ITEM_IDLE)} aria-hidden="true">
+        {active && <NavPill />}
+        <Icon name={icon} size={20} className="relative" />
       </span>
       <span aria-hidden="true" className={cx("text-[11px] leading-none md:hidden", active ? "font-semibold text-fg" : "text-fg-muted")}>
         {label}

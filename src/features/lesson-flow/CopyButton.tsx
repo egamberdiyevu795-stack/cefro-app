@@ -46,7 +46,7 @@ export function CopyButton({ text, name, selectRef }: { text: string; name: stri
         data-card={name}
         className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <Icon name="copy" size={20} />
+        {toast === "copied" ? <Icon name="check" size={20} className="check-pop text-accent" /> : <Icon name="copy" size={20} />}
         <span className="sr-only">{PLACEHOLDER_COPY.copyLabel}</span>
       </button>
       {toast && (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, CardHeader, DeltaLabel, DemoLabel, Icon, PillAction, PillButton, ScoringLabel, cx, styles, type IconName } from "@/components/ds";
+import { Card, CardHeader, DeltaLabel, DemoLabel, Icon, PillAction, PillButton, RollingNumber, ScoringLabel, cx, styles, type IconName } from "@/components/ds";
 import { describeFailure } from "@/features/speaking-practice/lib/failure-messages";
 import { TeacherPlayer } from "./TeacherPlayer";
 import type { TeacherListen } from "@/features/teacher/mock-view";
@@ -222,7 +222,7 @@ function ResultCard({
       )}
       <h1 id="result-title" className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1" aria-label={view.headline}>
         <span className="text-lead font-medium text-fg-muted">{view.partLabel} ·</span>
-        <span className="text-stat font-light tracking-[-0.03em] text-fg">Ball {view.band}</span>
+        <span className="text-stat font-semibold tracking-[-0.03em] text-fg">Ball <RollingNumber value={String(view.band)} /></span>
         <span className="text-lead font-medium text-fg">· {view.bandLabel}</span>
       </h1>
       {yourTeacher && (
@@ -275,7 +275,9 @@ export function BandMeter({ band, bandMax, target, className }: { band: number; 
     <div className={className} role="img" aria-label={`0 dan ${bandMax} gacha shkalada ${band} ball. Maqsad: ${target} ball.`}>
       <div className="grid gap-1" style={columns}>
         {segments.map((n) => (
-          <div key={n} className={cx("h-1.5 rounded-full", n <= band ? "bg-accent" : "bg-well")} />
+          <div key={n} className={cx("h-2 overflow-hidden rounded-full bg-well")}>
+            {n <= band && <div className="bar-fill h-full rounded-full bg-accent" style={{ animationDelay: `${n * 60}ms` }} />}
+          </div>
         ))}
       </div>
       <div className="mt-1.5 grid gap-1" style={columns}>
@@ -545,7 +547,7 @@ export function ScoringResult({
       <Card aria-labelledby="result-title">
         {demo && <DemoLabel className="mb-3" />}
         <p className="text-caption text-fg-muted">Natijangiz · {state.task.title}</p>
-        <h1 id="result-title" className="mt-2 text-stat font-light tracking-[-0.03em] text-fg">
+        <h1 id="result-title" className="mt-2 text-stat font-semibold tracking-[-0.03em] text-fg">
           Baholanmoqda…
         </h1>
         <p className="mt-3 text-body text-fg-muted">

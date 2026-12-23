@@ -27,16 +27,16 @@ export function TopicFold({ anchor, summary, count, children }: { anchor: string
     <details ref={ref} className="group mt-5" data-testid="topic-fold">
       <summary
         className={cx(
-          "flex cursor-pointer list-none items-baseline justify-between gap-3 rounded-tile py-2 text-label marker:hidden hover:text-fg [&::-webkit-details-marker]:hidden",
+          "flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-3 rounded-tile py-2 text-label marker:hidden hover:text-fg [&::-webkit-details-marker]:hidden",
           styles.FOCUS_RING,
         )}
         data-testid="choose-topic"
       >
-        <span className="flex items-center gap-1.5 font-medium text-fg">
+        <span className="flex items-center gap-1.5 whitespace-nowrap font-medium text-fg">
           <Icon name="chevronDown" size={16} className="shrink-0 text-fg-subtle transition-transform group-open:rotate-180" />
           {summary}
         </span>
-        {count && <span className="text-fg-muted">{count}</span>}
+        {count && <span className="pl-5.5 text-caption text-fg-muted">{count}</span>}
       </summary>
       {children}
     </details>

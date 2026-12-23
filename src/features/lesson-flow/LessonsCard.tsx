@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, PillButton } from "@/components/ds";
+import { Card, PillButton, SegmentBar } from "@/components/ds";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { mockLink } from "@/features/demo/demo-mode";
 import type { LessonProgress } from "@/domain/lessons/progress";
@@ -16,6 +16,8 @@ export const LESSONS_CARD_COPY = {
   intro: "Birinchi dars: Speakingga tanishtiruv",
   continue: (name: string) => `Tugallanmagan dars: ${name}`,
   continueButton: "Davom etish",
+  /** Approved by Umid 24 Dec: the tag on Home's main lesson card. */
+  today: "Bugun",
 };
 
 /** Each part's lessons map. */
@@ -42,10 +44,53 @@ function line(lesson: HomeLesson): string {
  * opens it on the screen where it was left. Otherwise: how far the student is in the part they chose (homeLesson).
  * The button is grey: the page's one black button is elsewhere (it opens the same lesson for a new student).
  */
-export function LessonsCard({ owner, demo, className, server }: { owner: string; demo: boolean; className?: string; server?: LessonProgress }) {
+export function LessonsCard({
+  owner,
+  demo,
+  className,
+  server,
+  main = false,
+}: {
+  owner: string;
+  demo: boolean;
+  className?: string;
+  server?: LessonProgress;
+  /** Home's main action (23 Dec): the next lesson with the page's black button, which opens the lesson itself. */
+  main?: boolean;
+}) {
   const progress = useLessonProgress(owner, server);
   const lesson = progress ? homeLesson({ done: progress.done, resumeAt: progress.resumeAt, start: progress.start }) : null;
   const href = !lesson || lesson.kind === "intro" ? "/lessons" : lesson.kind === "continue" ? lesson.href : MAP_HREF[lesson.part];
+  if (main && lesson && lesson.kind !== "all-done") {
+    const map = lesson.kind === "next" ? MAPS[lesson.part] : Object.values(MAPS).find((m) => m.some((l) => l.step === lesson.step));
+    const at = map?.find((l) => l.step === lesson.step);
+    const doneInPart = map?.filter((l) => progress?.done[l.step]).length ?? 0;
+    return (
+      <Card className={className} data-testid="lessons-card" data-lesson={lesson.kind} data-main="1" lang="uz">
+        <p className="flex items-center justify-between gap-3">
+          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-label font-semibold text-accent-strong">{LESSONS_CARD_COPY.today}</span>
+          {at?.minutes !== undefined && <span className="text-label text-fg-muted">{at.minutes} daqiqa</span>}
+        </p>
+        <h2 className="mt-3 text-title font-semibold tracking-[-0.01em] text-fg" data-testid="lessons-card-line">
+          {lesson.name}
+        </h2>
+        {map && (
+          <>
+            <SegmentBar filled={doneInPart} total={map.length} className="mt-4" />
+            <p className="mt-2 text-label text-fg-muted">
+              {doneInPart} / {map.length} tugallandi
+            </p>
+          </>
+        )}
+        <PillButton href={mockLink(lesson.href, demo)} size="lg" className="mt-4 w-full">
+          {lesson.kind === "continue" ? LESSONS_CARD_COPY.continueButton : "Darsni boshlash"}
+        </PillButton>
+        <PillButton href={mockLink("/lessons", demo)} variant="quiet" className="mt-2 w-full">
+          Darslarni ochish
+        </PillButton>
+      </Card>
+    );
+  }
   return (
     <Card className={className} data-testid="lessons-card" data-lesson={lesson?.kind}>
       <div className="flex flex-wrap items-center justify-between gap-3">

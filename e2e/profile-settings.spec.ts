@@ -49,7 +49,7 @@ async function auditPhone(page: Page, current: "Hisob" | "Mashq", blacks = curre
   await expect(tab).toHaveCount(1);
   await expect(tab).toHaveAttribute("aria-label", current);
   // The grey square is the icon inside the tab (15 Dec: the tab's name sits under it on phones).
-  await expect(tab.locator("span.bg-well")).toHaveCount(1);
+  await expect(tab.locator("span.bg-selected")).toHaveCount(1);
   await expect(tab.locator(".bg-primary")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const report = await page.evaluate(() => {

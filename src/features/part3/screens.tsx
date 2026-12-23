@@ -70,7 +70,7 @@ export function Part3BriefCard({
   return (
     <Card aria-labelledby="task-title">
       <p className="text-caption text-fg-muted">Speaking · Part 3 · {goal ? "Qayta urinish" : "Mashq"}</p>
-      <h1 id="task-title" className="mt-1 text-stat font-light tracking-[-0.03em] text-fg">
+      <h1 id="task-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
         {task.title}
       </h1>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-body text-fg">

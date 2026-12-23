@@ -41,35 +41,80 @@ for (const who of ["a student", "the owner"] as const) {
       return;
     }
     const stage = page.getByTestId("voice-stage");
+    const mic = page.getByTestId("voice-mic");
+    const shot = async (name: string) => {
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+    };
     await expect(stage).toHaveAttribute("data-phase", "idle");
-    await page.getByTestId("voice-file").setInputFiles({ name: "javob.wav", mimeType: "audio/wav", buffer: tone() });
-    await expect(stage).toContainText("javob.wav");
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/1-idle.png` });
+    await page.getByTestId("voice-setup-open").click();
+    for (const [i, words] of ["Zo’r gapirdingiz, lekin uchinchi savol qani? Uni ham imtihonchi kutyapti!", "Mana endi boshqa gap!"].entries()) {
+      await page.getByTestId("voice-file").setInputFiles({ name: `javob-${i + 1}.wav`, mimeType: "audio/wav", buffer: tone(4) });
+      await page.getByLabel(`Words of answer ${i + 1}`).fill(words);
+    }
+    await page.getByTestId("voice-setup").evaluate((el) => el.scrollTo(0, 0));
+    await shot("1-setup");
+    await page.getByTestId("voice-ready").click();
+    await shot("2-ready");
 
     const swing = () =>
       page.getByTestId("voice-wave").locator("path").last().evaluate((el) => {
         const ys = [...el.getAttribute("d")!.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
         return Math.max(...ys) - Math.min(...ys);
       });
-    await page.getByTestId("voice-start").click();
+
+    // Hold, speak, let go: a voice message, then Cefro's first answer with its words.
+    await mic.hover();
+    await page.mouse.down();
     await expect(stage).toHaveAttribute("data-phase", "listening");
-    await expect(page.getByTestId("voice-line")).toHaveText(/^Yozilmoqda… 0:0\d \/ 2:00$/);
-    await expect(page.getByText("javob.wav")).toHaveCount(0); // nothing of the setup in the video
     await expect.poll(swing, { intervals: [50] }).toBeGreaterThan(20); // the fake microphone beeps
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/2-listening.png` });
-
-    await page.getByTestId("voice-stop").click();
+    await page.waitForTimeout(1500);
+    await shot("3-listening");
+    await page.mouse.up();
+    await expect(stage).toHaveAttribute("data-phase", "thinking");
+    await shot("4-thinking");
+    await expect(page.getByTestId("voice-student")).toHaveCount(1);
     await expect(stage).toHaveAttribute("data-phase", "speaking");
+    await expect(page.getByTestId("voice-cefro")).toContainText("uchinchi savol qani?");
     await expect.poll(swing, { intervals: [50] }).toBeGreaterThan(60);
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/3-speaking.png` });
-    await expect(stage).toHaveAttribute("data-phase", "idle"); // the file ended by itself
+    await page.waitForTimeout(1200);
+    await shot("5-speaking");
 
-    await page.getByTestId("voice-start").click(); // a second take works too
+    // Pressing while Cefro speaks stops him; a short tap keeps listening until the next tap.
+    await mic.click();
     await expect(stage).toHaveAttribute("data-phase", "listening");
-    await page.getByTestId("voice-stop").click();
-    await expect(stage).toHaveAttribute("data-phase", "speaking");
-    await page.getByTestId("voice-stop").click();
-    await expect(stage).toHaveAttribute("data-phase", "idle");
+    await page.waitForTimeout(700);
+    await expect(stage).toHaveAttribute("data-phase", "listening");
+    await mic.click();
+    await expect(page.getByTestId("voice-cefro")).toHaveCount(2);
+    await expect(page.getByTestId("voice-cefro").last()).toContainText("Mana endi boshqa gap!");
+    await expect(stage).toHaveAttribute("data-phase", "idle"); // the answer ended by itself
+    await shot("6-two-turns");
+
+    // The keyboard holds the button too, and "again" clears the talk.
+    await mic.focus();
+    await page.keyboard.down("Space");
+    await expect(stage).toHaveAttribute("data-phase", "listening");
+    await page.waitForTimeout(600);
+    await page.keyboard.up("Space");
+    await expect(stage).toHaveAttribute("data-phase", "thinking");
+    await page.getByTestId("voice-restart").click();
+    await expect(page.getByTestId("voice-student")).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    await expect(stage).toHaveAttribute("data-phase", "idle"); // the cancelled answer does not come
+
+    // An answer recorded on the page itself; hands-free starts with one tap.
+    await page.getByTestId("voice-setup-open").click();
+    await page.getByTestId("voice-record").click();
+    await page.waitForTimeout(1200);
+    await page.getByTestId("voice-record").click();
+    await expect(page.getByTestId("voice-reply")).toHaveCount(3);
+    await page.getByText("Hands-free", { exact: true }).click();
+    await page.getByTestId("voice-ready").click();
+    await expect(stage).toHaveAttribute("data-mode", "auto");
+    await mic.click();
+    await expect(stage).toHaveAttribute("data-phase", "listening");
+    await page.waitForTimeout(600);
+    await expect(stage).toHaveAttribute("data-phase", "listening");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }

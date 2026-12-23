@@ -35,3 +35,40 @@ export const clock = (ms: number): string => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
+
+/**
+ * Hands-free: has the speaker finished? Speech must be heard first; then this long a quiet ends the turn. Longer than a
+ * chat app's, because exam answers have thinking pauses.
+ */
+export const QUIET_ENDS_MS = 1800;
+const SPEECH = 0.14;
+const QUIET = 0.08;
+export type Ear = { spoke: boolean; quietMs: number };
+export const freshEar = (): Ear => ({ spoke: false, quietMs: 0 });
+export function hear(ear: Ear, level: number, ms: number): Ear {
+  if (level >= SPEECH) return { spoke: true, quietMs: 0 };
+  if (!ear.spoke) return ear;
+  return { spoke: true, quietMs: level < QUIET ? ear.quietMs + ms : 0 };
+}
+export const turnOver = (ear: Ear): boolean => ear.spoke && ear.quietMs >= QUIET_ENDS_MS;
+
+/** How many words of a caption are said at `part` (0–1) of the sound: long words take longer. */
+export function wordsSaid(words: readonly string[], part: number): number {
+  const total = words.reduce((sum, w) => sum + w.length + 1, 0);
+  let passed = 0;
+  for (let i = 0; i < words.length; i++) {
+    if (passed / total > part) return i;
+    passed += words[i].length + 1;
+  }
+  return words.length;
+}
+
+/** The little bars of a voice message: `count` averages of the levels heard, 0.12–1. */
+export function toBars(levels: readonly number[], count = 28): number[] {
+  return Array.from({ length: count }, (_, i) => {
+    const from = Math.floor((i * levels.length) / count);
+    const part = levels.slice(from, Math.max(from + 1, Math.floor(((i + 1) * levels.length) / count)));
+    const mean = part.length ? part.reduce((a, b) => a + b, 0) / part.length : 0;
+    return Math.min(1, Math.max(0.12, mean));
+  });
+}

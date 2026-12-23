@@ -118,3 +118,80 @@ for (const who of ["a student", "the owner"] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+test("the Cefro button on every page: the owner only, answers kept, the page stays usable behind it", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const signIn = async (address: string, isNew: boolean) => {
+    const context = await browser.newContext({ permissions: ["microphone"], viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.goto(isNew ? "/register" : "/login");
+    await page.getByLabel("Email").fill(address);
+    await page.getByLabel("Parol").fill(PASSWORD);
+    await page.getByRole("button", { name: isNew ? "Hisob ochish" : "Kirish" }).click();
+    await expect(page).not.toHaveURL(/\/(register|login)/);
+    return { context, page };
+  };
+  const shot = async (page: import("@playwright/test").Page, name: string) => {
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+  };
+
+  // A student who sets the switch by hand still gets nothing: the server says no.
+  const student = await signIn(`voice-student-${run}@example.com`, false);
+  await student.page.evaluate(() => localStorage.setItem("cefro.voice-button", "1"));
+  const refused = student.page.waitForResponse((r) => r.url().endsWith("/api/admin/voice"));
+  await student.page.goto("/dashboard");
+  expect((await refused).status()).toBe(404);
+  await expect(student.page.getByTestId("voice-dock")).toHaveCount(0);
+  await student.context.close();
+
+  const { context, page } = await signIn(`voice-owner-${run}@example.com`, false);
+  await page.goto("/dashboard");
+  await expect(page.getByRole("navigation", { name: "Asosiy" }).first()).toBeVisible();
+  await expect(page.getByTestId("voice-dock")).toHaveCount(0); // off until he turns it on
+  await page.goto("/admin/voice");
+  await page.getByTestId("voice-setup-open").click();
+  await page.getByTestId("voice-file").setInputFiles({ name: "javob.wav", mimeType: "audio/wav", buffer: tone(3) });
+  await page.getByLabel("Words of answer 1").fill("Uchinchi savol qani?");
+  await page.getByTestId("voice-everywhere").check();
+  await page.getByTestId("voice-ready").click();
+  await expect(page.getByTestId("voice-dock")).toHaveCount(0); // not on the voice screen itself
+  await page.waitForTimeout(500);
+
+  await page.goto("/lessons");
+  await expect(page.getByTestId("voice-dock")).toBeVisible();
+  await shot(page, "7-button");
+  await page.getByTestId("voice-dock").click();
+  const stage = page.getByTestId("voice-stage");
+  await expect(stage).toBeVisible();
+  await expect(page.locator("main")).toHaveCount(1);
+  await page.waitForTimeout(500);
+  const mic = page.getByTestId("voice-mic");
+  await mic.hover();
+  await page.mouse.down();
+  await expect(stage).toHaveAttribute("data-phase", "listening");
+  await page.waitForTimeout(900);
+  await page.mouse.up();
+  await expect(page.getByTestId("voice-cefro")).toContainText("Uchinchi savol qani?"); // the answer survived the page load
+  await page.waitForTimeout(700);
+  await shot(page, "8-panel");
+  await expect(stage).toHaveAttribute("data-phase", "idle");
+
+  // The page behind works, and the talk stays open on the next page.
+  await page.getByTestId("voice-stage").evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("link", { name: "CEFRO" }).first().click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByTestId("voice-cefro")).toContainText("Uchinchi savol qani?");
+  await page.getByTestId("voice-close").click();
+  await expect(stage).toHaveCount(0);
+
+  await page.goto("/learn/speaking-intro");
+  await expect(page.getByTestId("voice-dock")).toBeVisible();
+  await shot(page, "9-lesson");
+  await page.getByTestId("voice-dock").click();
+  await page.getByTestId("voice-setup-open").click();
+  await expect(page.getByTestId("voice-reply")).toHaveCount(1);
+  await page.getByTestId("voice-everywhere").click();
+  await expect(stage).toHaveCount(0); // off: gone at once
+  await expect(page.getByTestId("voice-dock")).toHaveCount(0);
+  await context.close();
+});

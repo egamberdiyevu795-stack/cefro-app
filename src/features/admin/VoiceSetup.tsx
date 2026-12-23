@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon, PillAction, Segmented, cx, styles } from "@/components/ds";
 import { ADMIN_COPY } from "@/content/copy/admin";
+import { onVoiceButton, setVoiceButton, voiceButtonOn } from "./voice-switch";
 import { clock } from "./voice-wave";
 
 const copy = ADMIN_COPY.voice;
 
 export type VoiceMode = "hold" | "auto";
-export type Reply = { id: number; name: string; sound: AudioBuffer; text: string };
+export type Reply = { id: number; name: string; sound: AudioBuffer; data: ArrayBuffer; text: string };
 
 /** What the owner prepares before filming: how it listens, the exam question on top, and Cefro's answers in order. */
 export function VoiceSetup({
@@ -29,7 +30,8 @@ export function VoiceSetup({
   onClose: () => void;
   mode: VoiceMode;
   onMode: (mode: VoiceMode) => void;
-  question: string;
+  /** Null in the panel over a page: the page shows its own question. */
+  question: string | null;
   onQuestion: (text: string) => void;
   replies: readonly Reply[];
   onReplies: (next: Reply[]) => void;
@@ -40,6 +42,7 @@ export function VoiceSetup({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [picker, setPicker] = useState(0);
+  const everywhere = useSyncExternalStore(onVoiceButton, voiceButtonOn, () => false);
   useEffect(() => {
     const el = dialog.current;
     if (open && !el?.open) el?.showModal();
@@ -71,10 +74,12 @@ export function VoiceSetup({
           />
           <p className="mt-2 text-label text-fg-muted">{mode === "hold" ? copy.modeHoldNote : copy.modeAutoNote}</p>
         </fieldset>
+        {question !== null && (
         <label className="grid gap-2 text-label font-medium">
           {copy.question}
           <textarea rows={2} value={question} onChange={(e) => onQuestion(e.target.value)} className={field} data-testid="voice-question-input" />
         </label>
+        )}
         <div>
           <p className="text-label font-medium">{copy.replies}</p>
           <p className="mt-1 text-label text-fg-muted">{copy.repliesNote}</p>
@@ -126,6 +131,13 @@ export function VoiceSetup({
             </p>
           )}
         </div>
+        <label className="flex min-h-11 cursor-pointer items-start gap-3">
+          <input type="checkbox" checked={everywhere} onChange={(e) => setVoiceButton(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" data-testid="voice-everywhere" />
+          <span>
+            <span className="block text-label font-medium">{copy.everywhere}</span>
+            <span className="mt-0.5 block text-label text-fg-muted">{copy.everywhereNote}</span>
+          </span>
+        </label>
         <PillAction size="lg" onClick={onClose} disabled={recording} className="w-full" testId="voice-ready">
           {copy.ready}
         </PillAction>

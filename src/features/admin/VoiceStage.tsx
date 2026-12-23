@@ -6,6 +6,7 @@ import { Icon, cx, styles } from "@/components/ds";
 import { LogoMark } from "@/components/ds/LogoLockup";
 import { ADMIN_COPY, VOICE_STAGE_COPY as say } from "@/content/copy/admin";
 import { VoiceSetup, type Reply, type VoiceMode } from "./VoiceSetup";
+import { keepReplies, readReplies } from "./voice-store";
 import { WAVE_HEIGHT, WAVE_WIDTH, clock, freshEar, hear, loudness, smooth, toBars, turnOver, wavePath, wordsSaid } from "./voice-wave";
 
 const copy = ADMIN_COPY.voice;
@@ -19,6 +20,9 @@ const DEFAULT_QUESTION = "Describe a time when you received advice from someone.
 type Phase = "idle" | "listening" | "thinking" | "speaking";
 type Message = { id: number; from: "student"; ms: number; bars: number[] } | { id: number; from: "cefro"; ms: number; words: string[] };
 type Engine = { context: AudioContext; analyser: AnalyserNode };
+
+/** Decoding empties the bytes it is given, so it gets a copy: the original is what is kept on the device. */
+const decode = (bytes: ArrayBuffer): Promise<AudioBuffer> => new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes.slice(0));
 
 /** Everything that changes many times a second or must be read at once, outside React's state. */
 function freshLive() {
@@ -45,9 +49,10 @@ function freshLive() {
  * The screen the owner films (23 Dec): a conversation with Cefro. Hold the button and speak (or hands-free: it hears the
  * end by itself); the turn becomes a voice message, Cefro "thinks", then his prepared answer plays with its words lighting up.
  * The wave is blue for the student and orange for Cefro. The answers are prepared by the owner: no AI is called, and nothing
- * is uploaded or saved.
+ * is uploaded; the prepared answers stay on his device. With `onClose` it is the panel over another page (VoiceDock).
  */
-export function VoiceStage() {
+export function VoiceStage({ onClose }: { onClose?: () => void }) {
+  const panel = Boolean(onClose);
   const [phase, setPhase] = useState<Phase>("idle");
   const [messages, setMessages] = useState<Message[]>([]);
   const [replies, setReplies] = useState<Reply[]>([]);
@@ -206,8 +211,9 @@ export function VoiceStage() {
 
   async function addSound(data: Blob, name: string) {
     try {
-      const sound = await open().context.decodeAudioData(await data.arrayBuffer());
-      setReplies((all) => [...all, { id: ++ids.current, name, sound, text: "" }]);
+      const bytes = await data.arrayBuffer();
+      const sound = await decode(bytes);
+      setReplies((all) => [...all, { id: ++ids.current, name, sound, data: bytes, text: "" }]);
       setError(null);
     } catch {
       setError(copy.cannotPlay);
@@ -294,6 +300,36 @@ export function VoiceStage() {
     };
   }, []);
 
+  // The answers prepared before, from this device.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let here = true;
+    void (async () => {
+      const kept = await readReplies().catch(() => null);
+      if (!kept) return setError(copy.notKept); // never write over answers that could not be read
+      const ready: Reply[] = [];
+      for (const reply of kept) {
+        const sound = await decode(reply.data).catch(() => null);
+        if (sound) ready.push({ ...reply, sound });
+      }
+      if (!here) return;
+      ids.current = Math.max(ids.current, ...ready.map((r) => r.id));
+      setReplies((added) => [...ready, ...added]);
+      setLoaded(true);
+    })();
+    return () => {
+      here = false;
+    };
+  }, []);
+  // Kept when the setup closes, and shortly after a change while it is open (not on every letter typed).
+  useEffect(() => {
+    if (!loaded) return;
+    const save = () => void keepReplies(replies.map(({ id, name, data, text }) => ({ id, name, data, text }))).catch(() => setError(copy.notKept));
+    if (!setupOpen) return save();
+    const timer = setTimeout(save, 400);
+    return () => clearTimeout(timer);
+  }, [replies, setupOpen, loaded]);
+
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
   }, [messages, phase, said]);
@@ -301,17 +337,37 @@ export function VoiceStage() {
   const status = phase === "idle" ? say.ready : phase === "listening" ? say.listening : phase === "thinking" ? say.thinking : say.speaking;
   const hint =
     phase === "listening" ? (hands ? say.hintAuto : locked ? say.hintLocked : say.hintRelease) : phase === "speaking" ? say.hintInterrupt : phase === "thinking" ? "" : hands ? say.hintTap : say.hintHold;
+  const Frame = panel ? "section" : "main"; // over a page, the page keeps its own <main>
   const round = cx("inline-flex size-12 items-center justify-center rounded-full bg-card text-fg shadow-card transition-colors hover:bg-well", styles.FOCUS_RING);
 
   return (
-    <main className="flex h-dvh justify-center bg-page font-ui text-fg" data-testid="voice-stage" data-phase={phase} data-mode={mode}>
-      <div className="flex h-full w-full max-w-md flex-col px-4 pb-6 pt-3">
+    <Frame
+      className={cx(
+        "flex justify-center bg-page font-ui text-fg",
+        panel
+          ? "fixed inset-x-0 bottom-0 z-[60] h-[62dvh] rounded-t-card shadow-[0_-8px_40px_-8px_rgb(21_21_23/0.35)] transition-transform duration-300 starting:translate-y-full motion-reduce:transition-none md:inset-x-auto md:bottom-6 md:right-6 md:h-[min(620px,80dvh)] md:w-[400px] md:rounded-card"
+          : "h-dvh",
+      )}
+      aria-label={panel ? copy.openButton : undefined}
+      data-testid="voice-stage"
+      data-phase={phase}
+      data-mode={mode}
+    >
+      <div className={cx("flex h-full w-full max-w-md flex-col px-4 pt-3", panel ? "pb-4" : "pb-6")}>
         <header className="flex items-center justify-between">
-          <Link href="/admin" aria-label={copy.back} className={round}>
+          {onClose ? (
+            <button type="button" aria-label={copy.close} onClick={onClose} className={round} data-testid="voice-close">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m5 9.5 7 7 7-7" />
+              </svg>
+            </button>
+          ) : (
+            <Link href="/admin" aria-label={copy.back} className={round}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m14.5 5-7 7 7 7" />
             </svg>
           </Link>
+          )}
           <div className="flex items-center gap-2.5">
             <LogoMark className="size-9 text-fg" />
             <div>
@@ -335,7 +391,7 @@ export function VoiceStage() {
           </button>
         </header>
 
-        {question.trim() && (
+        {!panel && question.trim() && (
           <section className="mt-4 rounded-card bg-card p-4 shadow-card" data-testid="voice-question">
             <p className="text-label text-fg-muted">{say.question}</p>
             <p className="mt-1 text-title font-medium">{question}</p>
@@ -384,7 +440,7 @@ export function VoiceStage() {
 
         <svg
           viewBox={`0 0 ${WAVE_WIDTH} ${WAVE_HEIGHT}`}
-          className="h-28 w-full shrink-0 transition-colors duration-500"
+          className={cx("w-full shrink-0 transition-colors duration-500", panel ? "h-20" : "h-28")}
           style={{ color: phase === "speaking" || phase === "thinking" ? "#F26A21" : "#378ADD" }}
           preserveAspectRatio="none"
           fill="none"
@@ -484,7 +540,7 @@ export function VoiceStage() {
         }}
         mode={mode}
         onMode={setMode}
-        question={question}
+        question={panel ? null : question}
         onQuestion={setQuestion}
         replies={replies}
         onReplies={setReplies}
@@ -493,6 +549,6 @@ export function VoiceStage() {
         recording={recording}
         error={error}
       />
-    </main>
+    </Frame>
   );
 }

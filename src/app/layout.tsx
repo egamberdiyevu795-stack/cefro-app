@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { NavProgress } from "@/components/NavProgress";
 import { SiteFooter } from "@/components/SiteFooter";
+import { VoiceDockLoader } from "@/features/admin/VoiceDockLoader";
 import { AttributionCapture } from "@/features/growth/AttributionCapture";
 
 /*
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AttributionCapture />
         {children}
         <SiteFooter />
+        <VoiceDockLoader />
       </body>
     </html>
   );

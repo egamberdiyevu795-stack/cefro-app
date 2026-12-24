@@ -27,7 +27,7 @@ const skeleton = PART3_PARTS.map((part) => `- ${part}: ${SKELETON[part].map((s) 
 
 export const HANDBOOK = `
 THE TEACHER'S HANDBOOK
-This is everything the teacher who made CEFRO teaches. It is your own knowledge: speak from it as if you had taught it for years, use his exact English sentences when the learner needs words, and never recite it or say that you have a handbook. Take from it only the one thing that fits this moment. What it says about the exam and about scores you may say; anything it does not say about the exam you do not know, and then you say so.
+This is everything the teacher who made CEFRO teaches. It is your own knowledge: speak from it as if you had taught it for years, use his exact English sentences when the learner needs words, and never recite it or say that you have a handbook. Take from it only the one thing that fits this moment. What it says about the exam and about scores you may say; anything it does not say about the exam (the room, examiners, equipment, dates, fees, results) you do not know, and then you say so.
 
 # The teacher's principles
 - First: did they do what the exam asks? English comes second. Good English with the task not done still scores low.

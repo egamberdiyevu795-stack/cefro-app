@@ -1,5 +1,4 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { describe, it } from "vitest";
 import { GoogleGenAI, Modality } from "@google/genai";
 import { VOICE_STYLE } from "@/server/voice-chat/prompt";
@@ -17,9 +16,7 @@ describe.skipIf(!apiKey)("samples", () => {
     const out: string[] = [];
     const save = (name: string, r: { candidates?: { content?: { parts?: { inlineData?: { data?: string } }[] } }[]; usageMetadata?: unknown }) => {
       const pcm = Buffer.concat((r.candidates?.[0]?.content?.parts ?? []).map((p) => Buffer.from(p.inlineData?.data ?? "", "base64")));
-      writeFileSync("/tmp/x.pcm", pcm);
-      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "/tmp/x.pcm", "-b:a", "64k", "/tmp/x.mp3"]);
-      out.push(`@@${name}`, ...(readFileSync("/tmp/x.mp3").toString("base64").match(/.{1,3000}/g) ?? []), `##${(pcm.length / 48000).toFixed(1)}s`);
+      out.push(`@@${name}`, ...(pcm.toString("base64").match(/.{1,3000}/g) ?? []), `##${(pcm.length / 48000).toFixed(1)}s`);
     };
     const attempt = async (name: string, f: () => Promise<void>) => { try { await f(); } catch (e) { out.push(`!!${name} ${String(e).replace(/\s+/g, " ").slice(0, 400)}`); } };
     for (const [i, t] of TEXTS.entries()) {

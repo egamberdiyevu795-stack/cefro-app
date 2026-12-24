@@ -39,6 +39,8 @@ describe.skipIf(!apiKey)("the coach, live", () => {
     const model = (voice: string) => new GeminiVoiceModel({ apiKey, replyModel: "gemini-3.8-flash", speechModel: "gemini-3.8-flash-tts", backupSpeechModel: "gemini-3.8-flash-lite-tts", voice });
     const learner = model("Leda");
     const cefro = model("Puck");
+    const made = await cefro.prepare();
+    add(`Knowledge kept at Google: ${made?.inputTokens ?? 0} tokens read; asked again: ${(await cefro.prepare())?.inputTokens ?? 0}`);
     const whole = await demoMockResult();
     for (const part of ["1.1", "1.2", "2", "3"] as const) {
       const answer = answerFrom(await demoMockAnswer(part));
@@ -55,6 +57,7 @@ describe.skipIf(!apiKey)("the coach, live", () => {
       await say(null, "opening", 6);
       for (const [i, line] of TRIES[part].entries()) {
         const parts: Buffer[] = [];
+        await new Promise((r) => setTimeout(r, 6_500)); // Google: 10 spoken texts a minute
         for await (const piece of learner.speak(line)) parts.push(piece);
         expect(parts.length).toBeGreaterThan(0);
         await say({ data: wav(Buffer.concat(parts)), mimeType: "audio/wav" }, i === TRIES[part].length - 1 ? "last" : "try", 5 - i);
@@ -64,7 +67,8 @@ describe.skipIf(!apiKey)("the coach, live", () => {
     add("\n## Questions about the lessons and the app");
     for (const line of ASKED) {
       const parts: Buffer[] = [];
-      for await (const piece of learner.speak(line)) parts.push(piece);
+      await new Promise((r) => setTimeout(r, 6_500)); // Google: 10 spoken texts a minute
+        for await (const piece of learner.speak(line)) parts.push(piece);
       const reply = await cefro.reply({ audio: { data: wav(Buffer.concat(parts)), mimeType: "audio/wav" }, question: null, turns: [], facts: FACTS });
       add(`- (${reply.usage.inputTokens} in, ${reply.usage.cachedInputTokens} cached) "${reply.heard}"\n  Cefro: ${reply.say}`);
     }

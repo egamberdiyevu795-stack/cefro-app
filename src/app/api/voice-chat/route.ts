@@ -36,7 +36,10 @@ async function ready(userId: string, mockId: unknown) {
  * answer itself does not wait for that.
  */
 export const GET = withErrorHandling(async (request: Request) => {
-  await ready(await talker(), new URL(request.url).searchParams.get("mock"));
+  const userId = await talker();
+  await ready(userId, new URL(request.url).searchParams.get("mock"));
+  const cost = await getVoiceModel().prepare();
+  if (cost) await recordAiCall({ userId, attemptId: null, kind: "voice", ...cost });
   return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 });
 

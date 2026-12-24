@@ -84,9 +84,12 @@ export interface TalkContext {
 }
 
 /** The same for everybody, letter for letter, and first: that is what makes it cheap (handbook.ts). */
-const KNOWLEDGE = SYSTEM_PROMPT + "\n" + HANDBOOK;
+export const KNOWLEDGE = SYSTEM_PROMPT + "\n" + HANDBOOK;
 
-export const systemPrompt = (context: TalkContext): string => (context.coach ? KNOWLEDGE + COACH_PROMPT : KNOWLEDGE);
+/** What a request adds to KNOWLEDGE: with the kept copy (knowledge.ts) it goes in front of the words, else into the system prompt. */
+export const ownRules = (context: TalkContext): string => (context.coach ? COACH_PROMPT : "");
+
+export const systemPrompt = (context: TalkContext): string => KNOWLEDGE + ownRules(context);
 
 export function contextText({ question, turns, facts = [], coach = null }: TalkContext): string {
   const lines = coach ? [coach.brief, ""] : [question ? `The exam question on the learner's screen: "${question}"` : "There is no exam question on the screen: free talk."];

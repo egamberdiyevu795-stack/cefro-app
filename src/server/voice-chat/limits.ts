@@ -10,12 +10,12 @@ import { logger } from "@/server/logging/logger";
 
 /*
  * The limits of config/voice.ts, counted on the server from ai_calls (never from what the phone says). An answer is one
- * "voice" call of the model that hears; the model that speaks is not counted again. A session after a mock carries the mock's
+ * "voice" call of the model that hears; the model that speaks and the kept knowledge ("-kept", knowledge.ts) are not counted. A session after a mock carries the mock's
  * attempt id, a free talk carries none.
  */
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
-const answers = and(eq(aiCalls.kind, "voice"), not(like(aiCalls.model, "%tts%")));
+const answers = and(eq(aiCalls.kind, "voice"), not(like(aiCalls.model, "%tts%")), not(like(aiCalls.model, "%-kept")));
 
 async function countAnswers(userId: string, since: Date | null, attemptId: string | null): Promise<number> {
   const row = await (await getDb())

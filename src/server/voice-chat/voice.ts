@@ -1,5 +1,5 @@
 import "server-only";
-import { GoogleGenAI, ThinkingLevel, Modality } from "@google/genai";
+import { ApiError, GoogleGenAI, ThinkingLevel, Modality } from "@google/genai";
 import { aiCallParams, createGeminiClient } from "@/server/ai-observability";
 import { getEnv } from "@/server/config/env";
 import { HttpError, ProviderError } from "@/server/errors";
@@ -7,7 +7,8 @@ import { logger } from "@/server/logging/logger";
 import { mapGeminiError } from "@/server/evaluation/gemini-evaluation-model";
 import { VOICE_RATE, triesIn } from "@/domain/voice-chat";
 import { hedged } from "./hedge";
-import { REPLY_SCHEMA, VOICE_STYLE, contextText, systemPrompt, type TalkContext } from "./prompt";
+import { forgetCopy, keepKnowledge, knownCopy } from "./knowledge";
+import { KNOWLEDGE, REPLY_SCHEMA, VOICE_STYLE, contextText, ownRules, systemPrompt, type TalkContext } from "./prompt";
 
 export interface VoiceUsage {
   provider: string;
@@ -25,6 +26,8 @@ export interface VoiceReply {
 
 /** Hears a turn and answers it; speaks a text. The two steps are apart so the words show even when the sound fails. */
 export interface VoiceModel {
+  /** Before a talk: what it takes for the answers to be quick and cheap. Returns what that cost, null when nothing. Never throws. */
+  prepare(): Promise<VoiceUsage | null>;
   /** `audio` null: the coach opens the session, nobody has spoken yet. */
   reply(turn: TalkContext & { audio: { data: Buffer; mimeType: string } | null; signal?: AbortSignal }): Promise<VoiceReply>;
   /** Raw 16-bit mono sound at 24 kHz, as it is made. Returns what it cost. */
@@ -43,19 +46,27 @@ const SPEAK_STUCK_MS = 2_500;
 const SPENT_FOR_MS = 15 * 60 * 1000;
 let mainVoiceSpentUntil = 0;
 
+/** Marks the cost of keeping the knowledge in ai_calls: priced like the model, and not an answer (limits.ts). */
+export const KEPT = "-kept";
+
 export class GeminiVoiceModel implements VoiceModel {
   constructor(private readonly options: { apiKey: string; replyModel: string; speechModel: string; backupSpeechModel?: string; voice: string }) {}
+
+  async prepare(): Promise<VoiceUsage | null> {
+    const { apiKey, replyModel } = this.options;
+    const tokens = await keepKnowledge(new GoogleGenAI({ apiKey, httpOptions: { timeout: 10_000 } }), replyModel, KNOWLEDGE);
+    return tokens > 0 ? { provider: "gemini", model: `${replyModel}${KEPT}`, inputTokens: tokens, outputTokens: 0 } : null;
+  }
 
   async reply({ audio, signal, ...context }: Parameters<VoiceModel["reply"]>[0]): Promise<VoiceReply> {
     const { apiKey, replyModel } = this.options;
     const client = createGeminiClient({ apiKey, httpOptions: { timeout: REPLY_TIMEOUT_MS, retryOptions: { attempts: 2 } } });
-    let response;
-    try {
-      response = await hedged((abortSignal) => client.models.generateContent({
+    const kept = knownCopy();
+    const ask = (copy: string | null) => hedged((abortSignal) => client.models.generateContent({
         model: replyModel,
-        contents: [{ role: "user", parts: [{ text: contextText(context) }, ...(audio ? [{ inlineData: { mimeType: audio.mimeType, data: audio.data.toString("base64") } }] : [])] }],
+        contents: [{ role: "user", parts: [{ text: copy ? `${ownRules(context)}\n${contextText(context)}` : contextText(context) }, ...(audio ? [{ inlineData: { mimeType: audio.mimeType, data: audio.data.toString("base64") } }] : [])] }],
         config: {
-          systemInstruction: systemPrompt(context),
+          ...(copy ? { cachedContent: copy } : { systemInstruction: systemPrompt(context) }),
           temperature: 1,
           maxOutputTokens: 2_000,
           responseMimeType: "application/json",
@@ -65,6 +76,15 @@ export class GeminiVoiceModel implements VoiceModel {
         },
         ...aiCallParams("voice_reply"),
       }), REPLY_STUCK_MS, signal);
+    let response;
+    try {
+      response = await ask(kept).catch((error: unknown) => {
+        // The copy ended or was removed: the same question once more, with everything in it.
+        const status = error instanceof ApiError ? error.status : 0;
+        if (!kept || ![400, 403, 404].includes(status)) throw error;
+        forgetCopy();
+        return ask(null);
+      });
     } catch (error) {
       throw mapGeminiError(error, apiKey);
     }
@@ -146,6 +166,9 @@ export class GeminiVoiceModel implements VoiceModel {
 
 /** For development and the browser tests: no AI, a short tone as the voice. */
 export class MockVoiceModel implements VoiceModel {
+  async prepare(): Promise<null> {
+    return null;
+  }
   async reply({ audio, turns, coach }: Parameters<VoiceModel["reply"]>[0]): Promise<VoiceReply> {
     const usage = { provider: "mock", model: "mock-voice", inputTokens: 0, outputTokens: 0 };
     if (!audio) return { heard: "", say: "Sinov murabbiyi: mockingizni ko‘rdim. Shu savolga yana javob bering.", usage };

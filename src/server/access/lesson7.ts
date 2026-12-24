@@ -28,11 +28,12 @@ export type Lesson7Part = "1.1" | "1.2" | "2" | "3";
 /**
  * That part's lessons before its last one are finished, so the last lesson's free scored test opens.
  *  - Part 1.1 / 1.2: lessons 1–6 (lesson 0 is an intro that is skipped for 1-day plans and returning students);
- *  - Part 2: lesson 7 (its last lesson, "9-dars", is part-2-lesson-8; the 1-day plan skips some earlier ones);
+ *  - Part 2: lesson 5, once the whole answer is built (23 Dec; it was the last lesson, and 6% of students got there). Lesson 7
+ *    still counts for students who came by the old order;
  *  - Part 3: lesson 5 (its last lesson is part-3-lesson-6; lesson 0 is skipped for 1-day plans).
  */
 export const lesson7LessonsFinished = (part: Lesson7Part, progress: Pick<LessonProgress, "done">): boolean => {
-  if (part === "2") return !!progress.done["part-2-lesson-7"];
+  if (part === "2") return !!progress.done["part-2-lesson-5"] || !!progress.done["part-2-lesson-7"];
   if (part === "3") return !!progress.done["part-3-lesson-5"];
   return PART_LESSONS[part].slice(0, -1).every((step) => !!progress.done[step]);
 };

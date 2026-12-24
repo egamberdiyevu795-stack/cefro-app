@@ -1,5 +1,5 @@
 import { START_TOPIC, parseStartDetails, startSentences } from "@/domain/part2/start-details";
-import { milestoneMessage, NOTEBOOK, ROUND_2_MSG } from "./shared";
+import { milestoneMessage, NOTEBOOK, ROUND_2_MSG, ROUND_3_MSG } from "./shared";
 import type { LessonFlow } from "./types";
 
 const HAPPY_DAY = "b2-part2-happy-day";
@@ -119,7 +119,7 @@ export const PART2_LESSON_2: LessonFlow = {
       button: () => "Keyingisi",
       items: () => [
         { kind: "msg", text: "✓ 2-bosqich tayyor!" },
-        { kind: "msg", text: "Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi." },
+        { kind: "msg", text: ROUND_3_MSG },
         { kind: "round", id: "l2-r3", round: 3 },
       ],
     },

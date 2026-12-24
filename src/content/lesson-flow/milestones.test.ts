@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LADDER } from "@/domain/part2/ladder";
+import { LESSON_KEYS } from "@/domain/part2/ladder";
 import { getLessonFlow, type LessonContext } from "./index";
 import { HONEST_MILESTONE } from "./shared";
 
@@ -51,10 +51,10 @@ describe("honest Part 2 milestones", () => {
     },
     {
       step: "part-2-lesson-6",
-      claim: "Zo’r! Bitta javob bilan 3 xil darajadagi savollarga javob berdingiz.",
-      pass: (ctx) => ({ ...ctx, practice: Object.fromEntries(LADDER.map(({ key }) => [key, 120])) }),
-      fail: (ctx) => ({ ...ctx, practice: Object.fromEntries(LADDER.slice(1).map(({ key }) => [key, 120])) }),
-      target: "l6-happy-speak",
+      claim: "Zo’r! Bitta javob bilan 2 xil darajadagi savollarga javob berdingiz.",
+      pass: (ctx) => ({ ...ctx, practice: Object.fromEntries(LESSON_KEYS.map((key) => [key, 120])) }),
+      fail: (ctx) => ({ ...ctx, practice: Object.fromEntries(LESSON_KEYS.slice(1).map((key) => [key, 120])) }),
+      target: "l6-failing-speak",
     },
   ];
 
@@ -85,14 +85,14 @@ describe("honest Part 2 milestones", () => {
     expect(retryId("part-2-lesson-4", { ...base, roundPeeks: { 3: 1, 5: 0 } })).toBe("l4-5");
   });
 
-  it("Part 2 has only four separate one-question choice tasks, so section 8 has nothing to build", () => {
+  it("Part 2 has only three separate one-question choice tasks, so section 8 has nothing to build", () => {
     const lesson1 = getLessonFlow("part-2-lesson-1")!;
     const choiceScreens = lesson1.screens.flatMap((screen) => {
       const choices = screen.items(base).filter((item) => item.kind === "choice");
       return choices.length ? [{ screen: screen.id, count: choices.length }] : [];
     });
-    expect(choiceScreens).toHaveLength(4);
+    expect(choiceScreens).toHaveLength(3);
     expect(choiceScreens.every(({ count }) => count === 1)).toBe(true);
-    expect(lesson1.screens.flatMap((screen) => screen.items(base)).filter((item) => item.kind === "choice")).toHaveLength(4);
+    expect(lesson1.screens.flatMap((screen) => screen.items(base)).filter((item) => item.kind === "choice")).toHaveLength(3);
   });
 });

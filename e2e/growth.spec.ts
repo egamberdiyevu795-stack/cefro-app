@@ -243,7 +243,7 @@ test("feedback: asked once after the Part 2 lessons, saved, then read on the adm
   await expect(s.page.getByTestId("feedback-card")).toHaveCount(0); // the Part 2 lessons are not finished yet
 
   // The last Part 2 lesson is finished (the player saves this itself; here the state is set directly).
-  await runSql("update users set lesson_progress = ? where email = ?", [JSON.stringify({ done: { "part-2-lesson-8": Date.now() }, resume: {} }), email("friend-b")]);
+  await runSql("update users set lesson_progress = ? where email = ?", [JSON.stringify({ done: { "part-2-lesson-7": Date.now() }, resume: {} }), email("friend-b")]);
   await s.page.reload();
   const card = s.page.getByTestId("feedback-card");
   await expect(card).toHaveAttribute("data-kind", "part2_lessons", { timeout: 15_000 }); // a pop-up, a few seconds after the page

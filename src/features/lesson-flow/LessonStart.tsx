@@ -36,7 +36,7 @@ import { HelpNotice, NetworkStop, SpeakButton, speechMessage } from "./LessonHel
 const KEY_PHRASE_RATE = 0.75;
 
 /** The MIDDLE drill: round 1 is read this many times; "Davom etish" joins "Ko’rishsiz yana bir marta" after this many tries. */
-const MIDDLE_READS = 3;
+const MIDDLE_READS = 1; // 23 Dec: was 3
 const MIDDLE_TRIES = 3;
 
 /** The lesson a part is learned in (for the round log). */
@@ -937,7 +937,7 @@ export function StartRound({
         </div>
       )}
 
-      {threeReads && round === 1 && !done && (
+      {MIDDLE_READS > 1 && threeReads && round === 1 && !done && (
         <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-reads">
           <span className="font-medium text-fg">O’qish {reads + 1}/{MIDDLE_READS}</span>
           {Array.from({ length: MIDDLE_READS }, (_, i) => (
@@ -963,11 +963,11 @@ export function StartRound({
           </div>
         </div>
       )}
-      {triesRound && !done && (
+      {triesRound && !done && (ROUND_TRIES > 1 || attempt > 0) && (
         <p className="flex items-center gap-2 px-1 text-label text-fg-muted" data-testid="round-tries">
           {/* U-12/U-13: approved as they are. */}
-          <span className="font-medium text-fg">{attempt < ROUND_TRIES ? `Urinish ${attempt + 1}/${ROUND_TRIES}` : `Urinish ${attempt + 1}`}</span>
-          {Array.from({ length: ROUND_TRIES }, (_, i) => (
+          <span className="font-medium text-fg">{ROUND_TRIES > 1 && attempt < ROUND_TRIES ? `Urinish ${attempt + 1}/${ROUND_TRIES}` : `Urinish ${attempt + 1}`}</span>
+          {ROUND_TRIES > 1 && Array.from({ length: ROUND_TRIES }, (_, i) => (
             <span key={i} aria-hidden="true" className={cx("h-1.5 w-6 rounded-full", i < attempt ? "bg-accent" : i === attempt ? "bg-fg-subtle" : "bg-well")} />
           ))}
         </p>

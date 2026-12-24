@@ -49,9 +49,8 @@ export const LADDER: readonly LadderCard[] = CARDS.map((c) => {
 
 export const ladderCard = (key: string): LadderCard => LADDER.find((c) => c.key === key) as LadderCard;
 
-/** The 1-day plan practises one card per level; longer plans all seven. */
-export const ONE_DAY_KEYS: readonly string[] = ["happy", "advice", "team"];
-export const ladderIncludes = (key: string, oneDay: boolean): boolean => !oneDay || ONE_DAY_KEYS.includes(key);
+/** The cards lesson 6 practises: one easy, one hard (23 Dec; seven 2-minute answers in a row lost half the students). */
+export const LESSON_KEYS: readonly string[] = ["failing", "team"];
 
 /** The Team card's roles ("to check our speaking" first, as in the plan). */
 export const ROLES = [DETAILS.role.example, "to plan our study", "to find practice tests"] as const;

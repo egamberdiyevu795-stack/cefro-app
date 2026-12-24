@@ -38,7 +38,7 @@ export const PART2_LESSON_0: LessonFlow = {
       button: () => "Davom etish",
       items: () => [
         { kind: "msg", text: "Bilaman, sizda savol tug‘ilishi mumkin: “Bu tayyor hikoya hamma mavzuga tushadimi?”" },
-        { kind: "msg", text: "Ko‘p mavzularga to‘g‘ridan-to‘g‘ri tushadi. Tushmaganida boshini va oxirini savolga moslaysiz, bu ko‘prik usuli (6-darsda o‘rgatiladi). Umuman tushmasa, qisqa haqiqiy voqeangizni aytasiz, buni ham o‘rgataman." },
+        { kind: "msg", text: "Ko‘p mavzularga to‘g‘ridan-to‘g‘ri tushadi. Tushmaganida boshini va oxirini savolga moslaysiz, bu ko‘prik usuli (7-darsda o‘rgatiladi). Umuman tushmasa, qisqa haqiqiy voqeangizni aytasiz, buni ham o‘rgataman." },
         { kind: "msg", text: "“Maksimal ball beradimi?” Hech kim ballni kafolatlay olmaydi. Lekin bu hikoya sizga tayyor tuzilma va kuchli so‘zlarni beradi, ballni ko‘taradigan asosiy narsalar shular. Muhim qoida: hikoyani savolga moslamasdan yodlab aytsangiz, rasmiy mezon bo‘yicha ball berilmaydi. Shuning uchun moslash shart." },
         { kind: "msg", text: "CEFRO asoschisi bu usulni haqiqiy imtihonda o‘zi ishlatgan va C1 (65 ball) natija olgan." },
       ],
@@ -57,10 +57,10 @@ export const PART2_LESSON_0: LessonFlow = {
         { kind: "msg", text: "3-dars (2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi." },
         { kind: "msg", text: "4-dars — **Javob oxiri**. Bitta javobni har xil savolga moslashtirasiz." },
         { kind: "msg", text: "5-dars — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz." },
-        { kind: "msg", text: "6-dars — **Ko’prik topish**. Hikoyangizni qiyin mavzularga ham moslashtirasiz." },
-        { kind: "msg", text: "7-dars — **Mashq**. Osondan qiyinga." },
-        { kind: "msg", text: "8-dars — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz." },
-        { kind: "msg", text: "9-dars — **Yakuniy sinov**. Hammasini imtihondagidek bir marta sinab ko’rasiz." },
+        { kind: "msg", text: "6-dars — **Bepul AI sinov**. Hammasini imtihondagidek bir marta sinab ko’rasiz." }, // DRAFT title (Umid to approve)
+        { kind: "msg", text: "7-dars — **Ko’prik topish**. Hikoyangizni qiyin mavzularga ham moslashtirasiz." },
+        { kind: "msg", text: "8-dars — **Mashq**. Osondan qiyinga." },
+        { kind: "msg", text: "9-dars — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz." },
         { kind: "msg", text: "Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi." },
       ],
     },

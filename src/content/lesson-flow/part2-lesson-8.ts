@@ -15,11 +15,16 @@ export const FINAL_ORDER = ["goal", "decision", "failing", "tradition", "team", 
  */
 export function finalCard(ctx: LessonContext): string {
   const practised = new Set(ctx.lesson6?.practised ?? []);
+  // Nothing practised yet (the usual way since 23 Dec): the topic the story was built on, so no word has to change.
+  if (practised.size === 0) return "happy";
   return FINAL_ORDER.find((key) => !practised.has(key)) ?? FINAL_ORDER[0];
 }
 
 /** The free scored test's link: the final card, AI-scored (`?lesson=7`, server/access/lesson7.ts). */
 export const PART2_LESSON7_START = (ctx: LessonContext) => `/practice/speaking/${ladderCard(finalCard(ctx)).taskId}?lesson=7`;
+
+/** The free AI score is open: straight to it (the student recorded the same 2-minute answer twice before 23 Dec). */
+const scored = (ctx: LessonContext) => lesson7StateOf(ctx) === "ai";
 
 const pinFinal = (ctx: LessonContext) => ({ taskId: ladderCard(finalCard(ctx)).taskId });
 
@@ -31,9 +36,9 @@ const pinFinal = (ctx: LessonContext) => ({ taskId: ladderCard(finalCard(ctx)).t
  */
 export const PART2_LESSON_8: LessonFlow = {
   step: "part-2-lesson-8",
-  title: "Part 2 · 9-dars",
-  number: 9,
-  next: { href: "/dashboard", small: { label: "To’liq baho olish: Part 2 mock", href: "/practice/mock" } },
+  title: "Part 2 · 6-dars",
+  number: 6,
+  next: { href: "/learn/part-2-lesson-bridge", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   // The free scored test (owner, 14 Dec): the same card, now scored by the AI once per account.
   finishHref: (ctx) => (lesson7StateOf(ctx) === "ai" ? PART2_LESSON7_START(ctx) : undefined),
   screens: [
@@ -42,10 +47,11 @@ export const PART2_LESSON_8: LessonFlow = {
       // Fresh state (P2-B1): the test starts with an empty answer map; the finished one is earned on the result screen.
       timer: 0,
       button: () => "Testni boshlash",
-      items: () => msgs("Oxirgi qadam: haqiqiy test. Yangi savol, xuddi imtihondagidek: 1 daqiqa tayyorlanish, 2 daqiqa gapirish."),
+      items: () => msgs("Endi haqiqiy test, xuddi imtihondagidek: 1 daqiqa tayyorlanish, 2 daqiqa gapirish."),
     },
     {
       id: "l8-prep",
+      skip: scored,
       timer: 0,
       pinnedFor: pinFinal,
       button: () => "Gapirishni boshlash",
@@ -56,6 +62,7 @@ export const PART2_LESSON_8: LessonFlow = {
     },
     {
       id: "l8-speak",
+      skip: scored,
       // The recorder's own map is the only one while speaking (P2-B2).
       pinnedFor: pinFinal,
       button: () => "Davom etish",
@@ -68,10 +75,14 @@ export const PART2_LESSON_8: LessonFlow = {
       id: "l8-result",
       ...T,
       finish: true,
-      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "Bosh sahifaga"),
+      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "7-darsga o’tish"),
       items: (ctx) => [
-        { kind: "final-compare", card: finalCard(ctx) },
-        { kind: "msg", text: "Bu tekshiruv javobingiz strukturasini ko’radi. Grammatika va lug’atingizni baholamaydi." },
+        ...(scored(ctx)
+          ? []
+          : [
+              { kind: "final-compare", card: finalCard(ctx) } as const,
+              { kind: "msg", text: "Bu tekshiruv javobingiz strukturasini ko’radi. Grammatika va lug’atingizni baholamaydi." } as const,
+            ]),
         ...lesson7Items(ctx, "2"),
       ],
     },

@@ -11,12 +11,9 @@ test.beforeEach(async ({ page }) => {
 
 const next = (page: Page) => page.getByTestId("lesson-next").click();
 const screen = (page: Page) => page.getByTestId("lesson-player");
-/** Round 2 or 3: three tries, each ticked through, "Keyingi urinish" between them. */
+/** Round 2 or 3: said once, ticked through. */
 const finishTries = async (page: Page) => {
-  for (let i = 0; i < 3; i++) {
-    await finishRound(page);
-    if (i < 2) await page.getByTestId("round-next-try").click();
-  }
+  await finishRound(page);
 };
 const finishRound = async (page: Page) => {
   await expect(page.getByTestId("round-tap-list")).toBeVisible();
@@ -35,7 +32,7 @@ test("lesson 2 shows the honest milestone after a peek, retry clears round 3, an
   await page.getByTestId("people-my-friends").click();
   await next(page);
 
-  for (let i = 0; i < 3; i++) await finishRound(page); // round 1: three reads (item 37)
+  await finishRound(page); // round 1: one read
   await expect(screen(page)).toHaveAttribute("data-screen", "l2-6");
   await finishTries(page);
   await next(page);

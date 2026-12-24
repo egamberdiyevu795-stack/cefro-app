@@ -14,7 +14,7 @@ export const PART2_LESSON_5: LessonFlow = {
   step: "part-2-lesson-5",
   title: "Part 2 · 5-dars",
   number: 5,
-  next: { href: "/learn/part-2-lesson-bridge", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
+  next: { href: "/learn/part-2-lesson-8", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
       id: "l5-1",
@@ -74,7 +74,7 @@ export const PART2_LESSON_5: LessonFlow = {
       retry: { label: "Yana urinish", screenId: "l5-3", when: ({ answers }) => answers["q3-speak"] !== "passed" },
       items: (ctx) => [
         milestoneMessage(ctx.answers["q3-speak"] === "passed", "Tabriklayman! Javobingiz to’liq: 2 daqiqa."),
-        { kind: "msg", text: "Endi uni haqiqiy savollarda sinab ko’ramiz: osondan qiyinga." },
+        { kind: "msg", text: "Endi uni haqiqiy savolda sinab ko’ramiz: javobingizni AI baholaydi." }, // DRAFT (Umid to approve)
       ],
     },
   ],

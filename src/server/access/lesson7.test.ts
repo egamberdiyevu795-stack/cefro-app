@@ -82,10 +82,10 @@ describe("lesson 7 free scored test", () => {
     expect(await state("1.2")).toBe("ai");
   });
 
-  it("Part 2 (9-dars) and Part 3 (6-dars) give one free scored test each, after the lesson before the last one (14 Dec)", async () => {
+  it("Part 2 (9-dars) and Part 3 (6-dars) give one free scored test each, after lesson 5 in both (Part 2 since 23 Dec: once the whole answer is built)", async () => {
     expect(await state("2")).toBe("off");
     expect(await state("3")).toBe("off");
-    const done = { "part-2-lesson-7": 1_700_000_000_000, "part-3-lesson-5": 1_700_000_000_000 };
+    const done = { "part-2-lesson-5": 1_700_000_000_000, "part-3-lesson-5": 1_700_000_000_000 };
     await db.update(users).set({ lessonProgress: JSON.stringify({ done, resume: {} }) }).where(eq(users.id, STUDENT)).run();
     expect(await state("2")).toBe("ai");
     expect(await state("3")).toBe("ai");

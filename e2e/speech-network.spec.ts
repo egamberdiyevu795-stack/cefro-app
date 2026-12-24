@@ -86,19 +86,16 @@ test("one drop restarts the check by itself and keeps the words heard", async ({
   await expect.poll(() => page.evaluate(() => window.__starts)).toBe(2);
   await expect(page.getByTestId("round-network")).toHaveCount(0);
   await page.getByTestId("round-stop").click();
-  await expect(page.getByTestId("round-reads")).toContainText("O’qish 2/3"); // one of the three reads of round 1 is done
+  await expect(page.getByTestId("round-2")).toBeVisible(); // round 1 (one read) is done
   // all of round 1 was heard: S1 from before the drop + the rest
 });
 
 test("a second drop: plain message, Qayta urinish first, self-check second; the try does not count; the check stays on", async ({ page }) => {
   await openRound1(page);
   await heard(page, END);
-  for (let i = 0; i < 3; i++) {
-    await page.getByTestId("round-say").click();
-    await page.getByTestId("round-stop").click();
-  } // round 1 is read three times (item 37)
+  await page.getByTestId("round-say").click();
+  await page.getByTestId("round-stop").click(); // round 1: one read
   await expect(page.getByTestId("round-2")).toBeVisible();
-  await expect(page.getByTestId("round-tries")).toContainText("Urinish 1/3");
 
   await plan(page, ["drop", "drop"]);
   await page.getByTestId("round-say").click();
@@ -110,16 +107,15 @@ test("a second drop: plain message, Qayta urinish first, self-check second; the 
   const buttons = panel.getByRole("button");
   await expect(buttons.nth(0)).toHaveText("Qayta urinish");
   await expect(buttons).toHaveCount(2);
-  await expect(page.getByTestId("round-tries")).toContainText("Urinish 1/3"); // not counted
+  await expect(page.getByTestId("round-one-more")).toHaveCount(0); // not counted
   await expect(page.getByTestId("round-next-try")).toHaveCount(0);
   await expect(page.getByTestId("round-tap-list")).toHaveCount(0); // checking not switched off
 
-  // Retry with a good connection: the same try passes, and it is still try 1 of 3.
+  // Retry with a good connection: the same try passes, and it ends the round.
   await heard(page, END);
   await page.getByTestId("round-network-retry").click();
   await page.getByTestId("round-stop").click();
   await expect(page.getByTestId("key-count")).toHaveText("4/4 gap aytildi");
-  await expect(page.getByTestId("round-tries")).toContainText("Urinish 1/3");
 });
 
 test("the self-check is the second way out after a network stop", async ({ page }) => {
@@ -141,7 +137,7 @@ test("offline: says so before recording instead of starting", async ({ page, con
   await heard(page, END);
   await page.getByTestId("round-network-retry").click();
   await page.getByTestId("round-stop").click();
-  await expect(page.getByTestId("round-reads")).toContainText("O’qish 2/3"); // the first of three reads of round 1 was heard
+  await expect(page.getByTestId("round-2")).toBeVisible(); // round 1 (one read) is done
 });
 
 test("Part 1.2 timed read: two drops send the student to the self-check with the message and Qayta urinish; the check is not switched off", async ({ page }) => {

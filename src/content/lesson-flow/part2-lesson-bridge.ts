@@ -13,8 +13,8 @@ const qForgive = ["Describe a time when you forgave someone.", "Who was the pers
 
 export const PART2_LESSON_BRIDGE: LessonFlow = {
   step: "part-2-lesson-bridge",
-  title: "Part 2 · 6-dars",
-  number: 6,
+  title: "Part 2 · 7-dars",
+  number: 7,
   next: { href: "/learn/part-2-lesson-6", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
@@ -116,7 +116,7 @@ export const PART2_LESSON_BRIDGE: LessonFlow = {
       ],
     },
     {
-      id: "bridge-6-7", finish: true, button: () => "7-darsga o’tish", retry: { label: "Yana urinish", screenId: "bridge-6-5", when: (ctx) => ctx.answers["bridge-forgive-attempt"] !== "yes-yes" },
+      id: "bridge-6-7", finish: true, button: () => "8-darsga o’tish", retry: { label: "Yana urinish", screenId: "bridge-6-5", when: (ctx) => ctx.answers["bridge-forgive-attempt"] !== "yes-yes" },
       items: (ctx: LessonContext): Item[] => [
         { kind: "msg", ...(ctx.answers["bridge-forgive-attempt"] === "yes-yes" ? { tone: "good" as const, text: "✓ Tabriklayman! Endi ko’prikni o’zingiz topa olasiz." } : { text: "Ko’prik topish usulini o’rgandingiz. Hali to’liq chiqmadi, bu normal holat: keyingi darsda yangi mavzularda yana mashq qilamiz." }) },
         { kind: "msg", text: "Daftaringizga yozing: “Kim + qaysi lahza → BOSHI. O’sha odam yoki lahza → OXIRI. O’RTASI o’zgarmaydi.”" },

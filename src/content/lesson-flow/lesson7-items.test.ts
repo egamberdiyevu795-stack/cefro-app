@@ -10,11 +10,11 @@ const last = <T extends { screens: readonly { finish?: boolean }[] }>(flow: T) =
 
 describe("last lesson's free scored test, Part 2 and Part 3", () => {
   it("the last button starts the test only when it is open", () => {
-    for (const flow of [PART2_LESSON_8, PART3_LESSON_6]) {
+    for (const [flow, otherwise] of [[PART2_LESSON_8, "7-darsga o’tish"], [PART3_LESSON_6, "Bosh sahifaga"]] as const) {
       const screen = last(flow) as unknown as { button: (c: LessonContext) => string };
       expect(screen.button(ctx("ai"))).toBe("Sinovni boshlash");
-      expect(screen.button(ctx("used"))).toBe("Bosh sahifaga");
-      expect(screen.button(ctx())).toBe("Bosh sahifaga");
+      expect(screen.button(ctx("used"))).toBe(otherwise);
+      expect(screen.button(ctx())).toBe(otherwise);
     }
   });
 

@@ -1,4 +1,4 @@
-import { milestoneMessage, NOTEBOOK, ROUND_1_MSG, ROUND_2_MSG, msgs } from "./shared";
+import { milestoneMessage, NOTEBOOK, ROUND_1_MSG, ROUND_2_MSG, ROUND_3_MSG, msgs } from "./shared";
 import type { LessonFlow, Screen } from "./types";
 
 /** Lesson 3b: BOSHI is done, O’RTASI in progress; the timer is at 0:40 (the first half of the MIDDLE). */
@@ -46,7 +46,7 @@ export const PART2_LESSON_3B: LessonFlow = {
       button: () => "Keyingisi",
       items: () => [
         { kind: "msg", text: "✓ 2-bosqich tayyor!" },
-        { kind: "msg", text: "Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi." },
+        { kind: "msg", text: ROUND_3_MSG },
         { kind: "round", id: "l3b-r3", round: 3, chunk: "middle2" },
       ],
     },

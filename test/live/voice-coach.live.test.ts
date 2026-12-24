@@ -19,6 +19,15 @@ const TRIES: Record<ExamPartId, string[]> = {
   "3": ["I think ban cars is good.", "In my opinion, cities should ban cars slowly, because people need time to change their habits.", "Is it enough for C1?", "Okay, thank you."],
 };
 
+const ASKED = [
+  "Part 2 da mavzu sir haqida tushsa, tayyor hikoyamni qanday moslashtiraman?",
+  "Part 3 da sabab topolmasam nima qilaman?",
+  "Rasmlarni tasvirlashni qanday gaplar bilan boshlay?",
+  "Part 1.1 da besh ball olish uchun nima qilishim kerak?",
+  "CEFRO ilovasi qancha turadi va u nima qila oladi?",
+  "Imtihonda nechta examiner o'tiradi?",
+];
+
 describe.skipIf(!apiKey)("the coach, live", () => {
   it("goes over a mock part by part", async () => {
     mkdirSync("eval-reports", { recursive: true });
@@ -40,7 +49,7 @@ describe.skipIf(!apiKey)("the coach, live", () => {
         const reply = await cefro.reply({ audio, question: null, turns, coach: { brief, step, left } });
         expect(reply.say).not.toBeNull();
         turns.push({ heard: reply.heard, said: withoutTags(reply.say!) });
-        add(`- (${step}, ${((performance.now() - from) / 1000).toFixed(1)} s, ${reply.usage.inputTokens}/${reply.usage.outputTokens}) heard "${reply.heard}"\n  Cefro: ${reply.say}`);
+        add(`- (${step}, ${((performance.now() - from) / 1000).toFixed(1)} s, ${reply.usage.inputTokens} in, ${reply.usage.cachedInputTokens} of them cached, ${reply.usage.outputTokens} out) heard "${reply.heard}"\n  Cefro: ${reply.say}`);
       };
       add(`\n## Part ${part}`);
       await say(null, "opening", 6);
@@ -51,5 +60,13 @@ describe.skipIf(!apiKey)("the coach, live", () => {
         await say({ data: wav(Buffer.concat(parts)), mimeType: "audio/wav" }, i === TRIES[part].length - 1 ? "last" : "try", 5 - i);
       }
     }
-  }, 600_000);
+    // Does he know what the teacher knows? Asked in the free talk, as a student would.
+    add("\n## Questions about the lessons and the app");
+    for (const line of ASKED) {
+      const parts: Buffer[] = [];
+      for await (const piece of learner.speak(line)) parts.push(piece);
+      const reply = await cefro.reply({ audio: { data: wav(Buffer.concat(parts)), mimeType: "audio/wav" }, question: null, turns: [], facts: FACTS });
+      add(`- (${reply.usage.inputTokens} in, ${reply.usage.cachedInputTokens} cached) "${reply.heard}"\n  Cefro: ${reply.say}`);
+    }
+  }, 900_000);
 });

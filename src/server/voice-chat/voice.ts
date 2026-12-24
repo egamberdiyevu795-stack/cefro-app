@@ -14,6 +14,7 @@ export interface VoiceUsage {
   model: string;
   inputTokens: number | null;
   outputTokens: number | null;
+  cachedInputTokens?: number;
 }
 export interface VoiceReply {
   heard: string;
@@ -85,6 +86,7 @@ export class GeminiVoiceModel implements VoiceModel {
         model: response.modelVersion ?? replyModel,
         inputTokens: usage?.promptTokenCount ?? null,
         outputTokens: usage ? (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0) : null,
+        cachedInputTokens: usage?.cachedContentTokenCount ?? 0,
       },
     };
   }

@@ -1,15 +1,15 @@
 import "server-only";
 import { getArgumentTask } from "@/content/speaking/part3";
-import { getSpeakingTask } from "@/content/speaking";
+import { getAnySpeakingTask, getSpeakingTask } from "@/content/speaking";
 import { daysBetween, todayIn } from "@/domain/exam-date";
 import { pointsOn, SIDE_LABELS } from "@/domain/speaking/argument-task";
 import { isMultilevel } from "@/domain/evaluation/stored";
 import type { AttemptView } from "@/domain/speaking/attempt";
-import { examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
-import type { CoachScreen } from "@/domain/voice-chat";
+import { EXAM_PART_IDS, examPartLabel, examPartOf, type ExamPartId } from "@/domain/speaking/exam-part";
+import { answerSession, attemptOfSession, type CoachScreen } from "@/domain/voice-chat";
 import { mockTeacherReportOf, type TeacherReport } from "@/features/explain/teacher-report";
 import { DEMO_MOCK_ID } from "@/features/mock-result/links";
-import type { MockResultSource } from "@/features/mock-result/part-source";
+import { NOT_DONE_PART, type MockResultSource } from "@/features/mock-result/part-source";
 import { mockQuickWinsOf, weakestPart } from "@/features/mock-result/view-model";
 import { getAttemptViewForUser } from "@/server/attempts/attempt-service";
 import { demoMockAnswer, demoMockResult } from "@/server/demo/demo-mock";
@@ -17,7 +17,8 @@ import { HttpError } from "@/server/errors";
 import { readExamDate } from "@/server/exam-date/exam-date-store";
 import { TEACHER_RULES } from "@/server/quick-wins/prompt";
 import { listMockHistory } from "@/server/sessions/mock-history";
-import { getMockResult } from "@/server/sessions/mock-result";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
+import { getMockResult, partSourceOfAttempt } from "@/server/sessions/mock-result";
 
 /*
  * What Cefro knows about the learner (Umid, 24 Dec: "like a hired personal coach"). Everything here is read from what the app
@@ -101,12 +102,13 @@ export function buildCoach(input: { mock: MockResultSource; answerOf: (part: Exa
   const main = report?.main ?? null;
   const screen = screenOf(part, answer, main);
   const own = mock.parts.find((p) => p.part === part)!;
+  const single = attemptOfSession(mock.id) !== null;
   const lines = [
     "# This learner",
     ...input.facts.map((f) => `- ${f}`),
     "",
-    "# The mock exam you are going over now",
-    ...mock.parts.map((p) => `- ${examPartLabel(p.part)}: ${p.state === "scored" && p.band ? `scored ${p.band.label} (${p.band.band} of ${p.band.bandMax})` : p.state === "not_done" ? "not done" : "no score"}`),
+    single ? "# The practice answer you are going over now (one part on its own, not a full mock)" : "# The mock exam you are going over now",
+    ...mock.parts.filter((p) => !single || p.part === part).map((p) => `- ${examPartLabel(p.part)}: ${p.state === "scored" && p.band ? `scored ${p.band.label} (${p.band.band} of ${p.band.bandMax})` : p.state === "not_done" ? "not done" : "no score"}`),
     "",
     `# The one thing to work on: ${examPartLabel(part)}`,
     main ? `- The problem (Uzbek, the result page's own words): ${line(main.problem)}` : "- No clear mistake was found: this part is the furthest from its target. Praise it and push it one step.",
@@ -165,11 +167,22 @@ async function keep<T>(key: string, read: () => Promise<T>, now = Date.now()): P
 /** For the free talk: the same knowledge, without a mock to go over. */
 export const learnerFacts = (userId: string): Promise<string[]> => keep(`${userId}:facts`, () => factsAbout(userId, null, new Date()));
 
-/** The coach for the caller's own mock; 404 for anyone else's, 409 while it is still being scored or has nothing scored. */
+/** One part done on its own (Mashq), read the way the mock result reads its parts, so the coach names the same problem. */
+async function oneAnswer(userId: string, attemptId: string): Promise<MockResultSource> {
+  const [attempt, { done }] = await Promise.all([getAttemptViewForUser(userId, attemptId), readLessonProgress(userId)]);
+  const task = getAnySpeakingTask(attempt.taskId);
+  const part = task ? examPartOf(task) : null;
+  if (!part) throw new HttpError(404, "attempt_not_found", "Bu javob topilmadi.");
+  const own = partSourceOfAttempt(part, attempt, null, { done });
+  return { id: answerSession(attempt.id), status: "finished", createdAt: attempt.createdAt, finishedAt: attempt.createdAt, parts: EXAM_PART_IDS.map((p) => (p === part ? own : NOT_DONE_PART(p))) };
+}
+
+/** The coach for the caller's own mock or single answer; 404 for anyone else's, 409 while it is still being scored or has nothing scored. */
 export function coachFor(userId: string, mockId: string): Promise<Coach> {
   return keep(`${userId}:${mockId}`, async () => {
     const demo = mockId === DEMO_MOCK_ID; // a made-up mock, to try the coach without a 15-minute exam
-    const mock = demo ? await demoMockResult() : await getMockResult(userId, mockId);
+    const single = attemptOfSession(mockId);
+    const mock = demo ? await demoMockResult() : single !== null ? await oneAnswer(userId, single) : await getMockResult(userId, mockId);
     if (mock.parts.some((p) => p.state === "scoring")) throw new HttpError(409, "mock_scoring", "Mock hali baholanmoqda.");
     const answers = new Map<ExamPartId, CoachAnswer>();
     for (const p of mock.parts) {
@@ -177,7 +190,7 @@ export function coachFor(userId: string, mockId: string): Promise<Coach> {
       const answer = answerFrom(demo ? await demoMockAnswer(p.part) : await getAttemptViewForUser(userId, p.attemptId));
       if (answer) answers.set(p.part, answer);
     }
-    const facts = demo ? ["Full mock exams finished so far: 2 (this one included).", "Their real exam is in 9 days."] : await factsAbout(userId, mockId, new Date());
+    const facts = demo ? ["Full mock exams finished so far: 2 (this one included).", "Their real exam is in 9 days."] : await factsAbout(userId, single === null ? mockId : null, new Date());
     const coach = buildCoach({ mock, answerOf: (part) => answers.get(part) ?? null, facts });
     if (!coach) throw new HttpError(409, "mock_not_scored", "Bu mockda baholangan qism yo’q.");
     return coach;

@@ -35,20 +35,25 @@ export interface AiCallRecord {
   model: string;
   inputTokens: number | null;
   outputTokens: number | null;
+  /** The part of `inputTokens` Google had kept from an earlier call (context caching): billed at a tenth. Not stored. */
+  cachedInputTokens?: number;
 }
 
 /** USD for one call: the development mock costs nothing; an unknown model is priced at the dearest listed price. */
-export function aiCallCost(call: Pick<AiCallRecord, "provider" | "model" | "inputTokens" | "outputTokens">): number | null {
+export function aiCallCost(call: Pick<AiCallRecord, "provider" | "model" | "inputTokens" | "outputTokens" | "cachedInputTokens">): number | null {
   if (call.provider === "mock") return 0;
-  return costUsd(call, priceFor(call.model) ?? FALLBACK_BUDGET_PRICE);
+  const inputTokens = call.inputTokens === null ? null : call.inputTokens - 0.9 * Math.min(call.cachedInputTokens ?? 0, call.inputTokens);
+  return costUsd({ inputTokens, outputTokens: call.outputTokens }, priceFor(call.model) ?? FALLBACK_BUDGET_PRICE);
 }
 
 /** Store one call. Never throws: losing a cost line must not fail a student's result. */
 export async function recordAiCall(call: AiCallRecord, now = new Date()): Promise<void> {
+  const { cachedInputTokens: _priced, ...row } = call;
+  void _priced;
   try {
     await (await getDb())
       .insert(aiCalls)
-      .values({ id: newId(), ...call, costUsd: aiCallCost(call), createdAt: now.toISOString() })
+      .values({ id: newId(), ...row, costUsd: aiCallCost(call), createdAt: now.toISOString() })
       .run();
   } catch (error) {
     logger.warn("Could not store an AI call's cost", { error, attemptId: call.attemptId, kind: call.kind });

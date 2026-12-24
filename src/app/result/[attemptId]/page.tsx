@@ -10,6 +10,9 @@ import type { AttemptView } from "@/domain/speaking/attempt";
 import { toPublicTask } from "@/domain/speaking/task";
 import { Part3AttemptResult } from "@/features/part3/Part3AttemptResult";
 import { AttemptResult } from "@/features/result/AttemptResult";
+import { answerSession } from "@/domain/voice-chat";
+import { VoiceChatCard } from "@/features/voice-chat/VoiceChatCard";
+import { canTalkToCefro } from "@/server/voice-chat/access";
 import { isMockRetry } from "@/domain/credits";
 import { lesson7AiOn, retryNoteFor } from "@/server/access/access-store";
 import { examPartOf } from "@/domain/speaking/exam-part";
@@ -59,6 +62,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
   // The lesson rule needs the student's finished lessons; the quick-wins switch shows what it finds (docs/quick-wins.md).
   const lessonsDone = (await readLessonProgress(userId)).done;
   const quickWins = await quickWinsFor({ mock: isMockQuery(query ?? {}) });
+  const coach = (await canTalkToCefro(userId)) ? <VoiceChatCard mockId={answerSession(attempt.id)} /> : null;
   // The header's back link: History if that is where the student came from, else the mock this part belongs to.
   const back = resultBack({ referer: (await headers()).get("referer"), mockId: await fullMockSessionIdOfAttempt(userId, attempt.id) });
 
@@ -79,6 +83,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
           explain={await explainV2For({ mock: isMockQuery(query ?? {}) })}
           quickWins={quickWins}
           lessonsDone={lessonsDone}
+          coach={coach}
         />
         <ResultExtras userId={userId} attempt={attempt} />
       </AppShell>
@@ -116,6 +121,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
         explain={await explainV2For({ mock: isMockQuery(query ?? {}) })}
         quickWins={quickWins}
         lessonsDone={lessonsDone}
+        coach={coach}
       />
       <ResultExtras userId={userId} attempt={attempt} />
     </AppShell>

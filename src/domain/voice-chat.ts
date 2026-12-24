@@ -15,8 +15,14 @@ export type VoiceEvent =
   | { type: "end"; voice: boolean }
   | { type: "failed" };
 
+/** One scored answer outside a mock, as the talk page and the API name it in `?mock=`. */
+const ANSWER = "answer-";
+export const answerSession = (attemptId: string): string => ANSWER + attemptId;
+export const attemptOfSession = (id: string): string | null => (id.startsWith(ANSWER) ? id.slice(ANSWER.length) : null);
+
 /** A coach session after a mock, as the screen shows it: the question to try again. */
 export interface CoachScreen {
+  /** The mock's id, or `answerSession(attemptId)` for one part done on its own. */
   mockId: string;
   partLabel: string;
   question: string;

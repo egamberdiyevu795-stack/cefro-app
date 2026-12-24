@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon, PillAction, PillButton, cx, styles } from "@/components/ds";
 import { LogoMark } from "@/components/ds/LogoLockup";
 import { VOICE_COPY as say } from "@/content/copy/voice";
-import { VOICE_RATE, type CoachScreen, type VoiceEvent, type VoiceTurn } from "@/domain/voice-chat";
+import { attemptOfSession, VOICE_RATE, type CoachScreen, type VoiceEvent, type VoiceTurn } from "@/domain/voice-chat";
 import { VOICE_SECONDS } from "@/config/voice";
 import { VoiceRefused, prepare, samplesFrom, talk } from "./voice-client";
 import { WAVE_HEIGHT, WAVE_WIDTH, clock, freshEar, hear, loudness, smooth, toBars, turnOver, wavePath, wordsSaid } from "./voice-wave";
@@ -420,6 +420,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   }, []);
 
   const mock = coach?.mockId ?? null;
+  const single = mock !== null && attemptOfSession(mock) !== null;
   useEffect(() => {
     let here = true;
     void prepare(mock).then((no) => {
@@ -476,7 +477,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
         {question && (
           <section className="mt-4 rounded-card bg-card p-4 shadow-card" data-testid="voice-question">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-label text-fg-muted">{coach ? say.coachQuestion(coach.partLabel) : say.question}</p>
+              <p className="text-label text-fg-muted">{coach ? (single ? say.answerQuestion : say.coachQuestion)(coach.partLabel) : say.question}</p>
               {!coach && questions.length > 1 && (
                 <button
                   type="button"
@@ -512,7 +513,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
 
         <div ref={list} className="mt-3 min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" data-testid="voice-messages">
           <div className="flex min-h-full flex-col justify-end gap-3 py-2">
-            {messages.length === 0 && phase === "idle" && <p className="mb-auto mt-auto px-6 text-center text-lead text-fg-muted">{coach ? say.coachEmpty : say.empty}</p>}
+            {messages.length === 0 && phase === "idle" && <p className="mb-auto mt-auto px-6 text-center text-lead text-fg-muted">{!coach ? say.empty : single ? say.answerEmpty : say.coachEmpty}</p>}
             {messages.map((m, i) =>
               m.from === "student" ? (
                 <div key={m.id} className="ml-auto max-w-[88%] rounded-card rounded-br-md bg-primary px-4 py-3 text-on-primary" data-testid="voice-student">

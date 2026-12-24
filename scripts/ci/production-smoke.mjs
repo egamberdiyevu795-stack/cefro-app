@@ -10,7 +10,10 @@
 //   - the attempt is visible to the same cookie  -> the server side is fine;
 //   - the attempt is a 404 to the same cookie     -> the server (database, region, instance) loses it;
 //   - every API response sets a NEW identity      -> the cookie is not being kept, so each request is a new visitor.
-// It writes what any visitor writes (an anonymous user, a practice session, one failed attempt with a tiny recording).
+// AI scoring needs an account (SCORING_ACCOUNT_REQUIRED), so the expected answer to this visitor's upload is
+// 401 `account_required`: the flow ends there and passes. With that switch off, the attempt is created and polled as above.
+// It writes what any visitor writes (an anonymous user, a practice session and, only with that switch off, one failed
+// attempt with a tiny recording).
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -45,7 +48,7 @@ const regionOf = (response) => (response.headers.get("x-vercel-id") ?? "").split
 
 /**
  * @param {{ base: string, fetchImpl?: typeof fetch, log?: (line: string) => void, polls?: number, pollDelayMs?: number }} options
- * @returns {Promise<{ cookieKept: boolean, attemptVisible: boolean, identityChanges: number, statuses: number[] }>}
+ * @returns {Promise<{ cookieKept: boolean, pagesOk: boolean, accountRequired: boolean, attemptVisible: boolean, identityChanges: number, statuses: number[] }>}
  */
 export async function smoke({ base, fetchImpl = fetch, log = console.log, polls = 6, pollDelayMs = 2000 }) {
   const jar = new Map();
@@ -79,6 +82,9 @@ export async function smoke({ base, fetchImpl = fetch, log = console.log, polls 
   const session = await call("3. POST /api/sessions", "/api/sessions", { method: "POST" });
   const sessionId = (await session.json().catch(() => ({}))).sessionId;
 
+  const pagesOk = page.ok && me.ok && session.ok && typeof sessionId === "string";
+  if (!pagesOk) log("   the page, the account or the session did not answer as expected (a 3xx: this address only redirects)");
+
   const audio = new Uint8Array(4096).fill(1);
   audio.set([0x1a, 0x45, 0xdf, 0xa3], 0); // a WebM header, then noise: enough to be accepted as an upload
   const form = new FormData();
@@ -90,8 +96,9 @@ export async function smoke({ base, fetchImpl = fetch, log = console.log, polls 
   const body = await created.json().catch(() => ({}));
   const attemptId = body?.attempt?.id;
   if (!created.ok || typeof attemptId !== "string") {
-    log(`   the upload was not accepted (${body?.error?.code ?? "no error code"})`);
-    return { cookieKept, attemptVisible: false, identityChanges, statuses: [created.status] };
+    const accountRequired = created.status === 401 && body?.error?.code === "account_required";
+    log(accountRequired ? "   scoring needs an account (account_required): expected for a visitor" : `   the upload was not accepted (${body?.error?.code ?? "no error code"})`);
+    return { cookieKept, pagesOk, accountRequired, attemptVisible: false, identityChanges, statuses: [created.status] };
   }
 
   const statuses = [];
@@ -116,7 +123,15 @@ export async function smoke({ base, fetchImpl = fetch, log = console.log, polls 
   log(`cookie kept after the page: ${cookieKept ? "yes" : "NO"}`);
   log(`identity changed during the flow: ${identityChanges === 0 ? "no" : `YES (${identityChanges}x)`}`);
   log(`attempt visible to the identity that created it: ${attemptVisible ? "yes" : "NO"} (poll statuses: ${statuses.join(", ")})`);
-  return { cookieKept, attemptVisible, identityChanges, statuses };
+  return { cookieKept, pagesOk, accountRequired: false, attemptVisible, identityChanges, statuses };
+}
+
+/**
+ * The visitor got as far as a visitor should: one identity throughout, and either the account rule or their own attempt.
+ * @param {Awaited<ReturnType<typeof smoke>>} result
+ */
+export function passed(result) {
+  return result.pagesOk && result.cookieKept && result.identityChanges === 0 && (result.accountRequired || result.attemptVisible);
 }
 
 async function main() {
@@ -129,7 +144,8 @@ async function main() {
   }
   try {
     const result = await smoke({ base });
-    if (!result.attemptVisible || !result.cookieKept || result.identityChanges > 0) process.exit(1);
+    console.log(passed(result) ? "PASSED" : "FAILED");
+    if (!passed(result)) process.exit(1);
   } catch (error) {
     console.error(`::error::production-smoke: ${error instanceof Error ? error.message : "request failed"}`);
     process.exit(1);

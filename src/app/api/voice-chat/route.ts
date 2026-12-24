@@ -6,7 +6,9 @@ import { findCurrentUserId } from "@/server/identity/current-user";
 import { logger } from "@/server/logging/logger";
 import { canTalkToCefro } from "@/server/voice-chat/access";
 import { getVoiceModel } from "@/server/voice-chat/voice";
-import { parseTurns, withoutTags, type VoiceEvent } from "@/domain/voice-chat";
+import { coachFor, COACH_TRIES, learnerFacts } from "@/server/voice-chat/coach";
+import type { TalkContext } from "@/server/voice-chat/prompt";
+import { parseTurns, triesIn, withoutTags, type VoiceEvent } from "@/domain/voice-chat";
 
 export const maxDuration = 90;
 
@@ -14,7 +16,8 @@ export const maxDuration = 90;
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
 /**
- * One turn of "Cefro bilan suhbat" (multipart: audio, question?, turns?). Answers with lines of JSON (domain/voice-chat.ts):
+ * One turn of "Cefro bilan suhbat" (multipart: audio, question?, turns?). With `mock` it is the
+ * coach going over that mock of the caller's; `opening=1` instead of audio lets the coach speak first. Answers with lines of JSON (domain/voice-chat.ts):
  * his words first, then his voice as it is made. The recording is heard once and never stored. 404 for anyone who may not
  * use it yet.
  */
@@ -25,16 +28,32 @@ export const POST = withErrorHandling(async (request: Request) => {
   await assertAiAvailable();
 
   const form = await parseFormData(await readBodyWithLimit(request, MAX_BODY_BYTES), request.headers.get("content-type"));
-  const file = form.get("audio");
-  if (!(file instanceof Blob)) throw new HttpError(400, "missing_audio", "Yozuv kelmadi.");
-  const audio = Buffer.from(await file.arrayBuffer());
-  const mimeType = file.type.split(";")[0].trim().toLowerCase();
-  const container = containerForMime(mimeType);
-  if (!container || sniffAudioContainer(audio) !== container) throw new HttpError(415, "unsupported_audio", "Bu audio turi mos emas.");
+  const mockId = form.get("mock");
+  const coach = typeof mockId === "string" && mockId ? await coachFor(userId, mockId) : null;
+  const opening = coach !== null && form.get("opening") === "1";
+  let audio: { data: Buffer; mimeType: string } | null = null;
+  if (!opening) {
+    const file = form.get("audio");
+    if (!(file instanceof Blob)) throw new HttpError(400, "missing_audio", "Yozuv kelmadi.");
+    const data = Buffer.from(await file.arrayBuffer());
+    const mimeType = file.type.split(";")[0].trim().toLowerCase();
+    const container = containerForMime(mimeType);
+    if (!container || sniffAudioContainer(data) !== container) throw new HttpError(415, "unsupported_audio", "Bu audio turi mos emas.");
+    audio = { data, mimeType };
+  }
   const asked = form.get("question");
   const question = typeof asked === "string" && asked.trim() ? asked.trim().slice(0, 600) : null;
   const history = form.get("turns");
   const turns = parseTurns(typeof history === "string" ? history : null);
+
+  const left = COACH_TRIES - triesIn(turns) - 1;
+  const last = coach !== null && !opening && left <= 0;
+  const context: TalkContext = {
+    question,
+    turns,
+    facts: coach ? [] : await learnerFacts(userId),
+    coach: coach && { brief: coach.brief, step: opening ? "opening" : last ? "last" : "try", left },
+  };
 
   const model = getVoiceModel();
   const { signal } = request;
@@ -45,11 +64,11 @@ export const POST = withErrorHandling(async (request: Request) => {
         if (!signal.aborted) controller.enqueue(lines.encode(`${JSON.stringify(event)}\n`));
       };
       try {
-        const reply = await model.reply({ audio, mimeType, question, turns, signal });
+        const reply = await model.reply({ ...context, audio, signal });
         await recordAiCall({ userId, attemptId: null, kind: "voice", ...reply.usage });
         if (reply.say === null) tell({ type: "silent" });
         else {
-          tell({ type: "reply", heard: reply.heard, text: withoutTags(reply.say) });
+          tell({ type: "reply", heard: reply.heard, text: withoutTags(reply.say), ...(last ? { last } : {}) });
           let voice = false;
           try {
             const sound = model.speak(reply.say, signal);

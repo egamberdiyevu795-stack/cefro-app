@@ -6,7 +6,7 @@ export type VoiceTurn = { heard: string; said: string };
 /** The answer arrives as lines of JSON, so Cefro starts speaking before his whole voice is ready. */
 export type VoiceEvent =
   /** `heard`: what the student said; `text`: Cefro's words, without the voice's tags. */
-  | { type: "reply"; heard: string; text: string }
+  | { type: "reply"; heard: string; text: string; /** The coach said goodbye: the session is over. */ last?: boolean }
   /** Nobody spoke in the recording: nothing is answered. */
   | { type: "silent" }
   /** 16-bit mono sound at 24 kHz, base64. */
@@ -14,6 +14,23 @@ export type VoiceEvent =
   /** `voice` false: his words are there but the sound failed. */
   | { type: "end"; voice: boolean }
   | { type: "failed" };
+
+/** A coach session after a mock, as the screen shows it: the question to try again. */
+export interface CoachScreen {
+  mockId: string;
+  partLabel: string;
+  question: string;
+  /** Under it: Part 2's question(s), or Part 3's points. */
+  details: string[];
+  /** Part 1.2's two pictures. */
+  images: { src: string; alt: string; width: number; height: number }[];
+  /** How many times the student speaks before the coach ends the session. */
+  tries: number;
+  lesson: { title: string; href: string } | null;
+}
+
+/** How many times the student has spoken (the coach's opening has no student words). */
+export const triesIn = (turns: readonly VoiceTurn[]): number => turns.filter((t) => t.heard.trim() !== "").length;
 
 export const VOICE_RATE = 24_000;
 export const MAX_TURNS_KEPT = 8;

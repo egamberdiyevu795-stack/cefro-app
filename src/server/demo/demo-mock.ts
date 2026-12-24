@@ -136,6 +136,11 @@ function demoTeacher(part: ExamPartId, band: number, labels: readonly { band: nu
   return teacherRatingOf({ agrees: teacherBand === band, teacherBand: teacherBand === band ? null : teacherBand, appBand: band }, labels);
 }
 
+/** What the demo student answered in one part (the voice coach's sample, server/voice-chat/coach.ts). */
+export async function demoMockAnswer(part: ExamPartId): Promise<AttemptView | null> {
+  return (await demoViews())[part]?.view ?? null;
+}
+
 /** The demo mock as the result page reads it. */
 export async function demoMockResult(options: DemoMockOptions = {}): Promise<MockResultSource> {
   const state = options.state ?? "finished";

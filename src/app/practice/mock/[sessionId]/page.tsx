@@ -15,6 +15,8 @@ import { demoMockOptions, demoMockResult, DEMO_MOCK_ID } from "@/server/demo/dem
 import { HttpError } from "@/server/errors";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { explainV2For, quickWinsFor } from "@/server/explain/flag";
+import { VoiceChatCard } from "@/features/voice-chat/VoiceChatCard";
+import { canTalkToCefro } from "@/server/voice-chat/access";
 import { getMockResult } from "@/server/sessions/mock-result";
 
 export const metadata: Metadata = { title: "Mock natijasi" };
@@ -68,7 +70,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
   );
   return (
     <AppShell flags={FEATURE_FLAGS} account="real">
-      <MockResult initial={result} explain={await explainV2For()} quickWins={await quickWinsFor()} practiceHref="/practice" pricingHref="/pricing?manba=mock-natija" retryNote={await retryNoteFor(userId!)} after={after} />
+      <MockResult initial={result} explain={await explainV2For()} quickWins={await quickWinsFor()} practiceHref="/practice" pricingHref="/pricing?manba=mock-natija" retryNote={await retryNoteFor(userId!)} after={after} coach={(await canTalkToCefro(userId)) ? <VoiceChatCard mockId={result.id} /> : null} />
     </AppShell>
   );
 }

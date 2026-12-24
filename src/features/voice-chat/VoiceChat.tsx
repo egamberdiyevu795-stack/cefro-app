@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Icon, cx, styles } from "@/components/ds";
+import { Icon, PillAction, PillButton, cx, styles } from "@/components/ds";
 import { LogoMark } from "@/components/ds/LogoLockup";
 import { VOICE_COPY as say } from "@/content/copy/voice";
-import { VOICE_RATE, type VoiceEvent, type VoiceTurn } from "@/domain/voice-chat";
+import { VOICE_RATE, type CoachScreen, type VoiceEvent, type VoiceTurn } from "@/domain/voice-chat";
 import { samplesFrom, talk } from "./voice-client";
 import { WAVE_HEIGHT, WAVE_WIDTH, clock, freshEar, hear, loudness, smooth, toBars, turnOver, wavePath, wordsSaid } from "./voice-wave";
 
@@ -43,6 +43,7 @@ function freshLive() {
     words: [] as string[],
     letters: 0,
     said: 0,
+    last: false,
   };
 }
 
@@ -50,8 +51,11 @@ function freshLive() {
  * Cefro bilan suhbat: a real talk. Hold the button and speak (or hands-free: it hears the end by itself); the recording goes to
  * /api/voice-chat, Cefro hears it, and his answer starts playing while it is still being made, its words lighting up. The wave
  * is blue for the student and orange for Cefro. The talk lives on this screen only: nothing is stored.
+ *
+ * With `coach` it is the session after a mock: Cefro speaks first about the one main mistake, the student tries that moment
+ * again, and after a few tries he ends it with the lesson to do next.
  */
-export function VoiceChat({ questions, backHref }: { questions: readonly string[]; backHref: string }) {
+export function VoiceChat({ questions, backHref, coach = null }: { questions: readonly string[]; backHref: string; coach?: CoachScreen | null }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [messages, setMessages] = useState<Message[]>([]);
   const [asked, setAsked] = useState(0);
@@ -60,6 +64,7 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
   const [locked, setLocked] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [said, setSaid] = useState(0);
+  const [over, setOver] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   const live = useRef(freshLive());
@@ -72,7 +77,7 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
   const lines = useRef<(SVGPathElement | null)[]>([]);
   const halo = useRef<HTMLSpanElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const question = questions.length ? questions[asked % questions.length] : null;
+  const question = coach ? coach.question : questions.length ? questions[asked % questions.length] : null;
 
   function go(next: Phase) {
     live.current.phase = next;
@@ -172,10 +177,20 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
     current.recorder.stop();
   }
 
-  async function ask(audio: Blob, id: number, call: AbortController) {
+  /** The coach speaks first. A tap starts it: phones play no sound before one. */
+  function begin() {
+    open();
+    setNote(null);
+    const call = new AbortController();
+    live.current.call = call;
+    go("thinking");
+    void ask(null, 0, call);
+  }
+
+  async function ask(audio: Blob | null, id: number, call: AbortController) {
     const l = live.current;
     try {
-      await talk({ audio, question, turns: turns.current, signal: call.signal }, (event) => {
+      await talk({ audio, question, turns: turns.current, mock: coach?.mockId ?? null, signal: call.signal }, (event) => {
         if (!call.signal.aborted) answer(event, id);
       });
     } catch {
@@ -195,6 +210,7 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
       go("idle");
     } else if (event.type === "reply") {
       turns.current = [...turns.current, { heard: event.heard, said: event.text }];
+      l.last = event.last === true;
       l.words = event.text.split(/\s+/).filter(Boolean);
       l.letters = event.text.length;
       l.said = 0;
@@ -211,6 +227,7 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
       if (!event.voice) {
         showWords();
         setSaid(l.words.length);
+        if (l.last) setOver(true);
         go("idle");
       } else if (l.players.size === 0) done();
     }
@@ -252,7 +269,11 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
     const l = live.current;
     l.said = l.words.length;
     setSaid(l.said);
-    if (handsRef.current) void listen();
+    if (l.last) {
+      quiet();
+      setOver(true);
+      go("idle");
+    } else if (handsRef.current) void listen();
     else {
       quiet();
       go("idle");
@@ -263,6 +284,7 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
     quiet();
     turns.current = [];
     setMessages([]);
+    setOver(false);
     setLocked(false);
     setNote(null);
     go("idle");
@@ -368,6 +390,7 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
   const status = phase === "idle" ? say.ready : phase === "listening" ? say.listening : phase === "thinking" ? say.thinking : say.speaking;
   const hint =
     phase === "listening" ? (hands ? say.hintAuto : locked ? say.hintLocked : say.hintRelease) : phase === "speaking" ? say.hintInterrupt : phase === "thinking" ? "" : hands ? say.hintTap : say.hintHold;
+  const waiting = coach !== null && messages.length === 0 && phase === "idle";
   const round = cx("inline-flex size-12 items-center justify-center rounded-full bg-card text-fg shadow-card transition-colors hover:bg-well", styles.FOCUS_RING);
   const side = "flex w-20 flex-col items-center gap-1.5 text-label text-fg-muted";
 
@@ -397,8 +420,8 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
         {question && (
           <section className="mt-4 rounded-card bg-card p-4 shadow-card" data-testid="voice-question">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-label text-fg-muted">{say.question}</p>
-              {questions.length > 1 && (
+              <p className="text-label text-fg-muted">{coach ? say.coachQuestion(coach.partLabel) : say.question}</p>
+              {!coach && questions.length > 1 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -415,12 +438,25 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
             <p className="mt-1 text-title font-medium" lang="en">
               {question}
             </p>
+            {coach?.details.map((detail) => (
+              <p key={detail} className="mt-1.5 text-body text-fg-muted" lang="en">
+                {detail}
+              </p>
+            ))}
+            {coach && coach.images.length > 0 && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {coach.images.map((image) => (
+                  // eslint-disable-next-line @next/next/no-img-element -- the exam's own small pictures, as on its result page
+                  <img key={image.src} src={image.src} alt={image.alt} width={image.width} height={image.height} className="h-24 w-full rounded-tile object-cover" />
+                ))}
+              </div>
+            )}
           </section>
         )}
 
         <div ref={list} className="mt-3 min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" data-testid="voice-messages">
           <div className="flex min-h-full flex-col justify-end gap-3 py-2">
-            {messages.length === 0 && phase === "idle" && <p className="mb-auto mt-auto px-6 text-center text-lead text-fg-muted">{say.empty}</p>}
+            {messages.length === 0 && phase === "idle" && <p className="mb-auto mt-auto px-6 text-center text-lead text-fg-muted">{coach ? say.coachEmpty : say.empty}</p>}
             {messages.map((m, i) =>
               m.from === "student" ? (
                 <div key={m.id} className="ml-auto max-w-[88%] rounded-card rounded-br-md bg-primary px-4 py-3 text-on-primary" data-testid="voice-student">
@@ -495,9 +531,25 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
         </svg>
 
         <p className="mt-1 min-h-6 text-center text-label tabular-nums text-fg-muted" role="status" data-testid="voice-line">
-          {note ?? (phase === "listening" ? `${clock(seconds * 1000)} · ${hint}` : hint)}
+          {note ?? (over ? "" : waiting ? say.coachStartHint : phase === "listening" ? `${clock(seconds * 1000)} · ${hint}` : hint)}
         </p>
 
+        {over ? (
+          <div className="mt-2 grid gap-2" data-testid="voice-over">
+            {coach?.lesson && (
+              <PillButton href={coach.lesson.href} size="lg" icon="book" className="w-full">
+                {coach.lesson.title}
+              </PillButton>
+            )}
+            <PillButton href={backHref} variant="quiet" size="lg" className="w-full">
+              {say.coachBack}
+            </PillButton>
+          </div>
+        ) : waiting ? (
+          <PillAction size="lg" onClick={begin} className="mt-2 w-full" testId="voice-begin">
+            {say.coachStart}
+          </PillAction>
+        ) : (
         <div className="mt-2 flex items-start justify-between">
           <span className={side}>
             <button
@@ -562,6 +614,7 @@ export function VoiceChat({ questions, backHref }: { questions: readonly string[
             <span aria-hidden="true">{say.again}</span>
           </span>
         </div>
+        )}
       </div>
     </main>
   );

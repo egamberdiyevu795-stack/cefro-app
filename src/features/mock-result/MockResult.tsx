@@ -39,7 +39,10 @@ export function MockResult({
   explain = false,
   quickWins = false,
   after = null,
+  coach = null,
 }: {
+  /** "Cefro tushuntirib bersin", under the level once every part is scored; null for who may not use it. */
+  coach?: React.ReactNode;
   /** Shown under the buttons once the mock is scored (not in the demo): the feedback question and the "Fikr bildirish" link. */
   after?: React.ReactNode;
   /** QUICK_WINS (server/explain/flag.ts): one quick win and one lesson instead of the plan's steps (docs/quick-wins.md). Needs `explain`. */
@@ -99,6 +102,7 @@ export function MockResult({
       </p>
       <div className="grid gap-4">
         {view.scoring ? <WaitingCard view={view} /> : <LevelCard view={view} />}
+        {!view.scoring && view.rows.some((r) => r.state === "scored") && coach}
         {view.plan && <PlanCard plan={view.plan} demo={demo} steps={!showQuickWins} />}
         {showQuickWins && view.quickWins && (view.quickWins.report ? <TeacherReportCard report={demo ? withDemoLinks(view.quickWins.report) : view.quickWins.report} partLabel={examPartLabel(view.quickWins.report.part)} /> : <QuickWinsCards view={view.quickWins} demo={demo} />)}
         <PartsCard rows={view.rows} quickWins={showQuickWins} />

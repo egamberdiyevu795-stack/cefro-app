@@ -4,8 +4,8 @@ import { aiCallParams, createGeminiClient } from "@/server/ai-observability";
 import { getEnv } from "@/server/config/env";
 import { HttpError, ProviderError } from "@/server/errors";
 import { mapGeminiError } from "@/server/evaluation/gemini-evaluation-model";
-import { VOICE_RATE, type VoiceTurn } from "@/domain/voice-chat";
-import { REPLY_SCHEMA, SYSTEM_PROMPT, VOICE_STYLE, contextText } from "./prompt";
+import { VOICE_RATE, triesIn } from "@/domain/voice-chat";
+import { REPLY_SCHEMA, VOICE_STYLE, contextText, systemPrompt, type TalkContext } from "./prompt";
 
 export interface VoiceUsage {
   provider: string;
@@ -22,7 +22,8 @@ export interface VoiceReply {
 
 /** Hears a turn and answers it; speaks a text. The two steps are apart so the words show even when the sound fails. */
 export interface VoiceModel {
-  reply(turn: { audio: Buffer; mimeType: string; question: string | null; turns: readonly VoiceTurn[]; signal?: AbortSignal }): Promise<VoiceReply>;
+  /** `audio` null: the coach opens the session, nobody has spoken yet. */
+  reply(turn: TalkContext & { audio: { data: Buffer; mimeType: string } | null; signal?: AbortSignal }): Promise<VoiceReply>;
   /** Raw 16-bit mono sound at 24 kHz, as it is made. Returns what it cost. */
   speak(text: string, signal?: AbortSignal): AsyncGenerator<Buffer, VoiceUsage>;
 }
@@ -33,16 +34,16 @@ const SPEAK_TIMEOUT_MS = 45_000;
 export class GeminiVoiceModel implements VoiceModel {
   constructor(private readonly options: { apiKey: string; replyModel: string; speechModel: string; voice: string }) {}
 
-  async reply({ audio, mimeType, question, turns, signal }: Parameters<VoiceModel["reply"]>[0]): Promise<VoiceReply> {
+  async reply({ audio, signal, ...context }: Parameters<VoiceModel["reply"]>[0]): Promise<VoiceReply> {
     const { apiKey, replyModel } = this.options;
     const client = createGeminiClient({ apiKey, httpOptions: { timeout: REPLY_TIMEOUT_MS, retryOptions: { attempts: 2 } } });
     let response;
     try {
       response = await client.models.generateContent({
         model: replyModel,
-        contents: [{ role: "user", parts: [{ text: contextText(question, turns) }, { inlineData: { mimeType, data: audio.toString("base64") } }] }],
+        contents: [{ role: "user", parts: [{ text: contextText(context) }, ...(audio ? [{ inlineData: { mimeType: audio.mimeType, data: audio.data.toString("base64") } }] : [])] }],
         config: {
-          systemInstruction: SYSTEM_PROMPT,
+          systemInstruction: systemPrompt(context),
           temperature: 1,
           maxOutputTokens: 2_000,
           responseMimeType: "application/json",
@@ -66,8 +67,8 @@ export class GeminiVoiceModel implements VoiceModel {
     const say = typeof parsed.say === "string" ? parsed.say.trim() : "";
     const usage = response.usageMetadata;
     return {
-      heard,
-      say: parsed.speech === true && heard && say ? say : null,
+      heard: audio ? heard : "",
+      say: say && (!audio || (parsed.speech === true && heard)) ? say : null,
       usage: {
         provider: "gemini",
         model: response.modelVersion ?? replyModel,
@@ -102,10 +103,12 @@ export class GeminiVoiceModel implements VoiceModel {
 
 /** For development and the browser tests: no AI, a short tone as the voice. */
 export class MockVoiceModel implements VoiceModel {
-  async reply({ audio, turns }: Parameters<VoiceModel["reply"]>[0]): Promise<VoiceReply> {
+  async reply({ audio, turns, coach }: Parameters<VoiceModel["reply"]>[0]): Promise<VoiceReply> {
     const usage = { provider: "mock", model: "mock-voice", inputTokens: 0, outputTokens: 0 };
-    if (audio.byteLength < 100) return { heard: "", say: null, usage };
-    return { heard: `My friend gave me advice number ${turns.length + 1}`, say: `<laugh> Sinov javobi ${turns.length + 1}. Bu haqiqiy AI emas!`, usage };
+    if (!audio) return { heard: "", say: "Sinov murabbiyi: mockingizni ko‘rdim. Shu savolga yana javob bering.", usage };
+    if (coach?.step === "last") return { heard: "I think people need advice because it helps", say: "Sinov: bugunga yetarli!", usage };
+    if (audio.data.byteLength < 100) return { heard: "", say: null, usage };
+    return { heard: `My friend gave me advice number ${triesIn(turns) + 1}`, say: `<laugh> Sinov javobi ${triesIn(turns) + 1}. Bu haqiqiy AI emas!`, usage };
   }
   async *speak(): AsyncGenerator<Buffer, VoiceUsage> {
     const piece = VOICE_RATE / 4;

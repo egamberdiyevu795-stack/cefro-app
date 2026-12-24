@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
+import { wav } from "./wav";
 import { describe, expect, it } from "vitest";
 import { withoutTags, type VoiceTurn } from "@/domain/voice-chat";
 import { GeminiVoiceModel } from "@/server/voice-chat/voice";
@@ -17,23 +18,6 @@ const LEARNER = [
   "Cefro, men uzbekcha gapirsam bo'ladimi? Juda qiyin savol ekan.",
   "I think young people should not always follow advice from older people, because sometimes the world has changed. For instance, my grandfather told me to become an accountant, but now computers can do this job.",
 ];
-
-function wav(pcm: Buffer, rate = 24_000): Buffer {
-  const head = Buffer.alloc(44);
-  head.write("RIFF", 0);
-  head.writeUInt32LE(36 + pcm.length, 4);
-  head.write("WAVEfmt ", 8);
-  head.writeUInt32LE(16, 16);
-  head.writeUInt16LE(1, 20);
-  head.writeUInt16LE(1, 22);
-  head.writeUInt32LE(rate, 24);
-  head.writeUInt32LE(rate * 2, 28);
-  head.writeUInt16LE(2, 32);
-  head.writeUInt16LE(16, 34);
-  head.write("data", 36);
-  head.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([head, pcm]);
-}
 
 async function speech(model: GeminiVoiceModel, text: string) {
   const from = performance.now();
@@ -66,7 +50,7 @@ describe.skipIf(!apiKey)("Cefro's voice, live", () => {
     for (const [i, line] of LEARNER.entries()) {
       const recording = wav((await speech(learner, line)).pcm);
       const from = performance.now();
-      const reply = await cefro.reply({ audio: recording, mimeType: "audio/wav", question: QUESTION, turns });
+      const reply = await cefro.reply({ audio: { data: recording, mimeType: "audio/wav" }, question: QUESTION, turns });
       const thought = performance.now() - from;
       expect(reply.say, line).not.toBeNull();
       const said = await speech(cefro, reply.say!);
@@ -86,13 +70,13 @@ describe.skipIf(!apiKey)("Cefro's voice, live", () => {
     // Correct English must not be "corrected": read these by eye.
     for (const line of ["The world has changed a lot since my parents were young.", "I have been learning English for three years, and my teacher advised me to read more books.", "He goes to school every day, but he don't like it."]) {
       const recording = wav((await speech(learner, line)).pcm);
-      for (let n = 0; n < 3; n++) report.push(`- "${line}" → ${(await cefro.reply({ audio: recording, mimeType: "audio/wav", question: null, turns: [] })).say}`);
+      for (let n = 0; n < 3; n++) report.push(`- "${line}" → ${(await cefro.reply({ audio: { data: recording, mimeType: "audio/wav" }, question: null, turns: [] })).say}`);
     }
     // The faster voice, for comparison, and what a listener hears in Cefro's Uzbek.
     const lite = await speech(maker("gemini-3.8-flash-lite-tts", "Puck"), turns[0].said);
     writeFileSync("eval-reports/cefro-1-lite.wav", wav(lite.pcm));
     report.push(`\n- lite voice: first sound ${(lite.first / 1000).toFixed(1)} s, whole ${(lite.all / 1000).toFixed(1)} s, ${lite.pieces} pieces`);
-    const quiet = await cefro.reply({ audio: wav(Buffer.alloc(48_000 * 4)), mimeType: "audio/wav", question: QUESTION, turns: [] });
+    const quiet = await cefro.reply({ audio: { data: wav(Buffer.alloc(48_000 * 4)), mimeType: "audio/wav" }, question: QUESTION, turns: [] });
     report.push(`- four seconds of silence: ${quiet.say === null ? "no answer (right)" : `ANSWERED: ${quiet.heard} / ${quiet.say}`}`);
     const back = await ear.transcribe({ audio: wav(lite.pcm), mimeType: "audio/wav", language: "uz" } as never).catch((e: Error) => ({ text: e.message }));
     report.push(`- the lite voice written back: ${back.text}`, `- cost of ${LEARNER.length} turns: $${cost.toFixed(4)} (January price)`);

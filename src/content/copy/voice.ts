@@ -24,5 +24,13 @@ export const VOICE_COPY = {
   again: "Boshidan",
   silent: "Ovozingiz eshitilmadi. Yana bir marta gapiring.",
   failed: "Cefro javob bera olmadi. Yana bir marta urinib ko’ring.",
+  coachTitle: "Cefro tushuntirib bersin",
+  coachText: "Mockingizdagi bitta asosiy xatoni birga tuzatamiz.",
+  coachButton: "Cefro bilan gaplashish",
+  coachQuestion: (part: string) => `Mockdagi savolingiz · ${part}`,
+  coachEmpty: "Cefro mockingizni ko’rib chiqdi. Tayyor bo’lsangiz, boshlang.",
+  coachStart: "Boshlash",
+  coachStartHint: "Ovozni yoqib qo’ying",
+  coachBack: "Natijaga qaytish",
   noMicrophone: "Mikrofonga ruxsat bering va qayta urinib ko’ring.",
 } as const;

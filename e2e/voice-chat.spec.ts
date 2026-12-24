@@ -33,6 +33,7 @@ test("a visitor and a student: no card, no page, no answers", async ({ page }) =
   expect((await page.goto("/practice/talk"))?.status()).toBe(404);
   expect((await page.goto("/practice/talk?mock=demo-mock"))?.status()).toBe(404);
   expect((await page.request.post("/api/voice-chat", { multipart: { audio: { name: "a", mimeType: "audio/webm", buffer: Buffer.alloc(200) } } })).status()).toBe(404);
+  expect((await page.request.get("/api/voice-chat")).status()).toBe(404);
 });
 
 test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
@@ -95,6 +96,16 @@ test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
   await mic.click();
   await expect(page.getByTestId("voice-line")).toContainText("Cefro javob bera olmadi");
   await page.unroute("**/api/voice-chat");
+
+  // A limit is told when the page opens, before anybody speaks for nothing.
+  await page.route("**/api/voice-chat*", (route) => route.fulfill({ status: 429, json: { error: { code: "voice_day_limit", message: "Bugungi suhbatlar tugadi. Ertaga davom etamiz." } } }));
+  await page.reload();
+  await expect(page.getByTestId("voice-line")).toContainText("Bugungi suhbatlar tugadi");
+  await expect(mic).toBeDisabled();
+  await shot(page, "8-limit");
+  await page.unroute("**/api/voice-chat*");
+  await page.reload();
+  await expect(mic).toBeEnabled();
 
   // Hands-free: after his answer he listens again by himself.
   await page.getByTestId("voice-hands").click();

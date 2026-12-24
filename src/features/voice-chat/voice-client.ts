@@ -1,5 +1,28 @@
 import type { VoiceEvent, VoiceTurn } from "@/domain/voice-chat";
 
+/** The server said no, in words for the student (a limit, the pause switch). `text` null: something else went wrong. */
+export class VoiceRefused extends Error {
+  constructor(readonly text: string | null) {
+    super("voice-chat refused");
+  }
+}
+
+async function refusal(response: Response): Promise<VoiceRefused> {
+  const body = (await response.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+  const { code = "", message = "" } = body?.error ?? {};
+  return new VoiceRefused(message && /^(voice_\w+|ai_paused|daily_budget_reached)$/.test(code) ? message : null);
+}
+
+/** Wakes the server before it is needed, and learns early when the student may not talk now. */
+export async function prepare(mock: string | null): Promise<VoiceRefused | null> {
+  try {
+    const response = await fetch(`/api/voice-chat${mock ? `?mock=${encodeURIComponent(mock)}` : ""}`, { credentials: "same-origin", cache: "no-store" });
+    return response.ok ? null : await refusal(response);
+  } catch {
+    return null; // the turn itself will say so
+  }
+}
+
 /** Sends one turn and hands over Cefro's answer line by line, as it arrives. Throws when the server refuses or the line drops. */
 export async function talk(turn: { audio: Blob | null; question: string | null; turns: VoiceTurn[]; mock: string | null; signal: AbortSignal }, on: (event: VoiceEvent) => void): Promise<void> {
   const form = new FormData();
@@ -9,7 +32,7 @@ export async function talk(turn: { audio: Blob | null; question: string | null; 
   if (turn.question) form.set("question", turn.question);
   form.set("turns", JSON.stringify(turn.turns));
   const response = await fetch("/api/voice-chat", { method: "POST", body: form, credentials: "same-origin", signal: turn.signal });
-  if (!response.ok || !response.body) throw new Error(`voice-chat ${response.status}`);
+  if (!response.ok || !response.body) throw await refusal(response);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";
   let last: VoiceEvent["type"] | null = null;

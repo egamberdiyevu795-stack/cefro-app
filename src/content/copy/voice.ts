@@ -32,5 +32,9 @@ export const VOICE_COPY = {
   coachStart: "Boshlash",
   coachStartHint: "Ovozni yoqib qo’ying",
   coachBack: "Natijaga qaytish",
+  limitDay: "Bugungi suhbatlar tugadi. Ertaga davom etamiz.",
+  limitMonth: "30 kunlik suhbatlar tugadi.",
+  limitMock: "Bu mock bo’yicha suhbatlar tugadi.",
+  limitApp: "Cefro bugun juda ko’p gaplashdi. Ertaga qayting.",
   noMicrophone: "Mikrofonga ruxsat bering va qayta urinib ko’ring.",
 } as const;

@@ -31,6 +31,8 @@ const EARLIER_MOCKS = 3;
 const MAX_TRANSCRIPT = 5_000;
 
 export interface Coach {
+  /** The answer the session is about: its limit is counted on it. Null for the made-up mock. */
+  attemptId: string | null;
   /** For the model, in English. */
   brief: string;
   screen: CoachScreen;
@@ -122,6 +124,7 @@ export function buildCoach(input: { mock: MockResultSource; answerOf: (part: Exa
     line(answer.transcript).slice(0, MAX_TRANSCRIPT),
   ];
   return {
+    attemptId: mock.id === DEMO_MOCK_ID ? null : own.attemptId,
     brief: lines.join("\n"),
     screen: { mockId: mock.id, partLabel: examPartLabel(part), ...screen, tries: COACH_TRIES, lesson: main ? { title: main.lesson.title, href: main.lessonHref } : null },
   };

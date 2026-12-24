@@ -5,6 +5,7 @@ import { getEnv } from "@/server/config/env";
 import { HttpError, ProviderError } from "@/server/errors";
 import { mapGeminiError } from "@/server/evaluation/gemini-evaluation-model";
 import { VOICE_RATE, triesIn } from "@/domain/voice-chat";
+import { hedged } from "./hedge";
 import { REPLY_SCHEMA, VOICE_STYLE, contextText, systemPrompt, type TalkContext } from "./prompt";
 
 export interface VoiceUsage {
@@ -30,6 +31,9 @@ export interface VoiceModel {
 
 const REPLY_TIMEOUT_MS = 25_000;
 const SPEAK_TIMEOUT_MS = 45_000;
+/** Slower than nearly every good answer (2-3.5 s) and first sound (0.6 s): past this the request is probably stuck. */
+const REPLY_STUCK_MS = 4_500;
+const SPEAK_STUCK_MS = 2_500;
 
 export class GeminiVoiceModel implements VoiceModel {
   constructor(private readonly options: { apiKey: string; replyModel: string; speechModel: string; voice: string }) {}
@@ -39,7 +43,7 @@ export class GeminiVoiceModel implements VoiceModel {
     const client = createGeminiClient({ apiKey, httpOptions: { timeout: REPLY_TIMEOUT_MS, retryOptions: { attempts: 2 } } });
     let response;
     try {
-      response = await client.models.generateContent({
+      response = await hedged((abortSignal) => client.models.generateContent({
         model: replyModel,
         contents: [{ role: "user", parts: [{ text: contextText(context) }, ...(audio ? [{ inlineData: { mimeType: audio.mimeType, data: audio.data.toString("base64") } }] : [])] }],
         config: {
@@ -49,10 +53,10 @@ export class GeminiVoiceModel implements VoiceModel {
           responseMimeType: "application/json",
           responseJsonSchema: REPLY_SCHEMA,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          abortSignal: signal,
+          abortSignal,
         },
         ...aiCallParams("voice_reply"),
-      });
+      }), REPLY_STUCK_MS, signal);
     } catch (error) {
       throw mapGeminiError(error, apiKey);
     }
@@ -83,12 +87,21 @@ export class GeminiVoiceModel implements VoiceModel {
     const client = new GoogleGenAI({ apiKey, httpOptions: { timeout: SPEAK_TIMEOUT_MS } });
     let usage;
     try {
-      const stream = await client.models.generateContentStream({
-        model: speechModel,
-        contents: [{ role: "user", parts: [{ text, speechMetadata: { style: VOICE_STYLE } }] }],
-        config: { responseModalities: [Modality.AUDIO], speechConfig: { voiceConfig: { voice } }, abortSignal: signal },
-      });
-      for await (const chunk of stream) {
+      const { stream, first } = await hedged(
+        async (abortSignal) => {
+          const stream = await client.models.generateContentStream({
+            model: speechModel,
+            contents: [{ role: "user", parts: [{ text, speechMetadata: { style: VOICE_STYLE } }] }],
+            config: { responseModalities: [Modality.AUDIO], speechConfig: { voiceConfig: { voice } }, abortSignal },
+          });
+          return { stream, first: await stream.next() };
+        },
+        SPEAK_STUCK_MS,
+        signal,
+      );
+      for (let next = first; !next.done; next = await stream.next()) {
+        if (signal?.aborted) return { provider: "gemini", model: speechModel, inputTokens: null, outputTokens: null };
+        const chunk = next.value;
         usage = chunk.usageMetadata ?? usage;
         for (const part of chunk.candidates?.[0]?.content?.parts ?? []) {
           if (part.inlineData?.data) yield Buffer.from(part.inlineData.data, "base64");

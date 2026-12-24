@@ -4,8 +4,9 @@ import { HttpError } from "@/server/errors";
 import { isCrossSite, parseFormData, readBodyWithLimit, withErrorHandling } from "@/server/http";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { logger } from "@/server/logging/logger";
-import { canTalkToCefro } from "@/server/voice-chat/access";
-import { getVoiceModel } from "@/server/voice-chat/voice";
+import { canTalkToCefro, noPersonalLimit } from "@/server/voice-chat/access";
+import { getVoiceModel, type VoiceUsage } from "@/server/voice-chat/voice";
+import { assertMayTalk } from "@/server/voice-chat/limits";
 import { coachFor, COACH_TRIES, learnerFacts } from "@/server/voice-chat/coach";
 import type { TalkContext } from "@/server/voice-chat/prompt";
 import { parseTurns, triesIn, withoutTags, type VoiceEvent } from "@/domain/voice-chat";
@@ -15,6 +16,30 @@ export const maxDuration = 90;
 /** Two minutes of speech at the phone's own setting is about 0.5 MB; some browsers ignore it. */
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 
+async function talker(): Promise<string> {
+  const userId = await findCurrentUserId();
+  if (!userId || !(await canTalkToCefro(userId))) throw new HttpError(404, "not_found", "Not found.");
+  return userId;
+}
+
+/** Every check before the AI is asked, side by side: the student is waiting for a voice. */
+async function ready(userId: string, mockId: unknown) {
+  const mock = typeof mockId === "string" && mockId ? mockId : null;
+  const [coach, facts] = await Promise.all([mock ? coachFor(userId, mock) : null, mock ? [] : learnerFacts(userId), assertAiAvailable()]);
+  await assertMayTalk({ userId, attemptId: coach?.attemptId ?? null, exempt: await noPersonalLimit(userId) });
+  return { coach, facts };
+}
+
+/**
+ * `GET ?mock=`: asked when the page opens and whenever the student starts to speak. It says whether they may talk (the same
+ * errors as POST, so nobody speaks for a minute to hear "no"), and it wakes the server and reads what Cefro must know, so the
+ * answer itself does not wait for that.
+ */
+export const GET = withErrorHandling(async (request: Request) => {
+  await ready(await talker(), new URL(request.url).searchParams.get("mock"));
+  return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+});
+
 /**
  * One turn of "Cefro bilan suhbat" (multipart: audio, question?, turns?). With `mock` it is the
  * coach going over that mock of the caller's; `opening=1` instead of audio lets the coach speak first. Answers with lines of JSON (domain/voice-chat.ts):
@@ -23,13 +48,9 @@ const MAX_BODY_BYTES = 4 * 1024 * 1024;
  */
 export const POST = withErrorHandling(async (request: Request) => {
   if (isCrossSite(request)) throw new HttpError(403, "forbidden_origin", "Not allowed.");
-  const userId = await findCurrentUserId();
-  if (!userId || !(await canTalkToCefro(userId))) throw new HttpError(404, "not_found", "Not found.");
-  await assertAiAvailable();
-
-  const form = await parseFormData(await readBodyWithLimit(request, MAX_BODY_BYTES), request.headers.get("content-type"));
-  const mockId = form.get("mock");
-  const coach = typeof mockId === "string" && mockId ? await coachFor(userId, mockId) : null;
+  const [userId, received] = await Promise.all([talker(), readBodyWithLimit(request, MAX_BODY_BYTES)]);
+  const form = await parseFormData(received, request.headers.get("content-type"));
+  const { coach, facts } = await ready(userId, form.get("mock"));
   const opening = coach !== null && form.get("opening") === "1";
   let audio: { data: Buffer; mimeType: string } | null = null;
   if (!opening) {
@@ -51,7 +72,7 @@ export const POST = withErrorHandling(async (request: Request) => {
   const context: TalkContext = {
     question,
     turns,
-    facts: coach ? [] : await learnerFacts(userId),
+    facts,
     coach: coach && { brief: coach.brief, step: opening ? "opening" : last ? "last" : "try", left },
   };
 
@@ -63,9 +84,12 @@ export const POST = withErrorHandling(async (request: Request) => {
       const tell = (event: VoiceEvent) => {
         if (!signal.aborted) controller.enqueue(lines.encode(`${JSON.stringify(event)}\n`));
       };
+      // What each call cost is written while he already speaks; the answer is not over before it is written.
+      const costs: Promise<void>[] = [];
+      const record = (usage: VoiceUsage) => void costs.push(recordAiCall({ userId, attemptId: coach?.attemptId ?? null, kind: "voice", ...usage }));
       try {
         const reply = await model.reply({ ...context, audio, signal });
-        await recordAiCall({ userId, attemptId: null, kind: "voice", ...reply.usage });
+        record(reply.usage);
         if (reply.say === null) tell({ type: "silent" });
         else {
           tell({ type: "reply", heard: reply.heard, text: withoutTags(reply.say), ...(last ? { last } : {}) });
@@ -78,7 +102,7 @@ export const POST = withErrorHandling(async (request: Request) => {
               tell({ type: "sound", data: next.value.toString("base64") });
               next = await sound.next();
             }
-            await recordAiCall({ userId, attemptId: null, kind: "voice", ...next.value });
+            record(next.value);
           } catch (error) {
             if (!signal.aborted) logger.warn("Cefro's voice failed; his words were shown", { error });
           }
@@ -88,6 +112,7 @@ export const POST = withErrorHandling(async (request: Request) => {
         if (!signal.aborted) logger.error("Cefro could not answer", { error });
         tell({ type: "failed" });
       } finally {
+        await Promise.all(costs);
         try {
           controller.close();
         } catch {

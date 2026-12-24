@@ -6,11 +6,15 @@ import { Icon, PillAction, PillButton, cx, styles } from "@/components/ds";
 import { LogoMark } from "@/components/ds/LogoLockup";
 import { VOICE_COPY as say } from "@/content/copy/voice";
 import { VOICE_RATE, type CoachScreen, type VoiceEvent, type VoiceTurn } from "@/domain/voice-chat";
-import { samplesFrom, talk } from "./voice-client";
+import { VOICE_SECONDS } from "@/config/voice";
+import { VoiceRefused, prepare, samplesFrom, talk } from "./voice-client";
 import { WAVE_HEIGHT, WAVE_WIDTH, clock, freshEar, hear, loudness, smooth, toBars, turnOver, wavePath, wordsSaid } from "./voice-wave";
 
 const clockNow = () => performance.now();
-const LIMIT_MS = 2 * 60 * 1000;
+const LIMIT_MS = VOICE_SECONDS * 1000;
+/** "Hmm…", in his own voice, while the answer is on its way: a person makes a sound at once too. */
+const SOUNDS = ["hmm", "aha", "mhm"].map((name) => `/audio/cefro/${name}.mp3`);
+const SOUND_AFTER_MS = 350;
 /** Hands-free and nobody speaks for this long: it stops listening, so a forgotten phone sends nothing. */
 const NOBODY_MS = 20_000;
 /** A press shorter than this is a tap: it keeps listening until the next tap, so nobody has to hold the button. */
@@ -44,6 +48,9 @@ function freshLive() {
     letters: 0,
     said: 0,
     last: false,
+    hum: null as AudioBufferSourceNode | null,
+    humTimer: undefined as ReturnType<typeof setTimeout> | undefined,
+    humUntil: 0,
   };
 }
 
@@ -65,6 +72,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   const [seconds, setSeconds] = useState(0);
   const [said, setSaid] = useState(0);
   const [over, setOver] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   const live = useRef(freshLive());
@@ -75,6 +83,8 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   const mounted = useRef(true);
   const ids = useRef(0);
   const lines = useRef<(SVGPathElement | null)[]>([]);
+  const sounds = useRef<AudioBuffer[]>([]);
+  const nextSound = useRef(0);
   const halo = useRef<HTMLSpanElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const question = coach ? coach.question : questions.length ? questions[asked % questions.length] : null;
@@ -125,6 +135,9 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
       player.disconnect();
     }
     l.players.clear();
+    clearTimeout(l.humTimer);
+    l.hum?.stop();
+    l.hum = null;
     if (take.current) {
       take.current.recorder.onstop = null;
       if (take.current.recorder.state !== "inactive") take.current.recorder.stop();
@@ -139,12 +152,13 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     quiet(); // speaking over Cefro stops him, as in a real talk
     setNote(null);
     l.opening = true;
+    void prepare(coach?.mockId ?? null);
     const firstTime = !mic.current?.stream.active;
     const stream = await openMic();
     l.opening = false;
     if (!stream || !mic.current || !engine.current) return go("idle");
     mic.current.source.connect(engine.current.analyser); // to the analyser only: the student is not played back
-    const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 });
+    const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 24_000 });
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => chunks.push(e.data);
     recorder.start();
@@ -171,10 +185,25 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     const call = new AbortController();
     l.call = call;
     go("thinking");
+    l.humTimer = setTimeout(hum, SOUND_AFTER_MS);
     current.recorder.onstop = () => {
       if (!call.signal.aborted) void ask(new Blob(current.chunks, { type: current.recorder.mimeType }), id, call);
     };
     current.recorder.stop();
+  }
+
+  function hum() {
+    const l = live.current;
+    const sound = sounds.current[nextSound.current++ % Math.max(1, sounds.current.length)];
+    if (!sound || l.phase !== "thinking") return;
+    const { context, analyser } = open();
+    const player = context.createBufferSource();
+    player.buffer = sound;
+    player.connect(analyser);
+    player.connect(context.destination);
+    player.start();
+    l.hum = player;
+    l.humUntil = context.currentTime + sound.duration;
   }
 
   /** The coach speaks first. A tap starts it: phones play no sound before one. */
@@ -193,9 +222,15 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
       await talk({ audio, question, turns: turns.current, mock: coach?.mockId ?? null, signal: call.signal }, (event) => {
         if (!call.signal.aborted) answer(event, id);
       });
-    } catch {
+    } catch (error) {
       if (call.signal.aborted) return;
       l.call = null;
+      if (error instanceof VoiceRefused && error.text) {
+        setMessages((all) => all.filter((m) => m.id !== id));
+        setNote(error.text);
+        setRefused(true);
+        return go("idle");
+      }
       // Cut off in the middle of his voice: what arrived is played to its end.
       if (l.phase === "speaking") answer({ type: "end", voice: true }, id);
       else answer({ type: "failed" }, id);
@@ -249,7 +284,8 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     player.connect(analyser);
     player.connect(context.destination);
     if (l.playUntil === 0) {
-      l.startedAt = context.currentTime + 0.12; // a small start, so a late second piece leaves no gap
+      // A small start, so a late second piece leaves no gap; and never over his own "hmm".
+      l.startedAt = Math.max(context.currentTime + 0.12, l.humUntil + 0.1);
       l.playUntil = l.startedAt;
       showWords();
       go("speaking");
@@ -336,7 +372,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
         engine.current.analyser.getByteTimeDomainData(samples);
         heard = loudness(samples);
       }
-      if (l.phase === "thinking") heard = 0.1 + 0.08 * Math.sin(now / 180);
+      if (l.phase === "thinking") heard = 0.1 + 0.08 * Math.sin(now / 180); // also under "hmm"
       level = smooth(level, heard);
       [1.6, 1.1, 0.7].forEach((speed, i) => {
         at[i] -= (ms / 1000) * speed * (1 + level * 2.5);
@@ -382,6 +418,26 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
       engine.current = null;
     };
   }, []);
+
+  const mock = coach?.mockId ?? null;
+  useEffect(() => {
+    let here = true;
+    void prepare(mock).then((no) => {
+      if (!here || !no?.text) return;
+      setNote(no.text);
+      setRefused(true);
+    });
+    void Promise.all(
+      SOUNDS.map(async (src) => new OfflineAudioContext(1, 1, 44_100).decodeAudioData(await (await fetch(src)).arrayBuffer())),
+    )
+      .then((ready) => {
+        sounds.current = ready;
+      })
+      .catch(() => undefined); // no sound, no harm: he just thinks quietly
+    return () => {
+      here = false;
+    };
+  }, [mock]);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
@@ -546,7 +602,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
             </PillButton>
           </div>
         ) : waiting ? (
-          <PillAction size="lg" onClick={begin} className="mt-2 w-full" testId="voice-begin">
+          <PillAction size="lg" disabled={refused} onClick={begin} className="mt-2 w-full" testId="voice-begin">
             {say.coachStart}
           </PillAction>
         ) : (
@@ -573,7 +629,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
               aria-label={phase === "listening" ? say.micStop : say.micStart}
               aria-pressed={phase === "listening"}
               data-testid="voice-mic"
-              disabled={phase === "thinking"}
+              disabled={phase === "thinking" || refused}
               onPointerDown={(e) => {
                 if (e.button !== 0) return;
                 e.currentTarget.setPointerCapture(e.pointerId);

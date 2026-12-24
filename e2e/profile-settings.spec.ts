@@ -353,17 +353,20 @@ test.describe("real account", () => {
     page.on("request", (r) => {
       if (r.isNavigationRequest()) navigations.push(r.url());
     });
-    await page.goto("/profile", { waitUntil: "domcontentloaded" });
+    // "commit", not "domcontentloaded": the delayed stylesheet holds that event back until about 0.15 s before the scripts
+    // run, too short for the checks below on a busy CI runner. The HTML itself is there at once.
+    await page.goto("/profile", { waitUntil: "commit" });
     await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Hisobimni o’chirish" })).toBeDisabled();
     // Enter in a password field before the scripts run sends nothing (the only submit button is disabled).
     await page.getByLabel("Hozirgi parol").fill("typed early");
     await page.getByLabel("Hozirgi parol").press("Enter");
+    await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeDisabled(); // still before the scripts
     await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeEnabled({ timeout: 30_000 });
     expect(navigations).toHaveLength(1);
     expect(page.url()).not.toContain("typed");
 
-    await page.goto(TASK_URL, { waitUntil: "domcontentloaded" });
+    await page.goto(TASK_URL, { waitUntil: "commit" });
     await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Mikrofonni tekshirish" })).toBeEnabled({ timeout: 30_000 });
     await page.unroute("**/_next/static/chunks/**");

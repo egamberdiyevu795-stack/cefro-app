@@ -18,7 +18,7 @@ type Arg = { type: string; value?: string; base64?: string };
 type Stmt = { sql: string; args?: Arg[] };
 type Cond = { type: string; step?: number; cond?: Cond; conds?: Cond[] } | undefined;
 
-export async function startHranaEmulator(options: { token: string; status?: number; initialSql?: string }): Promise<Emulator> {
+export async function startHranaEmulator(options: { token: string; status?: number; initialSql?: string; /** Cut the connection instead of answering this request body. */ drop?: (body: string) => boolean }): Promise<Emulator> {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys=ON");
   if (options.initialSql) db.exec(options.initialSql); // a database that already has content (not recorded in `requests`)
@@ -57,6 +57,7 @@ export async function startHranaEmulator(options: { token: string; status?: numb
     let body = "";
     req.on("data", (chunk) => (body += chunk));
     req.on("end", () => {
+      if (options.drop?.(body)) return void req.socket.destroy();
       if (options.status) {
         res.writeHead(options.status);
         return res.end("rejected");

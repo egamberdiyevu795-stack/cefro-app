@@ -93,25 +93,27 @@ async function recordFailedAnswer(page: Page) {
 
 test("new student: the first visit, with the exam date question; saving a date shows the countdown", async ({ page }) => {
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: "Darajangizni aniqlang" })).toBeVisible();
+  // 24 Dec: one thing to do. The first lesson is the page's one black button; the date and the empty progress card follow.
+  const start = page.getByTestId("lessons-card");
+  await expect(start).toHaveAttribute("data-lesson", "intro");
+  await expect(start.getByRole("link")).toHaveCount(1);
+  await expect(start.locator(BLACK)).toHaveAttribute("href", "/learn/speaking-intro");
   await expect(blacks(page)).toHaveCount(1);
-  await expect(page.getByRole("link", { name: "Birinchi mashqingizni boshlang" })).toBeVisible();
-  await expectComingSoonTiles(page);
-  await expect(page.getByTestId("part-tile").nth(2).getByRole("link")).toHaveText("Boshlash");
+  await expect(page.getByRole("heading", { name: "Darajangizni aniqlang" })).toHaveCount(0);
+  await expect(page.getByTestId("part-tile")).toHaveCount(0);
   // The empty Speaking rivoji card: the skills map is visible before the first practice, with no level in it.
   const preview = page.getByTestId("progress-preview");
   await expect(preview.getByRole("heading", { name: "Speaking rivoji" })).toBeVisible();
   await expect(preview.getByText("Ko’nikmalar xaritasini ochish uchun 1 ta topshiriqqa javob bering")).toBeVisible();
   await expect(preview.getByRole("list", { name: /birinchi baholangan javobgacha bo’sh/ }).first()).toBeAttached();
   await expect(page.getByTestId("current-level")).toHaveCount(0);
-  // The returning layout's other cards, in their places, saying what will appear in them.
-  await expect(page.getByRole("region", { name: "Oxirgi urinishlar" })).toContainText("Hali urinishlar yo’q");
-  await expect(page.getByTestId("fix-preview")).toContainText("Birinchi javobingizdan keyin");
+  // Empty lists wait for a first answer.
+  await expect(page.getByRole("region", { name: "Oxirgi urinishlar" })).toHaveCount(0);
+  await expect(page.getByTestId("fix-preview")).toHaveCount(0);
   await auditPhone(page);
 
-  // The Part 2 tile opens the Part 2 task list with all its tasks.
-  await page.getByTestId("part-tile").nth(2).getByRole("link").click();
-  await expect(page).toHaveURL(/\/practice#part-2$/);
+  // The Mashq tab has the Part 2 task list with all its tasks.
+  await page.goto("/practice#part-2");
   const part2 = page.getByRole("region", { name: "Part 2 · Uzun javob" });
   await expect(part2).toBeVisible();
   // Since the task-list restyle every task is one row linked by its title, in the task list's order.
@@ -147,7 +149,7 @@ test("Skip: the question is not asked again, but a small 'Imtihon sanasini qo’
   await page.getByRole("button", { name: "O’tkazib yuborish" }).click();
   await expect(page.getByLabel("Imtihoningiz qachon?")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Darajangizni aniqlang" })).toBeVisible();
+  await expect(page.getByTestId("lessons-card")).toBeVisible();
   await expect(page.getByLabel("Imtihoningiz qachon?")).toHaveCount(0);
 
   // After Skip: "Imtihon sanasini qo’shish", secondary (not the black button), with a 36 px tap area.
@@ -328,7 +330,7 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
   const other = await browser.newContext();
   const otherPage = await other.newPage();
   await otherPage.goto("/dashboard");
-  await expect(otherPage.getByRole("heading", { name: "Darajangizni aniqlang" })).toBeVisible();
+  await expect(otherPage.getByTestId("lessons-card")).toHaveAttribute("data-lesson", "intro");
   await expect(otherPage.getByTestId("exam-countdown")).toHaveCount(0);
   await other.close();
 

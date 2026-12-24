@@ -1,6 +1,6 @@
 /**
  * The signed-out pages' words (home, sign in, Create account) and their links. Pure and browser-safe.
- * No claim about the app beyond what it does: no numbers, ratings, testimonials, "free", Passed/Failed or age claims.
+ * No claim about the app beyond what it does: no numbers (but the example result's scores, labelled "Namuna natija"), ratings, testimonials, "free", Passed/Failed or age claims.
  * The pages speak about the whole exam; which parts are open comes only from the release switches (`examStatus`).
  */
 import { PART_LIVE } from "@/config/features";
@@ -26,6 +26,23 @@ export const HOME = {
    * Approved by Umid 9 Dec: matches /nega-bepul (the founder is a teacher with a C1 result).
    */
   builtBy: "Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tomonidan UZBMB nomzodlari uchun yaratilgan.",
+} as const;
+
+/**
+ * The home page's example result (24 Dec). Made up and labelled as an example. Its Uzbek words are ones the app already
+ * uses on the result page; only the two English sentences are new (approved by Umid 24 Dec).
+ */
+export const HOME_SAMPLE = {
+  label: "Namuna natija",
+  topic: "A tradition",
+  saidLabel: "Siz aytdingiz",
+  said: ["I like Navruz because ", "it is good"],
+  betterLabel: "Yaxshiroq javob",
+  better: ["I look forward to Navruz because ", "it brings my whole family together"],
+  scoreWord: "Ball",
+  from: 3,
+  to: 4,
+  max: 5,
 } as const;
 
 export const SIGN_IN = { heading: "Xush kelibsiz", switchText: "Yangimisiz?", switchLink: "Hisob ochish", forgot: "Parolni unutdingizmi?" } as const;

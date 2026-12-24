@@ -25,6 +25,7 @@ import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula } from "./LessonChunks";
 import { TeacherAvatar } from "./LessonHelp";
 import { LessonDone } from "./LessonDone";
+import { PartBar } from "./PartBar";
 import { BridgeAttempt, BridgeMap, BridgeMapPeek, CheatSheet, FinalCompare, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { AnswerMap, RecordingCard, SkeletonCard, TaskCard } from "./Part3Pieces";
 import { AnswerView, BuildView, CompareView, FlipView, MyAnswer, PrepMinute, ReasonsCard, ResultView, SayView } from "./Part3Speaking";
@@ -669,31 +670,16 @@ function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
   const states = [screen.boshi, screen.ortasi, screen.oxiri, screen.savol3];
   return (
     <div className="mt-1" data-testid="timer-bar">
-      <ol aria-label="Javob qismlari" className="grid grid-cols-4 gap-1" data-testid="answer-tracker">
-        {TRACKER.map((part, i) => {
-          const state = states[i];
+      <PartBar
+        label="Javob qismlari"
+        testId="answer-tracker"
+        parts={TRACKER.map((part, i) => ({
+          name: part.name,
+          state: states[i],
           // In progress: as far as the answer reaches into this part, never less than a visible start.
-          const share = state === "done" ? 1 : state === "progress" ? Math.min(0.9, Math.max(0.2, (seconds - part.from) / (part.to - part.from))) : 0;
-          return (
-            <li key={part.name} className="min-w-0" data-state={state ?? "empty"} aria-current={state === "progress" ? "step" : undefined}>
-              <span className={cx("block h-1.5 overflow-hidden rounded-full", state === "progress" ? "bg-accent/20" : "bg-selected")}>
-                {share > 0 && <span className="bar-fill block h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />}
-              </span>
-              <span
-                className={cx(
-                  "mt-1 flex items-center justify-center gap-0.5 text-[0.6875rem] leading-3",
-                  state === "progress" ? "font-bold text-fg" : state === "done" ? "font-normal text-fg" : "font-normal text-fg-muted",
-                )}
-              >
-                {state === "done" && <Icon name="check" size={10} className="shrink-0" />}
-                <span className="truncate">{part.name}</span>
-                {state === "done" && <span className="sr-only">tayyor</span>}
-                {state === "progress" && <span className="sr-only">hozir shu qism</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+          share: Math.min(0.9, Math.max(0.2, (seconds - part.from) / (part.to - part.from))),
+        }))}
+      />
     </div>
   );
 }
@@ -890,6 +876,8 @@ function ScreenView({
   const items = useMemo(() => [...screen.items(ctx), ...extras], [screen, ctx, extras]);
   /** The first item after the last "go on" tap (nextPause). */
   const [goOnFrom, setGoOnFrom] = useState(0);
+  /** How many parts of the screen's Part 3 skeleton are open. */
+  const [skeletonParts, setSkeletonParts] = useState(1);
 
   // Lines arrive one by one; with "reduce motion", and on a screen already done, they are all there at once.
   const instant = reduce || revisit;
@@ -897,7 +885,10 @@ function ScreenView({
   // A chat, not a wall of text (23 Dec): after every two messages the student taps to hear the next ones. A single message
   // left before the end, or before something to do, comes along without another tap.
   const pauseAt = instant ? null : nextPause(items, goOnFrom);
-  const paused = pauseAt !== null && shown >= pauseAt;
+  // The whole Part 3 skeleton at once was the longest text in the lessons (24 Dec): it opens one part per tap.
+  const skeleton = instant ? undefined : items.slice(0, shown).find((i): i is Extract<Item, { kind: "p3-skeleton" }> => i.kind === "p3-skeleton" && i.fill === "gaps" && i.parts.length > 2);
+  const skeletonOpen = !skeleton || skeletonParts >= skeleton.parts.length;
+  const paused = !skeletonOpen || (pauseAt !== null && shown >= pauseAt);
   useEffect(() => {
     if (instant || paused || shown >= items.length) return;
     const prev = items[shown - 1];
@@ -1024,7 +1015,7 @@ function ScreenView({
     [muted, onAnswer],
   );
 
-  const delivered = count >= items.length;
+  const delivered = count >= items.length && skeletonOpen;
   const pin = screen.pinnedFor?.(ctx) ?? screen.pinned;
   const pinned = pin ? tasks[pin.taskId] : undefined;
   const choice = items.find((i): i is Extract<Item, { kind: "choice" }> => i.kind === "choice");
@@ -1078,7 +1069,7 @@ function ScreenView({
         {items.slice(0, count).map((item, i) => (
           <ItemView
             key={i}
-            item={item}
+            item={item === skeleton ? { ...skeleton, parts: skeleton.parts.slice(0, skeletonParts) } : item}
             ctx={ctx}
             onDetails={onDetails}
             onExtras={onExtras}
@@ -1129,9 +1120,9 @@ function ScreenView({
       {myOpen && <MyAnswersSheet onClose={() => setMyOpen(false)} />}
       {fullOpen && <FullAnswerSheet includeQ3={screen.savol3 === "done"} details={ctx.details} extras={ctx.extras} onClose={() => setFullOpen(false)} />}
       {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
-      {paused && !delivered ? (
+      {paused ? (
         <footer className="shrink-0 pb-5 pt-2">
-          <PillAction size="lg" variant="light" className="lesson-pop w-full" onClick={() => { manual.current = false; setGoOnFrom(shown); }} testId="lesson-more">
+          <PillAction size="lg" variant="light" className="lesson-pop w-full" onClick={() => { manual.current = false; if (skeletonOpen) setGoOnFrom(shown); else setSkeletonParts((n) => n + 1); }} testId="lesson-more">
             Davom etish
           </PillAction>
         </footer>
@@ -1224,7 +1215,8 @@ export function nextPause(items: readonly Item[], from: number): number | null {
   let run = 0;
   for (let i = from; i < items.length; i++) {
     if (!READING_KINDS.has(items[i].kind)) {
-      run = 0;
+      // The Part 3 skeleton is a full screen of reading by itself: what follows it waits for a tap.
+      run = items[i].kind === "p3-skeleton" ? READS_IN_A_ROW : 0;
       continue;
     }
     run += 1;
@@ -1493,14 +1485,14 @@ function ItemView({
                 <li
                   key={row.score}
                   data-goal={row.goal ? "true" : undefined}
-                  className={cx("flex items-center gap-3 rounded-tile border-2 px-3 py-2.5", row.goal ? "border-fg bg-well" : "border-line bg-card")}
+                  className={cx("flex items-center gap-3 rounded-tile border-2 px-3 py-2.5", row.goal ? "border-accent bg-accent-soft" : "border-line bg-card")}
                 >
                   <span className="flex w-12 shrink-0 flex-col items-center leading-none">
                     <span className="text-heading font-bold">{num}</span>
                     {unit.length > 0 && <span className="mt-1 text-caption font-medium text-fg-muted">{unit.join(" ")}</span>}
                   </span>
                   <span className="min-w-0 flex-1 text-body">
-                    {row.goal && <span className="mb-1 block w-fit rounded-full bg-primary px-2.5 py-0.5 text-caption font-medium text-on-primary">{LADDER_GOAL}</span>}
+                    {row.goal && <span className="mb-1 block w-fit rounded-full bg-accent px-2.5 py-0.5 text-caption font-semibold text-white">{LADDER_GOAL}</span>}
                     {row.text}
                   </span>
                 </li>

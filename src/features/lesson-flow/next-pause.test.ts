@@ -19,3 +19,11 @@ describe("the lesson chat waits for a tap after two things to read", () => {
     expect(nextPause([m("1"), m("2"), choice, m("3")], 0)).toBeNull();
   });
 });
+
+describe("the Part 3 skeleton", () => {
+  it("is a full screen of reading: what follows it waits for a tap", () => {
+    const skeleton = { kind: "p3-skeleton", parts: ["KIRISH"], fill: "gaps" } as Item;
+    expect(nextPause([m("1"), skeleton, m("2"), m("3")], 0)).toBe(2);
+    expect(nextPause([m("1"), skeleton, m("2")], 0)).toBeNull();
+  });
+});

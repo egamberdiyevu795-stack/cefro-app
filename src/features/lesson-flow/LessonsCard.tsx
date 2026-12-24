@@ -5,6 +5,7 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { mockLink } from "@/features/demo/demo-mode";
 import type { LessonProgress } from "@/domain/lessons/progress";
 import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP } from "@/content/lesson-flow/map";
+import { SPEAKING_INTRO } from "@/content/lesson-flow/speaking-intro";
 import { useLessonProgress } from "./LessonsMap";
 import { homeLesson, type HomeLesson } from "./home-lesson";
 
@@ -64,12 +65,13 @@ export function LessonsCard({
   if (main && lesson && lesson.kind !== "all-done") {
     const map = lesson.kind === "next" ? MAPS[lesson.part] : Object.values(MAPS).find((m) => m.some((l) => l.step === lesson.step));
     const at = map?.find((l) => l.step === lesson.step);
+    const minutes = lesson.kind === "intro" ? SPEAKING_INTRO.minutes : at?.minutes;
     const doneInPart = map?.filter((l) => progress?.done[l.step]).length ?? 0;
     return (
       <Card className={className} data-testid="lessons-card" data-lesson={lesson.kind} data-main="1" lang="uz">
         <p className="flex items-center justify-between gap-3">
           <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-label font-semibold text-accent-strong">{LESSONS_CARD_COPY.today}</span>
-          {at?.minutes !== undefined && <span className="text-label text-fg-muted">{at.minutes} daqiqa</span>}
+          {minutes !== undefined && <span className="text-label text-fg-muted">{minutes} daqiqa</span>}
         </p>
         <h2 className="mt-3 text-title font-semibold tracking-[-0.01em] text-fg" data-testid="lessons-card-line">
           {lesson.name}
@@ -85,9 +87,12 @@ export function LessonsCard({
         <PillButton href={mockLink(lesson.href, demo)} size="lg" className="mt-4 w-full">
           {lesson.kind === "continue" ? LESSONS_CARD_COPY.continueButton : "Darsni boshlash"}
         </PillButton>
-        <PillButton href={mockLink("/lessons", demo)} variant="quiet" className="mt-2 w-full">
-          Darslarni ochish
-        </PillButton>
+        {/* A brand-new student has one way on; the list of lessons waits until they have done the first. */}
+        {lesson.kind !== "intro" && (
+          <PillButton href={mockLink("/lessons", demo)} variant="quiet" className="mt-2 w-full">
+            Darslarni ochish
+          </PillButton>
+        )}
       </Card>
     );
   }

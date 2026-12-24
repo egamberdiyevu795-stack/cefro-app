@@ -43,9 +43,9 @@ export function EntryFrame({
   );
 }
 
-/** The page's one heading: large, medium weight, never bold. */
+/** The page's one heading: large and semibold, like every page heading. */
 export function EntryHeading({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <h1 className={cx("text-heading font-medium tracking-[-0.02em] text-fg", className)}>{children}</h1>;
+  return <h1 className={cx("text-heading font-semibold tracking-[-0.02em] text-fg", className)}>{children}</h1>;
 }
 
 /** "Have an account? Sign in": muted words, then the link (dark and underlined, so it never relies on colour alone). */

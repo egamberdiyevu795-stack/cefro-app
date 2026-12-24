@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Card, Icon, PillAction, cx } from "@/components/ds";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Card, Icon, PillAction, SegmentBar, cx } from "@/components/ds";
 import type { ChunkId } from "@/domain/part2/answer";
 import { FLIP_CARD, chunkRoundTokens, chunkSentences, flipPairs, keyPhraseCount } from "@/domain/part2/chunk-rounds";
 import type { RoundStats } from "@/domain/part2/round-log";
@@ -11,6 +11,7 @@ import {
   HOURS_CHIPS,
   PEOPLE_CHIPS,
   PLACE_CHIPS,
+  START_DETAIL_KEYS,
   START_TOPIC,
   UNIVERSITY_CHIP,
   manyPeeks,
@@ -177,9 +178,20 @@ export function StartCard({ mode, topic, details }: { mode: "empty" | "example" 
 
 /** Screen 2.4: the student's five details. "Qayerda" and "Kim bilan" are written in English (their own words go straight into the answer). */
 export function DetailsForm({ details, onChange }: { details: StartDetails; onChange: (patch: StartDetails) => void }) {
-  return (
-    <Card className="lesson-pop max-w-[90%] space-y-4 !p-4 sm:!p-4" data-testid="details-form">
-      <Field label="Imtihon">
+  const oneByOne = useOneByOne();
+  /** The question opened by hand: an answered one tapped again. */
+  const [open, setOpen] = useState<StartDetailKey | null>(null);
+  const answered = (key: StartDetailKey) => (key === "year" ? (details.year ?? "").length === 4 : key === "age" ? (details.age ?? "").length === 2 : !!details[key]?.trim());
+  /** A field being typed in stays open after its first letter (a year or age closes when complete); the next question shows under it. */
+  const [typing, setTyping] = useState<StartDetailKey | null>(null);
+  const numeric = (key: StartDetailKey) => key === "year" || key === "age";
+  const held = typing && !(numeric(typing) && answered(typing)) ? typing : open;
+  const firstEmpty = START_DETAIL_KEYS.find((key) => !answered(key));
+  const fields: Record<StartDetailKey, { label: string; field: React.ReactNode }> = {
+    exam: {
+      label: "Imtihon",
+      field: (
+        <Field label="Imtihon">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Imtihon">
           {EXAMS.map((exam) => (
             <Chip key={exam} on={details.exam === exam} onClick={() => onChange({ exam })} testId={`exam-${exam}`}>
@@ -188,17 +200,87 @@ export function DetailsForm({ details, onChange }: { details: StartDetails; onCh
           ))}
         </div>
       </Field>
-      <Field label="Yil">
+      ),
+    },
+    year: {
+      label: "Yil",
+      field: (
+        <Field label="Yil">
         <TextInput value={details.year ?? ""} onChange={(year) => onChange({ year: year.replace(/\D/g, "").slice(0, 4) })} numeric label="Yil" testId="detail-year" />
         <Fallback value={FALLBACKS.year} on={details.year === FALLBACKS.year} onPick={() => onChange({ year: FALLBACKS.year })} testId="fallback-year" />
       </Field>
-      <Field label={AGE_LABEL}>
+      ),
+    },
+    age: {
+      label: AGE_LABEL,
+      field: (
+        <Field label={AGE_LABEL}>
         <TextInput value={details.age ?? ""} onChange={(age) => onChange({ age: age.replace(/\D/g, "").slice(0, 2) })} numeric label={AGE_LABEL} testId="detail-age" />
         <Fallback hint={AGE_HINT} value={FALLBACKS.age} on={details.age === FALLBACKS.age} onPick={() => onChange({ age: FALLBACKS.age })} testId="fallback-age" />
       </Field>
-      <ChipsField label="Qayerda" chips={PLACE_CHIPS} value={details.place ?? ""} onChange={(place) => onChange({ place })} id="place" />
-      <ChipsField label="Kim bilan" chips={PEOPLE_CHIPS} value={details.people ?? ""} onChange={(people) => onChange({ people })} id="people" />
+      ),
+    },
+    place: {
+      label: "Qayerda",
+      field: (
+        <ChipsField label="Qayerda" chips={PLACE_CHIPS} value={details.place ?? ""} onChange={(place) => onChange({ place })} id="place" />
+      ),
+    },
+    people: {
+      label: "Kim bilan",
+      field: (
+        <ChipsField label="Kim bilan" chips={PEOPLE_CHIPS} value={details.people ?? ""} onChange={(people) => onChange({ people })} id="people" />
+      ),
+    },
+  };
+  return (
+    <Card
+      className={cx("lesson-pop max-w-[95%] !p-4 sm:!p-4", oneByOne ? "space-y-1" : "space-y-4")}
+      data-testid="details-form"
+      onFocusCapture={(e) => e.target instanceof HTMLInputElement && setTyping((e.target.closest<HTMLElement>("[data-key]")?.dataset.key as StartDetailKey) ?? null)}
+      onBlurCapture={() => setTyping(null)}
+    >
+      {START_DETAIL_KEYS.map((key) => {
+        const { label, field } = fields[key];
+        if (!oneByOne) return <div key={key}>{field}</div>;
+        if (key === held || key === firstEmpty)
+          return (
+            <div key={key} data-key={key} className="lesson-pop py-2" onClick={(e) => open && e.target instanceof HTMLElement && e.target.closest("[aria-pressed]") && setOpen(null)}>
+              {field}
+            </div>
+          );
+        if (!answered(key)) return null;
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setOpen(key)}
+            data-testid={`answered-${key}`}
+            className="flex min-h-11 w-full items-center gap-3 rounded-tile text-left transition-colors hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <span className="check-pop flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-white" aria-hidden="true">
+              <Icon name="check" size={14} />
+            </span>
+            <span className="min-w-0 flex-1 truncate text-label text-fg-muted">{label}</span>
+            <span className="max-w-[45%] truncate text-body font-semibold text-fg" lang="en">{details[key]}</span>
+          </button>
+        );
+      })}
+      {oneByOne && <SegmentBar filled={START_DETAIL_KEYS.filter(answered).length} total={START_DETAIL_KEYS.length} className="pt-2" />}
     </Card>
+  );
+}
+
+/** One question at a time, except with "reduce motion" (and before the page is interactive): then the whole form shows at once. */
+function useOneByOne(): boolean {
+  return useSyncExternalStore(
+    (on) => {
+      const q = window.matchMedia("(prefers-reduced-motion: reduce)");
+      q.addEventListener("change", on);
+      return () => q.removeEventListener("change", on);
+    },
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
   );
 }
 
@@ -271,8 +353,8 @@ function Fallback({ value, on, onPick, testId, hint }: { value: string; on: bool
         data-testid={testId}
         lang="en"
         className={cx(
-          "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-          on ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
+          "inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-label font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          on ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-well",
         )}
       >
         <Icon name={on ? "check" : "plus"} size={14} />
@@ -301,7 +383,7 @@ export function Chip({ on, onClick, children, testId }: { on: boolean; onClick: 
       data-testid={testId}
       className={cx(
         "h-11 rounded-full border px-4 text-body font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-        on ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
+        on ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-well",
       )}
     >
       {children}
@@ -841,7 +923,7 @@ export function StartRound({
                   data-testid={`round-tick-${i}`}
                   className={cx(
                     "flex h-11 w-full items-center gap-3 rounded-tile border px-3 text-left text-body font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                    passed[i] ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
+                    passed[i] ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-well",
                   )}
                 >
                   <span className={cx("flex size-5 shrink-0 items-center justify-center rounded-md border", passed[i] ? "border-fg bg-card" : "border-fg-subtle")} aria-hidden="true">

@@ -13,7 +13,7 @@ type Invite = { className: string; teacherName: string };
 
 const FIELD = cx("h-11 w-full rounded-tile border border-fg-subtle bg-card px-3 text-body text-fg placeholder:text-fg-muted", styles.FOCUS_RING);
 const PRIMARY_SUBMIT = cx(
-  "inline-flex h-11 items-center justify-center rounded-full bg-primary text-on-primary px-6 text-body font-medium hover:bg-primary/85 disabled:opacity-60",
+  "inline-flex h-11 items-center justify-center rounded-full bg-primary text-on-primary px-6 text-body font-medium hover:bg-primary-hover disabled:opacity-60",
   styles.FOCUS_RING,
 );
 

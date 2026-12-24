@@ -20,7 +20,7 @@ export function quickWinOutputSchema(part: ExamPartId) {
       .array(z.object({ id: z.enum(ids), quote: z.string().describe("Copied exactly from the transcript, at most 120 characters."), question: z.number().int().nullable().optional() }))
       .max(6),
     weaknesses: z.array(z.enum(WEAKNESSES)).max(4),
-    better: z.string().nullable().optional().describe("English. What the student could have said for the main problem, at most 400 characters."),
+    better: z.string().nullable().optional().describe("English. The student's own words one score step higher, changes in **bold**, at most 600 characters."),
     advice: z
       .object({ blocker: z.string().describe("Uzbek, one line."), action: z.string().describe("Uzbek, one line.") })
       .nullable()
@@ -29,7 +29,7 @@ export function quickWinOutputSchema(part: ExamPartId) {
 }
 
 /** Limits of the teacher report's own text (21 Dec); longer is not stored. */
-export const BETTER_MAX = 400;
+export const BETTER_MAX = 650;
 export const ADVICE_MAX = 220;
 
 /** Whitespace, case and the curly/straight quote difference do not matter for "verbatim". */
@@ -81,7 +81,8 @@ export function parseQuickWinOutput(raw: string, ctx: { part: ExamPartId; transc
   const weak: Weakness[] = [...new Set(weaknesses.filter(isWeakness))];
   const out: StoredQuickWins = { quickWins: kept, weaknesses: weak };
   const { better, advice } = data as { better?: unknown; advice?: unknown };
-  if (typeof better === "string" && better.trim() && better.trim().length <= BETTER_MAX) out.better = better.trim();
+  // The bold marks must pair up; an odd count is dropped rather than shown broken.
+  if (typeof better === "string" && better.trim() && better.trim().length <= BETTER_MAX && (better.match(/\*\*/g)?.length ?? 0) % 2 === 0) out.better = better.trim();
   if (advice && typeof advice === "object") {
     const { blocker, action } = advice as { blocker?: unknown; action?: unknown };
     const ok = (t: unknown): t is string => typeof t === "string" && t.trim().length > 0 && t.trim().length <= ADVICE_MAX;

@@ -1,5 +1,6 @@
 "use client";
 
+import { PartBar } from "./PartBar";
 import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, cx } from "@/components/ds";
 import { part3AudioSrc, PART3_AUDIO } from "@/content/lesson-flow/part3-audio";
@@ -218,20 +219,19 @@ export function SkeletonCard({ parts, fill, audio }: { parts: Part3PartLabel[]; 
 }
 
 /**
- * The answer map's parts and their share of the 2 minutes (Kirish 0:15 · Tarafdor 0:45 · Qarshi 0:45 · Xulosa 0:15), so
- * Qarshi starts at 1:00 and Xulosa at 1:45. Sentence-case labels (the skeleton's own labels stay KIRISH …).
+ * The answer map's parts (Kirish 0:15 · Tarafdor 0:45 · Qarshi 0:45 · Xulosa 0:15: Qarshi starts at 1:00, Xulosa at
+ * 1:45). Equal segments, like every other part's bar. Sentence-case labels (the skeleton's own labels stay KIRISH …).
  */
-const MAP_PARTS: { name: Part3PartLabel; label: string; span: number }[] = [
-  { name: "KIRISH", label: "Kirish", span: 1 },
-  { name: "TARAFDOR", label: "Tarafdor", span: 3 },
-  { name: "QARSHI", label: "Qarshi", span: 3 },
-  { name: "XULOSA", label: "Xulosa", span: 1 },
+const MAP_PARTS: { name: Part3PartLabel; label: string }[] = [
+  { name: "KIRISH", label: "Kirish" },
+  { name: "TARAFDOR", label: "Tarafdor" },
+  { name: "QARSHI", label: "Qarshi" },
+  { name: "XULOSA", label: "Xulosa" },
 ];
 
 /**
- * The answer map: Kirish · Tarafdor · Qarshi · Xulosa as 8px segments (what is covered, "15 soniya tayyor", is the
- * header's second line, not a running clock), a marker at 1:00 (Qarshi must have started) and at 1:45 (the emergency exit). Grey =
- * not reached, blue = done or in progress; the current part's label is bold.
+ * The answer map in the page header: PartBar, with the two times to watch under it. What is covered ("15 soniya tayyor") is
+ * the header's second line, not a running clock.
  */
 export function AnswerMap({ map, coverage = true }: { map: AnswerMapState; /** In the page header the coverage is the header's second line instead. */ coverage?: boolean }) {
   return (
@@ -242,28 +242,14 @@ export function AnswerMap({ map, coverage = true }: { map: AnswerMapState; /** I
           <span className="tabular-nums" data-testid="answer-map-covered">{coverageText(map.seconds ?? 0)}</span>
         </p>
       )}
-      <ol aria-label="Javob qismlari" className="relative grid gap-1" style={{ gridTemplateColumns: MAP_PARTS.map((p) => `${p.span}fr`).join(" ") }}>
-        {MAP_PARTS.map((part, i) => {
-          const state = map.parts[i];
-          return (
-            <li key={part.name} className="min-w-0" data-state={state ?? "empty"} aria-current={state === "progress" ? "step" : undefined}>
-              <span className={cx("block h-2 overflow-hidden rounded-full bg-well", state === "progress" && "ring-1 ring-accent ring-offset-1 ring-offset-page")}>
-                {state && <span className="block h-full rounded-full bg-accent" style={{ width: state === "done" ? "100%" : "40%" }} />}
-              </span>
-              <span className={cx("mt-0.5 flex items-center gap-0.5 whitespace-nowrap text-[0.625rem] leading-3", i === MAP_PARTS.length - 1 ? "justify-end" : "justify-center", state === "progress" ? "font-bold text-fg" : state ? "font-normal text-fg" : "font-normal text-fg-muted")}>
-                {state === "done" && <Icon name="check" size={9} className="shrink-0" />}
-                <span>{part.label}</span>
-                {state === "done" && <span className="sr-only">tayyor</span>}
-                {state === "progress" && <span className="sr-only">hozir shu qism</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="relative h-3 text-[0.625rem] leading-3 tabular-nums text-fg-muted" aria-hidden="true" data-testid="answer-map-markers">
-        <span className="absolute top-0 -translate-x-1/2 border-l border-fg-subtle pl-1" style={{ left: "50%" }}>1:00</span>
-        <span className="absolute top-0 -translate-x-1/2 border-l border-fg-subtle pl-1" style={{ left: "87.5%" }}>1:45</span>
-      </div>
+      <PartBar label="Javob qismlari" parts={MAP_PARTS.map((part, i) => ({ name: part.label, state: map.parts[i] }))} />
+      {/* The two times to watch: 1:00 (Qarshi starts) and 1:45 (Xulosa starts). Only once part of the answer is built. */}
+      {map.parts.some(Boolean) && (
+        <div className="relative mt-0.5 h-3 text-[0.6875rem] leading-3 tabular-nums text-fg-muted" aria-hidden="true" data-testid="answer-map-markers">
+          <span className="absolute top-0 -translate-x-1/2" style={{ left: "50%" }}>1:00</span>
+          <span className="absolute top-0 -translate-x-1/2" style={{ left: "75%" }}>1:45</span>
+        </div>
+      )}
     </div>
   );
 }

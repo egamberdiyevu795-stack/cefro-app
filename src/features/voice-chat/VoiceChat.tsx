@@ -1,0 +1,568 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Icon, cx, styles } from "@/components/ds";
+import { LogoMark } from "@/components/ds/LogoLockup";
+import { VOICE_COPY as say } from "@/content/copy/voice";
+import { VOICE_RATE, type VoiceEvent, type VoiceTurn } from "@/domain/voice-chat";
+import { samplesFrom, talk } from "./voice-client";
+import { WAVE_HEIGHT, WAVE_WIDTH, clock, freshEar, hear, loudness, smooth, toBars, turnOver, wavePath, wordsSaid } from "./voice-wave";
+
+const clockNow = () => performance.now();
+const LIMIT_MS = 2 * 60 * 1000;
+/** Hands-free and nobody speaks for this long: it stops listening, so a forgotten phone sends nothing. */
+const NOBODY_MS = 20_000;
+/** A press shorter than this is a tap: it keeps listening until the next tap, so nobody has to hold the button. */
+const TAP_MS = 350;
+/** Spoken Uzbek, letters a second: only until the whole voice has arrived and its real length is known. */
+const LETTERS_A_SECOND = 13;
+
+type Phase = "idle" | "listening" | "thinking" | "speaking";
+type Message = { id: number; from: "student"; ms: number; bars: number[]; text: string } | { id: number; from: "cefro"; words: string[] };
+type Engine = { context: AudioContext; analyser: AnalyserNode };
+
+/** Everything that changes many times a second or must be read at once, outside React's state. */
+function freshLive() {
+  return {
+    phase: "idle" as Phase,
+    since: 0,
+    ear: freshEar(),
+    levels: [] as number[],
+    second: 0,
+    pressedAt: 0,
+    held: false,
+    opening: false,
+    /** The answer on its way: leaving, restarting or speaking over Cefro cancels it. */
+    call: null as AbortController | null,
+    players: new Set<AudioBufferSourceNode>(),
+    carry: [] as number[],
+    startedAt: 0,
+    playUntil: 0,
+    complete: false,
+    words: [] as string[],
+    letters: 0,
+    said: 0,
+  };
+}
+
+/**
+ * Cefro bilan suhbat: a real talk. Hold the button and speak (or hands-free: it hears the end by itself); the recording goes to
+ * /api/voice-chat, Cefro hears it, and his answer starts playing while it is still being made, its words lighting up. The wave
+ * is blue for the student and orange for Cefro. The talk lives on this screen only: nothing is stored.
+ */
+export function VoiceChat({ questions, backHref }: { questions: readonly string[]; backHref: string }) {
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [asked, setAsked] = useState(0);
+  const [hands, setHands] = useState(false);
+  const [captions, setCaptions] = useState(true);
+  const [locked, setLocked] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [said, setSaid] = useState(0);
+  const [note, setNote] = useState<string | null>(null);
+
+  const live = useRef(freshLive());
+  const turns = useRef<VoiceTurn[]>([]);
+  const engine = useRef<Engine | null>(null);
+  const mic = useRef<{ stream: MediaStream; source: MediaStreamAudioSourceNode } | null>(null);
+  const take = useRef<{ recorder: MediaRecorder; chunks: Blob[] } | null>(null);
+  const mounted = useRef(true);
+  const ids = useRef(0);
+  const lines = useRef<(SVGPathElement | null)[]>([]);
+  const halo = useRef<HTMLSpanElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const question = questions.length ? questions[asked % questions.length] : null;
+
+  function go(next: Phase) {
+    live.current.phase = next;
+    live.current.since = clockNow();
+    setPhase(next);
+  }
+
+  function open(): Engine {
+    if (!engine.current) {
+      const context = new AudioContext();
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      engine.current = { context, analyser };
+    }
+    void engine.current.context.resume();
+    return engine.current;
+  }
+
+  /** The microphone, asked for once and kept until the page is left, so a press starts listening at once. */
+  async function openMic(): Promise<MediaStream | null> {
+    const { context } = open();
+    if (mic.current?.stream.active) return mic.current.stream;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (!mounted.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return null;
+      }
+      mic.current = { stream, source: context.createMediaStreamSource(stream) };
+      return stream;
+    } catch {
+      setNote(say.noMicrophone);
+      return null;
+    }
+  }
+
+  /** Everything stops: the recording, the answer on its way, and Cefro's voice. */
+  function quiet() {
+    const l = live.current;
+    l.call?.abort();
+    l.call = null;
+    for (const player of l.players) {
+      player.onended = null;
+      player.stop();
+      player.disconnect();
+    }
+    l.players.clear();
+    if (take.current) {
+      take.current.recorder.onstop = null;
+      if (take.current.recorder.state !== "inactive") take.current.recorder.stop();
+      take.current = null;
+    }
+    mic.current?.source.disconnect();
+  }
+
+  async function listen() {
+    const l = live.current;
+    if (l.opening) return;
+    quiet(); // speaking over Cefro stops him, as in a real talk
+    setNote(null);
+    l.opening = true;
+    const firstTime = !mic.current?.stream.active;
+    const stream = await openMic();
+    l.opening = false;
+    if (!stream || !mic.current || !engine.current) return go("idle");
+    mic.current.source.connect(engine.current.analyser); // to the analyser only: the student is not played back
+    const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32_000 });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    recorder.start();
+    take.current = { recorder, chunks };
+    l.ear = freshEar();
+    l.levels = [];
+    l.second = 0;
+    setSeconds(0);
+    // The permission question took the finger off the button: keep listening until the next tap.
+    if (firstTime && !l.held) setLocked(true);
+    go("listening");
+  }
+
+  function send() {
+    const l = live.current;
+    const current = take.current;
+    if (l.phase !== "listening" || !current) return;
+    const ms = clockNow() - l.since;
+    const id = ++ids.current;
+    setLocked(false);
+    setMessages((all) => [...all, { id, from: "student", ms, bars: toBars(l.levels), text: "" }]);
+    mic.current?.source.disconnect();
+    take.current = null;
+    const call = new AbortController();
+    l.call = call;
+    go("thinking");
+    current.recorder.onstop = () => {
+      if (!call.signal.aborted) void ask(new Blob(current.chunks, { type: current.recorder.mimeType }), id, call);
+    };
+    current.recorder.stop();
+  }
+
+  async function ask(audio: Blob, id: number, call: AbortController) {
+    const l = live.current;
+    try {
+      await talk({ audio, question, turns: turns.current, signal: call.signal }, (event) => {
+        if (!call.signal.aborted) answer(event, id);
+      });
+    } catch {
+      if (call.signal.aborted) return;
+      l.call = null;
+      // Cut off in the middle of his voice: what arrived is played to its end.
+      if (l.phase === "speaking") answer({ type: "end", voice: true }, id);
+      else answer({ type: "failed" }, id);
+    }
+  }
+
+  function answer(event: VoiceEvent, id: number) {
+    const l = live.current;
+    if (event.type === "silent" || event.type === "failed") {
+      setMessages((all) => all.filter((m) => m.id !== id));
+      setNote(event.type === "silent" ? say.silent : say.failed);
+      go("idle");
+    } else if (event.type === "reply") {
+      turns.current = [...turns.current, { heard: event.heard, said: event.text }];
+      l.words = event.text.split(/\s+/).filter(Boolean);
+      l.letters = event.text.length;
+      l.said = 0;
+      l.carry = [];
+      l.complete = false;
+      l.playUntil = 0;
+      setSaid(0);
+      setMessages((all) => all.map((m) => (m.id === id && m.from === "student" ? { ...m, text: event.heard } : m)));
+    } else if (event.type === "sound") {
+      const samples = samplesFrom(event.data, l.carry);
+      if (samples.length) play(samples);
+    } else {
+      l.complete = true;
+      if (!event.voice) {
+        showWords();
+        setSaid(l.words.length);
+        go("idle");
+      } else if (l.players.size === 0) done();
+    }
+  }
+
+  function showWords() {
+    const { words } = live.current;
+    setMessages((all) => [...all, { id: ++ids.current, from: "cefro", words }]);
+  }
+
+  /** Pieces of his voice, one right after the other. */
+  function play(samples: Float32Array<ArrayBuffer>) {
+    const l = live.current;
+    const { context, analyser } = open();
+    const sound = context.createBuffer(1, samples.length, VOICE_RATE);
+    sound.copyToChannel(samples, 0);
+    const player = context.createBufferSource();
+    player.buffer = sound;
+    player.connect(analyser);
+    player.connect(context.destination);
+    if (l.playUntil === 0) {
+      l.startedAt = context.currentTime + 0.12; // a small start, so a late second piece leaves no gap
+      l.playUntil = l.startedAt;
+      showWords();
+      go("speaking");
+    }
+    const at = Math.max(l.playUntil, context.currentTime);
+    l.startedAt += at - l.playUntil; // a gap in the line: the words wait too
+    player.start(at);
+    l.playUntil = at + sound.duration;
+    l.players.add(player);
+    player.onended = () => {
+      l.players.delete(player);
+      if (l.complete && l.players.size === 0) done();
+    };
+  }
+
+  function done() {
+    const l = live.current;
+    l.said = l.words.length;
+    setSaid(l.said);
+    if (handsRef.current) void listen();
+    else {
+      quiet();
+      go("idle");
+    }
+  }
+
+  function restart() {
+    quiet();
+    turns.current = [];
+    setMessages([]);
+    setLocked(false);
+    setNote(null);
+    go("idle");
+  }
+
+  function press() {
+    const l = live.current;
+    l.held = true;
+    l.pressedAt = clockNow();
+    if (l.phase === "listening") {
+      l.pressedAt = 0; // this press ends the turn; letting go does nothing more
+      send();
+    } else void listen();
+  }
+  function release() {
+    const l = live.current;
+    if (!l.held) return;
+    l.held = false;
+    if (l.pressedAt === 0 || hands) return;
+    if (clockNow() - l.pressedAt < TAP_MS || l.opening) setLocked(true);
+    else send();
+  }
+
+  // One loop draws the wave straight into the page and watches the turn, so React does not re-render 60 times a second.
+  const handsRef = useRef(false);
+  const endTurn = useRef(send);
+  const giveUp = useRef(restart);
+  useEffect(() => {
+    handsRef.current = hands;
+    endTurn.current = send;
+    giveUp.current = () => {
+      quiet();
+      setNote(say.silent);
+      go("idle");
+    };
+  });
+  useEffect(() => {
+    let frame = 0;
+    let level = 0;
+    let last = performance.now();
+    const at = [0, 1.8, 3.4];
+    const samples = new Uint8Array(1024);
+    const draw = (now: number) => {
+      const ms = Math.min(100, now - last);
+      last = now;
+      const l = live.current;
+      let heard = 0;
+      if (engine.current && (l.phase === "listening" || l.phase === "speaking")) {
+        engine.current.analyser.getByteTimeDomainData(samples);
+        heard = loudness(samples);
+      }
+      if (l.phase === "thinking") heard = 0.1 + 0.08 * Math.sin(now / 180);
+      level = smooth(level, heard);
+      [1.6, 1.1, 0.7].forEach((speed, i) => {
+        at[i] -= (ms / 1000) * speed * (1 + level * 2.5);
+        lines.current[i]?.setAttribute("d", wavePath(at[i], level * [1, 0.72, 0.45][i], [2, 1.5, 2.6][i]));
+      });
+      if (halo.current) halo.current.style.transform = `scale(${l.phase === "listening" ? 1.12 + level * 0.5 : 1})`;
+      if (l.phase === "listening") {
+        l.levels.push(level);
+        l.ear = hear(l.ear, level, ms);
+        const spent = now - l.since;
+        const second = Math.max(0, Math.floor(spent / 1000));
+        if (second !== l.second) {
+          l.second = second;
+          setSeconds(second);
+        }
+        if (handsRef.current && !l.ear.spoke && spent >= NOBODY_MS) giveUp.current();
+        else if (spent >= LIMIT_MS || (handsRef.current && turnOver(l.ear))) endTurn.current();
+      }
+      if (l.phase === "speaking" && engine.current) {
+        const ready = l.playUntil - l.startedAt;
+        const length = l.complete ? ready : Math.max(ready, l.letters / LETTERS_A_SECOND);
+        const count = wordsSaid(l.words, (engine.current.context.currentTime - l.startedAt) / length);
+        if (count > l.said) {
+          l.said = count;
+          setSaid(count);
+        }
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    const l = live.current;
+    return () => {
+      mounted.current = false;
+      l.call?.abort();
+      mic.current?.stream.getTracks().forEach((track) => track.stop());
+      mic.current = null;
+      void engine.current?.context.close();
+      engine.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
+  }, [messages, phase, said]);
+
+  const status = phase === "idle" ? say.ready : phase === "listening" ? say.listening : phase === "thinking" ? say.thinking : say.speaking;
+  const hint =
+    phase === "listening" ? (hands ? say.hintAuto : locked ? say.hintLocked : say.hintRelease) : phase === "speaking" ? say.hintInterrupt : phase === "thinking" ? "" : hands ? say.hintTap : say.hintHold;
+  const round = cx("inline-flex size-12 items-center justify-center rounded-full bg-card text-fg shadow-card transition-colors hover:bg-well", styles.FOCUS_RING);
+  const side = "flex w-20 flex-col items-center gap-1.5 text-label text-fg-muted";
+
+  return (
+    <main className="fixed inset-0 z-50 flex justify-center bg-page font-ui text-fg" data-testid="voice-chat" data-phase={phase} data-hands={hands}>
+      <div className="flex h-full w-full max-w-md flex-col px-4 pb-5 pt-3">
+        <header className="flex items-center justify-between">
+          <Link href={backHref} aria-label={say.back} className={round}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m14.5 5-7 7 7 7" />
+            </svg>
+          </Link>
+          <div className="flex items-center gap-2.5">
+            <LogoMark className="size-9 text-fg" />
+            <div>
+              <h1 className="text-title font-semibold leading-tight">Cefro</h1>
+              <p className="text-label text-fg-muted" aria-live="polite" data-testid="voice-status">
+                {status}
+              </p>
+            </div>
+          </div>
+          <button type="button" aria-label={say.captions} aria-pressed={captions} onClick={() => setCaptions((on) => !on)} className={cx(round, !captions && "text-fg-subtle")} data-testid="voice-captions">
+            <Icon name="quote" size={20} />
+          </button>
+        </header>
+
+        {question && (
+          <section className="mt-4 rounded-card bg-card p-4 shadow-card" data-testid="voice-question">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-label text-fg-muted">{say.question}</p>
+              {questions.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAsked((n) => n + 1);
+                    restart();
+                  }}
+                  className={cx(styles.SMALL_ACTION, "-my-3 min-h-11")}
+                  data-testid="voice-other"
+                >
+                  <Icon name="shuffle" size={16} /> {say.otherQuestion}
+                </button>
+              )}
+            </div>
+            <p className="mt-1 text-title font-medium" lang="en">
+              {question}
+            </p>
+          </section>
+        )}
+
+        <div ref={list} className="mt-3 min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" data-testid="voice-messages">
+          <div className="flex min-h-full flex-col justify-end gap-3 py-2">
+            {messages.length === 0 && phase === "idle" && <p className="mb-auto mt-auto px-6 text-center text-lead text-fg-muted">{say.empty}</p>}
+            {messages.map((m, i) =>
+              m.from === "student" ? (
+                <div key={m.id} className="ml-auto max-w-[88%] rounded-card rounded-br-md bg-primary px-4 py-3 text-on-primary" data-testid="voice-student">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-7 items-center gap-[3px]" aria-hidden="true">
+                      {m.bars.map((bar, n) => (
+                        <span key={n} className="w-[3px] rounded-full bg-current" style={{ height: `${Math.round(bar * 100)}%` }} />
+                      ))}
+                    </span>
+                    <span className="text-label tabular-nums">{clock(m.ms)}</span>
+                  </div>
+                  {captions && m.text && <p className="mt-2 text-lead">{m.text}</p>}
+                </div>
+              ) : (
+                <div key={m.id} className="mr-auto max-w-[88%] rounded-card rounded-bl-md bg-card px-4 py-3 shadow-card" data-testid="voice-cefro">
+                  {captions ? (
+                    <p className="text-title font-medium">
+                      {m.words.map((word, n) => (
+                        <span key={n} className={cx("transition-colors duration-200", i === messages.length - 1 && n >= said ? "text-fg/30" : "text-fg")}>
+                          {word}{" "}
+                        </span>
+                      ))}
+                    </p>
+                  ) : (
+                    <Icon name="sound" size={20} />
+                  )}
+                </div>
+              ),
+            )}
+            {phase === "thinking" && (
+              <div className="mr-auto flex gap-1.5 rounded-card rounded-bl-md bg-card px-4 py-4 shadow-card" data-testid="voice-thinking">
+                {[0, 1, 2].map((n) => (
+                  <span key={n} className="size-2 animate-bounce rounded-full bg-fg-subtle" style={{ animationDelay: `${n * 140}ms` }} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <svg
+          viewBox={`0 0 ${WAVE_WIDTH} ${WAVE_HEIGHT}`}
+          className="h-24 w-full shrink-0 transition-colors duration-500"
+          style={{ color: phase === "speaking" || phase === "thinking" ? "#F26A21" : "#378ADD" }}
+          preserveAspectRatio="none"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          data-testid="voice-wave"
+        >
+          <defs>
+            <linearGradient id="voice-line" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={WAVE_WIDTH} y2="0">
+              <stop offset="0" stopColor="currentColor" stopOpacity="0" />
+              <stop offset="0.22" stopColor="currentColor" />
+              <stop offset="0.78" stopColor="currentColor" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {[2, 1, 0].map((n) => (
+            <path
+              key={n}
+              ref={(el) => {
+                lines.current[n] = el;
+              }}
+              stroke="url(#voice-line)"
+              strokeWidth={[4, 3, 2][n]}
+              opacity={[1, 0.5, 0.3][n]}
+              vectorEffect="non-scaling-stroke"
+              d={wavePath([0, 1.8, 3.4][n], 0, [2, 1.5, 2.6][n])}
+            />
+          ))}
+        </svg>
+
+        <p className="mt-1 min-h-6 text-center text-label tabular-nums text-fg-muted" role="status" data-testid="voice-line">
+          {note ?? (phase === "listening" ? `${clock(seconds * 1000)} · ${hint}` : hint)}
+        </p>
+
+        <div className="mt-2 flex items-start justify-between">
+          <span className={side}>
+            <button
+              type="button"
+              aria-pressed={hands}
+              aria-label={say.handsFree}
+              onClick={() => setHands((on) => !on)}
+              className={cx("inline-flex h-12 w-20 items-center rounded-full p-1 transition-colors", hands ? "bg-primary" : "bg-line", styles.FOCUS_RING)}
+              data-testid="voice-hands"
+            >
+              <span className={cx("inline-flex size-10 items-center justify-center rounded-full bg-card text-fg transition-transform", hands && "translate-x-8")}>
+                <Icon name="sound" size={18} />
+              </span>
+            </button>
+            <span aria-hidden="true">{say.handsFree}</span>
+          </span>
+          <span className="relative inline-flex size-20 items-center justify-center">
+            <span ref={halo} aria-hidden="true" className={cx("absolute inset-0 rounded-full transition-opacity duration-300", phase === "listening" ? "opacity-100" : "opacity-0")} style={{ background: "rgb(55 138 221 / 0.22)" }} />
+            <button
+              type="button"
+              aria-label={phase === "listening" ? say.micStop : say.micStart}
+              aria-pressed={phase === "listening"}
+              data-testid="voice-mic"
+              disabled={phase === "thinking"}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                press();
+              }}
+              onPointerUp={release}
+              onPointerCancel={release}
+              onContextMenu={(e) => e.preventDefault()}
+              onKeyDown={(e) => {
+                if (e.key !== " " && e.key !== "Enter") return;
+                e.preventDefault();
+                if (!e.repeat) press();
+              }}
+              onKeyUp={(e) => {
+                if (e.key !== " " && e.key !== "Enter") return;
+                e.preventDefault();
+                release();
+              }}
+              // A screen reader's own click has no press before it (detail 0): one click starts, the next one sends.
+              onClick={(e) => {
+                if (e.detail !== 0) return;
+                press();
+                release();
+              }}
+              className={cx(
+                "relative inline-flex size-20 touch-none select-none items-center justify-center rounded-full text-on-primary transition duration-200 active:scale-95 disabled:opacity-40 [-webkit-touch-callout:none]",
+                phase === "listening" ? "bg-[#1F6FC2]" : "bg-primary",
+                styles.FOCUS_RING,
+              )}
+            >
+              {phase === "listening" && (locked || hands) ? <span className="size-6 rounded-md bg-current" aria-hidden="true" /> : <Icon name="mic" size={32} />}
+            </button>
+          </span>
+          <span className={side}>
+            <button type="button" aria-label={say.again} onClick={restart} className={round} data-testid="voice-restart">
+              <Icon name="retry" size={20} />
+            </button>
+            <span aria-hidden="true">{say.again}</span>
+          </span>
+        </div>
+      </div>
+    </main>
+  );
+}

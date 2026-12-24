@@ -1,5 +1,6 @@
 "use client";
 
+import { PartBar } from "./PartBar";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
@@ -97,24 +98,9 @@ const MAP_PARTS = [
 /** 4-SAVOL · 5-SAVOL · 6-SAVOL under the top bar: grey = not reached, blue = done or in progress. */
 export function Part12AnswerMap({ map, parts = MAP_PARTS }: { map: readonly ("done" | "progress" | undefined)[]; parts?: readonly { name: string }[] }) {
   return (
-    <ol aria-label="Javob xaritasi" className="mt-2 grid grid-cols-3 gap-1" data-testid="p12-answer-map">
-      {parts.map((part, i) => {
-        const state = map[i];
-        return (
-          <li key={part.name} className="min-w-0" data-state={state ?? "empty"} aria-current={state === "progress" ? "step" : undefined}>
-            <span className={cx("block h-1.5 overflow-hidden rounded-full bg-well", state === "progress" && "ring-1 ring-accent ring-offset-1 ring-offset-page")}>
-              {state && <span className="block h-full rounded-full bg-accent" style={{ width: state === "done" ? "100%" : "45%" }} />}
-            </span>
-            <span className={cx("mt-1 flex items-center justify-center gap-0.5 text-[0.6875rem] tracking-wide", state ? "font-semibold text-fg" : "font-medium text-fg-muted")}>
-              {state === "done" && <Icon name="check" size={10} className="shrink-0" />}
-              {state === "progress" && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
-              <span className="truncate">{part.name}</span>
-              {state === "done" && <span className="sr-only">tayyor</span>}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="mt-1">
+      <PartBar label="Javob xaritasi" testId="p12-answer-map" parts={parts.map((part, i) => ({ name: part.name, state: map[i], share: 0.45 }))} />
+    </div>
   );
 }
 
@@ -1393,7 +1379,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
                   type="button"
                   aria-pressed={on}
                   onClick={() => setSelf({ ...self, keys: on ? self.keys.filter((k) => k !== label) : [...self.keys, label] })}
-                  className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-fg bg-well" : "border-line bg-card")}
+                  className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-accent bg-accent-soft" : "border-line bg-card")}
                   data-testid={`p12-tick-key-${label.replace(/[^a-z]+/gi, "-").toLowerCase()}`}
                 >
                   {label}
@@ -1411,7 +1397,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
                   type="button"
                   aria-pressed={on}
                   onClick={() => setSelf({ ...self, words: on ? self.words.filter((w) => w !== better) : [...self.words, better] })}
-                  className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-fg bg-well" : "border-line bg-card")}
+                  className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-accent bg-accent-soft" : "border-line bg-card")}
                   data-testid={`p12-tick-word-${better.replace(/\s+/g, "-")}`}
                 >
                   {better}
@@ -1541,7 +1527,7 @@ function TypeQuiz({ saved, onDone }: { saved?: string; onDone: (result: string) 
                   data-testid={`p12-type-${b.key}`}
                   className={cx(
                     "w-full rounded-tile border px-4 py-3 text-left text-lead font-medium transition-colors disabled:cursor-not-allowed",
-                    chosen && b.key === q.type ? "border-fg bg-well" : chosen ? "border-mark bg-card opacity-70" : "border-line bg-card hover:bg-well",
+                    chosen && b.key === q.type ? "border-accent bg-accent-soft" : chosen ? "border-mark bg-card opacity-70" : "border-line bg-card hover:bg-well",
                   )}
                 >
                   {b.label}
@@ -2041,7 +2027,7 @@ function FullTaskView({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setSelf({ ...self, pic: { ...self.pic!, words: on ? self.pic!.words.filter((w) => w !== better) : [...self.pic!.words, better] } })}
-                      className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-fg bg-well" : "border-line bg-card")}
+                      className={cx("min-h-9 rounded-full border px-3 text-label", on ? "border-accent bg-accent-soft" : "border-line bg-card")}
                       data-testid={`p12-tick-word-${better.replace(/\s+/g, "-")}`}
                     >
                       {better}

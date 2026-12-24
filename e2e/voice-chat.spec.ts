@@ -1,0 +1,107 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Cefro bilan suhbat (/practice/talk): a real page of the student app, open to the owner only for now. The AI is the development mock. */
+
+const run = process.env.E2E_RUN_ID ?? String(Date.now());
+const PASSWORD = "correct horse battery staple";
+const shot = async (page: Page, name: string) => {
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+};
+
+async function register(page: Page, address: string) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(address);
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Hisob ochish" }).click();
+  await expect(page).toHaveURL(/\/welcome$/);
+}
+const swing = (page: Page) =>
+  page.getByTestId("voice-wave").locator("path").last().evaluate((el) => {
+    const ys = [...el.getAttribute("d")!.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
+    return Math.max(...ys) - Math.min(...ys);
+  });
+
+test("a visitor and a student: no card, no page, no answers", async ({ page }) => {
+  expect((await page.goto("/practice/talk"))?.status()).toBe(404);
+  await register(page, `voice-student-${run}@example.com`);
+  for (const path of ["/dashboard", "/practice"]) {
+    await page.goto(path);
+    await expect(page.getByRole("navigation", { name: "Asosiy" }).first()).toBeVisible();
+    await expect(page.getByTestId("voice-chat-card")).toHaveCount(0);
+  }
+  expect((await page.goto("/practice/talk"))?.status()).toBe(404);
+  expect((await page.request.post("/api/voice-chat", { multipart: { audio: { name: "a", mimeType: "audio/webm", buffer: Buffer.alloc(200) } } })).status()).toBe(404);
+});
+
+test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
+  test.setTimeout(240_000);
+  await register(page, `voice-owner-${run}@example.com`);
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("voice-chat-card")).toBeVisible();
+  await page.goto("/practice");
+  await page.getByTestId("voice-chat-card").scrollIntoViewIfNeeded();
+  await shot(page, "1-mashq");
+  await page.getByTestId("voice-chat-card").getByRole("link").click();
+  await expect(page).toHaveURL(/\/practice\/talk$/);
+  const chat = page.getByTestId("voice-chat");
+  const mic = page.getByTestId("voice-mic");
+  await expect(chat).toHaveAttribute("data-phase", "idle");
+  const first = await page.getByTestId("voice-question").innerText();
+  await page.getByTestId("voice-other").click();
+  expect(await page.getByTestId("voice-question").innerText()).not.toBe(first);
+  await shot(page, "2-ready");
+
+  // Hold, speak, let go: the server hears the recording and answers aloud.
+  await mic.hover();
+  await page.mouse.down();
+  await expect(chat).toHaveAttribute("data-phase", "listening");
+  await expect.poll(() => swing(page), { intervals: [50] }).toBeGreaterThan(20);
+  await page.waitForTimeout(1500);
+  await shot(page, "3-listening");
+  await page.mouse.up();
+  await expect(page.getByTestId("voice-student")).toContainText("My friend gave me advice number 1"); // what he heard
+  await expect(chat).toHaveAttribute("data-phase", "speaking");
+  await expect(page.getByTestId("voice-cefro")).toContainText("Sinov javobi 1.");
+  await expect(page.getByTestId("voice-cefro")).not.toContainText("<"); // the voice's tags are not read
+  await expect.poll(() => swing(page), { intervals: [50] }).toBeGreaterThan(60);
+  await shot(page, "4-speaking");
+
+  // Pressing while he speaks stops him; a short tap keeps listening until the next tap; he remembers the talk.
+  await mic.click();
+  await expect(chat).toHaveAttribute("data-phase", "listening");
+  await page.waitForTimeout(900);
+  await mic.click();
+  await expect(page.getByTestId("voice-cefro").last()).toContainText("Sinov javobi 2.");
+  await expect(chat).toHaveAttribute("data-phase", "idle"); // his voice ended by itself
+
+  // The keyboard holds the button too, and "Boshidan" cancels the answer on its way.
+  await mic.focus();
+  await page.keyboard.down("Space");
+  await expect(chat).toHaveAttribute("data-phase", "listening");
+  await page.waitForTimeout(600);
+  await page.keyboard.up("Space");
+  await page.getByTestId("voice-restart").click();
+  await page.waitForTimeout(2000);
+  await expect(chat).toHaveAttribute("data-phase", "idle");
+  await expect(page.getByTestId("voice-student")).toHaveCount(0);
+  await expect(page.getByTestId("voice-cefro")).toHaveCount(0);
+
+  // The line fails: said plainly, and the next try works.
+  await page.route("**/api/voice-chat", (route) => route.abort());
+  await mic.click();
+  await page.waitForTimeout(700);
+  await mic.click();
+  await expect(page.getByTestId("voice-line")).toContainText("Cefro javob bera olmadi");
+  await page.unroute("**/api/voice-chat");
+
+  // Hands-free: after his answer he listens again by himself.
+  await page.getByTestId("voice-hands").click();
+  await expect(chat).toHaveAttribute("data-hands", "true");
+  await mic.click();
+  await page.waitForTimeout(800);
+  await mic.click();
+  await expect(chat).toHaveAttribute("data-phase", "speaking");
+  await expect(chat).toHaveAttribute("data-phase", "listening", { timeout: 15_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

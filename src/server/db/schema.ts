@@ -648,7 +648,7 @@ export const aiCalls = sqliteTable(
     id: text("id").primaryKey(),
     userId: text("user_id").notNull(),
     attemptId: text("attempt_id"),
-    kind: text("kind", { enum: ["transcription", "evaluation", "audio", "quick_wins"] }).notNull(),
+    kind: text("kind", { enum: ["transcription", "evaluation", "audio", "quick_wins", "voice"] }).notNull(),
     provider: text("provider").notNull(),
     model: text("model").notNull(),
     inputTokens: integer("input_tokens"),

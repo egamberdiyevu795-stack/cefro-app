@@ -7,7 +7,7 @@ type Variant = "primary" | "quiet" | "light" | "outline" | "danger";
 type Size = "lg" | "md" | "sm";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary/85",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover",
   quiet: "bg-well text-fg hover:bg-line",
   // For pills that sit on a `well` surface (e.g. exam-part tiles), where `quiet` would disappear.
   light: "bg-card text-fg hover:bg-line",
@@ -18,11 +18,15 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  // The one main action of a full-screen step (practice: "Tayyorlanishni boshlash", "Tugatish"): 44 px, easy to hit on a phone.
-  lg: "h-11 gap-2 px-6 text-body",
-  md: "h-9 gap-2 px-5 text-body",
-  sm: "h-7 gap-1.5 px-3 text-label",
+  // The one main action of a full-screen step (practice: "Tayyorlanishni boshlash", "Tugatish"): 48 px, easy to hit on a phone.
+  lg: "h-12 gap-2 px-6 text-body",
+  md: "h-11 gap-2 px-5 text-body",
+  sm: "h-9 gap-1.5 px-3.5 text-label",
 };
+
+/** Every pill sinks a little under the finger (150 ms) and changes shape on the one curve (300 ms). */
+const PILL_MOTION =
+  "[transition:max-width_300ms_var(--ease-settle),scale_150ms_var(--ease-settle),background-color_150ms,color_150ms] enabled:active:scale-[0.96] [a&]:active:scale-[0.96]";
 
 /** Pill-shaped link. Primary = near-black; quiet = grey well (like "View detailed report"); light = card-white on a well. */
 export function PillButton({
@@ -57,7 +61,8 @@ export function PillButton({
       aria-label={label}
       className={cx(
         // 15 Dec (owner's motion reference): a tap is felt, the pill sinks a little.
-        "inline-flex items-center justify-center rounded-full font-medium transition-[colors,transform] duration-150 active:scale-[0.97]",
+        PILL_MOTION,
+        "inline-flex items-center justify-center rounded-full font-medium",
         SIZES[size],
         FOCUS_RING,
         VARIANTS[variant],
@@ -85,8 +90,14 @@ export function PillAction({
   className,
   testId,
   label,
+  state = "idle",
   children,
 }: {
+  /**
+   * What the tap led to. `busy`: the pill closes into a circle with a spinner; `done`: it opens again in blue with a tick.
+   * The words stay for screen readers. (idle → pressed → busy → done, the owner's reference, 23 Dec.)
+   */
+  state?: "idle" | "busy" | "done";
   /** `data-testid`, for the browser tests. */
   testId?: string;
   /** Accessible name when the visible text alone is ambiguous. */
@@ -105,20 +116,34 @@ export function PillAction({
     <button
       type={type}
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || state === "busy"}
+      aria-busy={state === "busy" || undefined}
+      data-state={state}
       autoFocus={autoFocus}
       data-testid={testId}
       aria-label={label}
       className={cx(
-        "inline-flex items-center justify-center rounded-full font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+        PILL_MOTION,
+        "inline-flex max-w-full items-center justify-center rounded-full font-medium disabled:cursor-not-allowed",
+        state !== "busy" && "disabled:opacity-60",
         SIZES[size],
         FOCUS_RING,
-        VARIANTS[variant],
+        state === "done" ? "bg-accent text-white" : VARIANTS[variant],
         className,
+        state === "busy" && "mx-auto max-w-12 overflow-hidden px-0!",
       )}
     >
-      {icon && <Icon name={icon} size={size === "sm" ? 14 : 16} />}
-      {children}
+      {state === "busy" ? (
+        <>
+          <span aria-hidden="true" className="size-5 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" />
+          <span className="sr-only">{children}</span>
+        </>
+      ) : (
+        <>
+          {state === "done" ? <Icon name="check" size={18} className="check-pop" /> : icon && <Icon name={icon} size={size === "sm" ? 14 : 16} />}
+          {children}
+        </>
+      )}
     </button>
   );
 }

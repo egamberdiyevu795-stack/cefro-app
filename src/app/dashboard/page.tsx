@@ -15,6 +15,8 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { TrialPill } from "@/features/dashboard/TrialPill";
 import { lessonAccessFor } from "@/server/access/plan";
+import { VoiceChatCard } from "@/features/voice-chat/VoiceChatCard";
+import { canTalkToCefro } from "@/server/voice-chat/access";
 import { PLAN } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
 import { formatSom, tashkentDay } from "@/domain/pricing/offer";
@@ -124,7 +126,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Signed out (an anonymous browser, or nobody yet): the guest card on top. Mock mode is the demo account.
   // The reads below do not depend on each other, only on who is asking: start them together, not one after another
   // (each is a round trip to the database, and they used to add up before the page could show anything).
-  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven, access, lessonAccess] = await Promise.all([
+  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven, access, lessonAccess, talk] = await Promise.all([
     mock ? true : isSignedIn(),
     userId && teacherLive() ? userRole(userId) : null,
     userId && fullMockLive() ? findInProgressMock(userId) : null,
@@ -136,6 +138,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     userId && accessLimitsOn() && fullMockLive() ? accessSummary(userId) : null,
     // The free days left, for the Home trial pill (owner, 14 Dec).
     userId && !mock ? lessonAccessFor(userId, now) : null,
+    // Cefro bilan suhbat: only who may use it sees the card (server/voice-chat/access.ts).
+    !mock && canTalkToCefro(userId),
   ]);
   // The one free full mock is this student's free scoring (no free practice answer left): the first button opens it.
   const freeMock = access !== null && access.practiceLeft === 0 && access.mocksLeft !== 0;
@@ -207,7 +211,13 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       ? lesson
       : null;
   // The next-step card holds the page's one black button while it shows.
-  const quietFirst = quietNext || nextStep !== null;
+  // 23 Dec: for a returning student the next lesson is Home's main action, so its card holds the black button and "Keyingi
+  // mashq" goes grey. Once every lesson of the part is finished, practice leads again.
+  // 24 Dec: a new student's Home is one thing to do. Their next lesson is the main card, the date and the empty progress card
+  // follow; "Darajangizni aniqlang", the part tiles and the empty lists wait for a first answer. A free mock still leads.
+  const newcomer = view === "first_visit" && !freeMock && !quietNext && !isTeacher && nextStep === null && lesson.kind !== "all-done";
+  const lessonMain = newcomer || view === "returning" && !quietNext && !isTeacher && nextStep === null && lesson.kind !== "all-done";
+  const quietFirst = quietNext || nextStep !== null || lessonMain;
   const recent = recentRows(demoMock ? [...attempts, ...demoMock.attempts] : attempts, mocks, RECENT_ATTEMPT_COUNT).map((row) => ({
     ...row,
     href: row.mock ? (mock ? DEMO_MOCK_HREF : row.href) : link(row.href),
@@ -279,7 +289,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             )}
             {/* Right under it, the exam countdown (and the date question, ExamDatePrompt, for a student without one). */}
             {nextStep?.kind === "next" && countdown && examSlot("card", "order-first lg:col-span-2")}
-            {guest && <GuestCard className="order-first lg:col-span-2" />}
+            {guest && <GuestCard className={newcomer ? "order-3 lg:order-none lg:col-span-2" : "order-first lg:col-span-2"} />}
             {/* Owner, 13 Dec: a student with no speaking date is asked for it as Home opens. A brand-new student is asked at
                 the end of the intro instead, so this waits until they have done something (the intro, a lesson or a mock). */}
             {/* 14 Dec: not while the next-step card shows; its countdown card right below asks for the date in place. */}
@@ -303,7 +313,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               />
             )}
             {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
-            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className="order-first lg:col-span-2" />}
+            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} main={lessonMain} className="order-first lg:col-span-2" />}
+            {talk && !isTeacher && <VoiceChatCard className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>
                 <PractiseNextCard next={next} quiet={quietFirst} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />
@@ -317,6 +328,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 <ExamPartsCard parts={tiles} className="order-7 lg:order-none lg:col-start-2 lg:row-start-2" />
                 <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-6 lg:order-none lg:col-start-1 lg:row-start-3" />
                 <BiggestFixCard fix={fix} className="order-4 lg:order-none lg:col-start-2 lg:row-start-3" />
+              </>
+            ) : newcomer ? (
+              <>
+                {countdown && examSlot("card", "order-2 lg:order-none lg:col-span-2")}
+                <ProgressPreviewCard preview={progressPreview(attempts, { target, now })} className="order-4 lg:order-none lg:col-span-2" />
               </>
             ) : !isTeacher ? (
               // No scored answer yet: the same cards in the same places as a returning student's Home, each showing what

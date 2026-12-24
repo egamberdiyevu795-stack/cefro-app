@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Card, CardHeader, Icon, PillAction, PillButton, ProgressBar, ScoringLabel, cx, styles } from "@/components/ds";
+import { Card, CardHeader, Icon, PillAction, PillButton, ScoringLabel, TimeRing, cx, styles } from "@/components/ds";
 import { introBody } from "@/content/speaking/part-intro-audio";
 import { COST_COPY, CREDITS_COPY } from "@/content/copy/uz";
 import { RECORDING_LOCKED_MESSAGE, type RecordingLock } from "@/domain/consent";
@@ -143,7 +143,7 @@ export function BriefCard({
       <p className="text-caption text-fg-muted">
         Speaking · Part {task.part} · {goal ? "Qayta urinish" : "Mashq"}
       </p>
-      <h1 id="task-title" className="mt-1 text-stat font-light tracking-[-0.03em] text-fg">
+      <h1 id="task-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
         {task.title}
       </h1>
       <p className="mt-3 text-body text-fg">{task.question}</p>
@@ -310,11 +310,11 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
 
 export function Countdown({ remainingMs, label }: { remainingMs: number; label: string }) {
   return (
-    <p className="mt-2 flex items-baseline gap-2">
-      <span role="timer" aria-label={`${formatClock(remainingMs)} ${label}`} className="text-stat font-light tabular-nums tracking-[-0.03em] text-fg">
+    <p>
+      <span role="timer" aria-label={`${formatClock(remainingMs)} ${label}`} className="block text-heading leading-none font-semibold tabular-nums tracking-[-0.03em] text-fg">
         {formatClock(remainingMs)}
       </span>
-      <span aria-hidden="true" className="text-lead font-medium text-fg-muted">
+      <span aria-hidden="true" className="mt-1 block text-caption text-fg-muted">
         {label}
       </span>
     </p>
@@ -339,11 +339,14 @@ export function PreparationCard({
       <h1 id="step-title" className="text-label font-semibold text-fg">
         Tayyorlanish
       </h1>
-      <Countdown remainingMs={remainingMs} label="tayyorlanish" />
-      <ProgressBar value={1 - remainingMs / totalMs} label="Tayyorlanish vaqti" className="mt-3" />
-      <p className="mt-4 text-body text-fg">
-        Har bir savolga sabab bilan qisqa javob rejalashtiring. Yozib olish 0:00 da o’zi boshlanadi.
-      </p>
+      <div className="mt-4 flex items-center gap-4">
+        <TimeRing value={1 - remainingMs / totalMs} label="Tayyorlanish vaqti" tone="quiet">
+          <Countdown remainingMs={remainingMs} label="tayyorlanish" />
+        </TimeRing>
+        <p className="min-w-0 flex-1 text-body text-fg">
+          Har bir savolga sabab bilan qisqa javob rejalashtiring. Yozib olish 0:00 da o’zi boshlanadi.
+        </p>
+      </div>
       {goal && <GoalCard goal={goal} className="mt-4" />}
       <div className="mt-5">
         <PillAction size="lg" variant="quiet" icon="mic" onClick={onSkip} className="w-full sm:w-auto">
@@ -405,15 +408,16 @@ export function RecordingCard({
   const elapsedMs = Math.max(0, totalMs - remainingMs);
   return (
     <Card aria-labelledby="step-title">
-      <div className="flex items-center justify-between gap-3">
-        <h1 id="step-title" className="flex items-center gap-2 text-label font-semibold text-fg">
+      {/* The status pill: orange = time is running. */}
+      <div className="flex min-h-11 items-center justify-between gap-3 rounded-full bg-well px-4">
+        <h1 id="step-title" className="flex items-center gap-2 text-label font-semibold text-time">
           <span aria-hidden="true" className="relative flex size-2.5">
-            <span className="absolute inset-0 rounded-full bg-fg opacity-40 motion-safe:animate-ping" />
-            <span className="relative size-2.5 rounded-full bg-fg" />
+            <span className="absolute inset-0 rounded-full bg-time opacity-40 motion-safe:animate-ping" />
+            <span className="relative size-2.5 rounded-full bg-time" />
           </span>
           Yozib olinmoqda
           {elapsedMs < SPEAK_NOW_MS && (
-            <span data-testid="speak-now" className="rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-fg">
+            <span data-testid="speak-now" className="rounded-full bg-card px-2 py-0.5 text-caption font-semibold text-fg">
               Hozir gapiring
             </span>
           )}
@@ -424,11 +428,15 @@ export function RecordingCard({
       <p role="status" className="sr-only">
         Yozib olish boshlandi. Gapiring.
       </p>
-      <Countdown remainingMs={remainingMs} label="qoldi" />
-      <ProgressBar value={elapsedMs / totalMs} label="Gapirish vaqti" className="mt-3" />
-      <p className="mt-3 text-label text-fg-muted">
+      {/* The ring sits beside its note, so the three questions stay in sight while the student speaks. */}
+      <div className="mt-4 flex items-center gap-4">
+        <TimeRing value={elapsedMs / totalMs} label="Gapirish vaqti">
+          <Countdown remainingMs={remainingMs} label="qoldi" />
+        </TimeRing>
+        <p className="min-w-0 flex-1 text-label text-fg-muted">
         Siz gapirdingiz: <span className="font-semibold text-fg tabular-nums">{formatClock(elapsedMs)}</span>. Barcha{" "} {task.prompts.length} ta savolga javob bering va vaqtning ko’p qismidan foydalaning.
-      </p>
+        </p>
+      </div>
       {goal && <GoalCard goal={goal} className="mt-4" />}
       <div className="mt-5">
         {earlyWarning ? (
@@ -467,7 +475,7 @@ export function LevelMeter({ level }: { level: number }) {
       <Icon name="mic" size={16} className="text-fg-subtle" />
       <span aria-hidden="true" className="flex h-4 items-end gap-0.5" data-testid="level-meter">
         {[0.35, 0.55, 0.75, 0.9, 1].map((h, i) => (
-          <span key={h} className={cx("w-1 rounded-full", i < lit ? "bg-accent" : "bg-well")} style={{ height: `${h * 100}%` }} />
+          <span key={h} className={cx("w-1 rounded-full", i < lit ? "bg-time" : "bg-selected")} style={{ height: `${h * 100}%` }} />
         ))}
       </span>
       <span className="sr-only">Mikrofon yoqilgan</span>
@@ -779,7 +787,7 @@ export function PartIntroCard({
         <Icon name="play" size={16} className="text-fg-subtle" />
         Tinglash
       </p>
-      <h1 id="step-title" className="mt-3 text-stat font-light tracking-[-0.03em] text-fg">
+      <h1 id="step-title" className="mt-3 text-stat font-semibold tracking-[-0.03em] text-fg">
         {part}
       </h1>
       <p className="mt-3 text-body text-fg" data-testid="intro-text">

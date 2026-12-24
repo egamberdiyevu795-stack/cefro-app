@@ -110,7 +110,7 @@ function ResultCard({ view, demo, teacher = null, yourTeacher = null, className 
       )}
       <h1 id="result-title" className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1" aria-label={view.headline}>
         <span className="text-lead font-medium text-fg-muted">Part 3 ·</span>
-        <span className="text-stat font-light tracking-[-0.03em] text-fg">Ball {view.band}</span>
+        <span className="text-stat font-semibold tracking-[-0.03em] text-fg">Ball {view.band}</span>
         <span className="text-lead font-medium text-fg">· {view.bandLabel}</span>
       </h1>
       {yourTeacher && (

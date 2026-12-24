@@ -31,8 +31,12 @@ export interface ReportItem {
 export interface TeacherReport {
   part: ExamPartId;
   main: ReportItem & {
-    /** "Yaxshiroq javob": what the student could have said (English); null when there is none to show. */
+    /**
+     * "Yaxshiroq javob" (23 Dec): the student's own words one score step higher, changes in **bold** (`own`); or, when
+     * they said nothing to raise (a skipped question), a short model answer for that question (`model`). Null: none.
+     */
     better: string | null;
+    betterKind: "own" | "model" | null;
     /** True when the problem and action lines are the model's own Uzbek (TEACHER_REPORT_AI_TEXT). */
     aiText: boolean;
   };
@@ -43,6 +47,17 @@ export interface TeacherReport {
 }
 
 export const MAX_OTHERS = 2;
+
+/**
+ * The student's own answer one step up when the AI wrote one; a model answer only when there is nothing of theirs to raise
+ * (no quote: a skipped question). An answer of theirs with no AI rewrite (scored before 23 Dec) gets no button: a full
+ * model answer in its place is what Umid ruled out.
+ */
+function betterOf(stored: string | undefined, quote: string | null, modelAnswer: string | null): { text: string; kind: "own" | "model" } | null {
+  if (stored) return { text: stored, kind: "own" };
+  if (!quote && modelAnswer) return { text: modelAnswer, kind: "model" };
+  return null;
+}
 
 function usable(r: Explanation["reasons"][number], band: number): boolean {
   return !(r.kind === "questions" && !r.rule && band > 0);
@@ -76,18 +91,18 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   const stored = e.storedQuickWins;
   const reasonFor = (cap: string) => e.reasons.find((r) => r.kind === cap) ?? null;
   let main: ReportItem;
-  let better: string | null;
+  let better: { text: string; kind: "own" | "model" } | null;
   if (e.quickWins.length > 0) {
     const q = e.quickWins[0];
     main = itemOfQuickWin(e, q, demo);
-    better = stored?.better ?? reasonFor(q.cap)?.modelAnswer ?? null;
+    better = betterOf(stored?.better, q.quote, reasonFor(q.cap)?.modelAnswer ?? null);
   } else if (e.reasons.some((x) => usable(x, e.analysis.band))) {
     // "3 of 3 answered" but a questions cap has no honest line without a quick win to say why: the next reason leads.
     const r = e.reasons.find((x) => usable(x, e.analysis.band))!;
     // A language problem goes to the lesson that teaches the language (Part 2: the middle), never back to "answer the 3 questions".
     const lesson = (r.kind === "language" ? lessonForSignal(e.analysis.part, "grammar_range") : null) ?? e.lessons[0];
     main = { key: `reason:${r.kind}`, problem: r.rule ?? r.fix, quote: r.quote?.text ?? null, action: r.rule ? r.fix : null, lesson, lessonHref: focusLessonHref(e.analysis.part, lesson.step, demo) };
-    better = stored?.better ?? r.modelAnswer;
+    better = betterOf(stored?.better, r.quote?.text ?? null, r.modelAnswer);
   } else {
     return null;
   }
@@ -96,7 +111,7 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   const others = e.quickWins.slice(1, 1 + MAX_OTHERS).map((q) => itemOfQuickWin(e, q, demo));
   // The approved "you did everything the exam asks" line only when the main problem is the language itself.
   const taskDone = e.quickWins.length === 0 && main.key === "reason:language";
-  return { part: e.analysis.part, main: { ...main, better, aiText }, others, taskDone };
+  return { part: e.analysis.part, main: { ...main, better: better?.text ?? null, betterKind: better?.kind ?? null, aiText }, others, taskDone };
 }
 
 /**

@@ -92,28 +92,39 @@ export const SPEAKING_INTRO: LessonFlow = {
         msgs(
           // Owner, 16 Dec: the goal line opens the intro (it was on screen 8; 16% of students leave on screen 1).
           "**Maqsad: iloji boricha kamroq dars qilib, ko‘proq natija olish.**",
-          "Aziz o’quvchi, bu dars havaskor o’qituvchi tomonidan, maqsadi katta o’quvchilar uchun qurildi. O’qituvchi hozirda sizga o’rgatadigan usullarni shaxsan yillar davomida kashf qilib, CEFR (Multilevel) imtihonidan C1 natijani qo’lga kiritgan. Darslar bepul, sizga maroqli o’qish tilayman!",
+          // Approved by Umid 24 Dec: his ten-line message in two lines. The full one is in git (main, a771f94).
+          "Bu darslarni CEFR (Multilevel) imtihonidan C1 olgan o’qituvchi tuzgan. Darslar bepul.",
           // Approved by Umid 13 Dec. "C1" is said once per screen: the founder line already says it, so this one says "shu o‘qituvchi".
           "Bu darslar ingliz tili kamida B1 darajada bo‘lgan o‘quvchilar uchun. Agar siz B1 dasiz va B2 yoki C1 olmoqchi bo‘lsangiz, to‘g‘ri joydasiz.",
-          "Darslarni sun’iy intellekt emas, shu o‘qituvchi tuzgan. Usullar o‘quvchilar bilan sinalgan va rasmiy baholash mezonlariga asoslangan. Sun’iy intellekt faqat javobingizni baholashda yordam beradi.",
         ),
+    },
+    {
+      // 24 Dec: this question was screen 5; it is second now, so the student taps an answer within the first minute.
+      id: "si-6",
+      title: "Savol",
+      button: () => "Davom etish",
+      items: () => [
+        ...msgs("Bilsangiz kerak, speakingda 3 ta part bor.", "Qaysi biridan 5 ball olish osonroq deb o’ylaysiz?"),
+        {
+          kind: "choice",
+          id: "si-6-easiest",
+          reveal: true,
+          ordered: true,
+          layout: "stack",
+          options: [
+            { id: "p11", label: "Part 1.1: 3 ta savolga 30 soniyadan, A2 darajada gapirib", correct: true, right: [RIGHT] },
+            { id: "p2", label: "Part 2: 2 daqiqa, B2 darajada gapirib", wrong: [WRONG] },
+            { id: "p3", label: "Part 3: 2 daqiqa, C1 darajada, bog‘lovchilar bilan", wrong: [WRONG] },
+          ],
+        },
+      ],
     },
     {
       id: "si-1b",
       title: "Speakingga tanishtiruv",
       button: () => "Davom etish",
       items: () => [
-        ...msgs(
-          "Bilsangiz kerak, speakingda 3 ta part bor.",
-        ),
-        {
-          kind: "card",
-          lines: [
-            { text: "Lekin har bir partga necha ball berilishini bilasizmi?" },
-            { text: "Qaysi partning ballarini olish osonroq ekanligini-chi?" },
-            { text: "Yaxshi ball olish uchun har bir Part o’quvchidan nima talab qilishini-chi?" },
-          ],
-        },
+        // 24 Dec: the card with three questions left: the student has just answered them on the screen before.
         ...msgs(
           "Ko‘pchilik buni to‘liq tushunmasdan, speakingdan past natija oladi (hatto ingliz tili yaxshi bo’lganlar ham past ball olishlarining sababi shu).",
           "Keling, avval sizga yaxshilab partlar o‘zi qanday va sizdan nima so’rayotganini tushuntirib beraman. Shunda ortiqcha so’z va grammatikasiz ham bor ingliz tilingizdan foydalanib ballingizni ko’tarishingiz mumkin. Faqat siz chalg‘imasdan darsni oxirgacha tugatishingiz kifoya😉",
@@ -149,29 +160,7 @@ export const SPEAKING_INTRO: LessonFlow = {
         ...msgs(
           "Part 3 ni ham bilasiz, sharti oson: ideyalarni o‘zi berib qo‘yadi. 1 daqiqa tayyorlanib, 2 daqiqa gapiramiz.",
           "Bu partga **6 ball** beriladi. Lekin uni olish qiyinroq: C1 darajada gapirishimiz va ichida bog‘lovchilar ishlatishimiz kerak.",
-          "Part qiyin demayapman, ball olish qiyinroq. (Part 3 darsida hamma qiladigan xatoni nimaligini va qanday oldini olishni o’rgatiladi.)",
-          // Approved by Umid 13 Dec: tells the student the question screen comes next.
-          "Endi sizga bitta savol beraman: qanchalik tushunganingizni tekshirib olamiz."),
-      ],
-    },
-    {
-      id: "si-6",
-      title: "Savol",
-      button: () => "Davom etish",
-      items: () => [
-        ...msgs("Qaysi biridan 5 ball olish osonroq deb o’ylaysiz?"),
-        {
-          kind: "choice",
-          id: "si-6-easiest",
-          reveal: true,
-          ordered: true,
-          layout: "stack",
-          options: [
-            { id: "p11", label: "Part 1.1: 3 ta savolga 30 soniyadan, A2 darajada gapirib", correct: true, right: [RIGHT] },
-            { id: "p2", label: "Part 2: 2 daqiqa, B2 darajada gapirib", wrong: [WRONG] },
-            { id: "p3", label: "Part 3: 2 daqiqa, C1 darajada, bog‘lovchilar bilan", wrong: [WRONG] },
-          ],
-        },
+          "Part qiyin demayapman, ball olish qiyinroq. (Part 3 darsida hamma qiladigan xatoni nimaligini va qanday oldini olishni o’rgatiladi.)"),
       ],
     },
     {
@@ -193,6 +182,10 @@ export const SPEAKING_INTRO: LessonFlow = {
         ...msgs(
           "Men o‘rgatadigan texnikalar bilan hammasi oson. Har bir partni bittalab oson yo’l bilan tushuntirib beraman. Siz faqat darslarni qilib, mashqlarni bajarib borishingiz kerak.",
           "Tushunaman, sizni ham vaqtingiz tig’iz, imtihonga oz vaqt qolgan. Lekin darslarni barchasini ko’rib chiqqaningizda esa, butunlay boshqa odamga aylanasiz.",
+        ),
+        // 24 Dec: moved here from screen 1, next to the other line about the AI (text unchanged).
+        ...msgs(
+          "Darslarni sun’iy intellekt emas, shu o‘qituvchi tuzgan. Usullar o‘quvchilar bilan sinalgan va rasmiy baholash mezonlariga asoslangan. Sun’iy intellekt faqat javobingizni baholashda yordam beradi.",
         ),
         // The free check line (owner 11 Dec; every part since 16 Dec).
         { kind: "card", lines: [{ text: FREE_CHECK_LINE }] },

@@ -219,7 +219,7 @@ function BandTile({ label, band, name, muted = false }: { label: string; band: n
   return (
     <div className="rounded-tile bg-well p-3">
       <p className="text-caption text-fg-muted">{label}</p>
-      <p className={cx("text-stat font-light tracking-[-0.03em]", muted ? "text-fg-muted" : "text-fg")}>Ball {band}</p>
+      <p className={cx("text-stat font-semibold tracking-[-0.03em]", muted ? "text-fg-muted" : "text-fg")}>Ball {band}</p>
       <p className="text-label text-fg-muted">{name}</p>
     </div>
   );

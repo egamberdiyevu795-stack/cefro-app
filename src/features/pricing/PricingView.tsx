@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { onPostHog } from "@/features/growth/posthog-client";
-import { Card, Icon, PillAction, PillButton } from "@/components/ds";
+import { Card, Icon, PillAction, PillButton, RollingNumber } from "@/components/ds";
 import type { PricingPlan } from "@/config/pricing";
 import { PRICING_COPY as copy } from "@/content/copy/uz";
 import { formatSom, planEventProperties, type PricingSource } from "@/domain/pricing/offer";
@@ -83,7 +83,7 @@ export function PricingView({
             <span aria-hidden="true" className="text-title leading-none">−</span>
           </button>
           <output aria-live="polite" className="w-8 text-center text-title font-semibold tabular-nums text-fg" data-testid="mock-count-value">
-            {count}
+            <RollingNumber value={String(count)} />
           </output>
           <button
             type="button"
@@ -98,7 +98,7 @@ export function PricingView({
         </div>
       </div>
       <p className="mt-2 text-heading font-semibold text-fg" data-testid="mock-price">
-        {copy.somAmount(formatSom(mockPack.price))}
+        <RollingNumber value={copy.somAmount(formatSom(mockPack.price))} />
       </p>
       {planCheaper && (
         <p role="status" className="mt-2 rounded-tile bg-well px-3 py-2 text-label text-fg" data-testid="mock-plan-hint">
@@ -108,7 +108,7 @@ export function PricingView({
       <ul className="mt-3 grid gap-2">
         {copy.mockBenefits.map((item) => (
           <li key={item} className="flex items-start gap-2.5 text-body text-fg">
-            <span aria-hidden="true" className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-good text-fg">
+            <span aria-hidden="true" className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-white">
               <Icon name="check" size={12} />
             </span>
             {item}
@@ -167,7 +167,7 @@ export function PricingView({
         <ul className="mt-3 grid gap-2">
           {copy.includes(plan).map((item) => (
             <li key={item} className="flex items-start gap-2.5 text-body text-fg">
-              <span aria-hidden="true" className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-good text-fg">
+              <span aria-hidden="true" className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-white">
                 <Icon name="check" size={12} />
               </span>
               {item}

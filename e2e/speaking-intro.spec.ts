@@ -31,26 +31,26 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await expect(page.getByTestId("lesson-leave")).toHaveCount(0);
 
   // Home before finishing: the lessons card says this is the first lesson (in progress now: "Davom etish").
-  for (const id of ["si-1b", "si-2", "si-4", "si-6"]) {
-    await next(page);
-    await expect(screen(page)).toHaveAttribute("data-screen", id);
-  }
-  await expect(page.getByText("Bu partga **5 ball**")).toHaveCount(0); // bold, not raw markdown
+  await next(page);
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-6");
 
-  // Screen 6: answer choices with a hint (gone after the pick); a wrong pick shows the reply, and the black button moves on.
+  // Screen 2 (24 Dec; it was screen 5): answer choices with a hint (gone after the pick); a wrong pick shows the reply, and the black button moves on.
   await expect(page.getByTestId("choice-hint-si-6-easiest")).toHaveText("Javobni tanlang 👇");
   await expect(page.getByTestId("option-radio-p2")).toBeVisible();
   await page.getByTestId("option-si-6-easiest-p2").click();
   await expect(page.getByTestId("choice-hint-si-6-easiest")).toHaveCount(0);
   await expect(page.getByText(/^Aslida Part 1\.1 dan ball olish osonroq/)).toBeVisible();
-  await next(page);
-  await expect(screen(page)).toHaveAttribute("data-screen", "si-7");
+  for (const id of ["si-1b", "si-2", "si-4", "si-7"]) {
+    await next(page);
+    await expect(screen(page)).toHaveAttribute("data-screen", id);
+    await expect(page.getByText("Bu partga **5 ball**")).toHaveCount(0); // bold, not raw markdown
+  }
 
   // Leave halfway: Home shows "Davom etish", which reopens screen 7.
   await page.goto("/dashboard");
   const card = page.getByTestId("lessons-card");
   await expect(card).toHaveAttribute("data-lesson", "continue");
-  await expect(card).toContainText("Tugallanmagan dars: Speakingga tanishtiruv");
+  await expect(card).toContainText("Speakingga tanishtiruv");
   await card.getByRole("link", { name: "Davom etish" }).click();
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-7");
@@ -96,10 +96,10 @@ test("a visitor with no account does the intro first, signs up after picking a p
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: "Birinchi darsni boshlash" }).click();
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
-  for (let i = 0; i < 4; i++) await next(page); // 14 Dec: part screens two by two, so si-6 is 4 screens in
+  await next(page); // the question is the second screen (24 Dec)
   await page.getByTestId("option-si-6-easiest-p11").click();
   await expect(page.getByText(/^To‘ppa-to‘g‘ri/)).toBeVisible();
-  for (let i = 0; i < 3; i++) await next(page);
+  for (let i = 0; i < 6; i++) await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
   await page.getByTestId("option-si-9-part-1.2").click();
   await next(page);

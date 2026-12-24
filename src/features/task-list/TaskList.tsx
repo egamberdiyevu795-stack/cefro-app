@@ -90,6 +90,7 @@ export function TaskList({
   top,
   offerCard,
   mockCard,
+  talkCard,
 }: {
   parts: TaskListPart[];
   /** Above the heading: the demo label in mock mode. */
@@ -98,16 +99,19 @@ export function TaskList({
   offerCard?: React.ReactNode;
   /** Between the heading and the parts: the "To’liq mock imtihon" card, the page's one black button (features/full-mock). */
   mockCard?: React.ReactNode;
+  /** Under the mock card: "Cefro bilan suhbat", for who may use it (features/voice-chat/VoiceChatCard). */
+  talkCard?: React.ReactNode;
 }) {
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 lg:mx-0" data-testid="task-list">
       {top}
       <div className="px-1">
-        <h1 className="text-title font-medium tracking-[-0.01em] text-fg">Mashq</h1>
+        <h1 className="text-heading font-semibold tracking-[-0.01em] text-fg">Mashq</h1>
         <p className="mt-1 text-body text-fg-muted">Imtihondagidek tasodifiy mavzu oling yoki ustida ishlash uchun birini tanlang. O’z so’zlaringizni ko’ring, bitta narsani tuzating va qayta urining.</p>
       </div>
       {offerCard}
       {mockCard}
+      {talkCard}
       {parts.map(({ part, name, level, note, timing, status, sample, random, practisedCount = 0, tasks, offer }) => {
         const anchor = examPartAnchor(part);
         const locked = offer?.kind === "paid";
@@ -218,8 +222,12 @@ function RandomRow({ random, locked = false }: { random: TaskListRandom; locked?
       <span className="min-w-0 flex-1">
         <span className="block text-body font-semibold text-fg">{random.title}</span>
         <span className="block text-caption text-fg-muted">{random.detail}</span>
+        {random.tag && (
+          <span className="mt-2 flex">
+            <Tag onWell>{random.tag}</Tag>
+          </span>
+        )}
       </span>
-      {random.tag && <Tag onWell>{random.tag}</Tag>}
       <Icon name="chevronDown" size={16} className="-rotate-90 text-fg-subtle" />
     </Link>
   );

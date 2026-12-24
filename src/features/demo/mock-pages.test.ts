@@ -315,9 +315,9 @@ describe("Account page (/profile) in mock mode", () => {
     expect(current[0]).toMatch(/^<a\b/);
     expect(current[0]).toContain('aria-label="Hisob"');
     expect(current[0]).toContain('href="/profile?mock=1"');
-    // The grey square is the icon inside the link (15 Dec: the tab's name sits under it on phones).
+    // The grey pill is the icon inside the link (15 Dec: the tab's name sits under it on phones).
     const inside = markup.slice(markup.indexOf(current[0]), markup.indexOf("</a>", markup.indexOf(current[0])));
-    expect(inside).toContain("bg-well");
+    expect(inside).toContain("bg-selected");
     expect(inside).not.toContain("bg-primary");
     expect(inside).toContain(">Hisob</span>");
   });

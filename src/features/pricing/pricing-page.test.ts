@@ -152,7 +152,7 @@ describe("the plan screen", () => {
 describe("how many mocks (owner, 15 Dec)", () => {
   it("starts at 1 with − off and + on; 1 to 5 mocks are products of 5 000 so‘m each", () => {
     const html = render();
-    expect(html).toContain('data-testid="mock-count-value">1</output>');
+    expect(html).toMatch(/data-testid="mock-count-value"><span[^>]*><span class="sr-only">1<\/span>/);
     expect(html).toMatch(/disabled=""[^>]*data-testid="mock-count-less"/);
     expect(html).toContain(PRICING_COPY.mockBuy(1));
     expect(MOCK_PACKS.map((p) => [p.id, p.price, p.mocks])).toEqual([

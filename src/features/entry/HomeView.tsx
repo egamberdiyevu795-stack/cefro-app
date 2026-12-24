@@ -2,13 +2,14 @@ import { Card, Icon, Notice, PillButton, StatRow } from "@/components/ds";
 import { mockLink } from "@/features/demo/demo-mode";
 import { DEMO_HREF, HOME, entryHref, examStatus } from "@/features/entry/content";
 import { EntryFrame, EntryHeaderLink, EntryHeading } from "@/features/entry/EntryFrame";
+import { SampleResult } from "@/features/entry/SampleResult";
 import { ACCOUNT_DELETED } from "@/features/settings/deleted";
 
 /**
  * The signed-out home page's content (see src/app/(home)/page.tsx and src/app/(entry)/landing/page.tsx).
  *
  * - Top row: the CEFRO wordmark, and a small grey "Kirish" on the right.
- * - What it is, the black "Birinchi darsni boshlash" (Start the first lesson, no account needed), three steps, and which exam parts are open (`examStatus`, from `PART_LIVE`).
+ * - What it is, the black "Birinchi darsni boshlash" (Start the first lesson, no account needed), an example result (`SampleResult`), three steps, and which exam parts are open (`examStatus`, from `PART_LIVE`).
  * - `deleted` (after "Hisobimni o’chirish", which signs the browser out): "Your account and all your data were
  *   deleted." on top.
  * - `mock`: the same page for a Preview with no variables; Start practising / Sign in keep `?mock=1`, and a grey
@@ -16,7 +17,7 @@ import { ACCOUNT_DELETED } from "@/features/settings/deleted";
  *   new visitor sees only their own work.
  *
  * One black control: "Birinchi darsni boshlash" (owner, 12 Dec: lesson first, sign-up after the intro's last screen; "Kirish" stays
- * top right for returning students). It sits on a card because a grey pill would vanish on the grey page.
+ * top right for returning students).
  *
  * Layout (`EntryFrame width="wide"`): phones read it as one column, in the order above. From 1024 px it is two columns,
  * like a desktop landing page: left, the pitch and the black button (the larger `text-display` heading); right, the
@@ -36,10 +37,11 @@ export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean })
           <section className="space-y-3 lg:space-y-4">
             <p className="text-label font-medium text-fg-muted">{HOME.eyebrow}</p>
             <EntryHeading className="lg:text-display lg:tracking-[-0.025em]">{HOME.heading}</EntryHeading>
-            <p className="text-lead text-fg-muted lg:text-title">{HOME.line}</p>
+            {/* Phones: the example below shows it, so the button and the example fit the first screen. */}
+            <p className="hidden text-title text-fg-muted lg:block">{HOME.line}</p>
           </section>
 
-          <Card className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
             {/*
               The ways on (the first lesson, Kirish) fetch their page as soon as the home page is up,
               so a tap opens it at once instead of waiting for the server (Stockholm, via Hong Kong) on mobile data; it also
@@ -50,14 +52,15 @@ export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean })
               {HOME.start}
             </PillButton>
             {mock && (
-              <PillButton href={DEMO_HREF} variant="quiet" size="lg" className="w-full">
+              <PillButton href={DEMO_HREF} variant="light" size="lg" className="w-full">
                 {HOME.demo}
               </PillButton>
             )}
-          </Card>
+          </div>
         </div>
 
         <div className="flex flex-col gap-6">
+          <SampleResult />
           <Card aria-labelledby="how-it-works">
             <h2 id="how-it-works" className="sr-only">
               Qanday ishlaydi

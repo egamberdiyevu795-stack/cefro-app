@@ -24,6 +24,8 @@ import type { RoundStats } from "@/domain/part2/round-log";
 import { logLesson, logRound } from "@/features/part2/log";
 import { ChunkCard, FlipHelp, FullAnswerSheet, ListenButton, NotebookCard, SpeakFormula } from "./LessonChunks";
 import { TeacherAvatar } from "./LessonHelp";
+import { LessonDone } from "./LessonDone";
+import { PartBar } from "./PartBar";
 import { BridgeAttempt, BridgeMap, BridgeMapPeek, CheatSheet, FinalCompare, LadderText, PracticeView, PrepView, RoleForm, RulesView } from "./LessonLadder";
 import { AnswerMap, RecordingCard, SkeletonCard, TaskCard } from "./Part3Pieces";
 import { AnswerView, BuildView, CompareView, FlipView, MyAnswer, PrepMinute, ReasonsCard, ResultView, SayView } from "./Part3Speaking";
@@ -523,6 +525,8 @@ export function LessonPlayer({
             onNext={onNext}
             onBack={position > 0 ? onBack : undefined}
             topBarTitle={topBarTitleOf(flow)}
+            owner={owner}
+            step={step}
             rateStep={!embedded && owner !== "demo" && step !== "intro" ? step : undefined}
           />
         ) : (
@@ -574,6 +578,10 @@ function TopBar({
 }) {
   const answerBar = flow.number !== null && flow.number >= ANSWER_BAR_FROM && screen.timer !== undefined;
   const coverageSeconds = answerBar ? (screen.timer ?? 0) : screen.answerMap ? (screen.answerMap.seconds ?? 0) : null;
+  // One bar at a time (23 Dec): where the answer map or the topic segments show, they are the progress; the step bar goes.
+  const mapShown = answerBar || !!screen.answerMap || (speaking && (!!screen.part12Map || !!screen.part11Map));
+  // "0 soniya tayyor" read like a failure: until something is ready the second line stays the step counter.
+  const showCoverage = coverageSeconds !== null && coverageSeconds > 0;
   return (
     <header className="shrink-0 pt-1">
       <div className="flex h-11 items-center gap-1">
@@ -590,11 +598,11 @@ function TopBar({
           {/* On a screen with the answer map the second line says what the answer covers (R3: no separate row for it); the
               step counter stays for screen readers and tests. */}
           {coverageSeconds !== null && (
-            <p className="text-caption tabular-nums text-fg-muted" data-testid={answerBar ? "timer-covered" : "answer-map-covered"}>
+            <p className={cx("text-caption font-medium tabular-nums text-accent-strong", !showCoverage && "sr-only")} data-testid={answerBar ? "timer-covered" : "answer-map-covered"}>
               {coverageText(coverageSeconds)}
             </p>
           )}
-          <p className={cx("text-caption text-fg-muted", (coverageSeconds !== null || (!!flow.cardLabel && !cardProgress)) && "sr-only")} data-testid="lesson-step">
+          <p className={cx("text-caption text-fg-muted", (showCoverage || (!!flow.cardLabel && !cardProgress)) && "sr-only")} data-testid="lesson-step">
             {cardProgress ? `${flow.cardLabel ?? "Mavzu"} ${cardProgress.number}/${cardProgress.total}` : `Qadam ${position + 1}/${total}`}
             {flow.minutes ? ` · ~${flow.minutes} daqiqa` : ""}
           </p>
@@ -631,7 +639,7 @@ function TopBar({
           ))}
         </div>
       ) : (
-        <LessonBar value={(position + 1) / total} label="Dars qadamlari" />
+        <LessonBar value={(position + 1) / total} label="Dars qadamlari" hidden={mapShown} />
       )}
       {speaking && screen.part12Map && <Part12AnswerMap map={screen.part12Map} />}
       {speaking && screen.part11Map && <Part12AnswerMap map={screen.part11Map} parts={PART11_MAP_PARTS} />}
@@ -642,13 +650,13 @@ function TopBar({
 }
 
 /**
- * The lesson's own progress bar (item 30): 2px, neutral grey. Colour belongs to the answer map alone, so the screen has
- * one coloured bar and the eye goes to it.
+ * The lesson's own progress bar. Where the answer map shows (`hidden`) it is for screen readers only, so the screen has
+ * one bar and the eye goes to it.
  */
-function LessonBar({ value, label }: { value: number; label: string }) {
+function LessonBar({ value, label, hidden = false }: { value: number; label: string; hidden?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-1 w-full overflow-hidden rounded-full bg-well" data-testid="lesson-bar">
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className={hidden ? "sr-only" : "h-1.5 w-full overflow-hidden rounded-full bg-well"} data-testid="lesson-bar">
       <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
     </div>
   );
@@ -662,32 +670,16 @@ function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
   const states = [screen.boshi, screen.ortasi, screen.oxiri, screen.savol3];
   return (
     <div className="mt-1" data-testid="timer-bar">
-      <ol aria-label="Javob qismlari" className="grid grid-cols-4 gap-1" data-testid="answer-tracker">
-        {TRACKER.map((part, i) => {
-          const state = states[i];
+      <PartBar
+        label="Javob qismlari"
+        testId="answer-tracker"
+        parts={TRACKER.map((part, i) => ({
+          name: part.name,
+          state: states[i],
           // In progress: as far as the answer reaches into this part, never less than a visible start.
-          const share = state === "done" ? 1 : state === "progress" ? Math.min(0.9, Math.max(0.2, (seconds - part.from) / (part.to - part.from))) : 0;
-          return (
-            <li key={part.name} className="min-w-0" data-state={state ?? "empty"} aria-current={state === "progress" ? "step" : undefined}>
-              <span className={cx("block h-2 overflow-hidden rounded-full bg-well", state === "progress" && "ring-1 ring-accent ring-offset-1 ring-offset-page")}>
-                {share > 0 && <span className="block h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />}
-              </span>
-              <span
-                className={cx(
-                  "mt-0.5 flex items-center justify-center gap-0.5 text-[0.625rem] leading-3",
-                  state === "progress" ? "font-bold text-fg" : state === "done" ? "font-normal text-fg" : "font-normal text-fg-muted",
-                )}
-              >
-                {state === "done" && <Icon name="check" size={10} className="shrink-0" />}
-                {state === "progress" && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />}
-                <span className="truncate">{part.name}</span>
-                {state === "done" && <span className="sr-only">tayyor</span>}
-                {state === "progress" && <span className="sr-only">hozir shu qism</span>}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+          share: Math.min(0.9, Math.max(0.2, (seconds - part.from) / (part.to - part.from))),
+        }))}
+      />
     </div>
   );
 }
@@ -723,7 +715,7 @@ function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => vo
             ref={stayRef}
             type="button"
             onClick={onStay}
-            className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-6 text-body font-medium text-on-primary transition-colors hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-6 text-body font-medium text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             data-testid="exit-stay"
           >
             Darsni davom ettirish
@@ -763,6 +755,8 @@ function ScreenView({
   recordIntro,
   recordDetails,
   demo,
+  owner,
+  step,
   rateStep,
   onStartPart,
   signedIn,
@@ -800,6 +794,9 @@ function ScreenView({
   recordIntro: boolean;
   recordDetails: boolean;
   demo: boolean;
+  /** Whose progress the lesson-end card counts, and which lesson this is. */
+  owner: string;
+  step: string;
   /** The lesson to rate with stars on its last screen (Umid, 8 Dec); undefined in a sheet, the demo and the intro. */
   rateStep?: string;
   /** Speakingga tanishtiruv, last screen: keep the part chosen to start with (resolves once saved or queued). */
@@ -877,12 +874,23 @@ function ScreenView({
   };
 
   const items = useMemo(() => [...screen.items(ctx), ...extras], [screen, ctx, extras]);
+  /** The first item after the last "go on" tap (nextPause). */
+  const [goOnFrom, setGoOnFrom] = useState(0);
+  /** How many parts of the screen's Part 3 skeleton are open. */
+  const [skeletonParts, setSkeletonParts] = useState(1);
 
   // Lines arrive one by one; with "reduce motion", and on a screen already done, they are all there at once.
   const instant = reduce || revisit;
   const count = instant ? items.length : shown;
+  // A chat, not a wall of text (23 Dec): after every two messages the student taps to hear the next ones. A single message
+  // left before the end, or before something to do, comes along without another tap.
+  const pauseAt = instant ? null : nextPause(items, goOnFrom);
+  // The whole Part 3 skeleton at once was the longest text in the lessons (24 Dec): it opens one part per tap.
+  const skeleton = instant ? undefined : items.slice(0, shown).find((i): i is Extract<Item, { kind: "p3-skeleton" }> => i.kind === "p3-skeleton" && i.fill === "gaps" && i.parts.length > 2);
+  const skeletonOpen = !skeleton || skeletonParts >= skeleton.parts.length;
+  const paused = !skeletonOpen || (pauseAt !== null && shown >= pauseAt);
   useEffect(() => {
-    if (instant || shown >= items.length) return;
+    if (instant || paused || shown >= items.length) return;
     const prev = items[shown - 1];
     const delay = fast
       ? shown === 0 ? 200 : prev?.kind === "msg" ? 250 + Math.min(prev.text.length * 2, 350) : 250
@@ -892,7 +900,7 @@ function ScreenView({
       playSound("tick", muted);
     }, delay);
     return () => window.clearTimeout(id);
-  }, [shown, items, instant, muted, fast]);
+  }, [shown, items, instant, paused, muted, fast]);
 
   // Scroll to the newest line, unless the student scrolled by hand on this screen or prefers reduced motion. A screen
   // already done opens at its top, like a page read before.
@@ -1007,7 +1015,7 @@ function ScreenView({
     [muted, onAnswer],
   );
 
-  const delivered = count >= items.length;
+  const delivered = count >= items.length && skeletonOpen;
   const pin = screen.pinnedFor?.(ctx) ?? screen.pinned;
   const pinned = pin ? tasks[pin.taskId] : undefined;
   const choice = items.find((i): i is Extract<Item, { kind: "choice" }> => i.kind === "choice");
@@ -1061,7 +1069,7 @@ function ScreenView({
         {items.slice(0, count).map((item, i) => (
           <ItemView
             key={i}
-            item={item}
+            item={item === skeleton ? { ...skeleton, parts: skeleton.parts.slice(0, skeletonParts) } : item}
             ctx={ctx}
             onDetails={onDetails}
             onExtras={onExtras}
@@ -1082,10 +1090,11 @@ function ScreenView({
             onPick={pickChoice}
             revisit={revisit}
             // The avatar sits on the last bubble of a group of messages (the typing bubble counts as the tail while it shows).
-            avatar={!(items[i + 1]?.kind === "msg" && i + 1 < count) && !(i === count - 1 && !delivered)}
+            avatar={!(items[i + 1]?.kind === "msg" && i + 1 < count) && !(i === count - 1 && !delivered && !paused)}
           />
         ))}
-        {!delivered && <Typing />}
+        {!delivered && !paused && <Typing />}
+        {screen.finish && delivered && <LessonDone owner={owner} step={step} title={topBarTitle} still={instant} />}
         {/* A last screen with its own questions (the first lesson's exam date and part): the stars sit apart at the end of
             the chat, not beside the big button, so rating and moving on are two separate things (14 Dec, session replays). */}
         {last && rateStep && delivered && screen.startChoice && (
@@ -1111,20 +1120,26 @@ function ScreenView({
       {myOpen && <MyAnswersSheet onClose={() => setMyOpen(false)} />}
       {fullOpen && <FullAnswerSheet includeQ3={screen.savol3 === "done"} details={ctx.details} extras={ctx.extras} onClose={() => setFullOpen(false)} />}
       {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
-      {(buttonLabel || (screen.finish && smallHref) || screen.later) && (
+      {paused ? (
+        <footer className="shrink-0 pb-5 pt-2">
+          <PillAction size="lg" variant="light" className="lesson-pop w-full" onClick={() => { manual.current = false; if (skeletonOpen) setGoOnFrom(shown); else setSkeletonParts((n) => n + 1); }} testId="lesson-more">
+            Davom etish
+          </PillAction>
+        </footer>
+      ) : (buttonLabel || (screen.finish && smallHref) || screen.later) && (
         <footer className="shrink-0 space-y-2 pb-5 pt-2 text-center">
           {last && rateStep && showButton && !screen.startChoice && <LessonRating step={rateStep} />}
           {buttonLabel && !showButton && (
-            <span aria-hidden="true" className="invisible block h-11" />
+            <span aria-hidden="true" className="invisible block h-12" />
           )}
           {showButton &&
             withBack(
               last && screen.startChoice ? (
-                <PillAction size="lg" className="w-full" onClick={startChosen} disabled={!hydrated || notReady || leaving} testId="lesson-next">
+                <PillAction size="lg" className="w-full" onClick={startChosen} disabled={!hydrated || notReady || leaving} state={leaving ? "busy" : "idle"} testId="lesson-next">
                   {leaving ? "Yuklanmoqda…" : buttonLabel}
                 </PillAction>
               ) : last && recordIntro ? (
-                <PillAction size="lg" className="w-full" onClick={finishIntro} disabled={!hydrated || leaving} testId="lesson-next">
+                <PillAction size="lg" className="w-full" onClick={finishIntro} disabled={!hydrated || leaving} state={leaving ? "busy" : "idle"} testId="lesson-next">
                   {leaving ? "Yuklanmoqda…" : buttonLabel}
                 </PillAction>
               ) : last && embedded ? (
@@ -1186,6 +1201,35 @@ function ScreenView({
       )}
     </>
   );
+}
+
+/** How many things to read (messages, plain cards) arrive before the student taps to go on. */
+const READS_IN_A_ROW = 2;
+const READING_KINDS = new Set<Item["kind"]>(["msg", "card"]);
+
+/**
+ * Where the chat waits for a tap: the index of the first item not shown yet, or null when the rest arrives by itself. Only
+ * things to read are held back; a task, a choice or an example to work with always comes at once.
+ */
+export function nextPause(items: readonly Item[], from: number): number | null {
+  let run = 0;
+  for (let i = from; i < items.length; i++) {
+    if (!READING_KINDS.has(items[i].kind)) {
+      // The Part 3 skeleton is a full screen of reading by itself: what follows it waits for a tap.
+      run = items[i].kind === "p3-skeleton" ? READS_IN_A_ROW : 0;
+      continue;
+    }
+    run += 1;
+    if (run <= READS_IN_A_ROW) continue;
+    // One thing left before the end or before the next task: not worth a tap.
+    const next = items[i + 1];
+    if (!next || !READING_KINDS.has(next.kind)) {
+      run = 0;
+      continue;
+    }
+    return i;
+  }
+  return null;
 }
 
 /** The screen title is not repeated as a heading under the top bar when the top bar already says it. */
@@ -1269,9 +1313,9 @@ function Typing() {
     <div className="lesson-pop flex items-end gap-2" aria-hidden="true">
       <TeacherAvatar />
       <div className="inline-flex h-9 items-center gap-1 rounded-2xl rounded-bl-md bg-card px-4">
-        <span className="size-1.5 rounded-full bg-fg-subtle" />
-        <span className="size-1.5 rounded-full bg-fg-subtle" />
-        <span className="size-1.5 rounded-full bg-fg-subtle" />
+        <span className="typing-dot size-1.5 rounded-full bg-fg-subtle" style={{ animationDelay: "0ms" }} />
+        <span className="typing-dot size-1.5 rounded-full bg-fg-subtle" style={{ animationDelay: "150ms" }} />
+        <span className="typing-dot size-1.5 rounded-full bg-fg-subtle" style={{ animationDelay: "300ms" }} />
       </div>
     </div>
   );
@@ -1441,14 +1485,14 @@ function ItemView({
                 <li
                   key={row.score}
                   data-goal={row.goal ? "true" : undefined}
-                  className={cx("flex items-center gap-3 rounded-tile border-2 px-3 py-2.5", row.goal ? "border-fg bg-well" : "border-line bg-card")}
+                  className={cx("flex items-center gap-3 rounded-tile border-2 px-3 py-2.5", row.goal ? "border-accent bg-accent-soft" : "border-line bg-card")}
                 >
                   <span className="flex w-12 shrink-0 flex-col items-center leading-none">
                     <span className="text-heading font-bold">{num}</span>
                     {unit.length > 0 && <span className="mt-1 text-caption font-medium text-fg-muted">{unit.join(" ")}</span>}
                   </span>
                   <span className="min-w-0 flex-1 text-body">
-                    {row.goal && <span className="mb-1 block w-fit rounded-full bg-primary px-2.5 py-0.5 text-caption font-medium text-on-primary">{LADDER_GOAL}</span>}
+                    {row.goal && <span className="mb-1 block w-fit rounded-full bg-accent px-2.5 py-0.5 text-caption font-semibold text-white">{LADDER_GOAL}</span>}
                     {row.text}
                   </span>
                 </li>

@@ -28,7 +28,7 @@ export function ReviewList({ parts, lessons, demo = false }: { parts: readonly R
           download={!demo}
           aria-disabled={demo}
           data-testid="review-export"
-          className={cx("inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-body font-medium text-on-primary hover:bg-primary/85", styles.FOCUS_RING)}
+          className={cx("inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-body font-medium text-on-primary hover:bg-primary-hover", styles.FOCUS_RING)}
         >
           {REVIEW_COPY.export}
         </a>

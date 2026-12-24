@@ -159,7 +159,7 @@ export function BuildView({ id, steps, onDone }: { id: string; steps: [Part3Buil
             onClick={() => pick(s, i)}
             className={cx(
               "w-full rounded-tile border px-4 py-3 text-left text-lead font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              chosen ? "border-fg bg-well" : isFaded ? "border-mark bg-card opacity-50" : "border-line bg-card hover:bg-well",
+              chosen ? "border-accent bg-accent-soft" : isFaded ? "border-mark bg-card opacity-50" : "border-line bg-card hover:bg-well",
               "disabled:cursor-not-allowed",
             )}
           >

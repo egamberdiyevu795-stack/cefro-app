@@ -727,7 +727,7 @@ export function RoleForm({ role, onRole }: { role?: string; onRole: (role: strin
               onClick={() => onRole(r)}
               className={cx(
                 "h-11 rounded-full border px-4 text-lead font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                role === r ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
+                role === r ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-well",
               )}
             >
               {r}

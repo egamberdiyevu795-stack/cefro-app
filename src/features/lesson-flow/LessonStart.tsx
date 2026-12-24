@@ -923,7 +923,7 @@ export function StartRound({
                   data-testid={`round-tick-${i}`}
                   className={cx(
                     "flex h-11 w-full items-center gap-3 rounded-tile border px-3 text-left text-body font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                    passed[i] ? "border-fg bg-well" : "border-line bg-card hover:bg-well",
+                    passed[i] ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-well",
                   )}
                 >
                   <span className={cx("flex size-5 shrink-0 items-center justify-center rounded-md border", passed[i] ? "border-fg bg-card" : "border-fg-subtle")} aria-hidden="true">

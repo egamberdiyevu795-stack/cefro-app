@@ -36,7 +36,7 @@ test("History: empty state, then the student's attempts newest first, retries, t
   await expect(page.getByRole("link", { name: "Birinchi mashqingizni boshlang" })).toHaveAttribute("href", TASK_URL);
   await expect(page.getByRole("link", { name: "Tarix" })).toHaveAttribute("aria-current", "page");
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: "Darajangizni aniqlang" })).toBeVisible(); // nothing scored: the first visit
+  await expect(page.getByTestId("lessons-card")).toBeVisible(); // nothing scored: the first visit
 
   // Two attempts: a first one and its retry. Not enough scored attempts for the chart.
   await page.goto(TASK_URL);
@@ -96,7 +96,7 @@ test("History: empty state, then the student's attempts newest first, retries, t
   await expect(otherPage.getByRole("heading", { name: "Hali urinishlar yo’q" })).toBeVisible();
   expect(await otherPage.content()).not.toContain(first);
   await otherPage.goto("/dashboard");
-  await expect(otherPage.getByRole("heading", { name: "Darajangizni aniqlang" })).toBeVisible();
+  await expect(otherPage.getByTestId("lessons-card")).toHaveAttribute("data-lesson", "intro");
   await other.close();
 
   // Phone: no horizontal scroll.

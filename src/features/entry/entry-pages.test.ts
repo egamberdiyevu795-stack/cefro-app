@@ -98,7 +98,7 @@ describe("signed-out home", () => {
     expect(DEMO_HREF).toBe("/result?demo=demo-5&mock=1");
     const demo = new RegExp(`<a\\b[^>]*>${HOME.demo}</a>`).exec(markup)?.[0] ?? "";
     expect(demo).toContain('href="/result?demo=demo-5&amp;mock=1"');
-    expect(demo).toContain("bg-well");
+    expect(demo).toContain("bg-card");
     expect(demo).not.toContain("bg-primary");
   });
 

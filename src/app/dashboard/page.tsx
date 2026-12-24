@@ -213,7 +213,10 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // The next-step card holds the page's one black button while it shows.
   // 23 Dec: for a returning student the next lesson is Home's main action, so its card holds the black button and "Keyingi
   // mashq" goes grey. Once every lesson of the part is finished, practice leads again.
-  const lessonMain = view === "returning" && !quietNext && !isTeacher && nextStep === null && lesson.kind !== "all-done";
+  // 24 Dec: a new student's Home is one thing to do. Their next lesson is the main card, the date and the empty progress card
+  // follow; "Darajangizni aniqlang", the part tiles and the empty lists wait for a first answer. A free mock still leads.
+  const newcomer = view === "first_visit" && !freeMock && !quietNext && !isTeacher && nextStep === null && lesson.kind !== "all-done";
+  const lessonMain = newcomer || view === "returning" && !quietNext && !isTeacher && nextStep === null && lesson.kind !== "all-done";
   const quietFirst = quietNext || nextStep !== null || lessonMain;
   const recent = recentRows(demoMock ? [...attempts, ...demoMock.attempts] : attempts, mocks, RECENT_ATTEMPT_COUNT).map((row) => ({
     ...row,
@@ -286,7 +289,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             )}
             {/* Right under it, the exam countdown (and the date question, ExamDatePrompt, for a student without one). */}
             {nextStep?.kind === "next" && countdown && examSlot("card", "order-first lg:col-span-2")}
-            {guest && <GuestCard className="order-first lg:col-span-2" />}
+            {guest && <GuestCard className={newcomer ? "order-3 lg:order-none lg:col-span-2" : "order-first lg:col-span-2"} />}
             {/* Owner, 13 Dec: a student with no speaking date is asked for it as Home opens. A brand-new student is asked at
                 the end of the intro instead, so this waits until they have done something (the intro, a lesson or a mock). */}
             {/* 14 Dec: not while the next-step card shows; its countdown card right below asks for the date in place. */}
@@ -325,6 +328,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 <ExamPartsCard parts={tiles} className="order-7 lg:order-none lg:col-start-2 lg:row-start-2" />
                 <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-6 lg:order-none lg:col-start-1 lg:row-start-3" />
                 <BiggestFixCard fix={fix} className="order-4 lg:order-none lg:col-start-2 lg:row-start-3" />
+              </>
+            ) : newcomer ? (
+              <>
+                {countdown && examSlot("card", "order-2 lg:order-none lg:col-span-2")}
+                <ProgressPreviewCard preview={progressPreview(attempts, { target, now })} className="order-4 lg:order-none lg:col-span-2" />
               </>
             ) : !isTeacher ? (
               // No scored answer yet: the same cards in the same places as a returning student's Home, each showing what

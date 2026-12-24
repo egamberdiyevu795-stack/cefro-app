@@ -36,7 +36,7 @@ describe.skipIf(!apiKey)("the coach, live", () => {
       out.push(line);
       writeFileSync("eval-reports/coach.md", out.join("\n"));
     };
-    const model = (voice: string) => new GeminiVoiceModel({ apiKey, replyModel: "gemini-3.8-flash", speechModel: "gemini-3.8-flash-tts", backupSpeechModel: "gemini-3.8-flash-lite-tts", voice });
+    const model = (voice: string) => new GeminiVoiceModel({ apiKey, replyModel: "gemini-3.8-flash", speechModel: "gemini-3.8-flash-lite-tts", backupSpeechModel: "gemini-3.8-flash-tts", voice });
     const learner = model("Leda");
     const cefro = model("Puck");
     const made = await cefro.prepare();

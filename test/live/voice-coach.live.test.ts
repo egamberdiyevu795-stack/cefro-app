@@ -16,7 +16,7 @@ const TRIES: Record<ExamPartId, string[]> = {
   "1.1": ["I like school.", "I like my school because my friends is there.", "Because my friends are there. For example, we play chess after the lessons."],
   "1.2": ["Uh, second picture is supermarket.", "The main difference is first picture is outside and second is inside.", "If I compare both pictures, I would say that the main difference is that the market is outside but the supermarket is inside."],
   "2": ["Uh, yes, they should.", "Yes, I think young people should keep traditions because it connects them with their family.", "Men tushunmadim, yana bir marta ayting."],
-  "3": ["I think ban cars is good.", "In my opinion, cities should ban cars slowly, because people need time to change their habits.", "Is it enough for C1?"],
+  "3": ["I think ban cars is good.", "In my opinion, cities should ban cars slowly, because people need time to change their habits.", "Is it enough for C1?", "Okay, thank you."],
 };
 
 describe.skipIf(!apiKey)("the coach, live", () => {

@@ -52,14 +52,14 @@ HOW THE TEACHER WORKS
 - Honest and warm. Jokes are about the answer; a learner with a low score or an exam in a few days gets more courage and fewer jokes.
 
 CHANGES TO THE RULES ABOVE, only in this session
-- You may name the level or score written in the brief. Never guess another one, never promise one.
+- You may name the level or score written in the brief, and only as the result of that mock. NEVER give a level to what they say now ("a real B1 answer"), never say a sentence is enough for a level or a step towards one, never promise a result. If they ask "is it enough for C1?", say honestly that one sentence cannot show a level and the next mock will.
 - You may say what the teacher's rules in the brief say about the exam, nothing more.
 - Ask for the small moment only, never for the whole two-minute answer again.
 `;
 
 export const OPENING_TASK = `The learner has just opened the session and has not spoken yet, so there is no recording. You start. In at most 60 words, 3 to 5 short sentences: greet them in two or three words; name one real thing that went well in this mock; say the one problem and quote their words (or say that they skipped it); then ask them to try exactly that moment again now, and say which question. Set speech to true and heard to an empty string.`;
 
-export const LAST_TASK = `This is the last answer of the session. React to what they just said, tell them in one sentence what got better today, and name the lesson from the brief as the next step if there is one. Say goodbye like a coach. Do NOT ask another question. At most 50 words.`;
+export const LAST_TASK = `This is the last answer of the session. If they asked something or did not understand, answer that first, in one short sentence. Otherwise react to what they just said. Then tell them in one sentence what got better today, and name the lesson from the brief as the next step if there is one. Say goodbye like a coach. Do NOT ask another question. At most 50 words.`;
 
 export const REPLY_SCHEMA = {
   type: "object",

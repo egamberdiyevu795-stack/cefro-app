@@ -31,6 +31,7 @@ test("a visitor and a student: no card, no page, no answers", async ({ page }) =
     await expect(page.getByTestId("voice-chat-card")).toHaveCount(0);
   }
   expect((await page.goto("/practice/talk"))?.status()).toBe(404);
+  expect((await page.goto("/practice/talk?mock=demo-mock"))?.status()).toBe(404);
   expect((await page.request.post("/api/voice-chat", { multipart: { audio: { name: "a", mimeType: "audio/webm", buffer: Buffer.alloc(200) } } })).status()).toBe(404);
 });
 
@@ -103,5 +104,41 @@ test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
   await mic.click();
   await expect(chat).toHaveAttribute("data-phase", "speaking");
   await expect(chat).toHaveAttribute("data-phase", "listening", { timeout: 15_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("the coach after a mock: he speaks first, the student tries again, and it ends with the lesson", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`voice-owner-${run}@example.com`);
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Kirish", exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  expect((await page.goto("/practice/talk?mock=not-a-mock"))?.status()).toBe(404);
+  await page.goto("/practice/talk?mock=demo-mock"); // the made-up mock
+  const chat = page.getByTestId("voice-chat");
+  const mic = page.getByTestId("voice-mic");
+  await expect(page.getByTestId("voice-question")).toContainText("Mockdagi savolingiz");
+  await expect(mic).toHaveCount(0);
+  await shot(page, "5-coach-start");
+  await page.getByTestId("voice-begin").click();
+  await expect(chat).toHaveAttribute("data-phase", "speaking");
+  await expect(page.getByTestId("voice-cefro")).toContainText("Sinov murabbiyi");
+  await expect(page.getByTestId("voice-student")).toHaveCount(0); // nobody has spoken yet
+  await shot(page, "6-coach-speaking");
+  for (let n = 1; n <= 6; n++) {
+    await mic.click();
+    await expect(chat).toHaveAttribute("data-phase", "listening");
+    await page.waitForTimeout(500);
+    await mic.click();
+    await expect(page.getByTestId("voice-cefro")).toHaveCount(n + 1, { timeout: 15_000 });
+  }
+  const over = page.getByTestId("voice-over");
+  await expect(over).toBeVisible({ timeout: 15_000 }); // the sixth try was the last
+  await expect(mic).toHaveCount(0);
+  await expect(over.getByRole("link")).toHaveCount(2);
+  await expect(over.getByRole("link").first()).toHaveAttribute("href", /^\/learn/);
+  await shot(page, "7-coach-over");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

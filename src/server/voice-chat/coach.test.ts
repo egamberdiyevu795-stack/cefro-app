@@ -40,8 +40,15 @@ describe("the coach after a mock", () => {
     expect(coach.screen.images).toHaveLength(part === "1.2" ? 2 : 0);
     if (part === "3") expect(coach.screen.details).toHaveLength(2);
     expect(coach.brief).not.toContain("**");
-    // The words he quotes ("School is big…") answer question 3, so the weekend question alone would be the wrong one to repeat.
-    if (part === "1.1") expect([coach.screen.question, ...coach.screen.details].join(" ")).toMatch(/school/i);
+    // Nothing stored says which question "School is big…" answers: all three are shown, never a guess.
+    if (part === "1.1") expect(coach.screen.details).toHaveLength(2);
+  });
+
+  it("shows only the question the quoted words answer, when the scoring stored it", async () => {
+    const whole = await demoMockResult();
+    const mock = { ...whole, parts: whole.parts.map((p) => (p.part === "1.1" ? p : NOT_DONE_PART(p.part))) };
+    const answer = { ...answerFrom(await demoMockAnswer("1.1"))!, evidence: ["I usually sleep late at the weekend", "My favourite food is plov", "School is big and I have many classes there."] };
+    expect(buildCoach({ mock, answerOf: () => answer, facts: [] })!.screen).toMatchObject({ question: expect.stringContaining("spend the most time"), details: [] });
   });
 
   it("nothing scored: no coach", async () => {

@@ -98,6 +98,8 @@ const envSchema = z.object({
   /** "Cefro bilan suhbat" (server/voice-chat): the model that hears and answers, the one that speaks, and its voice. */
   VOICE_REPLY_MODEL: z.string().min(1).default("gemini-3.8-flash"),
   VOICE_SPEECH_MODEL: z.string().min(1).default("gemini-3.8-flash-tts"),
+  /** Speaks when the one above has used up its answers for the day. */
+  VOICE_BACKUP_SPEECH_MODEL: z.string().min(1).default("gemini-3.8-flash-lite-tts"),
   /** One of Google's ready voices (Puck: upbeat; Fenrir: excitable; Sadachbia: lively; Zubenelgenubi: casual). */
   VOICE_NAME: z.string().min(1).default("Puck"),
   /** Thinking models spend output tokens on reasoning, so keep this generous. */

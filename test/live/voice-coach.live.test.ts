@@ -27,7 +27,7 @@ describe.skipIf(!apiKey)("the coach, live", () => {
       out.push(line);
       writeFileSync("eval-reports/coach.md", out.join("\n"));
     };
-    const model = (voice: string) => new GeminiVoiceModel({ apiKey, replyModel: "gemini-3.8-flash", speechModel: "gemini-3.8-flash-tts", voice });
+    const model = (voice: string) => new GeminiVoiceModel({ apiKey, replyModel: "gemini-3.8-flash", speechModel: "gemini-3.8-flash-tts", backupSpeechModel: "gemini-3.8-flash-lite-tts", voice });
     const learner = model("Leda");
     const cefro = model("Puck");
     const whole = await demoMockResult();
@@ -47,6 +47,7 @@ describe.skipIf(!apiKey)("the coach, live", () => {
       for (const [i, line] of TRIES[part].entries()) {
         const parts: Buffer[] = [];
         for await (const piece of learner.speak(line)) parts.push(piece);
+        expect(parts.length).toBeGreaterThan(0);
         await say({ data: wav(Buffer.concat(parts)), mimeType: "audio/wav" }, i === TRIES[part].length - 1 ? "last" : "try", 5 - i);
       }
     }

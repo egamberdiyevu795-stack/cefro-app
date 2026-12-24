@@ -3,6 +3,7 @@ import { GoogleGenAI, ThinkingLevel, Modality } from "@google/genai";
 import { aiCallParams, createGeminiClient } from "@/server/ai-observability";
 import { getEnv } from "@/server/config/env";
 import { HttpError, ProviderError } from "@/server/errors";
+import { logger } from "@/server/logging/logger";
 import { mapGeminiError } from "@/server/evaluation/gemini-evaluation-model";
 import { VOICE_RATE, triesIn } from "@/domain/voice-chat";
 import { hedged } from "./hedge";
@@ -34,9 +35,15 @@ const SPEAK_TIMEOUT_MS = 45_000;
 /** Slower than nearly every good answer (2-3.5 s) and first sound (0.6 s): past this the request is probably stuck. */
 const REPLY_STUCK_MS = 4_500;
 const SPEAK_STUCK_MS = 2_500;
+/**
+ * Google counts spoken answers per day and per speech model: 100 on the account's first paid tier (seen 24 Dec). When the
+ * first model has none left, the second one speaks with the same voice; the first is asked again after this long.
+ */
+const SPENT_FOR_MS = 15 * 60 * 1000;
+let mainVoiceSpentUntil = 0;
 
 export class GeminiVoiceModel implements VoiceModel {
-  constructor(private readonly options: { apiKey: string; replyModel: string; speechModel: string; voice: string }) {}
+  constructor(private readonly options: { apiKey: string; replyModel: string; speechModel: string; backupSpeechModel?: string; voice: string }) {}
 
   async reply({ audio, signal, ...context }: Parameters<VoiceModel["reply"]>[0]): Promise<VoiceReply> {
     const { apiKey, replyModel } = this.options;
@@ -83,7 +90,28 @@ export class GeminiVoiceModel implements VoiceModel {
   }
 
   async *speak(text: string, signal?: AbortSignal): AsyncGenerator<Buffer, VoiceUsage> {
-    const { apiKey, speechModel, voice } = this.options;
+    const { speechModel, backupSpeechModel } = this.options;
+    if (!backupSpeechModel) return yield* this.speakWith(speechModel, text, signal);
+    if (Date.now() >= mainVoiceSpentUntil) {
+      let started = false;
+      try {
+        const sound = this.speakWith(speechModel, text, signal);
+        for (let next = await sound.next(); ; next = await sound.next()) {
+          if (next.done) return next.value;
+          started = true;
+          yield next.value;
+        }
+      } catch (error) {
+        if (started || signal?.aborted) throw error; // half an answer is not said again from the start
+        if (error instanceof ProviderError && error.failureCode === "provider_rate_limited") mainVoiceSpentUntil = Date.now() + SPENT_FOR_MS;
+        logger.warn("Cefro's first voice failed; the second one speaks", { error });
+      }
+    }
+    return yield* this.speakWith(backupSpeechModel, text, signal);
+  }
+
+  private async *speakWith(speechModel: string, text: string, signal?: AbortSignal): AsyncGenerator<Buffer, VoiceUsage> {
+    const { apiKey, voice } = this.options;
     const client = new GoogleGenAI({ apiKey, httpOptions: { timeout: SPEAK_TIMEOUT_MS } });
     let usage;
     try {
@@ -138,5 +166,5 @@ export function getVoiceModel(): VoiceModel {
   const env = getEnv();
   if (env.EVALUATION_PROVIDER === "mock") return new MockVoiceModel();
   if (!env.GEMINI_API_KEY) throw new HttpError(503, "service_not_configured", "Cefro hozir gapira olmayapti.");
-  return new GeminiVoiceModel({ apiKey: env.GEMINI_API_KEY, replyModel: env.VOICE_REPLY_MODEL, speechModel: env.VOICE_SPEECH_MODEL, voice: env.VOICE_NAME });
+  return new GeminiVoiceModel({ apiKey: env.GEMINI_API_KEY, replyModel: env.VOICE_REPLY_MODEL, speechModel: env.VOICE_SPEECH_MODEL, backupSpeechModel: env.VOICE_BACKUP_SPEECH_MODEL, voice: env.VOICE_NAME });
 }

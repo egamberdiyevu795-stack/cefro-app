@@ -1,3 +1,4 @@
+import { LESSONS_FREE } from "@/config/pricing";
 import { COST_COPY, CREDITS_COPY } from "@/content/copy/uz";
 /**
  * Pilot consent (docs/consent-design.md, "Pilot route"). Pure and browser-safe: which screen a student sees and
@@ -55,7 +56,10 @@ export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
   no_retries: CREDITS_COPY.noRetries,
   mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
   // DRAFT (Claude, 11 Dec): points to the plan screen instead of "contact the admin".
-  practice_limit: "Javobingizni yozib olish uchun balansingiz yetarli emas. Obunani ko‘ring: unda to‘liq mock imtihonlar bor.",
+  // While the lessons are free the plan is not sold (LESSONS_FREE), so it is not mentioned (approved by Umid 24 Dec).
+  practice_limit: LESSONS_FREE
+    ? "Javobingizni yozib olish uchun balansingiz yetarli emas."
+    : "Javobingizni yozib olish uchun balansingiz yetarli emas. Obunani ko‘ring: unda to‘liq mock imtihonlar bor.",
   telegram_needed: COST_COPY.telegramNeeded,
   scoring_needs_account: COST_COPY.accountRequired,
   ai_paused: COST_COPY.paused,

@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PRICING_COPY } from "@/content/copy/uz";
-import { MOCK_PACKS, PLAN } from "@/config/pricing";
+import { COST_COPY, CREDITS_COPY, PRICING_COPY } from "@/content/copy/uz";
+import { LESSONS_FREE, MOCK_PACKS, PLAN } from "@/config/pricing";
+import { RECORDING_LOCKED_MESSAGE } from "@/domain/consent";
 import { PricingView, type PricingReason, type PricingStatus } from "./PricingView";
 
 const nbsp = " ";
@@ -50,6 +51,12 @@ describe("one mock on its own (owner, 14 Dec)", () => {
 });
 
 describe("while every lesson is free (LESSONS_FREE)", () => {
+  it("no locked-recording message points to the plan", () => {
+    expect(LESSONS_FREE).toBe(true);
+    expect(Object.values(RECORDING_LOCKED_MESSAGE).join(" ")).not.toMatch(/obuna/i);
+    expect([COST_COPY.waitHint, CREDITS_COPY.seePrices].join(" ")).not.toMatch(/obuna/i);
+  });
+
   it("sells only the mock and never asks for the plan", () => {
     for (const reason of [null, "darslar", "mock", "balans"] as const) {
       const html = render({ sellPlan: false, reason });

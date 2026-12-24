@@ -38,6 +38,7 @@ test("lessons free for everyone: only the mock is sold, nothing asks for the pla
   for (const reason of ["", "&sabab=mock", "&sabab=balans", "&sabab=darslar"]) {
     await page.goto(`/pricing?mock=1${reason}`);
     await expect(page.getByTestId("mock-pack")).toBeVisible();
+    await expect(page).toHaveTitle(/^Narxlar/);
     await expect(page.getByTestId("plan")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(/obuna/i);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);

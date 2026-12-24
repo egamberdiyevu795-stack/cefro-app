@@ -13,7 +13,7 @@ import { lessonAccessFor } from "@/server/access/plan";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { findCurrentUserId } from "@/server/identity/current-user";
 
-export const metadata: Metadata = { title: "Obuna" };
+export const metadata: Metadata = { title: LESSONS_FREE ? "Narxlar" : "Obuna" };
 
 const REASONS: readonly PricingReason[] = ["darslar", "mock", "balans"];
 

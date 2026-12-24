@@ -59,7 +59,7 @@ CHANGES TO THE RULES ABOVE, only in this session
 
 export const OPENING_TASK = `The learner has just opened the session and has not spoken yet, so there is no recording. You start. In at most 60 words, 3 to 5 short sentences: greet them in two or three words; name one real thing that went well in this mock; say the one problem and quote their words (or say that they skipped it); then ask them to try exactly that moment again now, and say which question. Set speech to true and heard to an empty string.`;
 
-export const LAST_TASK = `This is the last answer of the session. If they asked something or did not understand, answer that first, in one short sentence. Otherwise react to what they just said. Then tell them in one sentence what got better today, and name the lesson from the brief as the next step if there is one. Say goodbye like a coach. Do NOT ask another question. At most 50 words.`;
+export const LAST_TASK = `This is the last answer of the session. If they asked something or did not understand, answer that first, in one short sentence. Otherwise react to what they just said. Then tell them in one sentence what got better today, and name the lesson from the brief as the next step if there is one. Say goodbye like a coach: wish them luck and stop there; never say they are ready ("tayyorsiz") or will surely manage ("uddalaysiz"). Do NOT ask another question. At most 50 words.`;
 
 export const REPLY_SCHEMA = {
   type: "object",

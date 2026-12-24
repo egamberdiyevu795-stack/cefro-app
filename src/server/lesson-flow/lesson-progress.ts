@@ -1,7 +1,8 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { isProgressStep, mergeProgress, parseProgress, parseResume, type LessonProgress } from "@/domain/lessons/progress";
 import { isExamWhen, isStartPart } from "@/content/lesson-flow/speaking-intro";
+import { capOwn, parseOwn } from "@/domain/lessons/own-words";
 import { getDb } from "@/server/db/client";
 import { users } from "@/server/db/schema";
 import { HttpError } from "@/server/errors";
@@ -12,38 +13,56 @@ export async function readLessonProgress(userId: string): Promise<LessonProgress
   return parseProgress(row?.raw ?? null);
 }
 
-async function write(userId: string, value: LessonProgress): Promise<void> {
-  await (await getDb()).update(users).set({ lessonProgress: JSON.stringify(value) }).where(eq(users.id, userId)).run();
+/**
+ * Merges one change into what is stored. Two saves can arrive together (the typed words and the place in the lesson), so a
+ * row that changed since it was read is read and merged again: neither save is lost.
+ */
+async function change(userId: string, patch: LessonProgress): Promise<LessonProgress> {
+  const db = await getDb();
+  for (let tries = 0; ; tries++) {
+    const row = await db.select({ raw: users.lessonProgress }).from(users).where(eq(users.id, userId)).get();
+    const raw = row?.raw ?? null;
+    const next = mergeProgress(parseProgress(raw), patch);
+    const same = raw === null ? isNull(users.lessonProgress) : eq(users.lessonProgress, raw);
+    const written = await db
+      .update(users)
+      .set({ lessonProgress: JSON.stringify(next) })
+      .where(tries < 5 ? and(eq(users.id, userId), same) : eq(users.id, userId))
+      .returning({ id: users.id });
+    if (written.length > 0 || !row || tries >= 5) return next;
+  }
 }
 
 /**
  * One change from the lesson player: `{ step, resume }` (where an unfinished lesson was left) or `{ step, done: true }`
- * (the lesson's last screen was reached), or `{ start }` (the part chosen to start with). Merged with what is stored, so an older save arriving late (slow network)
+ * (the lesson's last screen was reached), `{ start }` (the part chosen to start with), or `{ own }` (Part 1.1: the words typed into the student's own answers). Merged with what is stored, so an older save arriving late (slow network)
  * never undoes a newer one, and a finished lesson stays finished.
  */
 export async function saveLessonProgress(userId: string, input: unknown): Promise<LessonProgress> {
   if (typeof input !== "object" || input === null) throw new HttpError(400, "invalid_body", "Saqlanadigan narsa yo’q.");
-  const body = input as { step?: unknown; resume?: unknown; done?: unknown; start?: unknown; exam?: unknown };
+  const body = input as { step?: unknown; resume?: unknown; done?: unknown; start?: unknown; exam?: unknown; own?: unknown };
   // `{ start: part }`: the part picked at the end of "Speakingga tanishtiruv" (where Home starts). The latest pick wins.
   if (body.start !== undefined) {
     if (!isStartPart(body.start)) throw new HttpError(400, "invalid_body", "Noma’lum qism.");
     // `exam`: how long until the exam, picked on the same screen (optional; anything unknown is ignored).
     const start = isExamWhen(body.exam) ? { part: body.start, at: Date.now(), exam: body.exam } : { part: body.start, at: Date.now() };
-    const next = mergeProgress(await readLessonProgress(userId), { done: {}, resume: {}, start });
-    await write(userId, next);
-    return next;
+    return change(userId, { done: {}, resume: {}, start });
+  }
+  if (body.own !== undefined) {
+    const own = parseOwn(body.own);
+    if (!own) throw new HttpError(400, "invalid_body", "Saqlanadigan narsa yo’q.");
+    return change(userId, { done: {}, resume: {}, own: capOwn(own, Date.now()) });
   }
   if (!isProgressStep(body.step)) throw new HttpError(400, "invalid_step", "Noma’lum dars.");
   const step = body.step;
-  let change: LessonProgress;
-  if (body.done === true) change = { done: { [step]: Date.now() }, resume: {} };
+  let patch: LessonProgress;
+  if (body.done === true) patch = { done: { [step]: Date.now() }, resume: {} };
   else {
     const resume = parseResume(body.resume);
     if (!resume) throw new HttpError(400, "invalid_body", "Saqlanadigan narsa yo’q.");
     // The browser's clock may be off: never in the future, so a later save can still win.
-    change = { done: {}, resume: { [step]: { ...resume, at: Math.min(resume.at, Date.now()) } } };
+    patch = { done: {}, resume: { [step]: { ...resume, at: Math.min(resume.at, Date.now()) } } };
   }
-  const next = mergeProgress(await readLessonProgress(userId), change);
-  await write(userId, next);
-  return next;
+  // Through the reader: a save from a page opened before lesson 4 became two is kept as its halves.
+  return change(userId, parseProgress(patch));
 }

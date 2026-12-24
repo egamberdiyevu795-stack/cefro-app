@@ -55,6 +55,17 @@ export const QUICK_WIN_CAP: Record<QuickWinId, CapKind> = {
 export interface StoredQuickWins {
   quickWins: { id: QuickWinId; quote: string; question?: number }[];
   weaknesses: Weakness[];
+  /**
+   * The teacher report (21 Dec): the main problem's better answer, in English: what the student could have said in place of
+   * the quoted moment, at their level plus one step. Absent on attempts scored before it shipped.
+   */
+  better?: string;
+  /**
+   * The teacher report's own advice for the main problem, in Uzbek, written by the model in Umid's style (one line each).
+   * Stored always, shown only with TEACHER_REPORT_AI_TEXT on, after Umid has approved samples; until then the card uses
+   * his approved sentences.
+   */
+  advice?: { blocker: string; action: string };
 }
 
 export interface QuickWin {
@@ -86,7 +97,14 @@ export function parseStoredQuickWins(value: unknown): StoredQuickWins | null {
     if (!isQuickWinId(id) || typeof quote !== "string") continue;
     quickWins.push({ id, quote, ...(typeof question === "number" && Number.isInteger(question) && question > 0 ? { question } : {}) });
   }
-  return { quickWins, weaknesses: v.weaknesses.filter(isWeakness) };
+  const out: StoredQuickWins = { quickWins, weaknesses: v.weaknesses.filter(isWeakness) };
+  const { better, advice } = value as { better?: unknown; advice?: unknown };
+  if (typeof better === "string" && better.trim()) out.better = better.trim();
+  if (advice && typeof advice === "object") {
+    const { blocker, action } = advice as { blocker?: unknown; action?: unknown };
+    if (typeof blocker === "string" && blocker.trim() && typeof action === "string" && action.trim()) out.advice = { blocker: blocker.trim(), action: action.trim() };
+  }
+  return out;
 }
 
 const clip = (text: string, max = 140): string => {

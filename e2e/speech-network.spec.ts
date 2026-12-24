@@ -150,8 +150,8 @@ test("Part 1.2 timed read: two drops send the student to the self-check with the
   await page.goto("/learn/part-1-2-lesson-2?mock=1");
   // The rounds go by tapping (no recognition); it comes back for the timed read.
   await page.evaluate(() => ((window as unknown as Record<string, unknown>).__recOn = false));
-  // 2.1: the better-words task (7 words), 2.2 the skeleton, 2.3 the model and its two examples (one tap each).
-  for (let i = 0; i < 7; i++) await page.getByTestId("p12-bw-option-right").click();
+  // 2.1: the better-words task (4 words), 2.2 the skeleton, 2.3 the model and its two examples (one tap each).
+  for (let i = 0; i < 4; i++) await page.getByTestId("p12-bw-option-right").click();
   await next();
   await next();
   await page.getByTestId("p12-next-example").click();

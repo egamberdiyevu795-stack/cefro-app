@@ -44,7 +44,7 @@ test("lessons 0 and 1: method, roadmap, two secrets with honest feedback", async
   await screenIs(page, "p3-1-2");
   await expect(page.getByTestId("p3-task")).toContainText("Homework should be banned in schools.");
   await expect(page.getByTestId("audio-card")).toContainText("Many people think homework should be banned.");
-  await expect(page.getByTestId("p3-play-l1-sherbek-for-only")).toBeDisabled(); // Umid's recording is not there yet
+  await expect(page.getByTestId("p3-play-l1-sherbek-for-only")).toBeEnabled(); // the browser's voice until Umid's recording is there
   await page.getByTestId("option-p3-1-sherbek-for").click();
   await screenIs(page, "p3-1-3");
   await expect(page.getByText("Afsuski, unday emas. Sherbek 3 ta FOR")).toBeVisible();
@@ -85,7 +85,7 @@ test("lessons 2a and 2b: the skeleton, three rounds that get harder, the noteboo
   await screenIs(page, "p3-2a-2");
   await expect(page.getByTestId("p3-task")).toContainText("Students should be allowed to use phones at school.");
   await expect(page.getByTestId("p3-skeleton")).toHaveAttribute("data-fill", "ideas");
-  await expect(page.getByTestId("p3-play-l2-model-card1")).toBeDisabled();
+  await expect(page.getByTestId("p3-play-l2-model-card1")).toBeEnabled();
   await next(page);
 
   // Round 1: everything shown; read aloud; goes on by itself.

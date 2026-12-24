@@ -13,11 +13,12 @@ import {
   practiceLeftForPart,
   practiceLeftToday,
   practicePerDay,
+  newStudentMocks,
   settingsFromRows,
   uzDayStart,
 } from "./access";
 
-const S = { freeMocks: 1, freePracticeByPart: perPart(() => 3), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5" };
+const S = { freeMocks: 1, freePracticeByPart: perPart(() => 3), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null };
 /** `total` answers today, all of them Part 2. */
 const used = (total: number) => ({ total, byPart: { ...NO_PRACTICE_USED.byPart, "2": total } });
 
@@ -68,6 +69,7 @@ describe("settings", () => {
       freeRetries: DEFAULT_ACCESS_SETTINGS.freeRetries,
       inviteEvery: DEFAULT_ACCESS_SETTINGS.inviteEvery,
       supportTelegram: "cefro_help",
+      newStudentFreeMockFrom: null,
     });
   });
 
@@ -101,5 +103,20 @@ describe("one change on the admin panel", () => {
     expect(describeChange({ addMocks: 5, practiceUnlimited: true })).toBe("+5 mock, cheksiz mashq yoqildi");
     expect(applyAccessChange({ ...access, retriesGranted: 1 }, { addRetries: -3 })).toEqual({ ...access, retriesGranted: 0 });
     expect(describeChange({ addRetries: 4, retriesUnlimited: true })).toBe("+4 qayta urinish, cheksiz qayta urinish yoqildi");
+  });
+});
+
+describe("the new-student free mock (off until the owner switches it on)", () => {
+  it("only accounts made from the moment it was switched on get one", () => {
+    const on = { newStudentFreeMockFrom: "2027-01-05T10:00:00.000Z" };
+    expect(newStudentMocks({ newStudentFreeMockFrom: null }, new Date("2027-02-01"))).toBe(0);
+    expect(newStudentMocks(on, new Date("2027-01-05T09:59:59Z"))).toBe(0);
+    expect(newStudentMocks(on, new Date("2027-01-05T10:00:00Z"))).toBe(1);
+    expect(newStudentMocks(on, null)).toBe(0);
+  });
+  it("is read back from its settings row; empty or broken = off", () => {
+    expect(settingsFromRows([{ key: "new_student_free_mock_from", value: "2027-01-05T10:00:00.000Z" }]).newStudentFreeMockFrom).toBe("2027-01-05T10:00:00.000Z");
+    expect(settingsFromRows([{ key: "new_student_free_mock_from", value: "" }]).newStudentFreeMockFrom).toBeNull();
+    expect(settingsFromRows([{ key: "new_student_free_mock_from", value: "soon" }]).newStudentFreeMockFrom).toBeNull();
   });
 });

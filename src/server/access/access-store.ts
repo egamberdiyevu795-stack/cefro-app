@@ -27,6 +27,7 @@ import { getDb } from "@/server/db/client";
 import { appSettings, practiceSessions, speakingAttempts, users } from "@/server/db/schema";
 import { HttpError } from "@/server/errors";
 import { earnedMocks } from "@/domain/plan";
+import { newStudentMocks } from "@/domain/access";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 
 /*
@@ -63,6 +64,7 @@ export async function saveAccessSettings(byUserId: string, settings: AccessSetti
     [SETTING_KEYS.freeRetries, String(settings.freeRetries)],
     [SETTING_KEYS.inviteEvery, String(settings.inviteEvery)],
     [SETTING_KEYS.supportTelegram, settings.supportTelegram],
+    [SETTING_KEYS.newStudentFreeMockFrom, settings.newStudentFreeMockFrom ?? ""],
   ];
   for (const [key, value] of rows) {
     await db
@@ -206,7 +208,9 @@ export async function accessSummary(userId: string, now = new Date(), settings?:
   ]);
   // The free mock for finishing every lesson of one part (owner, 11 Dec): a free allowance, so like the others it needs
   // the Telegram sign-in while that rule is on, and only a registered account gets it.
-  const earned = kind === "registered" && !telegramNeeded ? earnedMocks(progress.done) : 0;
+  // The new-student free mock (owner switch, off until the lessons are fixed): the same rules as every free allowance.
+  const welcome = kind === "registered" && !telegramNeeded ? newStudentMocks(base, createdAt) : 0;
+  const earned = kind === "registered" && !telegramNeeded ? earnedMocks(progress.done) + welcome : 0;
   return {
     limited: accessLimitsOn(),
     registered: kind === "registered",

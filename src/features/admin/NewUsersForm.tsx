@@ -27,6 +27,7 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
   const [freeRetries, setFreeRetries] = useState(String(initial.freeRetries));
   const [inviteEvery, setInviteEvery] = useState(String(initial.inviteEvery));
   const [telegram, setTelegram] = useState(`@${initial.supportTelegram}`);
+  const [newStudentMock, setNewStudentMock] = useState(initial.newStudentFreeMockFrom !== null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -35,7 +36,8 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
     EXAM_PART_IDS.some((part) => freeTests[part] !== String(saved.freePracticeByPart[part])) ||
     freeRetries !== String(saved.freeRetries) ||
     inviteEvery !== String(saved.inviteEvery) ||
-    telegram !== `@${saved.supportTelegram}`;
+    telegram !== `@${saved.supportTelegram}` ||
+    newStudentMock !== (saved.newStudentFreeMockFrom !== null);
 
   async function save() {
     if (busy || !dirty) return;
@@ -52,6 +54,7 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
           freeRetries: Number(freeRetries),
           inviteEvery: Number(inviteEvery),
           supportTelegram: telegram,
+          newStudentFreeMock: newStudentMock,
         }),
       });
       if (!response.ok) return setMessage({ ok: false, text: await errorMessage(response, copy.network) });
@@ -86,6 +89,13 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
         <p className="text-body text-fg">
           {copy.freeMocksBefore} {number(freeMocks, setFreeMocks, "Free full mocks", "free-mocks")} {copy.freeMocksAfter}
         </p>
+        <label className="flex items-start gap-2 text-body text-fg">
+          <input type="checkbox" checked={newStudentMock} onChange={(e) => setNewStudentMock(e.target.checked)} disabled={!ready || busy} className="mt-1 size-4" data-testid="new-student-mock" />
+          <span>
+            {copy.newStudentMock}
+            {saved.newStudentFreeMockFrom && <span className="block text-label text-fg-muted">{copy.newStudentMockSince(saved.newStudentFreeMockFrom.slice(0, 10))}</span>}
+          </span>
+        </label>
         <fieldset>
           <legend className="text-body text-fg">{copy.freeTestsTitle}</legend>
           <div className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">

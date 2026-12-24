@@ -39,7 +39,7 @@ async function selfCheck(page: Page, first = true, strong = true) {
   await expect(page.getByTestId("p11-result")).toBeVisible();
 }
 
-/** One question of lesson 4: build, say with the text, say with first letters. */
+/** One question of lesson 4: build, (the very first one: say with the text), say with first letters. */
 async function question(page: Page, n: number) {
   await expect(page.getByTestId("p11-build4")).toHaveAttribute("data-phase", "build");
   await expect(page.getByTestId("lesson-next")).toHaveCount(0);
@@ -49,15 +49,16 @@ async function question(page: Page, n: number) {
   await expect(page.getByTestId("p11-built")).toBeVisible();
   await next(page);
   await expect(page.getByTestId("p11-answer-text")).toBeVisible();
-  await take(page);
-  await selfCheck(page);
-  await next(page);
+  if (n === 1) {
+    await take(page);
+    await selfCheck(page);
+    await next(page);
+  }
   // Round 2: the strong structures show only their first letters
   await expect(page.getByTestId("p11-answer-text").locator("strong").first()).toContainText("…");
   await take(page);
   await selfCheck(page);
   await next(page);
-  void n;
 }
 
 /** The hidden round: five questions, only the question shows. */
@@ -87,7 +88,7 @@ test("Part 1.1 lesson 4: build, say twice and a hidden round for each part; hone
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-1-lesson-3");
 
   await page.goto("/learn/part-1-1-lesson-4?mock=1");
-  await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-1-lesson-4");
+  await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-1-lesson-4a"); // an old link opens the first half
   await expect(page.getByText("Bu tayyor javob emas.", { exact: false })).toBeVisible();
   await next(page);
 
@@ -115,7 +116,7 @@ test("Part 1.1 lesson 4: build, say twice and a hidden round for each part; hone
   await onScreen(page, "p11-4-d1");
   await expect(page.getByText("✓ 1-qism tayyor!")).toHaveCount(0);
   await expect(page.getByText("1-qism tugadi. “!” belgili savollarni yana bir marta takrorlang", { exact: false })).toBeVisible();
-  await expect(page.getByTestId("lesson-later")).toHaveAttribute("href", /^\/dashboard(\?|$)/);
+  await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
   await page.getByTestId("lesson-my-answers").click();
   await expect(page.getByTestId("my-answers-sheet")).toBeVisible();
   await expect(page.getByTestId("my-answer-1")).toHaveAttribute("data-built", "true");
@@ -133,7 +134,13 @@ test("Part 1.1 lesson 4: build, say twice and a hidden round for each part; hone
   await expect(page.getByText("✓ 1-qism tayyor! Uy, shahar va o’qituvchi haqidagi savollarga o’z javoblaringiz bor.")).toBeVisible();
   await expect(page.getByTestId("lesson-retry")).toHaveCount(0);
   await expect(page.getByText("Keyingi qismda: kundalik hayot va sevimli ovqat.")).toBeVisible();
-  await next(page);
+  await page.getByRole("link", { name: "2-qism" }).click();
+  await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-1-lesson-4b");
+
+  // The next day (a new tab: nothing in session storage): the student's own words are still there.
+  await page.evaluate(() => window.sessionStorage.setItem("cefro-p11-facts", "{}"));
+  await page.reload();
+  await page.getByTestId("lesson-player").waitFor();
 
   // Part 2: questions 5, 6, 7, 10, 9; the header starts again at 1/5
   for (const [i, n] of [5, 6, 7, 10, 9].entries()) {
@@ -149,6 +156,7 @@ test("Part 1.1 lesson 4: build, say twice and a hidden round for each part; hone
   await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
   await page.getByTestId("lesson-my-answers").click();
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) await expect(page.getByTestId(`my-answer-${n}`)).toHaveAttribute("data-built", "true");
+  await expect(page.getByTestId("my-answer-1")).toContainText("Chirchiq"); // not the sample person's Tashkent
 });
 
 test("Part 1.1 lesson 5: eight rule cards, each opens its sheet; also on the cheat sheet", async ({ page }) => {
@@ -223,7 +231,7 @@ test("Part 1.1 lesson 6: two practice sets with less help each time, the final t
   await expect(page.getByText("Tell me about your hometown.")).toBeVisible();
   await set(page, 1);
   await expect(page.getByTestId("p11-set-note")).toHaveText("✓ 1/3 tayyor");
-  await expect(page.getByTestId("lesson-later")).toHaveAttribute("href", /^\/dashboard(\?|$)/);
+  await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
   await next(page);
 
   // 2 · O’rtacha: two new questions, the formula and the structures one tap away
@@ -279,7 +287,7 @@ test("Part 1.1 lesson 6 on a 1-day plan: only the final test", async ({ page }) 
 test("the Part 1.1 map: lessons 0–7, the answers sheet; the Darslar tab links to it", async ({ page }) => {
   await page.goto("/learn?part=1.1&mock=1");
   await expect(page.getByTestId("lessons-map")).toContainText("Part 1.1");
-  await expect(page.locator("[data-step]")).toHaveCount(8);
+  await expect(page.locator("[data-step]")).toHaveCount(9);
   await expect(page.locator("[data-step]").first()).toHaveAttribute("data-step", "part-1-1-lesson-0");
   await expect(page.locator("[data-step]").last()).toHaveAttribute("data-step", "part-1-1-lesson-7");
   await expect(page.locator('[data-step="part-1-1-lesson-0"]')).toHaveAttribute("data-state", "current");
@@ -297,12 +305,12 @@ test("the Part 1.1 map: lessons 0–7, the answers sheet; the Darslar tab links 
   // Part 1 is one row in the Darslar tab; it opens a page with both halves, each linking to its map
   await page.goto("/lessons?mock=1");
   await expect(page.getByTestId("course-part1")).toContainText("Part 1");
-  await expect(page.getByTestId("course-part1").getByTestId("part1-progress")).toHaveText("0 / 16 tugallandi · ~1 soat 35 daqiqa qoldi");
+  await expect(page.getByTestId("course-part1").getByTestId("part1-progress")).toHaveText("0 / 17 tugallandi · ~1 soat 25 daqiqa qoldi");
   await expect(page.getByTestId("course-part1").getByTestId("part11-lessons-link")).toHaveCount(0);
   await page.getByTestId("part1-lessons-link").click();
   await expect(page).toHaveURL(/\/learn\?part=1&mock=1$/);
-  await expect(page.getByTestId("part11-progress")).toHaveText("0 / 8 tugallandi · ~45 daqiqa qoldi");
-  await expect(page.getByTestId("part12-progress")).toHaveText("0 / 8 tugallandi · ~50 daqiqa qoldi");
+  await expect(page.getByTestId("part11-progress")).toHaveText("0 / 9 tugallandi · ~45 daqiqa qoldi");
+  await expect(page.getByTestId("part12-progress")).toHaveText("0 / 8 tugallandi · ~40 daqiqa qoldi");
   await expect(page.getByTestId("part1-back")).toHaveAttribute("href", "/lessons?mock=1");
   await expect(page.getByTestId("part11-lessons-link")).toHaveAttribute("href", "/learn?part=1.1&mock=1");
   await expect(page.getByTestId("part12-lessons-link")).toHaveAttribute("href", "/learn?part=1.2&mock=1");

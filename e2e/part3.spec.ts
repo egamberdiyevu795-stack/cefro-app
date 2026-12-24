@@ -119,7 +119,7 @@ test("Part 3 mock loop: Pros / Cons table (nothing to tick), record, result with
   await audit(page, 1);
 
   // Shu maqsad bilan qayta urinish: the goal on every screen.
-  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Avval A1");
   await page.getByRole("button", { name: "Boshlash", exact: true }).click();
   await expect(page.getByTestId("part3-intro")).toBeVisible();

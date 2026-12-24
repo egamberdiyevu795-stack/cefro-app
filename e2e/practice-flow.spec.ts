@@ -65,10 +65,10 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByText(/^[123]-savol$/)).toHaveCount(3);
   await expect(page.getByText("Bu urinishda talaffuz tekshirilmadi.").first()).toBeVisible();
   await expectPlayableAudio(page, 2500); // the stored recording, from the API
-  await expect(page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveClass(/bg-primary/);
+  await expect(page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ })).toHaveClass(/bg-primary/);
 
   // Attempt 2: the retry carries the goal through every screen, and its result says whether it was met.
-  await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+  await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
   await recordAndSubmit(page, 3000);
   await expect(page.getByTestId("goal-card")).toBeVisible(); // on Scoring…
@@ -269,7 +269,7 @@ test("the task picture loads beside the questions on every screen after the brie
   await page.getByRole("button", { name: "Baribir tugatish" }).click();
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
 
-  await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+  await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ }).click();
   await expect(page.getByTestId("goal-card")).toBeVisible();
   await expectPicture(page, "beside");
 });
@@ -360,7 +360,7 @@ test("mock mode: the whole loop without API calls, the practised task's own demo
   expect(await demo.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(11);
 
   // "Shu maqsad bilan qayta urinish" carries the goal through brief, preparation, recording and Scoring… to the result.
-  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+  await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ }).click();
   const goal = page.getByTestId("goal-card");
   await expect(goal).toContainText('Maqsadingiz: 3-savolga javob bering: "Should young people keep old traditions');
   await expect(demo).toHaveText(DEMO_MODE_TEXT); // the mock retry brief

@@ -5,11 +5,13 @@ import { Card, CardHeader, cx, styles } from "@/components/ds";
 import { EXPLAIN_COPY } from "./copy";
 import { LessonAction } from "./LessonAction";
 import { PillButton } from "@/components/ds";
-import { lessonStepHref } from "./href";
+import { focusLessonHref } from "./href";
 import { lessonLine } from "./lesson-rule";
 import { QUICK_WIN_UI } from "./quick-win-copy";
 import type { Explanation, Reason } from "./types";
 import { WrongFlag } from "./WrongFlag";
+import { TeacherReportCard } from "./TeacherReportCard";
+import { teacherReportOf } from "./teacher-report";
 
 /**
  * "Nega X, Y emas?" (Umid, 6 Dec): replaces the generic biggest fix on a part's own result page. Strengths first (the
@@ -20,7 +22,40 @@ import { WrongFlag } from "./WrongFlag";
 export const PART_QUICK_WINS_SHOWN = 3;
 export const PART_LESSONS_SHOWN = 2;
 
-export function ExplanationCard({ explanation, attemptId = null, demo = false, taskId = null, quickWins = false }: { explanation: Explanation; attemptId?: string | null; demo?: boolean; taskId?: string | null; /** QUICK_WINS: show the quick wins and the lessons by the lesson rule. */ quickWins?: boolean }) {
+export function ExplanationCard({
+  explanation,
+  attemptId = null,
+  demo = false,
+  taskId = null,
+  quickWins = false,
+  retry = null,
+  aiText = true,
+}: {
+  explanation: Explanation;
+  attemptId?: string | null;
+  demo?: boolean;
+  taskId?: string | null;
+  /** QUICK_WINS: the teacher report (main problem, the others collapsed, lessons by the lesson rule) above the explanation. */
+  quickWins?: boolean;
+  /** The teacher report's "Qayta topshirish". */
+  retry?: string | (() => void) | null;
+  /** Use the model's Uzbek advice when the stored result has it (the server sends it only with TEACHER_REPORT_AI_TEXT on). */
+  aiText?: boolean;
+}) {
+  const { title } = explanation;
+  if (!title) return null;
+  const report = quickWins ? teacherReportOf(explanation, { demo, aiText }) : null;
+  if (!report) return <ExplanationBody explanation={explanation} attemptId={attemptId} demo={demo} taskId={taskId} quickWins={quickWins} />;
+  return (
+    <div className="grid gap-4">
+      <TeacherReportCard report={report} retry={retry} />
+      <ExplanationBody explanation={explanation} attemptId={attemptId} demo={demo} taskId={taskId} quickWins={false} lessonButton={false} />
+    </div>
+  );
+}
+
+/** "Nega X, Y emas?": strengths, the reasons that cost points, the ladder (and, without a teacher report, the quick wins and lessons). */
+function ExplanationBody({ explanation, attemptId, demo, taskId, quickWins, lessonButton = !quickWins }: { explanation: Explanation; attemptId: string | null; demo: boolean; taskId: string | null; quickWins: boolean; lessonButton?: boolean }) {
   const { title, strengths, reasons, ladder, analysis } = explanation;
   if (!title) return null;
   return (
@@ -41,7 +76,7 @@ export function ExplanationCard({ explanation, attemptId = null, demo = false, t
       {reasons.length > 0 && <p className="text-caption font-semibold text-fg-muted">{EXPLAIN_COPY.reasonsTitle}</p>}
       <ol className="mt-2 space-y-5" data-testid="explanation-reasons">
         {reasons.map((reason) => (
-          <ReasonItem key={reason.kind} reason={reason} part={analysis.part} band={analysis.band} attemptId={attemptId} demo={demo} taskId={taskId} lessonButton={!quickWins} />
+          <ReasonItem key={reason.kind} reason={reason} part={analysis.part} band={analysis.band} attemptId={attemptId} demo={demo} taskId={taskId} lessonButton={lessonButton} />
         ))}
       </ol>
       {quickWins && <QuickWinsBlock explanation={explanation} demo={demo} />}
@@ -130,7 +165,7 @@ function QuickWinsBlock({ explanation, demo }: { explanation: Explanation; demo:
           {lessons.slice(0, PART_LESSONS_SHOWN).map((l) => (
             <li key={l.step} data-step={l.step} data-kind={l.kind} className="grid gap-2">
               <p className="text-body text-fg">{lessonLine(l.kind, partLabel)}</p>
-              <PillButton href={lessonStepHref(l.step, demo)} variant="quiet" icon="book" className="w-full sm:w-auto" label={l.title}>
+              <PillButton href={focusLessonHref(analysis.part, l.step, demo)} variant="quiet" icon="book" className="w-full sm:w-auto" label={l.title}>
                 {l.title}
               </PillButton>
             </li>

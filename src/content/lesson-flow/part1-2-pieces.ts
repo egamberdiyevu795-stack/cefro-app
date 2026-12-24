@@ -128,6 +128,9 @@ export const BETTER_WORDS: readonly BetterWord[] = [
   { plain: "having fun", better: "enjoying themselves", example: "They seem to be enjoying themselves in the fresh air." },
 ];
 
+/** The words asked one by one in lesson 2.1 (20 Dec: 4 of the 7); the card shows all seven at the end. */
+export const BETTER_WORDS_TASK: readonly BetterWord[] = BETTER_WORDS.filter((w) => ["spacious", "working out", "enjoying themselves", "peaceful"].includes(w.better));
+
 export const PLACE_WORDS: readonly string[] = ["in the foreground", "in the background", "on the left", "on the right", "indoors", "outdoors"];
 
 /* ───────────────────────── skeleton and patterns ───────────────────────── */
@@ -444,8 +447,8 @@ export type Part12Piece =
   /** Lesson 2.5: the "Vaqt belgilari" card (time bar with marks at 0:15 and 0:30). */
   | { type: "time-marks" }
   /**
-   * The memorise ladder (A.5): level 1 = the full text, level 2 = some skeleton words hidden (other ones each time),
-   * level 3 = only the first letters; each level 3 times. The details always stay visible.
+   * The memorise ladder (A.5): level 1 = the full text, level 2 = about half of the skeleton words hidden,
+   * level 3 = only the first letters; each level LADDER_REPEATS times (once since 20 Dec). The details always stay visible.
    */
   | { type: "rounds"; text: string; rounds: Array<1 | 2 | 3>; stop?: boolean }
   /** Lesson 2.5: read the model answer against the clock (free check of "In contrast" by 0:20, "difference" by 0:35). */
@@ -865,9 +868,9 @@ export function skipsPart12Intro(exam: IntroExam, progress: { done: Record<strin
 /* ───────────────────────── the memorise ladder (A.5) ───────────────────────── */
 
 /** Each ladder level is done this many times. */
-export const LADDER_REPEATS = 3;
-/** Level 2 hides about this share of the skeleton words in each of the 3 runs (other words each time). */
-export const LEVEL2_HIDE_SHARE = 0.3;
+export const LADDER_REPEATS = 1;
+/** Level 2 hides about this share of the skeleton words. */
+export const LEVEL2_HIDE_SHARE = 0.5;
 
 /**
  * The words of a marked text that belong to the skeleton (not a detail), numbered in reading order across its sentences:
@@ -886,8 +889,8 @@ export function hideableWords(marked: string): number[] {
 }
 
 /**
- * Level 2's hidden words for each of the 3 runs: random, never a detail (only skeleton words are offered), and different
- * words each time (the three sets share no word while the text is long enough), so the student cannot learn the gaps by
+ * Level 2's hidden words for each run: random, never a detail (only skeleton words are offered), and different
+ * words each time (the sets share no word while the text is long enough), so the student cannot learn the gaps by
  * position. `random` is injectable for tests.
  */
 export function hiddenWordSets(candidates: readonly number[], runs = LADDER_REPEATS, random: () => number = Math.random): Array<Set<number>> {
@@ -906,7 +909,7 @@ export function hiddenWordSets(candidates: readonly number[], runs = LADDER_REPE
     if (pool.length < per) pool = [...pool, ...shuffle().filter((w) => !pool.includes(w))];
     let take = pool.slice(0, per);
     pool = pool.slice(per);
-    // Not enough words for three disjoint sets: still never the same set twice in a row.
+    // Not enough words for disjoint sets: still never the same set twice in a row.
     if (sets.length > 0 && take.length === sets[sets.length - 1].size && take.every((w) => sets[sets.length - 1].has(w)) && candidates.length > per) {
       take = shuffle().slice(0, per);
     }

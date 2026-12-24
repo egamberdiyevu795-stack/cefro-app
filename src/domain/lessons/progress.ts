@@ -5,6 +5,8 @@
 
 import { PART11_STEPS } from "@/content/lesson-flow/part1-1-pieces";
 import { PART12_STEPS } from "@/content/lesson-flow/part1-2-pieces";
+import { LESSON_4, splitLesson4 } from "./lesson-4-halves";
+import { mergeOwn, parseOwn, type OwnWords } from "./own-words";
 import { isExamWhen, isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
 
 /** Where an unfinished lesson was left: the screen and everything the student did on the way to it. */
@@ -37,6 +39,8 @@ export interface LessonProgress {
   resume: Record<string, Resume>;
   /** Speakingga tanishtiruv: the part the student chose to start with (absent until they choose). */
   start?: StartChoice;
+  /** Part 1.1: what the student typed into their own answers. */
+  own?: OwnWords;
 }
 
 export const EMPTY_PROGRESS: LessonProgress = { done: {}, resume: {} };
@@ -138,7 +142,9 @@ export const PROGRESS_STEPS = [
   "part-3-lesson-6",
 ] as const;
 export const isProgressStep = (step: unknown): step is string =>
-  typeof step === "string" && ((PROGRESS_STEPS as readonly string[]).includes(step) || PART12_STEPS.includes(step) || PART11_STEPS.includes(step));
+  typeof step === "string" && ((PROGRESS_STEPS as readonly string[]).includes(step) || PART12_STEPS.includes(step) || PART11_STEPS.includes(step) ||
+    // Saved before lesson 4 became two (or by a page still open from then): read as its halves.
+    step === LESSON_4);
 
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1e14;
@@ -194,11 +200,12 @@ export function parseProgress(raw: unknown): LessonProgress {
     }
   }
   if (typeof v !== "object" || v === null) return { done: {}, resume: {} };
-  const p = v as { done?: unknown; resume?: unknown; start?: unknown };
+  const p = v as { done?: unknown; resume?: unknown; start?: unknown; own?: unknown };
   const done = Object.fromEntries(Object.entries(record(p.done, (x) => (isTime(x) ? x : null))).filter(([k]) => isProgressStep(k)));
   const resume = Object.fromEntries(Object.entries(record(p.resume, parseResume)).filter(([k]) => isProgressStep(k)));
   const start = parseStart(p.start);
-  return start ? { done, resume, start } : { done, resume };
+  const own = parseOwn(p.own);
+  return splitLesson4({ done, resume, ...(start && { start }), ...(own && { own }) });
 }
 
 /**
@@ -218,5 +225,6 @@ export function mergeProgress(a: LessonProgress, b: LessonProgress): LessonProgr
     if (newer && newer.at > finishedAt) resume[step] = newer;
   }
   const start = !a.start ? b.start : !b.start ? a.start : b.start.at > a.start.at ? b.start : a.start;
-  return start ? { done, resume, start } : { done, resume };
+  const own = mergeOwn(a.own, b.own);
+  return { done, resume, ...(start && { start }), ...(own && { own }) };
 }

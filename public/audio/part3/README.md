@@ -1,7 +1,7 @@
 # Part 3 lesson recordings (Umid records every one)
 
-Nothing here is generated. Each lesson plays `/audio/part3/<file>` once the file exists in this folder; until then its
-"Tinglash" button is disabled and the English transcript stays under it. Names come from
+Nothing here is generated. Each lesson plays `/audio/part3/<file>` once the file exists in this folder; until then
+"Tinglash" reads the English transcript with the browser's own voice. Names come from
 `src/content/lesson-flow/part3-audio.ts` (the transcripts are on the lesson screens).
 
 | File | Who | Lesson |

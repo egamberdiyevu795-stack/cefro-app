@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, cx } from "@/components/ds";
 import { part3AudioSrc, PART3_AUDIO } from "@/content/lesson-flow/part3-audio";
 import { getPart3Card } from "@/content/lesson-flow/part3-cards";
-import { MODEL_CARD_1, SKELETON, SLOT_LABEL, SLOT_LABEL_CHOICE, type SkelSeg } from "@/content/lesson-flow/part3-skeleton";
+import { MODEL_CARD_1, SKELETON, SLOT_LABEL, SLOT_LABEL_CHOICE, partSentences, type SkelSeg } from "@/content/lesson-flow/part3-skeleton";
 import { REASON_CHIPS } from "@/content/lesson-flow/part3-shared";
 import type { AnswerMapState, Part3PartLabel } from "@/content/lesson-flow/types";
 import { formatClock } from "@/domain/part2/answer";
 import { coverageText } from "./coverage";
+import { SpeakButton } from "./LessonHelp";
 
 /*
  * The shared Part 3 pieces: task card (tap a word for its Uzbek meaning), recording card, skeleton card and answer map.
@@ -108,8 +109,9 @@ export function TaskCard({ cardId, title, highlight, tapWords = true, reasons = 
   );
 }
 
-/** The play button of one of Umid's recordings. The file is a placeholder until he sends it: disabled until it exists. Nothing is ever generated. */
-export function RecordingButton({ audio }: { audio: string }) {
+/** The play button of one of Umid's recordings. The file is a placeholder until he sends it: until then the browser's own voice reads the
+ *  same text (20 Dec: the button was dead for every student), and his recording takes over once the file is there. */
+export function RecordingButton({ audio, text }: { audio: string; text: string }) {
   const src = part3AudioSrc(audio);
   const [state, setState] = useState<"checking" | "ready" | "missing">("checking");
   const [playing, setPlaying] = useState(false);
@@ -134,6 +136,7 @@ export function RecordingButton({ audio }: { audio: string }) {
     el.current.onended = () => setPlaying(false);
     void el.current.play().then(() => setPlaying(true), () => setState("missing"));
   };
+  if (state === "missing") return <SpeakButton size="sm" text={text} rate={0.9} testId={`p3-play-${audio}`} />;
   return (
     <PillAction size="sm" variant="quiet" icon={playing ? "stop" : "sound"} onClick={toggle} disabled={state !== "ready"} testId={`p3-play-${audio}`}>
       {playing ? "To’xtatish" : "Tinglash"}
@@ -153,7 +156,7 @@ export function RecordingCard({ audio, speaker, text, seconds }: { audio: string
           {speaker ?? PART3_AUDIO[audio].speaker}
           {seconds !== undefined && ` · ${formatClock(seconds)}`}
         </p>
-        <RecordingButton audio={audio} />
+        <RecordingButton audio={audio} text={text} />
       </div>
       <p lang="en" className="mt-2 text-body italic">
         {text}
@@ -186,7 +189,7 @@ export function SkeletonCard({ parts, fill, audio }: { parts: Part3PartLabel[]; 
           <p className="min-w-0 flex-1 text-label font-medium text-fg-muted">
             {PART3_AUDIO[audio.audio].speaker} · {formatClock(audio.seconds)}
           </p>
-          <RecordingButton audio={audio.audio} />
+          <RecordingButton audio={audio.audio} text={parts.flatMap((part) => partSentences(part)).join(" ")} />
         </div>
       )}
       {fill === "preview" && <span className="sr-only">Skelet: KIRISH, TARAFDOR, QARSHI, XULOSA</span>}

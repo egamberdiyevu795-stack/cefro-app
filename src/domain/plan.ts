@@ -66,7 +66,7 @@ export const ALWAYS_OPEN_LESSONS: ReadonlySet<string> = new Set(["intro", "speak
  * that is skipped for 1-day plans and returning students, so the later lessons decide.
  */
 export const PART_LESSONS: Readonly<Record<"1.1" | "1.2" | "2" | "3", readonly string[]>> = {
-  "1.1": [1, 2, 3, 4, 5, 6, 7].map((n) => `part-1-1-lesson-${n}`),
+  "1.1": [1, 2, 3, "4a", "4b", 5, 6, 7].map((n) => `part-1-1-lesson-${n}`),
   "1.2": [1, 2, 3, 4, 5, 6, 7].map((n) => `part-1-2-lesson-${n}`),
   "2": ["1", "2", "3a", "3b", "4", "5", "bridge", "6", "7", "8"].map((n) => `part-2-lesson-${n}`),
   "3": ["1", "2a", "2b", "3", "4", "5", "6"].map((n) => `part-3-lesson-${n}`),

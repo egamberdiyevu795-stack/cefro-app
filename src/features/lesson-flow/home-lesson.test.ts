@@ -41,7 +41,7 @@ describe("Home's lesson", () => {
 
   it("a part's skipped lesson 0 is never 'next'; a finished part says so", () => {
     expect(homeLesson({ done: { "part-1-2-lesson-1": 1 }, resumeAt: {}, start: "1.2" })).toMatchObject({ step: "part-1-2-lesson-2" });
-    const all = Object.fromEntries(["0", "1", "2", "3", "4", "5", "6", "7"].map((n, i) => [`part-1-1-lesson-${n}`, i + 1]));
+    const all = Object.fromEntries(["0", "1", "2", "3", "4a", "4b", "5", "6", "7"].map((n, i) => [`part-1-1-lesson-${n}`, i + 1]));
     expect(homeLesson({ done: all, resumeAt: {}, start: "1.1" })).toMatchObject({ kind: "all-done", part: "1.1" });
   });
 

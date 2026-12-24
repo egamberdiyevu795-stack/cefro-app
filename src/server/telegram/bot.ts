@@ -27,7 +27,10 @@ const API = "https://api.telegram.org";
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export const TELEGRAM_COPY = {
-  askedFromApp: "Salom! Ruxsat so’rash uchun CEFRO ilovasidagi “Admin bilan bog’lanish” tugmasini bosing, shunda hisobingiz avtomatik yuboriladi.",
+  // DRAFT (Claude, 22 Dec), waiting for Umid's approval: a plain /start. The old text sent students to an "Admin bilan
+  // bog’lanish" button the app no longer has; a typed message here already reaches the admin (see the end of the handler).
+  askedFromApp: "Salom! 👋 Savolingiz yoki so‘rovingiz bo‘lsa, shu yerga yozing, admin javob beradi.\n\nDarsni davom ettirish uchun pastdagi tugmani bosing.",
+  openAppButton: "CEFRO’ni ochish",
   accessReceived: "So’rovingiz qabul qilindi. Admin ko’rib chiqib, sizga shu yerda yozadi.",
   // DRAFT (Claude, 11 Dec), waiting for Umid's approval: the plan request and approval.
   // DRAFT (Claude, 14 Dec), waiting for Umid's approval: the card is shown at once (owner, 14 Dec: no waiting for the admin
@@ -340,7 +343,11 @@ async function handleUpdateFor(token: string, env: ReturnType<typeof getEnv>, up
   if (text.startsWith("/start")) {
     const request = parseStartText(text);
     if (request.kind === "none") {
-      await reply(TELEGRAM_COPY.askedFromApp);
+      await call(token, "sendMessage", {
+        chat_id: chatId,
+        text: TELEGRAM_COPY.askedFromApp,
+        ...(env.APP_URL ? { reply_markup: { inline_keyboard: [[{ text: TELEGRAM_COPY.openAppButton, url: env.APP_URL }]] } } : {}),
+      });
       return;
     }
     // The student's answer first; then the request is kept (/admin/payments) and the owner is told, side by side.

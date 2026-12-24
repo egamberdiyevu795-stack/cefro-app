@@ -35,7 +35,7 @@ import { growthEvent } from "@/features/growth/events";
 import { LessonRating } from "@/features/growth/LessonRating";
 import { LessonInvite } from "@/features/growth/LessonInvite";
 import { invitesAfter } from "@/features/growth/lesson-invite";
-import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveStartPart, saveTyped, seedFromServer, watchPending } from "./progress";
+import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveStartPart, saveTyped, seedFromServer, setWordsOwner, watchPending } from "./progress";
 import { isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import { ExamDatePick } from "./ExamDatePick";
 import { coverageText } from "./coverage";
@@ -278,6 +278,7 @@ export function LessonPlayer({
   // and where this lesson was left (✕ or a closed tab) — or, from the next lesson's ‹, its last screen.
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- runs once after mount: the server render cannot know this browser's progress */
+    setWordsOwner(owner);
     seedFromServer(owner, serverProgress);
     const store = readStore(owner);
     const typedDetails = store.details;

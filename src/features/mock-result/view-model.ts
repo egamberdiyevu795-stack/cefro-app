@@ -23,6 +23,7 @@ import { lessonLine, type LessonPick } from "@/features/explain/lesson-rule";
 import { buildPlan, type Plan } from "@/features/explain/plan";
 import { QUICK_WIN_UI } from "@/features/explain/quick-win-copy";
 import { pickMockQuickWin, type QuickWin } from "@/features/explain/quick-wins";
+import { mockTeacherReportOf, type TeacherReport } from "@/features/explain/teacher-report";
 import type { ShortcutView } from "@/features/shortcuts";
 import type { MockPartSource, MockResultSource, NotScoredReason, PartFix } from "./part-source";
 
@@ -75,6 +76,8 @@ export interface MockLessonCard {
 
 /** The two things the full mock shows, chosen separately (docs/quick-wins.md, "Full mock page"). */
 export interface MockQuickWinsView {
+  /** The teacher report (task C): the main problem open, each other part's main problem collapsed. */
+  report: TeacherReport | null;
   quickWin: MockQuickWinCard | null;
   /** The quick wins of all parts besides the one shown ("Qolgan qismlarda … yana n ta jihat bor"); 0 hides the line. */
   moreCount: number;
@@ -210,7 +213,10 @@ export function mockQuickWinsOf(parts: readonly MockPartSource[]): MockQuickWins
   const moreCount = Math.max(0, total - (picked ? 1 : 0));
   const lessonPart = furthestBelowTarget(parts);
   const lesson = lessonPart?.explanation?.lessons[0] ?? null;
+  const mainPart = picked?.part ?? lessonPart?.part ?? null;
+  const report = mockTeacherReportOf(parts.map((p) => ({ part: p.part, explanation: p.explanation ?? null })), mainPart, { partLabel: examPartLabel });
   return {
+    report,
     quickWin: picked ? { part: picked.part, partLabel: examPartLabel(picked.part), quickWin: picked } : null,
     moreCount,
     moreText: moreCount > 0 ? QUICK_WIN_UI.more.replace("{n}", String(moreCount)) : null,

@@ -119,7 +119,7 @@ test.describe("scored (mock evaluator) @scored", () => {
     await expect(page.getByTestId("audio-retention")).toHaveText(/^Yozuvingiz \d\d\.\d\d\.\d\d da, baholangandan 30 kun keyin o’chiriladi\. Matn va fikrlar saqlanadi\.$/);
     await expect(page.getByTestId("transcript")).not.toBeEmpty();
     await audit(page, 1); // "Shu maqsad bilan qayta urinish"
-    await expect(page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ })).toHaveAttribute("href", /^\/practice\/part3\/c1-part3-cars-in-city-centres\?retry=[0-9a-f-]{36}$/);
+    await expect(page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ })).toHaveAttribute("href", /^\/practice\/part3\/c1-part3-cars-in-city-centres\?retry=[0-9a-f-]{36}$/);
 
     // A reload reopens it; another browser can't see it.
     await page.reload();
@@ -144,7 +144,7 @@ test.describe("scored (mock evaluator) @scored", () => {
 
     // Shu maqsad bilan qayta urinish: the goal and the earlier points come back, and the retry's result compares.
     await page.goto(resultUrl);
-    await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta urinish/ }).click();
+    await page.getByRole("link", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ }).click();
     await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
     await recordPart3(page, { tick: false });
     await expect(part3Heading(page)).toBeVisible({ timeout: 60_000 });

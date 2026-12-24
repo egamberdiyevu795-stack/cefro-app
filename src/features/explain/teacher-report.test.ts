@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
+import { LIVE_36_FLASH_FIXTURES } from "../../../test/fixtures/live-3.6-flash";
+import { explainMultilevel } from "./explain";
+import { ExplanationCard } from "./ExplanationCard";
+import { focusLessonHref, partOfStep } from "./href";
+import { QUICK_WIN_TEXT } from "./quick-win-copy";
+import { mockTeacherReportOf, splitSentence, teacherReportOf } from "./teacher-report";
+import { TEACHER_REPORT_COPY } from "./teacher-report-copy";
+import { BoldMarked } from "./TeacherReportCard";
+import type { StoredQuickWins } from "./quick-wins";
+
+function ml(over: { topicCap?: number; languageCap?: number; statuses?: string[]; evidence?: string[]; onTopic?: number } = {}): MultilevelResult {
+  const r = structuredClone(LIVE_36_FLASH_FIXTURES["A2-b1-all-three"].runs[0].evaluation.result) as MultilevelResult;
+  r.assessment.questions.forEach((q, i) => {
+    (q as { status: string }).status = over.statuses?.[i] ?? "on_topic";
+    q.evidence = over.evidence?.[i] ?? "";
+  });
+  const topicCap = over.topicCap ?? 5;
+  const languageCap = over.languageCap ?? 5;
+  const band = Math.min(topicCap, languageCap);
+  Object.assign(r.scoring, { topic_cap: topicCap, language_cap: languageCap, band, band_max: 5, target_band: 4, meets_target: band >= 4, zero_reason: null, on_topic_count: over.onTopic ?? 3 });
+  r.assessment.errors = [];
+  r.assessment.error_patterns = [];
+  return r;
+}
+
+const missed = () => ml({ topicCap: 2, languageCap: 4, statuses: ["on_topic", "off_topic", "missing"], evidence: ["", "I like football a lot", ""], onTopic: 1 });
+
+describe("teacher report (task C)", () => {
+  it("splits Umid's approved sentence: the first sentence is the problem, the rest the action", () => {
+    expect(splitSentence(QUICK_WIN_TEXT["QW-2-Q3STORY"])).toEqual({
+      problem: "3-savolda shaxsiy voqeangizni aytib berdingiz.",
+      action: "Bu yerda umumiy mulohaza kerak: 'I think people… because… For example…'",
+    });
+    expect(splitSentence("Bitta gap.")).toEqual({ problem: "Bitta gap.", action: null });
+  });
+
+  it("the main problem is the biggest quick win, with the student's words and the lesson that teaches it", () => {
+    const report = teacherReportOf(explainMultilevel(missed(), "2"))!;
+    expect(report.main.key).toBe("QW-2-MISSQ:2");
+    expect(report.main.problem).toBe("Siz 2-savolni tashlab ketdingiz.");
+    expect(report.main.quote).toBe("I like football a lot");
+    expect(report.main.lesson.step).toBe("part-2-lesson-4"); // the lesson for Q2, though the course is not finished
+    expect(report.main.lessonHref).toBe("/learn?dars=part-2-lesson-4");
+    expect(report.others.map((o) => o.key)).toEqual(["QW-2-MISSQ:3"]);
+    expect(report.others[0].lesson.step).toBe("part-2-lesson-5");
+    expect(report.main.aiText).toBe(false);
+  });
+
+  it("the better answer is the student's own words one step up; no AI rewrite and an answer of theirs: no button", () => {
+    const stored: StoredQuickWins = { quickWins: [], weaknesses: [], better: "I like football **because it keeps me healthy**." };
+    expect(teacherReportOf(explainMultilevel(missed(), "2", [], { quickWins: stored }))!.main).toMatchObject({ better: stored.better, betterKind: "own" });
+    expect(teacherReportOf(explainMultilevel(missed(), "2"))!.main).toMatchObject({ better: null, betterKind: null }); // never a full model answer in its place
+  });
+
+  it("a skipped question (nothing to raise) shows a model answer, under its own label", () => {
+    const e = explainMultilevel(missed(), "2");
+    const skipped = { ...e, quickWins: [{ ...e.quickWins[0], quote: null as unknown as string }], reasons: e.reasons.map((r) => ({ ...r, modelAnswer: "In general, people need friends more than money." })) };
+    expect(teacherReportOf(skipped)!.main).toMatchObject({ better: "In general, people need friends more than money.", betterKind: "model" });
+  });
+
+  it("the card bolds only the changed words", () => {
+    const stored: StoredQuickWins = { quickWins: [], weaknesses: [], better: "I like football **because it keeps me healthy**." };
+    const html = renderToStaticMarkup(createElement(BoldMarked, { text: stored.better! }));
+    expect(html).toBe("<span>I like football </span><strong class=\"font-semibold\">because it keeps me healthy</strong><span>.</span>");
+    expect(renderToStaticMarkup(createElement(BoldMarked, { text: "odd ** mark" }))).toBe("odd  mark");
+  });
+
+  it("the model's Uzbek advice replaces the approved lines only when it reached the page (TEACHER_REPORT_AI_TEXT)", () => {
+    const stored: StoredQuickWins = { quickWins: [], weaknesses: [], advice: { blocker: "A", action: "B" } };
+    const e = explainMultilevel(missed(), "2", [], { quickWins: stored });
+    expect(teacherReportOf(e, { aiText: true })!.main).toMatchObject({ problem: "A", action: "B", aiText: true });
+    expect(teacherReportOf(e, { aiText: false })!.main.aiText).toBe(false);
+  });
+
+  it("nothing to fix on target: no report", () => {
+    expect(teacherReportOf(explainMultilevel(ml({}), "2"))).toBeNull();
+  });
+
+  it("the mock report opens the chosen part and lists each other part's main problem, named by its part", () => {
+    const e2 = explainMultilevel(missed(), "2");
+    const e11 = explainMultilevel(ml({ topicCap: 3, languageCap: 5, statuses: ["on_topic", "missing", "on_topic"], onTopic: 2 }), "1.1");
+    const r = mockTeacherReportOf([{ part: "1.1", explanation: e11 }, { part: "2", explanation: e2 }], "2")!;
+    expect(r.part).toBe("2");
+    expect(r.others).toHaveLength(1);
+    expect(r.others[0].problem.startsWith("Part 1.1 · ")).toBe(true);
+    expect(r.others[0].lessonHref.startsWith("/learn?part=1.1&dars=part-1-1-")).toBe(true);
+  });
+
+  it("the part page shows the card: approved title, retry, and the lesson link to the course page", () => {
+    const html = renderToStaticMarkup(createElement(ExplanationCard, { explanation: explainMultilevel(missed(), "2"), quickWins: true, retry: "/practice/x?retry=a" }));
+    expect(html).toContain('data-testid="teacher-report"');
+    expect(html).toContain(TEACHER_REPORT_COPY.mainTitle);
+    expect(html).toContain(TEACHER_REPORT_COPY.retry);
+    expect(html).toContain("/learn?dars=part-2-lesson-4");
+    expect(html).toContain('data-testid="explanation"'); // "Nega X, Y emas?" stays below
+  });
+});
+
+describe("course links", () => {
+  it("each part's course page with the lesson highlighted", () => {
+    expect(focusLessonHref("1.2", "part-1-2-lesson-3")).toBe("/learn?part=1.2&dars=part-1-2-lesson-3");
+    expect(focusLessonHref("3", "part-3-lesson-2b")).toBe("/learn/part-3?dars=part-3-lesson-2b");
+    expect(focusLessonHref("2", "part-2-lesson-1", true)).toContain("mock=1");
+    expect(partOfStep("part-1-1-lesson-2")).toBe("1.1");
+    expect(partOfStep("intro")).toBeNull();
+  });
+});

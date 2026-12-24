@@ -8,6 +8,7 @@ import {
   BANK_PARTS,
   answerComplete,
   bankQuestion,
+  buildSentence,
   builtSentences,
   decodeHidden,
   decodePicks,
@@ -17,9 +18,7 @@ import {
   newAnswer,
   plainAnswer,
   prefill,
-  segments,
   slotInputs,
-  slotText,
   strongPhrases,
   ANSWER_ORDER,
   type AnswerResult,
@@ -40,13 +39,15 @@ import {
   questionText,
   type SetAnswer,
 } from "@/content/lesson-flow/part1-1-practice";
-import { FORMULA, STRUCTURES, strongCount, type Facts } from "@/content/lesson-flow/part1-1-pieces";
+import { FORMULA, STRUCTURES, strongCount } from "@/content/lesson-flow/part1-1-pieces";
 import { heardPhrase } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
 import { Banner, Clock, Row, RuleSheet12, TimeBar, Tick, Word, useTake, type Take } from "./Part12Pieces";
 import { firstLetterToken } from "@/domain/part2/rounds";
 import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 import { SpeakButton } from "./LessonHelp";
+import { loadFacts } from "./own-facts";
+import { readOwn, saveOwn } from "./progress";
 
 /*
  * Part 1.1 lessons 4–6: the student's own answers to the 10 questions (built from the sentence bank, said aloud, then said
@@ -54,38 +55,35 @@ import { SpeakButton } from "./LessonHelp";
  * Part 1.2 (white cards, soft green behind right answers, a thin amber line beside a problem, never red). Every check is
  * free and runs in this browser; where it cannot listen the student ticks the same rows. Timers start only on a tap.
  *
- * What the student types never leaves this browser tab: it lives in session storage (like lesson 3's facts). Only the
- * three picks and the results (short ids) go to the lesson progress.
+ * What the student types is kept with their lesson progress (20 Dec: before, this tab only, so the next day the sample
+ * person's words came back). What they say is never kept.
  */
 
-/* ───────────────────────── the student's answers (this tab only) ───────────────────────── */
+/* ───────────────────────── the student's answers (kept with their progress) ───────────────────────── */
 
-const ANS_KEY = "cefro-p11-ans";
-const FACTS_KEY = "cefro-p11-facts";
+/** Until 20 Dec the words lived in this tab only; a tab still open from then keeps them. */
+const OLD_ANS_KEY = "cefro-p11-ans";
 type Store = Record<string, MyAnswer>;
 
-function readJson<T>(key: string): T | null {
+function loadStore(): Store {
+  if (typeof window === "undefined") return {};
+  let old: Store = {};
   try {
-    return JSON.parse(window.sessionStorage.getItem(key) ?? "null") as T | null;
+    old = (JSON.parse(window.sessionStorage.getItem(OLD_ANS_KEY) ?? "null") as Store | null) ?? {};
   } catch {
-    return null;
+    // Nothing kept.
   }
+  const kept = Object.entries(readOwn().answers ?? {}).map(([n, a]) => [n, { picks: decodePicks(`p${a.p}`) ?? [0, 0, 0], slots: a.s, he: a.he }] as const);
+  return { ...old, ...Object.fromEntries(kept) };
 }
-const loadStore = (): Store => (typeof window === "undefined" ? {} : (readJson<Store>(ANS_KEY) ?? {}));
 function saveMine(n: number, a: MyAnswer): void {
-  try {
-    window.sessionStorage.setItem(ANS_KEY, JSON.stringify({ ...loadStore(), [n]: a }));
-  } catch {
-    // Not remembered: the sheet and the later rounds use Sherbek's words again.
-  }
+  saveOwn({ answers: { [n]: { p: a.picks.join(""), s: a.slots, ...(a.he !== undefined && { he: a.he }), at: Date.now() } } });
 }
 /** The student's answer to question n: what they built, else the first sentences with lesson 3's facts where they match. */
 export function loadMine(n: number): MyAnswer {
   const stored = loadStore()[n];
   if (stored) return stored;
-  const facts = typeof window === "undefined" ? null : readJson<Facts>(FACTS_KEY);
-  const fresh = newAnswer();
-  return facts ? prefill(bankQuestion(n), fresh, facts) : fresh;
+  return typeof window === "undefined" ? newAnswer() : prefill(bankQuestion(n), newAnswer(), loadFacts());
 }
 const isBuilt = (n: number) => !!loadStore()[n];
 
@@ -141,7 +139,7 @@ const QuestionCard = ({ text }: { text: string }) => (
 
 export function BuildAnswer({ q, saved, onDone, onReset }: { q: number; saved?: string; onDone: (result: string) => void; onReset: () => void }) {
   const bank = bankQuestion(q);
-  const [a, setA] = useState<MyAnswer>(() => (saved && isBuilt(q) ? loadMine(q) : loadMine(q)));
+  const [a, setA] = useState<MyAnswer>(() => loadMine(q));
   const [ready, setReady] = useState(!!decodePicks(saved));
   const change = (next: MyAnswer) => {
     setA(next);
@@ -199,13 +197,13 @@ export function BuildAnswer({ q, saved, onDone, onReset }: { q: number; saved?: 
                 className={cx("w-full rounded-tile border px-4 py-3 text-left text-body hover:bg-well", on ? "border-fg bg-card ring-1 ring-fg" : "border-line bg-card")}
               >
                 <span lang="en">
-                  {segments(sentence).map((s, j) =>
+                  {buildSentence(sentence, a).map((s, j) =>
                     s.kind === "bold" ? (
                       <strong key={j}>{s.text}</strong>
-                    ) : s.kind === "slot" ? (
+                    ) : s.kind === "mine" ? (
                       // P1.1-B4: the option shows the student's own words, as the built answer will.
                       <mark key={j} className="rounded bg-accent/10 px-0.5 font-semibold text-fg">
-                        {slotText(s, a)}
+                        {s.text}
                       </mark>
                     ) : (
                       <span key={j}>{s.text}</span>

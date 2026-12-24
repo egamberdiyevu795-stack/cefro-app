@@ -22,6 +22,9 @@ export interface TokenPrice {
 const UNVERIFIED = "unverified: third-party trackers, Nov 2026; check ai.google.dev/gemini-api/docs/pricing";
 
 export const DEFAULT_PRICES: Record<string, TokenPrice> = {
+  // Longer names first: "gemini-3.8-flash" would match them too. The rate doubles on 1 Jan 2027, so that one is used already.
+  "gemini-3.8-flash-tts": { inputPerMillion: 1, outputPerMillion: 18, source: "Google Cloud text-to-speech pricing, from 1 Jan 2027" },
+  "gemini-3.8-flash-lite-tts": { inputPerMillion: 1, outputPerMillion: 12, source: "Google Cloud text-to-speech pricing, from 1 Jan 2027" },
   "gemini-3.8-flash": { inputPerMillion: 0.75, outputPerMillion: 3.75, source: `introductory rate until 31 Dec 2026, ${UNVERIFIED}` },
   "claude-opus-5-5": { inputPerMillion: 4, outputPerMillion: 20, source: "Anthropic API list price, Nov 2026" },
   "gpt-4o-transcribe": { inputPerMillion: 6, outputPerMillion: 10, source: "OpenAI audio-input and text-output token rates; unverified from the sandbox" },

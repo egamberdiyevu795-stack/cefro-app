@@ -25,6 +25,8 @@ import { findCurrentUserId } from "@/server/identity/current-user";
 import { findInProgressMock } from "@/server/sessions/mock-service";
 import { partOffers } from "@/domain/part-offer";
 import { FreeOfferCard } from "@/features/access/FreeOfferCard";
+import { VoiceChatCard } from "@/features/voice-chat/VoiceChatCard";
+import { canTalkToCefro } from "@/server/voice-chat/access";
 
 export const metadata: Metadata = { title: "Mashq" };
 
@@ -164,6 +166,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
     };
   });
   const live = fullMockLive();
+  const talk = !mock && (await canTalkToCefro(userId));
   const inProgress = !mock && live && userId ? await findInProgressMock(userId) : null;
   // Access (domain/access.ts): how many mocks are left, or the lock (only while the limits are on).
   const access = !mock && live && !inProgress && accessLimitsOn() ? summary : undefined;
@@ -218,6 +221,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
           ) : undefined
         }
         mockCard={<MockExamCard state={mockState} quietLock={offers !== null && mockState.kind === "locked"} />}
+        talkCard={talk ? <VoiceChatCard /> : undefined}
       />
     </AppShell>
   );

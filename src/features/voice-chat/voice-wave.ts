@@ -41,8 +41,8 @@ export const clock = (ms: number): string => {
  * chat app's, because exam answers have thinking pauses.
  */
 export const QUIET_ENDS_MS = 1800;
-const SPEECH = 0.14;
-const QUIET = 0.08;
+const SPEECH = 0.11;
+const QUIET = 0.07;
 export type Ear = { spoke: boolean; quietMs: number };
 export const freshEar = (): Ear => ({ spoke: false, quietMs: 0 });
 export function hear(ear: Ear, level: number, ms: number): Ear {

@@ -90,6 +90,7 @@ export function TaskList({
   top,
   offerCard,
   mockCard,
+  talkCard,
 }: {
   parts: TaskListPart[];
   /** Above the heading: the demo label in mock mode. */
@@ -98,6 +99,8 @@ export function TaskList({
   offerCard?: React.ReactNode;
   /** Between the heading and the parts: the "To’liq mock imtihon" card, the page's one black button (features/full-mock). */
   mockCard?: React.ReactNode;
+  /** Under the mock card: "Cefro bilan suhbat", for who may use it (features/voice-chat/VoiceChatCard). */
+  talkCard?: React.ReactNode;
 }) {
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 lg:mx-0" data-testid="task-list">
@@ -108,6 +111,7 @@ export function TaskList({
       </div>
       {offerCard}
       {mockCard}
+      {talkCard}
       {parts.map(({ part, name, level, note, timing, status, sample, random, practisedCount = 0, tasks, offer }) => {
         const anchor = examPartAnchor(part);
         const locked = offer?.kind === "paid";

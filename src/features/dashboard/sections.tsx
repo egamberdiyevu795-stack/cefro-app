@@ -9,7 +9,8 @@ import {
   Icon,
   PillButton,
   ProgressBar,
-  RadarChart,
+  SegmentBar,
+  RollingNumber,
   StatRow,
   cx,
   styles,
@@ -116,7 +117,7 @@ export function FindYourLevelCard({
     return (
       <Card aria-labelledby="find-title" className={cx("flex flex-col justify-center", className)}>
         <p className="text-label text-fg-muted">{copy.welcome}</p>
-        <h2 id="find-title" className="mt-2 text-stat font-light tracking-[-0.03em] text-fg">
+        <h2 id="find-title" className="mt-2 text-stat font-semibold tracking-[-0.03em] text-fg">
           {c.title}
         </h2>
         <p className="mt-3 max-w-md text-body text-fg-muted">{c.text}</p>
@@ -130,7 +131,7 @@ export function FindYourLevelCard({
   return (
     <Card aria-labelledby="find-title" className={cx("flex flex-col justify-center", className)}>
       <p className="text-label text-fg-muted">{copy.welcome}</p>
-      <h2 id="find-title" className="mt-2 text-stat font-light tracking-[-0.03em] text-fg">
+      <h2 id="find-title" className="mt-2 text-stat font-semibold tracking-[-0.03em] text-fg">
         {copy.title}
       </h2>
       <p className="mt-3 max-w-md text-body text-fg-muted">{freeMock ? FIRST_VISIT_FREE_MOCK.text : copy.text}</p>
@@ -157,6 +158,23 @@ function lessonCardCopy(lesson: HomeLesson): { title: string; text: string; butt
     case "all-done":
       return { title: HOME_LESSON_COPY.allDoneTitle, text: HOME_LESSON_COPY.allDoneText(lesson.partLabel), button: HOME_LESSON_COPY.allDoneButton, href: "/lessons" };
   }
+}
+
+/** The skills as one bar each, a segment per level (A1 … C1): the level is read off the bar and said in words beside it. */
+function SkillBars({ axes, label, empty = false }: { axes: ReturnType<typeof radarAxes>; label: string; empty?: boolean }) {
+  return (
+    <ul aria-label={label} className="grid gap-4" data-testid="skill-bars">
+      {axes.map((axis) => (
+        <li key={axis.label}>
+          <p className="flex items-baseline justify-between gap-3">
+            <span className="text-body text-fg">{axis.label}</span>
+            <span className="text-label font-semibold text-fg">{axis.value !== null ? RADAR_RINGS[axis.value] : empty ? "—" : "Baholanmadi"}</span>
+          </p>
+          <SegmentBar filled={axis.value === null ? 0 : axis.value + 1} total={RADAR_RINGS.length} className="mt-1.5" />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Blocks that are their own card on phones and plain halves inside the progress card on desktop. */
@@ -196,10 +214,10 @@ export function ProgressCard({
           )}
         </div>
         <p className="mt-1 flex items-baseline gap-2">
-          <span className="text-stat font-light tracking-[-0.03em]" data-testid="current-level">
-            {progress.levelLabel}
+          <span className="text-stat font-semibold tracking-[-0.03em]" data-testid="current-level">
+            <RollingNumber value={progress.levelLabel} />
           </span>
-          <span className="text-lead font-medium">· target {progress.targetLabel}</span>
+          <span className="text-lead font-medium">· maqsad {progress.targetLabel}</span>
         </p>
         <p className="mt-1 text-caption text-fg-muted" data-testid="level-basis">
           {progress.basis}
@@ -216,10 +234,7 @@ export function ProgressCard({
 
       <div className={cx("lg:self-center", SPLIT_HALF, radarClassName)}>
         <CardHeader title="Darajaga ko’ra ko’nikmalar" className="lg:hidden" />
-        <div className="mx-auto max-w-[24rem] lg:max-w-none">
-          <RadarChart axes={radarAxes(progress.skills)} rings={RADAR_RINGS} label="Har bir ko’nikma bo’yicha darajangiz" />
-        </div>
-        <p className="mt-2 text-center text-caption text-fg-muted lg:hidden">{progress.basis}</p>
+        <SkillBars axes={radarAxes(progress.skills)} label="Har bir ko’nikma bo’yicha darajangiz" />
       </div>
     </section>
   );
@@ -249,11 +264,11 @@ export function ProgressPreviewCard({ preview, className }: { preview: ProgressP
       <div>
         <p className="text-caption text-fg-muted">Hozirgi daraja</p>
         <p className="mt-1 flex items-baseline gap-2">
-          <span className="text-stat font-light tracking-[-0.03em] text-fg-muted" aria-hidden="true">
+          <span className="text-stat font-semibold tracking-[-0.03em] text-fg-muted" aria-hidden="true">
             —
           </span>
           <span className="sr-only">Hali daraja yo’q</span>
-          <span className="text-lead font-medium">· target {preview.targetLabel}</span>
+          <span className="text-lead font-medium">· maqsad {preview.targetLabel}</span>
         </p>
         <p className="mt-1 text-caption text-fg-muted">Birinchi baholangan javobingizdan keyin chiqadi</p>
         <dl className="mt-6">
@@ -261,7 +276,7 @@ export function ProgressPreviewCard({ preview, className }: { preview: ProgressP
             <StatRow key={s.label} label={s.label} value={s.value} />
           ))}
         </dl>
-        <div className="mt-6 flex h-9 items-center gap-2.5 rounded-full bg-well pl-1.5 pr-4">
+        <div className="mt-6 flex min-h-11 items-center gap-2.5 rounded-full bg-well py-1.5 pl-2.5 pr-4">
           <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-card text-fg-muted">
             <Icon name="mic" size={14} />
           </span>
@@ -270,9 +285,8 @@ export function ProgressPreviewCard({ preview, className }: { preview: ProgressP
       </div>
 
       <div className="lg:self-center">
-        <div className="mx-auto max-w-[24rem] lg:max-w-none">
-          <RadarChart axes={emptyRadarAxes()} rings={RADAR_RINGS} label="Har bir ko’nikma bo’yicha darajangiz, birinchi baholangan javobgacha bo’sh" placeholder={PREVIEW_PLACEHOLDER} />
-        </div>
+        <SkillBars axes={emptyRadarAxes()} label="Har bir ko’nikma bo’yicha darajangiz, birinchi baholangan javobgacha bo’sh" empty />
+        <p className="mt-3 text-label text-fg-muted">{PREVIEW_PLACEHOLDER}</p>
       </div>
     </section>
   );

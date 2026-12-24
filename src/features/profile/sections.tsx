@@ -81,10 +81,10 @@ function LevelBlock({ level, mock }: { level: ProfileLevel; mock: boolean }) {
     <div>
       <p className="text-caption text-fg-muted">Hozirgi daraja</p>
       <p className="flex items-baseline gap-2">
-        <span className="text-stat font-light tracking-[-0.02em] text-fg" data-testid="profile-level">
+        <span className="text-stat font-semibold tracking-[-0.02em] text-fg" data-testid="profile-level">
           {level.level}
         </span>
-        <span className="text-lead font-medium text-fg">· target {level.target}</span>
+        <span className="text-lead font-medium text-fg">· maqsad {level.target}</span>
       </p>
       <p className="mt-1 text-caption text-fg-muted">{level.basis}</p>
     </div>

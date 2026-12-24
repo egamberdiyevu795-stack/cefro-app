@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Notice, PillAction, cx } from "@/components/ds";
+import { LogoMark } from "@/components/ds/LogoLockup";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import type { SpeechError } from "@/features/part2/speech";
 import { useSpeak } from "@/features/part2/speech";
@@ -158,5 +159,10 @@ export function SpeakButton({
 export function TeacherAvatar({ hidden = false }: { hidden?: boolean }) {
   // Hidden: the slot stays (so the bubbles of a group line up) but no circle is drawn (review R4: the avatar sits on the
   // last bubble of a group only).
-  return hidden ? <span className="size-6 shrink-0" aria-hidden="true" /> : <span className="size-6 shrink-0 rounded-full bg-fg-subtle/30" aria-hidden="true" data-testid="teacher-avatar" />;
+  return hidden ? <span className="size-7 shrink-0" aria-hidden="true" /> : (
+    // The CEFRO mark (23 Dec; it was an empty grey circle). Umid's own photo can take its place here.
+    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-card text-fg" aria-hidden="true" data-testid="teacher-avatar">
+      <LogoMark className="size-4" />
+    </span>
+  );
 }

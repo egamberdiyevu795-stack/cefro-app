@@ -59,7 +59,7 @@ export function MockStartCard({
   return (
     <Card aria-labelledby="mock-start-title" className="mx-auto w-full max-w-2xl" data-testid="mock-start">
       <p className="text-caption text-fg-muted">Speaking · 4 qism</p>
-      <h1 id="mock-start-title" className="mt-1 text-stat font-light tracking-[-0.03em] text-fg">
+      <h1 id="mock-start-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
         {greeting ?? (resuming ? "Mockingizni davom ettiring" : "To’liq mock imtihon")}
       </h1>
       <p className="mt-3 text-body text-fg">
@@ -144,7 +144,7 @@ export function MockSendingCard({
         <Icon name="scoring" size={16} className="text-fg-subtle" />
         {failed.length > 0 || finishFailed ? "Hammasi yuborilmadi" : "Javoblaringiz yuborilmoqda"}
       </p>
-      <h1 id="mock-sending-title" className="mt-3 text-stat font-light tracking-[-0.03em] text-fg">
+      <h1 id="mock-sending-title" className="mt-3 text-stat font-semibold tracking-[-0.03em] text-fg">
         {failed.length > 0 ? "Ba’zi qismlar hali yuborilmadi" : finishFailed ? "Oxirgi qadam" : "Deyarli tayyor"}
       </h1>
       <p className="mt-3 text-body text-fg">

@@ -125,7 +125,7 @@ describe("empty Speaking rivoji (no scored answer yet)", () => {
 
   it("shows the card and the radar's skill names, with no level, no shape and nothing that reads as a result", () => {
     expect(markup).toContain("Speaking rivoji");
-    expect(markup).toContain("· target B2");
+    expect(markup).toContain("· maqsad B2");
     expect(markup).toContain(PREVIEW_UNLOCK);
     expect(markup).toContain(PREVIEW_PLACEHOLDER);
     for (const skill of ["Grammar", "Vocabulary", "Fluency", "Cohesion"]) expect(markup).toContain(skill);

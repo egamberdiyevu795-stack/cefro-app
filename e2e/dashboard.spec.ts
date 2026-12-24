@@ -102,7 +102,7 @@ test("new student: the first visit, with the exam date question; saving a date s
   const preview = page.getByTestId("progress-preview");
   await expect(preview.getByRole("heading", { name: "Speaking rivoji" })).toBeVisible();
   await expect(preview.getByText("Ko’nikmalar xaritasini ochish uchun 1 ta topshiriqqa javob bering")).toBeVisible();
-  await expect(preview.getByRole("img", { name: /birinchi baholangan javobgacha bo’sh/ }).first()).toBeAttached();
+  await expect(preview.getByRole("list", { name: /birinchi baholangan javobgacha bo’sh/ }).first()).toBeAttached();
   await expect(page.getByTestId("current-level")).toHaveCount(0);
   // The returning layout's other cards, in their places, saying what will appear in them.
   await expect(page.getByRole("region", { name: "Oxirgi urinishlar" })).toContainText("Hali urinishlar yo’q");
@@ -277,7 +277,7 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
   await expect(page.getByTestId("level-basis").first()).toHaveText("Oxirgi javobingiz asosida");
   await expect(page.getByText(/^[45] ko’nikmadan \d tasi B2 darajasida$/)).toBeVisible();
   await expect(page.getByText(/^Up from/)).toHaveCount(0);
-  await expect(page.getByRole("img", { name: "Har bir ko’nikma bo’yicha darajangiz" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Har bir ko’nikma bo’yicha darajangiz" })).toBeVisible();
 
   // Imtihon qismlari: Part 2 has a band, the others say Start.
   const tiles = page.getByTestId("part-tile");
@@ -292,13 +292,14 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
   await expect(fix.getByRole("link", { name: "Qayta urinishni boshlash" })).toHaveAttribute("href", /\?retry=[0-9a-f-]{36}$/);
   await expect(page.getByTestId("still-in")).toHaveCount(0);
 
-  // Keyingi mashq: the one black button, on the next task not practised yet (Advice from someone was just answered).
+  // 23 Dec: the one black button opens the next lesson; Keyingi mashq (the next task not practised yet) is grey.
   await expect(blacks(page)).toHaveCount(1);
+  await expect(page.getByTestId("lessons-card").locator(BLACK)).toHaveAttribute("href", /^\/learn\//);
   const next = page.getByRole("region", { name: "An important decision" });
   await expect(next).toContainText("Keyingi mashq");
   await expect(next).toContainText("Hali mashq qilinmagan");
-  await expect(next.locator(BLACK)).toHaveAttribute("href", "/practice/speaking/b2-part2-important-decision");
-  await expect(next.locator(BLACK)).toHaveText("Boshlash");
+  await expect(next.getByRole("link")).toHaveAttribute("href", "/practice/speaking/b2-part2-important-decision");
+  await expect(next.getByRole("link")).toHaveText("Boshlash");
 
   // The exam date question is on the returning dashboard too.
   const exam = dayFromToday(10);

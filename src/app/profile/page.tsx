@@ -123,7 +123,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/profile" demoTeacher={demoTeacher}>
       {mock && <DemoLabel variant="changes" className="mb-4 bg-card" />}
-      <h1 className="mb-4 text-title font-medium tracking-[-0.01em] text-fg">Hisob</h1>
+      <h1 className="mb-4 text-heading font-semibold tracking-[-0.01em] text-fg">Hisob</h1>
       <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:mx-0">
         <AccountCard
           account={account}

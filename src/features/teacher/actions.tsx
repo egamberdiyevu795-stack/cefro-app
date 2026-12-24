@@ -92,7 +92,7 @@ export function JoinCodeCard({ code: initial, classId, demo, primary = true }: {
   return (
     <div>
       <p className="text-caption text-fg-muted">Qo’shilish kodi</p>
-      <p className="mt-1 text-stat font-light tracking-[0.12em] text-fg" data-testid="join-code" aria-label={`Qo’shilish kodi ${code.split("").join(" ")}`}>
+      <p className="mt-1 text-stat font-semibold tracking-[0.12em] text-fg" data-testid="join-code" aria-label={`Qo’shilish kodi ${code.split("").join(" ")}`}>
         {code}
       </p>
       <p className="mt-2 text-body text-fg-muted">O’quvchilar buni Hisob sahifasida kiritadi yoki qo’shilish havolasini ochadi.</p>
@@ -346,7 +346,7 @@ export function CreateClassForm({ demo }: { demo: boolean }) {
     return (
       <div data-testid="class-created">
         <p className="text-caption text-fg-muted">{created.name}</p>
-        <p className="mt-1 text-stat font-light tracking-[0.12em] text-fg" data-testid="join-code">
+        <p className="mt-1 text-stat font-semibold tracking-[0.12em] text-fg" data-testid="join-code">
           {created.joinCode}
         </p>
         <p className="mt-2 text-body text-fg">O’quvchilar buni Hisob sahifasida kiritadi.</p>
@@ -394,7 +394,7 @@ export function CreateClassForm({ demo }: { demo: boolean }) {
       <button
         type="submit"
         disabled={!ready || busy}
-        className={cx("mt-5 inline-flex h-11 items-center justify-center rounded-full bg-primary text-on-primary px-6 text-body font-medium hover:bg-primary/85 disabled:opacity-60", styles.FOCUS_RING)}
+        className={cx("mt-5 inline-flex h-11 items-center justify-center rounded-full bg-primary text-on-primary px-6 text-body font-medium hover:bg-primary-hover disabled:opacity-60", styles.FOCUS_RING)}
       >
         Sinf ochish
       </button>

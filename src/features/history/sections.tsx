@@ -16,7 +16,7 @@ export function HistoryContent({ view, mock = false }: { view: HistoryView; mock
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)] lg:items-start">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:col-span-2">
-        <h1 className="text-title font-medium tracking-[-0.01em] text-fg">Tarix</h1>
+        <h1 className="text-heading font-semibold tracking-[-0.01em] text-fg">Tarix</h1>
         {view.filters.length > 0 && <PartFilter options={view.filters} />}
       </div>
       {view.chart && <BandChartCard chart={view.chart} className="lg:col-start-2 lg:row-start-2" />}
@@ -313,9 +313,9 @@ export function BandChartCard({ chart, className }: { chart: BandChart; classNam
 export function EmptyHistory({ mock = false }: { mock?: boolean }) {
   return (
     <div className="grid grid-cols-1 gap-4">
-      <h1 className="text-title font-medium tracking-[-0.01em] text-fg">Tarix</h1>
+      <h1 className="text-heading font-semibold tracking-[-0.01em] text-fg">Tarix</h1>
       <Card aria-labelledby="empty-title" className="flex flex-col items-start">
-        <h2 id="empty-title" className="text-stat font-light tracking-[-0.03em] text-fg">
+        <h2 id="empty-title" className="text-stat font-semibold tracking-[-0.03em] text-fg">
           Hali urinishlar yo’q
         </h2>
         <p className="mt-3 max-w-md text-body text-fg-muted">

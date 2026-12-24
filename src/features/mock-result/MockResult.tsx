@@ -229,7 +229,7 @@ function Tile({ tile }: { tile: LevelTile }) {
       <p className="flex items-baseline gap-2" data-testid={testId}>
         <span className="text-label font-medium text-fg-muted">{tile.name}:</span>{" "}
         {tile.value ? (
-          <span className="text-stat font-light tracking-[-0.03em] text-fg">{tile.value}</span>
+          <span className="text-stat font-semibold tracking-[-0.03em] text-fg">{tile.value}</span>
         ) : (
           <span className="text-lead font-medium text-fg">Taxminiy baho hali tayyor emas</span>
         )}

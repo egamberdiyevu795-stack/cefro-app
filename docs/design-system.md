@@ -9,6 +9,17 @@ The task list (`/practice`) is on the design system too (see [Task list](#task-l
 earlier tokens in `globals.css` any more. The practice page is fully on the design system: every step, the
 result page for real attempts, the retry comparison and the error screens.
 
+## Motion language (23 Dec, the owner's 20-component reference)
+
+- **Meaning:** black = press me, blue = done or progress, grey = chosen, orange (`time`) = time is running.
+- **One curve** (`ease-settle`), 150 ms for a press, 300 ms for a change. Only transform, opacity and a pill's width move,
+  once, after a tap; "reduce motion" switches all of it off, and then the lesson chat and the details form show everything at once.
+- **Shared parts:** `PillAction state="idle|busy|done"`, `NavPill`, `Segmented`, `RollingNumber`, `SegmentBar`, `TimeRing`.
+- **Text:** 28 page title, 17 card title, 16 lesson bubble, 15 body, 13 secondary, 12 meta; 11 only for tab names and chart axes.
+- **Lesson chat:** two things to read, then a tap (`nextPause`). **Home:** a returning student's black button is the next lesson.
+
+Where an older note below says otherwise, this section wins.
+
 ## Merge order (read before merging)
 
 See **[docs/merge-order.md](merge-order.md)**: the safe order for every open branch, what each contains, and the one

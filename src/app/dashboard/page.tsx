@@ -211,7 +211,10 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       ? lesson
       : null;
   // The next-step card holds the page's one black button while it shows.
-  const quietFirst = quietNext || nextStep !== null;
+  // 23 Dec: for a returning student the next lesson is Home's main action, so its card holds the black button and "Keyingi
+  // mashq" goes grey. Once every lesson of the part is finished, practice leads again.
+  const lessonMain = view === "returning" && !quietNext && !isTeacher && nextStep === null && lesson.kind !== "all-done";
+  const quietFirst = quietNext || nextStep !== null || lessonMain;
   const recent = recentRows(demoMock ? [...attempts, ...demoMock.attempts] : attempts, mocks, RECENT_ATTEMPT_COUNT).map((row) => ({
     ...row,
     href: row.mock ? (mock ? DEMO_MOCK_HREF : row.href) : link(row.href),
@@ -307,7 +310,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               />
             )}
             {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
-            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className="order-first lg:col-span-2" />}
+            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} main={lessonMain} className="order-first lg:col-span-2" />}
             {talk && !isTeacher && <VoiceChatCard className="order-first lg:col-span-2" />}
             {view === "returning" && summary && fix && next ? (
               <>

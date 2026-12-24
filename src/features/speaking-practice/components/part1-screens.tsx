@@ -51,7 +51,7 @@ export function Part1BriefCard({
       <p className="text-caption text-fg-muted">
         Speaking · {part1Label(task)} · {goal ? "Qayta urinish" : "Mashq"}
       </p>
-      <h1 id="task-title" className="mt-1 text-stat font-light tracking-[-0.03em] text-fg">
+      <h1 id="task-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
         {task.title}
       </h1>
       <p className="mt-3 text-body text-fg">{task.question}</p>
@@ -195,7 +195,7 @@ export function Part1IntroCard({ task, text }: { task: PublicSpeakingTask; text:
         <Icon name="play" size={16} className="text-fg-subtle" />
         Tinglash
       </p>
-      <h1 id="intro-title" className="mt-3 text-stat font-light tracking-[-0.03em] text-fg">
+      <h1 id="intro-title" className="mt-3 text-stat font-semibold tracking-[-0.03em] text-fg">
         {part1Label(task)}
       </h1>
       <p className="mt-3 text-body text-fg" data-testid="intro-text">

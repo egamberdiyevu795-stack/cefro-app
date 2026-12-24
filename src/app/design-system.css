@@ -10,14 +10,14 @@
   /* Inter is served from this app (public/fonts, @font-face in globals.css), not fetched from Google at build time. */
   --font-ui: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
 
-  --text-caption: 0.6875rem; /* 11px: axis labels, meta */
+  --text-caption: 0.75rem; /* 12px: meta lines (tab names and chart axes alone stay 11px) */
   --text-caption--line-height: 1rem;
-  --text-label: 0.75rem; /* 12px: stat labels, list cells, status */
-  --text-label--line-height: 1rem;
-  --text-body: 0.8125rem; /* 13px: list names, buttons, search */
-  --text-body--line-height: 1.25rem;
-  --text-lead: 0.9375rem; /* 15px: the word next to the big number ("· target B2") */
-  --text-lead--line-height: 1.25rem;
+  --text-label: 0.8125rem; /* 13px: stat labels, list cells, status */
+  --text-label--line-height: 1.125rem;
+  --text-body: 0.9375rem; /* 15px: reading text, list names, buttons */
+  --text-body--line-height: 1.375rem;
+  --text-lead: 1rem; /* 16px: lesson bubbles, the word next to the big number */
+  --text-lead--line-height: 1.5rem;
   --text-title: 1.0625rem; /* 17px: card titles */
   --text-title--line-height: 1.5rem;
   --text-heading: 1.75rem; /* 28px: the one page heading of the signed-out pages ("Practise the multilevel speaking exam") */
@@ -33,6 +33,8 @@
   --color-card: #ffffff; /* cards (15 Dec: pure white, as in the reference) */
   --color-well: #ececee; /* quiet fills inside a card: goal pill, quiet button, bar track */
   --color-line: #e7e7e9; /* thin dividers */
+  --color-track: #f4f4f5; /* the track under a sliding switch */
+  --color-selected: #dcdcde; /* the chosen option: sliding switch, current tab. Grey = "chosen", never black */
 
   /* Text */
   --color-fg: #151517; /* titles, values */
@@ -41,10 +43,13 @@
 
   /* Action */
   --color-primary: #151517; /* primary button, active sidebar square, goal check */
+  --color-primary-hover: #303033; /* a solid shade, so text on it keeps its contrast on any surface */
   --color-on-primary: #ffffff;
 
   /* Accent (the only hue): charts and progress */
-  --color-accent: #1f3be8;
+  --color-accent: #295dff; /* blue = "done": progress, ticks, success. Fills only; white on it is 5.1:1 */
+  --color-accent-strong: #1f3be8; /* the same blue for small text on a pale fill */
+  --color-time: #a84a00; /* orange = time is running: the recording timer (5.1:1 on a well) */
   --color-accent-soft: #eef1ff; /* 15 Dec (owner's reference): picked choices, checked rows */
   --color-radar-core: #2f7bff; /* radar fill, centre */
   --color-radar-edge: #d9ecff; /* radar fill, edge */
@@ -81,5 +86,6 @@
   --radius-icon: 0.75rem; /* 12px: active sidebar square */
 
   /* Elevation: the single soft shadow */
+  --ease-settle: cubic-bezier(0.3, 1.35, 0.5, 1); /* the one curve: arrives, passes a little, settles */
   --shadow-card: 0 1px 2px rgb(21 21 23 / 0.03), 0 8px 24px -8px rgb(21 21 23 / 0.06);
 }

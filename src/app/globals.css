@@ -137,6 +137,33 @@ body {
   animation: check-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
+/*
+ * Motion language (23 Dec, the owner's 20-component reference). One curve (--ease-settle), 150 ms for a press, 300 ms for
+ * a change; only transform and opacity move (slow Android phones), and everything plays once, after a tap.
+ */
+/* A digit of a rolling number (components/ds/RollingNumber.tsx). */
+@keyframes digit-roll {
+  from { transform: translateY(70%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.digit-roll {
+  display: inline-block;
+  animation: digit-roll 0.3s var(--ease-settle) both;
+}
+/* The dots that leave a finished tick once. */
+@keyframes burst {
+  0% { transform: rotate(var(--a)) translateX(1.75rem) scale(0.4); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateX(3.25rem) scale(1); opacity: 0; }
+}
+.burst-dot { animation: burst 0.6s 0.2s ease-out both; }
+/* The three dots while the teacher writes. */
+@keyframes typing-dot {
+  0%, 60%, 100% { transform: none; opacity: 0.5; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+.typing-dot { animation: typing-dot 1s ease-in-out infinite; }
+
 /* Lesson chat (features/lesson-flow): a message arrives with a short fade-in; it stops under "reduce motion" (above). */
 @keyframes lesson-pop {
   from {

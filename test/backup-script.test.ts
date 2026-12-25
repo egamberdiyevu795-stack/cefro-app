@@ -71,6 +71,44 @@ describe("scripts/ci/backup-database.mjs", () => {
     expect(restored.prepare('SELECT count(*) AS n FROM "__drizzle_migrations"').get()).toEqual({ n: journal.entries.length });
   });
 
+  const MANY_BLOBS = `${SEED}${Array.from({ length: 24 }, (_, i) => `INSERT INTO blobs VALUES ('c${i}', 'u1', X'0${i % 10}ff');`).join("\n")}`;
+
+  it("reads recordings a few at a time, and none is lost or repeated", async () => {
+    emulator = await startHranaEmulator({ token: TOKEN, initialSql: MANY_BLOBS });
+    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cefro-backup-")), "backup.sql");
+    const result = await runBackup({ TURSO_DATABASE_URL: emulator.url, TURSO_AUTH_TOKEN: TOKEN }, out);
+    expect(result.out).toContain("db:backup: blobs: 25 rows");
+    expect(emulator.requests.filter((sql) => sql.includes('"blobs"')).map((sql) => /LIMIT.*/.exec(sql)?.[0])).toEqual(["LIMIT 10 OFFSET 0", "LIMIT 10 OFFSET 10", "LIMIT 10 OFFSET 20"]);
+    const restored = new DatabaseSync(":memory:");
+    restored.exec(fs.readFileSync(out, "utf8"));
+    const original = new DatabaseSync(":memory:");
+    original.exec(MANY_BLOBS);
+    const all = "SELECT id, user_id, hex(data) AS d FROM blobs ORDER BY id";
+    expect(restored.prepare(all).all()).toEqual(original.prepare(all).all());
+  });
+
+  it("a dropped connection is tried again; the dump is still complete", async () => {
+    let drops = 0;
+    emulator = await startHranaEmulator({ token: TOKEN, initialSql: MANY_BLOBS, drop: (body) => body.includes("OFFSET 10") && ++drops <= 2 });
+    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cefro-backup-")), "backup.sql");
+    const result = await runBackup({ TURSO_DATABASE_URL: emulator.url, TURSO_AUTH_TOKEN: TOKEN, BACKUP_RETRY_MS: "1" }, out);
+    expect(result.out).toMatch(/connection problem \(TypeError, [A-Z_]+\), trying again \(1 of 3\)/);
+    expect(result.out).toMatch(/done, 2 tables, 27 rows/);
+    expect(result.code).toBe(0);
+    const restored = new DatabaseSync(":memory:");
+    restored.exec(fs.readFileSync(out, "utf8"));
+    expect(restored.prepare("SELECT count(*) AS n FROM blobs").get()).toEqual({ n: 25 });
+  });
+
+  it("a connection that keeps dropping fails the backup, so nothing is migrated", async () => {
+    emulator = await startHranaEmulator({ token: TOKEN, initialSql: SEED, drop: (body) => body.includes('\\"blobs\\"') });
+    const result = await runBackup({ TURSO_DATABASE_URL: emulator.url, TURSO_AUTH_TOKEN: TOKEN, BACKUP_RETRY_MS: "1" }, path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cefro-backup-")), "backup.sql"));
+    expect(result.code).toBe(1);
+    expect(result.out).toMatch(/backup failed \(TypeError, [A-Z_]+\)\. Nothing was migrated/);
+    expect(result.out).not.toContain(TOKEN);
+    expect(result.out).not.toContain(emulator.url);
+  });
+
   it("fails closed without credentials", async () => {
     const result = await runBackup({}, path.join(os.tmpdir(), "never.sql"));
     expect(result.code).toBe(1);

@@ -160,8 +160,8 @@ export async function changeAccess(admin: Admin, targetUserId: string, change: A
   const db = await getDb();
   const target = await db.select({ kind: users.kind }).from(users).where(eq(users.id, targetUserId)).get();
   if (!target || target.kind !== "registered") throw new HttpError(404, "user_not_found", "This account was not found.");
-  const { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited } = await readUserAccess(targetUserId);
-  const current = { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited };
+  const { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited, partTestsGranted } = await readUserAccess(targetUserId);
+  const current = { mocksGranted, mocksUnlimited, practicePerDay, practiceUnlimited, retriesGranted, retriesUnlimited, partTestsGranted };
   const next = applyAccessChange(current, change);
   await db
     .update(users)
@@ -172,6 +172,10 @@ export async function changeAccess(admin: Admin, targetUserId: string, change: A
       practiceUnlimited: next.practiceUnlimited,
       retriesGranted: next.retriesGranted,
       retriesUnlimited: next.retriesUnlimited,
+      partTests11: next.partTestsGranted["1.1"],
+      partTests12: next.partTestsGranted["1.2"],
+      partTests2: next.partTestsGranted["2"],
+      partTests3: next.partTestsGranted["3"],
       ...(change.accessManager !== undefined ? { accessManager: change.accessManager } : {}),
       ...(change.lesson7Ai !== undefined ? { lesson7Ai: change.lesson7Ai } : {}),
     })

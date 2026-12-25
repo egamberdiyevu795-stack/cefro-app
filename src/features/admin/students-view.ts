@@ -20,6 +20,11 @@ export function balanceSentence(kind: "mock" | "retry", delta: 1 | -1, student: 
   return (delta === 1 ? copy.gave : copy.took)(what, whoText(student), leftText(left), noun);
 }
 
+/** After a +1 / −1 on a part: "Gave 1 Part 2 test to …. They now have 2 Part 2 tests left." */
+export function partTestSentence(part: string, delta: 1 | -1, student: { name: string | null; email: string }, left: number): string {
+  return (delta === 1 ? copy.gavePartTest : copy.tookPartTest)(part, whoText(student), left);
+}
+
 /** "5 Dec 2026" in Tashkent time. */
 export function shortDate(iso: string): string {
   const d = new Date(new Date(iso).getTime() + 5 * 60 * 60 * 1000);
@@ -43,12 +48,14 @@ export function describeChangeEnglish(change: {
   practicePerDay?: number | null;
   accessManager?: boolean;
   lesson7Ai?: boolean;
+  addPartTests?: { part: string; n: number };
   reason?: string;
 }): string {
   const parts: string[] = [];
   const signed = (n: number, one: string, many: string) => `${n > 0 ? "+" : "−"}${Math.abs(n)} ${Math.abs(n) === 1 ? one : many}`;
   if (change.addMocks) parts.push(signed(change.addMocks, "full mock", "full mocks"));
   if (change.addRetries) parts.push(signed(change.addRetries, "retry", "retries"));
+  if (change.addPartTests) parts.push(signed(change.addPartTests.n, `Part ${change.addPartTests.part} test`, `Part ${change.addPartTests.part} tests`));
   if (change.practicePerDay !== undefined) parts.push(change.practicePerDay === null ? "single-part tests a day: default" : `single-part tests a day: ${change.practicePerDay}`);
   if (change.accessManager !== undefined) parts.push(change.accessManager ? "made access manager" : "removed as access manager");
   if (change.lesson7Ai !== undefined) parts.push(change.lesson7Ai ? "AI-scored lesson 7 on" : "AI-scored lesson 7 off");

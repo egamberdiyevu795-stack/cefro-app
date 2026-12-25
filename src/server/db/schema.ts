@@ -113,6 +113,14 @@ export const users = sqliteTable("users", {
   retriesGranted: integer("retries_granted").notNull().default(0),
   /** No retry limit for this account. */
   retriesUnlimited: integer("retries_unlimited", { mode: "boolean" }).notNull().default(false),
+  /**
+   * Single-part AI tests given on /admin for ONE part each (owner, 26 Dec: "give the students the specific part they want"),
+   * used after the daily free ones. Used ones are counted from the attempts (`paid_with = 'part_test'`), like retries.
+   */
+  partTests11: integer("part_tests_1_1").notNull().default(0),
+  partTests12: integer("part_tests_1_2").notNull().default(0),
+  partTests2: integer("part_tests_2").notNull().default(0),
+  partTests3: integer("part_tests_3").notNull().default(0),
   /** May give mocks and practice to students on the admin panel (set by the owner). */
   accessManager: integer("access_manager", { mode: "boolean" }).notNull().default(false),
   /**
@@ -307,9 +315,10 @@ export const speakingAttempts = sqliteTable(
     /**
      * What paid for this scoring (migration 0017, domain/credits.ts): "mock" (a part of a full mock), "retry" (a retry of
      * a mock answer), "lesson8" (the one free lesson 8 retest), "lesson7" (the one free AI-scored Part 1.2 lesson 7 test, a TypeScript-only
-     * value: the column is plain text), "practice" (a daily practice answer). Null before 0017.
+     * value: the column is plain text), "practice" (a daily practice answer), "part_test" (a single-part test given on /admin for
+     * that part, also TypeScript-only). Null before 0017.
      */
-    paidWith: text("paid_with", { enum: ["mock", "retry", "lesson8", "lesson7", "practice"] }),
+    paidWith: text("paid_with", { enum: ["mock", "retry", "lesson8", "lesson7", "practice", "part_test"] }),
     ...timestamps,
     updatedAt: text("updated_at").notNull(),
   },

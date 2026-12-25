@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Card, CardHeader, cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { ADMIN_COPY } from "@/content/copy/admin";
-import type { Left } from "@/domain/access";
+import type { Left, PerPart } from "@/domain/access";
+import { EXAM_PART_IDS, type ExamPartId } from "@/domain/speaking/exam-part";
 import { FIELD, FIELD_LABEL, QUIET_BUTTON, errorMessage } from "@/features/account/fields";
-import { balanceSentence, leftText, shortDate, whoText } from "./students-view";
+import { balanceSentence, leftText, partTestSentence, shortDate, whoText } from "./students-view";
 
 const copy = ADMIN_COPY.students;
 const GIVE_BUTTON = cx(styles.PILL_QUIET, "bg-primary text-on-primary hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60");
@@ -22,7 +23,7 @@ export interface AdminStudent {
   owner: boolean;
   userCode: string;
   telegram?: string | null;
-  summary: { mocksLeft: Left; mocksStarted: number; retriesLeft: Left; retriesUsed: number; practicePerDay: Left; practiceLeft: Left };
+  summary: { mocksLeft: Left; mocksStarted: number; retriesLeft: Left; retriesUsed: number; practicePerDay: Left; practiceLeft: Left; partTestsLeft: PerPart<number> };
 }
 
 /**
@@ -149,6 +150,8 @@ function StudentCard({ row, isOwner, onChange }: { row: AdminStudent; isOwner: b
   const who = { name: row.name, email: row.email };
   const give = (kind: "mock" | "retry", delta: 1 | -1) =>
     change(kind === "mock" ? { addMocks: delta } : { addRetries: delta }, (next) => balanceSentence(kind, delta, who, kind === "mock" ? next.summary.mocksLeft : next.summary.retriesLeft));
+  const givePartTest = (part: ExamPartId, delta: 1 | -1) =>
+    change({ addPartTests: { part, n: delta } }, (next) => partTestSentence(part, delta, who, next.summary.partTestsLeft[part]));
   const disabled = !ready || busy;
 
   return (
@@ -181,6 +184,35 @@ function StudentCard({ row, isOwner, onChange }: { row: AdminStudent; isOwner: b
           {busy ? copy.working : copy.giveRetry}
         </button>
       </div>
+
+      <section className="mt-3 rounded-tile bg-card px-3 py-2" aria-label={copy.partTestsTitle} data-testid="part-tests">
+        <h4 className="text-caption text-fg-muted">{copy.partTestsTitle}</h4>
+        <ul className="mt-1 divide-y divide-line">
+          {EXAM_PART_IDS.map((part) => (
+            <li key={part} className="flex min-h-11 items-center justify-between gap-2" data-testid={`part-tests-${part}`}>
+              <span className="text-label text-fg">
+                {copy.partLabel(part)} · <span className="font-semibold tabular-nums" data-testid={`part-tests-left-${part}`}>{s.partTestsLeft[part]}</span> {copy.partTestsLeftWord}
+              </span>
+              <span className="flex gap-1">
+                <button
+                  type="button"
+                  disabled={disabled || s.partTestsLeft[part] === 0}
+                  onClick={() => void givePartTest(part, -1)}
+                  className={QUIET_BUTTON}
+                  aria-label={copy.takePartTest(part)}
+                  data-testid={`take-part-test-${part}`}
+                >
+                  −1
+                </button>
+                <button type="button" disabled={disabled} onClick={() => void givePartTest(part, 1)} className={QUIET_BUTTON} aria-label={copy.givePartTest(part)} data-testid={`give-part-test-${part}`}>
+                  +1
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-1 text-caption text-fg-muted">{copy.partTestsHint}</p>
+      </section>
 
       {sentence && (
         <p

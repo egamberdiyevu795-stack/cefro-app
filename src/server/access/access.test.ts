@@ -15,6 +15,7 @@ import {
   accessSummary,
   assertCanStartMock,
   assertPracticeAllowance,
+  chargeForScoring,
   readAccessSettings,
   saveAccessSettings,
   setAccessLimitsForTesting,
@@ -171,6 +172,53 @@ describe("the admin panel", () => {
   it("the routes answer 404 to anyone who is not an admin", async () => {
     expect((await searchRoute(new Request("http://localhost/api/admin/users?q=a"))).status).toBe(404);
     expect((await getSettings()).status).toBe(404);
+  });
+});
+
+describe("single-part tests given for one part (owner, 26 Dec)", () => {
+  const paid = async (paidWith: "part_test" | "practice", taskId: string, status: "completed" | "failed" = "completed") => {
+    n += 1;
+    await db.insert(speakingAttempts).values({ id: `p${n}`, userId: STUDENT, taskId, taskVersion: 1, attemptNumber: n, status, paidWith, createdAt: NOW.toISOString(), updatedAt: NOW.toISOString() }).run();
+  };
+  const charge = (part: "1.1" | "1.2" | "2" | "3") => chargeForScoring({ userId: STUDENT, part, mockSession: false, previousPaidWith: null, lesson8: false }, NOW);
+
+  it("opens only that part, is used after the daily free ones, a failed scoring gives it back, and runs out", async () => {
+    expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBe("practice_limit");
+    const row = await changeAccess(owner, STUDENT, { addPartTests: { part: "2", n: 1 } }, NOW);
+    await changeAccess(owner, STUDENT, { addPartTests: { part: "2", n: 1 } }, NOW);
+    expect(row.summary.partTestsLeft).toEqual({ "1.1": 0, "1.2": 0, "2": 1, "3": 0 });
+    expect((await accessSummary(STUDENT, NOW)).partTestsLeft["2"]).toBe(2);
+    expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBeNull();
+    expect(await accessLockFor(STUDENT, { practice: "3" }, NOW)).toBe("practice_limit");
+    expect(await charge("2")).toEqual({ paidWith: "part_test", retryPlan: null });
+    await expect(charge("3")).rejects.toMatchObject({ status: 429 });
+
+    await paid("part_test", TASK["2"]);
+    await paid("part_test", TASK["2"], "failed");
+    expect((await accessSummary(STUDENT, NOW)).partTestsLeft["2"]).toBe(1);
+    await paid("part_test", TASK["2"]);
+    expect((await accessSummary(STUDENT, NOW)).partTestsLeft["2"]).toBe(0);
+    expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBe("practice_limit");
+  });
+
+  it("the daily free answer of that part is used first", async () => {
+    await saveAccessSettings(OWNER, { freeMocks: 0, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 1, "3": 0 }, freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null }, NOW);
+    await changeAccess(owner, STUDENT, { addPartTests: { part: "2", n: 1 } }, NOW);
+    expect(await charge("2")).toEqual({ paidWith: "practice", retryPlan: null });
+    await paid("practice", TASK["2"]);
+    expect(await charge("2")).toEqual({ paidWith: "part_test", retryPlan: null });
+  });
+
+  it("can be taken back (never below zero), a manager may give them, and each change is logged", async () => {
+    const manager: Admin = { userId: OWNER, email: "m@example.com", role: "manager" };
+    await changeAccess(manager, STUDENT, { addPartTests: { part: "1.2", n: 1 } }, NOW);
+    let row = await changeAccess(owner, STUDENT, { addPartTests: { part: "1.2", n: -1 } }, NOW);
+    expect(row.summary.partTestsLeft["1.2"]).toBe(0);
+    row = await changeAccess(owner, STUDENT, { addPartTests: { part: "1.2", n: -1 } }, NOW);
+    expect(row.summary.partTestsLeft["1.2"]).toBe(0);
+    const [stored] = await db.select({ g: users.partTests12 }).from(users).where(eq(users.id, STUDENT)).all();
+    expect(stored.g).toBe(0);
+    expect((await recentGrants()).map((g) => g.change.addPartTests)).toContainEqual({ part: "1.2", n: 1 });
   });
 });
 

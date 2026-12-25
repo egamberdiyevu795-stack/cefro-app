@@ -78,6 +78,8 @@ export interface UserAccess {
   retriesGranted: number;
   /** No retry limit for this account. */
   retriesUnlimited: boolean;
+  /** Single-part AI tests given on /admin for each part on its own (owner, 26 Dec), used after the daily free ones. */
+  partTestsGranted: PerPart<number>;
 }
 
 export const NO_EXTRA_ACCESS: UserAccess = {
@@ -87,7 +89,13 @@ export const NO_EXTRA_ACCESS: UserAccess = {
   practiceUnlimited: false,
   retriesGranted: 0,
   retriesUnlimited: false,
+  partTestsGranted: perPart(() => 0),
 };
+
+/** Given single-part tests of each part not used yet (never below zero). */
+export function partTestsLeft(access: Pick<UserAccess, "partTestsGranted">, used: PerPart<number>): PerPart<number> {
+  return perPart((part) => Math.max(0, access.partTestsGranted[part] - used[part]));
+}
 
 /** "unlimited", or how many are left (never below zero). */
 export type Left = number | "unlimited";
@@ -216,6 +224,8 @@ export interface AccessChange {
   accessManager?: boolean;
   /** Owner only: "AI-scored lesson 7" (Part 1.1 / 1.2) on or off for this account. */
   lesson7Ai?: boolean;
+  /** Single-part tests of one part to add (negative takes given ones back; never below zero). */
+  addPartTests?: { part: ExamPartId; n: number };
 }
 
 /** The change from a request body, or a message saying what is wrong with it. */
@@ -234,6 +244,14 @@ export function parseAccessChange(body: unknown): { change: AccessChange } | { p
       return { problem: `Qayta urinishlar soni 1 dan ${MAX_AMOUNT} gacha bo’lsin.` };
     }
     change.addRetries = b.addRetries;
+  }
+  if (b.addPartTests !== undefined) {
+    const a = b.addPartTests as Record<string, unknown> | null;
+    const part = a?.part;
+    const n = a?.n;
+    if (typeof part !== "string" || !(EXAM_PART_IDS as readonly string[]).includes(part)) return { problem: "Noto’g’ri part." };
+    if (typeof n !== "number" || !Number.isInteger(n) || n === 0 || Math.abs(n) > MAX_AMOUNT) return { problem: `Testlar soni 1 dan ${MAX_AMOUNT} gacha bo’lsin.` };
+    change.addPartTests = { part: part as ExamPartId, n };
   }
   for (const key of ["mocksUnlimited", "practiceUnlimited", "retriesUnlimited", "accessManager", "lesson7Ai"] as const) {
     if (b[key] === undefined) continue;
@@ -262,6 +280,9 @@ export function applyAccessChange(access: UserAccess, change: AccessChange): Use
     practiceUnlimited: change.practiceUnlimited ?? access.practiceUnlimited,
     retriesGranted: Math.max(0, access.retriesGranted + (change.addRetries ?? 0)),
     retriesUnlimited: change.retriesUnlimited ?? access.retriesUnlimited,
+    partTestsGranted: perPart((part) =>
+      change.addPartTests?.part === part ? Math.max(0, access.partTestsGranted[part] + change.addPartTests.n) : access.partTestsGranted[part],
+    ),
   };
 }
 

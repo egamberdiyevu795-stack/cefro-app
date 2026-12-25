@@ -8,6 +8,7 @@ import {
   normaliseTelegram,
   parseAccessChange,
   parseAmount,
+  partTestsLeft,
   NO_PRACTICE_USED,
   perPart,
   practiceLeftForPart,
@@ -118,5 +119,21 @@ describe("the new-student free mock (off until the owner switches it on)", () =>
     expect(settingsFromRows([{ key: "new_student_free_mock_from", value: "2027-01-05T10:00:00.000Z" }]).newStudentFreeMockFrom).toBe("2027-01-05T10:00:00.000Z");
     expect(settingsFromRows([{ key: "new_student_free_mock_from", value: "" }]).newStudentFreeMockFrom).toBeNull();
     expect(settingsFromRows([{ key: "new_student_free_mock_from", value: "soon" }]).newStudentFreeMockFrom).toBeNull();
+  });
+});
+
+describe("single-part tests in an admin change", () => {
+  it("accepts one part and a whole number, refuses anything else", () => {
+    expect(parseAccessChange({ addPartTests: { part: "2", n: 1 } })).toEqual({ change: { addPartTests: { part: "2", n: 1 } } });
+    expect(parseAccessChange({ addPartTests: { part: "4", n: 1 } })).toHaveProperty("problem");
+    expect(parseAccessChange({ addPartTests: { part: "2", n: 0 } })).toHaveProperty("problem");
+    expect(parseAccessChange({ addPartTests: { part: "2", n: 1.5 } })).toHaveProperty("problem");
+    expect(parseAccessChange({ addPartTests: null })).toHaveProperty("problem");
+  });
+  it("changes only that part and never goes below zero; left = given − used", () => {
+    const next = applyAccessChange(NO_EXTRA_ACCESS, { addPartTests: { part: "3", n: 2 } });
+    expect(next.partTestsGranted).toEqual({ "1.1": 0, "1.2": 0, "2": 0, "3": 2 });
+    expect(applyAccessChange(next, { addPartTests: { part: "3", n: -5 } }).partTestsGranted["3"]).toBe(0);
+    expect(partTestsLeft(next, { "1.1": 0, "1.2": 0, "2": 0, "3": 3 })["3"]).toBe(0);
   });
 });

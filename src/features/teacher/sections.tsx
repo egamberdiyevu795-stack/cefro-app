@@ -332,10 +332,9 @@ export interface MembershipView {
  * class (confirm card). Closed or removed: "Siz endi bu sinfda emassiz." "Sinfga qo’shilish" is grey: the Account page
  * keeps its own black button.
  */
-export function MyClassesCard({ memberships, joinHref, accountHref, demo }: { memberships: readonly MembershipView[]; joinHref: string; accountHref: string; demo: boolean }) {
+export function MyClasses({ memberships, joinHref, accountHref, demo }: { memberships: readonly MembershipView[]; joinHref: string; accountHref: string; demo: boolean }) {
   return (
-    <Card aria-labelledby="my-classes-title" data-testid="my-classes">
-      <CardHeader id="my-classes-title" title="Sinflaringiz" />
+    <div data-testid="my-classes">
       {memberships.length === 0 ? (
         <p className="text-body text-fg-muted">Mashqlaringizni ustoz bilan ulashing: u bergan kodni kiriting.</p>
       ) : (
@@ -383,7 +382,7 @@ export function MyClassesCard({ memberships, joinHref, accountHref, demo }: { me
           Sinfga qo’shilish
         </PillButton>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -392,7 +391,7 @@ export function TeacherLinkCard({ href, mock }: { href: string; mock: boolean })
   return (
     <Card aria-labelledby="teacher-title">
       <CardHeader id="teacher-title" title="O’qitish" />
-      <Link href={href} className={cx(styles.SMALL_ACTION, "min-h-9")} data-testid="your-classes-link">
+      <Link href={href} className={cx(styles.SMALL_ACTION, "min-h-11")} data-testid="your-classes-link">
         <Icon name="layers" size={14} />
         Sinflaringiz
       </Link>
@@ -403,12 +402,3 @@ export function TeacherLinkCard({ href, mock }: { href: string; mock: boolean })
   );
 }
 
-/** The student's way in: this account can become a teacher account, with no approval. */
-export function BecomeTeacherCard({ mock }: { mock: boolean }) {
-  return (
-    <Card aria-labelledby="become-teacher-title" data-testid="become-teacher-card">
-      <CardHeader id="become-teacher-title" title="O’qitish" />
-      <RoleSwitch role="student" mock={mock} />
-    </Card>
-  );
-}

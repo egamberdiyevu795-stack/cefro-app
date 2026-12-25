@@ -9,6 +9,7 @@ import { getEnv } from "@/server/config/env";
 import type { Db } from "@/server/db/client";
 import { authSessions, purchaseRequests, speakingAttempts, users } from "@/server/db/schema";
 import { mergeProgress, parseProgress } from "@/domain/lessons/progress";
+import { isPlaceholderEmail } from "@/domain/account";
 import {
   LOGIN_COOKIE,
   LOGIN_PAYLOAD_PREFIX,
@@ -59,7 +60,13 @@ async function finishTelegramSignIn(ctx: AuthCtx, db: Db, identity: TelegramIden
 async function signInTelegramIdentity(ctx: AuthCtx, db: Db, identity: TelegramIdentity): Promise<{ userId: string; isNewUser: boolean }> {
   const { id, username, firstName } = identity;
   const linked = await db.select({ id: users.id }).from(users).where(eq(users.telegramId, id)).get();
-  const current = await getSessionFromCtx(ctx).catch(() => null);
+  let current = await getSessionFromCtx(ctx).catch(() => null);
+  // 25 Dec: a Telegram account belongs to one Telegram. Another Telegram signing in on the same browser (a shared phone) is
+  // another person: they get their own account, and never take over the one that was signed in here.
+  if (current && isPlaceholderEmail(current.user.email)) {
+    const own = await db.select({ telegramId: users.telegramId }).from(users).where(eq(users.id, current.user.id)).get();
+    if (own?.telegramId && own.telegramId !== id) current = null;
+  }
   if (current && linked && linked.id !== current.user.id) {
     // 15 Dec (PostHog: one student retried 6 times, stuck before the next lesson): a bare Telegram-only account (made by the
     // bot's button, nothing paid, no scored answer) gives its Telegram and its lesson progress to the account signed in here.

@@ -2,31 +2,44 @@
 
 import { useRouter } from "next/navigation";
 import { onPostHog } from "@/features/growth/posthog-client";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useHydrated } from "@/components/ds/useHydrated";
-import { DELETED_ITEMS, DELETE_CONFIRMATION, isDeleteConfirmed } from "@/domain/account";
+import { styles } from "@/components/ds";
+import { cx } from "@/components/ds/cx";
+import { DELETE_COPY } from "@/content/copy/account";
+import { DELETED_ITEMS, DELETE_CONFIRMATION, isDeleteConfirmed, type DeleteProof } from "@/domain/account";
 import { DANGER_BUTTON, FIELD, FIELD_LABEL, TEXT_BUTTON, errorMessage } from "@/features/account/fields";
-import { ACCOUNT_DELETED_HREF } from "./deleted";
+import { TelegramLoginButton } from "@/features/account/TelegramLoginButton";
+import { ACCOUNT_DELETED_HREF, DELETE_STEP_HREF } from "./deleted";
 
 export const DEMO_NOT_DELETED = "Namuna rejimi. Hech narsa o’chirilmadi.";
 
 /**
- * Delete my account, in two steps on the page. First a red (danger) "Hisobimni o’chirish"; it opens the list of exactly what
+ * Delete my account, in two steps on the page. First a small red "Hisobimni o’chirish"; it opens the list of exactly what
  * will be deleted (`items`, from `deletedItems`), the account's password and a field where the student types DELETE. "Delete
  * everything" stays disabled until both are filled and the field says DELETE (and until the page is ready). Then
  * `POST /api/account/delete`, which deletes it all, recordings included, and signs this browser out; the browser then
  * goes to the home page with "Hisobingiz va barcha ma’lumotlaringiz o’chirildi." Red on soft red, never black: a destructive action is never
- * the page's main one, but its risk is visible. `demo`: both steps are shown, nothing is sent, and the page says nothing was deleted.
+ * the page's main one, but its risk is visible.
+ *
+ * `proof`: an account with a password gives it; a Telegram account has none, so it signs in with Telegram once more and
+ * comes back to this step (`DELETE_STEP_HREF`), where only DELETE is left to type.
+ * `demo`: both steps are shown, nothing is sent, and the page says nothing was deleted.
  */
 export function DeleteAccount({
   demo = false,
   items = DELETED_ITEMS,
+  proof: given = "password",
+  bot = null,
   defaultOpen = false,
 }: {
   demo?: boolean;
   /** What is deleted, as listed (`deletedItems`: the Teacher view adds its line when it is on). */
   items?: readonly string[];
-  /** Open on the confirm step (tests). */
+  proof?: DeleteProof;
+  /** The Telegram bot's name while Telegram sign-in is on. */
+  bot?: string | null;
+  /** Open on the confirm step (back from Telegram; tests). */
   defaultOpen?: boolean;
 }) {
   const id = useId();
@@ -38,13 +51,20 @@ export function DeleteAccount({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // The sign-in can grow too old while the form is open: the server says so, and the Telegram step comes back.
+  const [expired, setExpired] = useState(false);
+  const proof: DeleteProof = expired ? "telegram_again" : given;
+  const needsPassword = proof === "password";
+  const box = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (defaultOpen) box.current?.scrollIntoView({ block: "center" });
+  }, [defaultOpen]);
 
   if (!open) {
     return (
       <div className="flex flex-col gap-2">
-        <p className="text-body text-fg-muted">Hisobingizni va CEFRO siz haqingizda saqlagan hamma narsani o’chiring.</p>
         <div>
-          <button type="button" disabled={!ready} onClick={() => setOpen(true)} className={DANGER_BUTTON}>
+          <button type="button" disabled={!ready} onClick={() => setOpen(true)} className={cx(styles.SMALL_DANGER_ACTION, "min-h-11 disabled:cursor-wait")}>
             Hisobimni o’chirish
           </button>
         </div>
@@ -57,9 +77,16 @@ export function DeleteAccount({
     );
   }
 
+  function close() {
+    setOpen(false);
+    setTyped("");
+    setPassword("");
+    setError(null);
+  }
+
   async function confirm() {
     setError(null);
-    if (!password) return setError("Parolingizni kiriting.");
+    if (needsPassword && !password) return setError("Parolingizni kiriting.");
     if (!isDeleteConfirmed(typed)) return setError(`Tasdiqlash uchun ${DELETE_CONFIRMATION} deb yozing.`);
     if (demo) {
       setOpen(false);
@@ -74,8 +101,9 @@ export function DeleteAccount({
         method: "POST",
         headers: { "content-type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ password, confirm: typed }),
+        body: JSON.stringify({ ...(needsPassword ? { password } : {}), confirm: typed }),
       });
+      if (response.status === 403 && !needsPassword) return setExpired(true);
       if (!response.ok) return setError(await errorMessage(response));
       // Signed out already (the server cleared the session): the home page, with "Your account and all your data
       // were deleted." Refreshed, so nothing on screen still shows the deleted account.
@@ -95,6 +123,7 @@ export function DeleteAccount({
 
   return (
     <form
+      ref={box}
       method="post"
       noValidate
       className="flex flex-col gap-3"
@@ -113,46 +142,60 @@ export function DeleteAccount({
         </ul>
         <p className="mt-1.5 text-label text-fg-muted">Buni qaytarib bo’lmaydi. Barcha qurilmalarda hisobdan chiqasiz.</p>
       </div>
-      <div>
-        <label htmlFor={`${id}-password`} className={FIELD_LABEL}>
-          Parolingiz
-        </label>
-        <input
-          id={`${id}-password`}
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          disabled={!ready}
-          onChange={(event) => setPassword(event.target.value)}
-          className={`${FIELD} mt-1.5`}
-        />
-      </div>
-      <div>
-        <label htmlFor={id} className={FIELD_LABEL}>
-          Tasdiqlash uchun {DELETE_CONFIRMATION} deb yozing
-        </label>
-        <input
-          id={id}
-          name="confirm"
-          type="text"
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          value={typed}
-          disabled={!ready}
-          onChange={(event) => setTyped(event.target.value)}
-          className={`${FIELD} mt-1.5`}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={!ready || busy || !password || !isDeleteConfirmed(typed)} className={DANGER_BUTTON}>
-          {busy ? "O’chirilmoqda…" : "Hammasini o’chirish"}
-        </button>
-        <button type="button" disabled={busy} onClick={() => (setOpen(false), setTyped(""), setPassword(""), setError(null))} className={TEXT_BUTTON}>
-          Bekor qilish
-        </button>
-      </div>
+      {proof === "telegram_again" ? (
+        <div className="flex max-w-sm flex-col gap-3" data-testid="delete-sign-in-again">
+          <p className="text-body font-medium text-fg">{DELETE_COPY.signInAgain}</p>
+          {bot && <TelegramLoginButton bot={bot} next={DELETE_STEP_HREF} />}
+          <button type="button" onClick={close} className={cx(TEXT_BUTTON, "self-start")}>
+            Bekor qilish
+          </button>
+        </div>
+      ) : (
+        <>
+          {needsPassword && (
+            <div>
+              <label htmlFor={`${id}-password`} className={FIELD_LABEL}>
+                Parolingiz
+              </label>
+              <input
+                id={`${id}-password`}
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                disabled={!ready}
+                onChange={(event) => setPassword(event.target.value)}
+                className={`${FIELD} mt-1.5`}
+              />
+            </div>
+          )}
+          <div>
+            <label htmlFor={id} className={FIELD_LABEL}>
+              Tasdiqlash uchun {DELETE_CONFIRMATION} deb yozing
+            </label>
+            <input
+              id={id}
+              name="confirm"
+              type="text"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={typed}
+              disabled={!ready}
+              onChange={(event) => setTyped(event.target.value)}
+              className={`${FIELD} mt-1.5`}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="submit" disabled={!ready || busy || (needsPassword && !password) || !isDeleteConfirmed(typed)} className={DANGER_BUTTON}>
+              {busy ? "O’chirilmoqda…" : "Hammasini o’chirish"}
+            </button>
+            <button type="button" disabled={busy} onClick={close} className={TEXT_BUTTON}>
+              Bekor qilish
+            </button>
+          </div>
+        </>
+      )}
       {error && (
         <p role="alert" className="text-label text-fg">
           {error}

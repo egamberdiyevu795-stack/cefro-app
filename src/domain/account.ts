@@ -17,12 +17,27 @@ export const DELETED_ITEMS = [
   "Hisobingiz: ism, email va parol",
 ] as const;
 
+/** The last line for an account without a password (Telegram): it has no email or password to list. DRAFT (Claude, 25 Dec). */
+export const DELETED_TELEGRAM_ACCOUNT = "Hisobingiz: ism va Telegram";
+
+/**
+ * How "Hisobimni o’chirish" checks that it is really the owner. `password`: the account's password. `telegram`: signed in
+ * with Telegram moments ago. `telegram_again`: a Telegram account whose sign-in is older, so it signs in again first.
+ */
+export type DeleteProof = "password" | "telegram" | "telegram_again";
+
+/** The auth library needs an email, so a Telegram account gets "telegram-<id>@telegram.invalid": never shown. */
+export function isPlaceholderEmail(email: string | null | undefined): boolean {
+  return (email ?? "").endsWith("@telegram.invalid");
+}
+
 /** Added to the list once the Teacher view is on (`TEACHER_LIVE`): class links and teachers' ratings are deleted too. */
 export const DELETED_TEACHER_ITEM = "Sinflaringiz va ustoz baholari";
 
 /** The list "Hisobimni o’chirish" shows: with the Teacher view on, also the classes and teacher ratings. */
-export function deletedItems(teacherViewLive: boolean): readonly string[] {
-  return teacherViewLive ? [...DELETED_ITEMS.slice(0, 3), DELETED_TEACHER_ITEM, DELETED_ITEMS[3]] : DELETED_ITEMS;
+export function deletedItems(teacherViewLive: boolean, hasPassword = true): readonly string[] {
+  if (!teacherViewLive && hasPassword) return DELETED_ITEMS;
+  return [...DELETED_ITEMS.slice(0, 3), ...(teacherViewLive ? [DELETED_TEACHER_ITEM] : []), hasPassword ? DELETED_ITEMS[3] : DELETED_TELEGRAM_ACCOUNT];
 }
 
 /** The name as it is saved: trimmed, inner runs of spaces made one. */

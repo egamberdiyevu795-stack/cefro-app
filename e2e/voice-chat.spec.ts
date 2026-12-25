@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { shortPartIntros } from "./short-intro";
 
 /** Cefro bilan suhbat (/practice/talk): a real page of the student app, open to the owner only for now. The AI is the development mock. */
 
@@ -152,4 +153,34 @@ test("the coach after a mock: he speaks first, the student tries again, and it e
   await expect(over.getByRole("link").first()).toHaveAttribute("href", /^\/learn/);
   await shot(page, "7-coach-over");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("the coach after one part on its own: the card is under the score, and the talk is about that answer", async ({ page, context }) => {
+  test.setTimeout(240_000);
+  await shortPartIntros(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`voice-owner-${run}@example.com`);
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Kirish", exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  await page.goto("/practice/speaking/b2-part2-advice-from-someone");
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
+  await page.waitForTimeout(2000);
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
+  await expect(page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · / })).toBeVisible({ timeout: 60_000 });
+  const id = page.url().split("/result/")[1].split(/[?#]/)[0];
+  // Without a reload, on the page the student lands on.
+  const card = page.getByTestId("voice-chat-card");
+  await expect(card).toBeVisible();
+  await shot(page, "9-result");
+  await card.getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`/practice/talk\\?mock=answer-${id}`));
+  await expect(page.getByTestId("voice-question")).toContainText("Savolingiz · Part 2");
+  await page.getByTestId("voice-begin").click();
+  await expect(page.getByTestId("voice-cefro")).toContainText("Sinov murabbiyi");
+  await shot(page, "10-answer-coach");
 });

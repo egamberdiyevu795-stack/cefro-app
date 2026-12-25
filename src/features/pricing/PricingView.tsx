@@ -19,6 +19,7 @@ export type PricingStatus = { kind: "trial"; daysLeft: number } | { kind: "plan"
  */
 export function PricingView({
   plan,
+  sellPlan,
   mockPacks,
   reason,
   source,
@@ -28,6 +29,8 @@ export function PricingView({
   signUpHref,
 }: {
   plan: PricingPlan;
+  /** False while every lesson is free (config LESSONS_FREE): only the mocks are sold, and no text asks for the plan. */
+  sellPlan: boolean;
   /** Mocks on their own, 1 to 5 (config/pricing.ts MOCK_PACKS), and each one's Telegram link (null: bot not configured). */
   mockPacks: readonly PricingPlan[];
   mockHrefs: readonly (string | null)[];
@@ -40,13 +43,13 @@ export function PricingView({
   /** Set when the visitor has no account: the black button signs up first and comes back here. */
   signUpHref: string | null;
 }) {
-  const why = reason ? copy.reasons[reason] : null;
+  const why = reason && (sellPlan || reason !== "darslar") ? copy.reasons[reason] : null;
   // Out of mocks (`?sabab=mock`): the single mock comes first and gets the black button; otherwise it sits under the plan.
-  const mockFirst = reason === "mock";
+  const mockFirst = reason === "mock" || !sellPlan;
   const [count, setCount] = useState(1);
   const mockPack = mockPacks[count - 1] ?? mockPacks[0];
   const mockHref = mockHrefs[count - 1] ?? null;
-  const planCheaper = mockPack.price >= plan.price;
+  const planCheaper = sellPlan && mockPack.price >= plan.price;
   const buyClick = (product: PricingPlan) => () => {
     // Kept on /admin/payments before Telegram opens (keepalive: the page may be left at once).
     void fetch("/api/account/purchase-request", {
@@ -57,12 +60,13 @@ export function PricingView({
     }).catch(() => undefined);
     onPostHog((posthog) => posthog.capture("package_purchase_clicked", { ...planEventProperties(product), reason, source }));
   };
+  const MockHeading = sellPlan ? "h2" : "h1"; // the plan's own h1 is not on the page then
   const mockCard = (
     <Card aria-labelledby="mock-title" data-testid="mock-pack">
-      <p className="text-label text-fg-muted">{copy.mockTitle}</p>
-      <h2 id="mock-title" className="mt-1 text-title font-medium text-fg">
+      {sellPlan && <p className="text-label text-fg-muted">{copy.mockTitle}</p>}
+      <MockHeading id="mock-title" className="mt-1 text-title font-medium text-fg">
         {copy.mockName}
-      </h2>
+      </MockHeading>
       <div className="mt-3 flex items-center justify-between gap-3">
         <p className="text-body font-medium text-fg" id="mock-count-label">
           {copy.mockCount}
@@ -125,7 +129,7 @@ export function PricingView({
             {copy.mockBuy(count)}
           </PillAction>
         )}
-        <p className="text-label text-fg-muted">{copy.mockNote(count)}</p>
+        {sellPlan && <p className="text-label text-fg-muted">{copy.mockNote(count)}</p>}
         <p className="text-caption text-fg-subtle" data-testid="mock-founder-note">
           {copy.mockFounderNote}
         </p>
@@ -137,13 +141,14 @@ export function PricingView({
       {why && (
         <div role="status" className="rounded-card bg-well p-4" data-testid="pricing-reason" data-reason={reason}>
           <p className="text-title font-medium text-fg">{why.title}</p>
-          <p className="mt-1 text-body text-fg">{why.text}</p>
+          {sellPlan && <p className="mt-1 text-body text-fg">{why.text}</p>}
         </div>
       )}
 
       {/* Reading order follows what is shown first (screen readers too), so the card moves in the markup, not with CSS. */}
       {mockFirst && mockCard}
 
+      {sellPlan && (
       <Card aria-labelledby="plan-title" data-testid="plan">
         <h1 id="plan-title" className="text-heading font-medium tracking-[-0.01em] text-fg">
           {copy.title}
@@ -196,6 +201,7 @@ export function PricingView({
           )}
         </div>
       </Card>
+      )}
 
       {!mockFirst && mockCard}
 
@@ -204,7 +210,7 @@ export function PricingView({
           {copy.stepsTitle}
         </h2>
         <ol className="mt-3 grid gap-2">
-          {copy.steps.map((step, i) => (
+          {(sellPlan ? copy.steps : copy.mockSteps).map((step, i) => (
             <li key={step} className="flex items-start gap-2.5 text-body text-fg">
               <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-well text-label font-medium text-fg">
                 {i + 1}

@@ -45,6 +45,13 @@ export const isMockPack = (id: string | null | undefined): boolean => MOCK_PACKS
 export const PRODUCTS: readonly PricingPlan[] = [PLAN, ...MOCK_PACKS];
 export const productById = (id: string | null | undefined): PricingPlan | undefined => PRODUCTS.find((p) => p.id === id);
 
+/**
+ * Owner, 23 Dec: every lesson stays open for everyone until 25% of the students who start each part reach its AI test. While
+ * this is true no lesson locks, the 30-day plan is not sold (it sells the lessons), and the bot's "your free days end"
+ * messages stop. AI scores and mocks keep their own limits. Set to false to bring back TRIAL and the plan as they were.
+ */
+export const LESSONS_FREE: boolean = true;
+
 export const TRIAL = {
   /** Free days of lessons for accounts made on or after `shortFrom` (owner, 20 Dec: 3 days, was 10). */
   days: 3,

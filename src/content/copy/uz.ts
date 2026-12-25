@@ -4,6 +4,8 @@
  * needs to change. Prices and package names are NOT here: they are only in src/config/pricing.ts. Strings in
  * [square brackets] are blanks he must fill with real facts. The full placeholder list is at the end of this file.
  */
+import { LESSONS_FREE } from "@/config/pricing";
+
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"] as const;
 
 /**
@@ -64,6 +66,12 @@ export const PRICING_COPY = {
     // DRAFT (Claude, 14 Dec): the bot now shows the card at once (server/telegram/payment-card.ts).
     "Botda «Start» tugmasini bosing: bot karta raqamini darhol ko‘rsatadi.",
     "To‘lab, chek rasmini botga yuboring. Admin tasdiqlagach, obuna darhol ochiladi.",
+  ],
+  /** While only mocks are sold (LESSONS_FREE): the same steps without the word "obuna". */
+  mockSteps: [
+    "Pastdagi tugmani bosing: Telegram’da CEFRO boti ochiladi.",
+    "Botda «Start» tugmasini bosing: bot karta raqamini darhol ko‘rsatadi.",
+    "To‘lab, chek rasmini botga yuboring.",
   ],
   buy: "Telegram orqali sotib olish",
   // DRAFT (Claude, 14 Dec, from Umid's points): one mock on its own.
@@ -127,19 +135,20 @@ export const COST_COPY = {
   telegramButton: "Telegram orqali kirish",
   /** The grey line under them. */
   // DRAFT (Claude, 11 Dec): lessons are free for 10 days, then with the plan (no longer "cheklovsiz").
-  waitHint: "Kutayotganingizda darslarni o‘qishingiz mumkin: ular 3 kun bepul, keyin obunada ochiq.",
+  waitHint: "Kutayotganingizda darslarni o‘qishingiz mumkin: ular bepul.",
 } as const;
 
 /** Credits (domain/credits.ts): the mock balance and the retry balance. */
 export const CREDITS_COPY = {
   /** A new mock with 0 mock credits. */
   // DRAFT (Claude, 11 Dec): the one plan replaces the packages.
-  noMocks: "Mock imtihon uchun mock qolmadi. Obunada 2 ta to‘liq mock bor.",
+  // While the lessons are free the plan is not sold (LESSONS_FREE), so these two do not mention it.
+  noMocks: LESSONS_FREE ? "Mock imtihon uchun mock qolmadi." : "Mock imtihon uchun mock qolmadi. Obunada 2 ta to‘liq mock bor.",
   noMocksTitle: "Mock qolmadi",
   noRetriesTitle: "Qayta urinish qolmadi",
   /** The black button of the "no mocks" lock: opens /pricing. */
   // DRAFT (Claude, 11 Dec).
-  seePrices: "Obunani ko‘rish",
+  seePrices: LESSONS_FREE ? "Narxlar" : "Obunani ko‘rish",
   /** A retry of a mock answer with 0 retries and 0 mock credits to turn into retries. */
   noRetries: "Qayta urinishlar tugadi. Yangi mock olsangiz, 1 mock o’rniga 4 ta qayta urinish olasiz.",
   /** Next to "Shu maqsad bilan qayta urinish": the retries left. */

@@ -1,7 +1,7 @@
 # Browser-like smoke test of a deployed CEFRO (manual). It needs NO credentials: it only does what any visitor does, over
 # https, against a *.vercel.app address (scripts/ci/production-smoke.mjs refuses anything else). It writes what a visitor
-# writes (an anonymous user, a practice session, one failed attempt with a tiny recording) and prints statuses only,
-# never cookie values. Use it to tell "the server loses the attempt" from "the browser's identity changed".
+# writes (an anonymous user and a practice session; its recording is refused, because scoring needs an account, and that
+# refusal is a pass) and prints statuses only, never cookie values. Use it to tell "the server loses the attempt" from "the browser's identity changed".
 name: Production smoke test
 
 on:
@@ -10,7 +10,7 @@ on:
       url:
         description: "Address to test (https://<name>.vercel.app)."
         type: string
-        default: "https://cefro-app-mgm6.vercel.app"
+        default: "https://cefro-app.vercel.app"
 
 # Starting a new run of this workflow on the same ref cancels the older one.
 concurrency:

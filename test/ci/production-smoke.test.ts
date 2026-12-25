@@ -2,9 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { TASK_ID, assertAllowedBase, readSetCookies, smoke } from "../../scripts/ci/production-smoke.mjs";
+import { TASK_ID, assertAllowedBase, passed, readSetCookies, smoke } from "../../scripts/ci/production-smoke.mjs";
 
-const BASE = "https://cefro-app-mgm6.vercel.app";
+const BASE = "https://cefro-app.vercel.app";
 
 describe("assertAllowedBase", () => {
   it("accepts only a plain https *.vercel.app address", () => {
@@ -30,7 +30,7 @@ describe("readSetCookies", () => {
 });
 
 /** A stand-in for CEFRO as seen through fetch, with switches for the failure modes this test exists to tell apart. */
-function fakeApp(mode: "healthy" | "attempt-404" | "cookie-never-kept" | "identity-churn") {
+function fakeApp(mode: "healthy" | "attempt-404" | "cookie-never-kept" | "identity-churn" | "account-required" | "upload-401" | "redirects") {
   const attempts = new Map<string, string>();
   let counter = 0;
   const newIdentity = () => `identity-${++counter}`;
@@ -45,6 +45,7 @@ function fakeApp(mode: "healthy" | "attempt-404" | "cookie-never-kept" | "identi
       out.append("set-cookie", `cefro_uid=${id}; Path=/; Secure; HttpOnly; SameSite=lax`);
       return id;
     };
+    if (mode === "redirects") return new Response(null, { status: 307, headers: { location: "https://elsewhere.example/" } });
     if (url.pathname.startsWith("/practice/")) {
       if (mode !== "cookie-never-kept") setIdentity();
       return new Response("<html></html>", { status: 200, headers: out });
@@ -55,6 +56,8 @@ function fakeApp(mode: "healthy" | "attempt-404" | "cookie-never-kept" | "identi
     if (url.pathname === "/api/account/me") return json(200, { kind: "anonymous" });
     if (url.pathname === "/api/sessions") return json(201, { sessionId: "33333333-3333-4333-8333-333333333333" });
     if (url.pathname === "/api/speaking/attempts") {
+      if (mode === "account-required") return json(401, { error: { code: "account_required" } });
+      if (mode === "upload-401") return json(401, { error: { code: "something_else" } });
       const id = `44444444-4444-4444-8444-44444444444${attempts.size}`;
       attempts.set(id, identity);
       return json(201, { attempt: { id, status: "processing" } });
@@ -82,6 +85,20 @@ describe("smoke (the visitor flow)", () => {
     expect(text).toContain("attempt visible to the identity that created it: yes");
     expect(text).toMatch(/6\. GET attempt WITHOUT the cookie.*HTTP 404/); // another visitor cannot see it
     expect(text).toContain("[iad1]");
+  });
+
+  it("scoring needs an account: the visitor's upload is refused with account_required, and that is a pass", async () => {
+    const { result, text } = await run("account-required");
+    expect(result).toMatchObject({ cookieKept: true, pagesOk: true, accountRequired: true, identityChanges: 0, statuses: [401] });
+    expect(text).toContain("expected for a visitor");
+    expect(passed(result)).toBe(true);
+  });
+
+  it("passes a healthy server only: any other refusal, a redirecting address, a lost attempt or a lost identity fails", async () => {
+    expect(passed((await run("healthy")).result)).toBe(true);
+    for (const mode of ["upload-401", "redirects", "attempt-404", "cookie-never-kept", "identity-churn"] as const) {
+      expect(passed((await run(mode)).result), mode).toBe(false);
+    }
   });
 
   it("a server that loses the attempt: the cookie is fine but the poll is a 404 (a server-side problem)", async () => {

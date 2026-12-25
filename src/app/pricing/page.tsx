@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { DemoLabel } from "@/components/ds";
 import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
-import { MOCK_PACKS, PLAN, PRICING } from "@/config/pricing";
+import { LESSONS_FREE, MOCK_PACKS, PLAN, PRICING } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
 import { pricingSource, tashkentDay, telegramHref, userCode } from "@/domain/pricing/offer";
 import { isMockQuery } from "@/features/demo/demo-mode";
@@ -13,7 +13,7 @@ import { lessonAccessFor } from "@/server/access/plan";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { findCurrentUserId } from "@/server/identity/current-user";
 
-export const metadata: Metadata = { title: "Obuna" };
+export const metadata: Metadata = { title: LESSONS_FREE ? "Narxlar" : "Obuna" };
 
 const REASONS: readonly PricingReason[] = ["darslar", "mock", "balans"];
 
@@ -26,6 +26,7 @@ const REASONS: readonly PricingReason[] = ["darslar", "mock", "balans"];
  * the owner approves the payment in the bot, which opens the plan (server/telegram/bot.ts).
  *
  * `?mock=1` (mock mode): no account or database, the demo label. To look at every state on a Preview: `&sabab=darslar|mock|balans`,
+ * `&obuna=1` (the plan, not sold while LESSONS_FREE),
  * `&holat=trial|plan` (the grey status line) and `&mehmon=1` (not signed in: "Hisob ochish").
  */
 export default async function PricingPage(props: PageProps<"/pricing">) {
@@ -74,6 +75,7 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
       )}
       <PricingView
         plan={PLAN}
+        sellPlan={!LESSONS_FREE || one(query.obuna) === "1"}
         mockPacks={MOCK_PACKS}
         reason={reason}
         source={source}

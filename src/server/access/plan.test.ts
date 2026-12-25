@@ -10,6 +10,13 @@ import { savePaymentCard } from "@/server/access/payment-card";
 import { PART_LESSONS } from "@/domain/plan";
 import { TRIAL } from "@/config/pricing";
 
+// The trial and the plan as they work when the owner turns LESSONS_FREE off again.
+const free = vi.hoisted(() => ({ on: false }));
+vi.mock("@/config/pricing", async (original) => {
+  const real = await original<typeof import("@/config/pricing")>();
+  return { ...real, get LESSONS_FREE() { return free.on; } };
+});
+
 const STUDENT = "s1s1s1s1-s1s1-4s1s-8s1s-s1s1s1s1s1s1".replace(/s/g, "1");
 const NEWBIE = "n3n3n3n3-n3n3-4n3n-8n3n-n3n3n3n3n3n3".replace(/n/g, "3");
 const LAUNCH = new Date(TRIAL.startsAt);
@@ -29,6 +36,7 @@ beforeEach(async () => {
 afterEach(() => {
   setAccessLimitsForTesting(undefined);
   vi.unstubAllGlobals();
+  free.on = false;
 });
 
 describe("the 10-day trial on the server", () => {
@@ -43,6 +51,13 @@ describe("the 10-day trial on the server", () => {
     expect(await lessonsLocked(STUDENT, at(LAUNCH, 100))).toBe(false);
     setAccessLimitsForTesting(true);
     expect(await lessonsLocked(null, at(LAUNCH, 100))).toBe(false);
+  });
+  it("locks nobody while the lessons are free for everyone (owner, 23 Dec), and a bought plan still shows", async () => {
+    free.on = true;
+    expect(await lessonAccessFor(STUDENT, at(LAUNCH, 100))).toEqual({ kind: "open" });
+    expect(await lessonsLocked(NEWBIE, at(LAUNCH, 100))).toBe(false);
+    await db.update(users).set({ planUntil: at(LAUNCH, 120).toISOString() }).where(eq(users.id, STUDENT)).run();
+    expect(await lessonAccessFor(STUDENT, at(LAUNCH, 100))).toMatchObject({ kind: "plan" });
   });
   it("never locks an account the owner gave unlimited mocks", async () => {
     await db.update(users).set({ mocksUnlimited: true }).where(eq(users.id, STUDENT)).run();

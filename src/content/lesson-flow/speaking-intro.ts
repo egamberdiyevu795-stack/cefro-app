@@ -93,7 +93,7 @@ export const SPEAKING_INTRO: LessonFlow = {
           // Owner, 16 Dec: the goal line opens the intro (it was on screen 8; 16% of students leave on screen 1).
           "**Maqsad: iloji boricha kamroq dars qilib, ko‘proq natija olish.**",
           // Approved by Umid 24 Dec: his ten-line message in two lines. The full one is in git (main, a771f94).
-          "Bu darslarni CEFR (Multilevel) imtihonidan C1 olgan o’qituvchi tuzgan. Darslar 3 kun bepul.",
+          "Bu darslarni CEFR (Multilevel) imtihonidan C1 olgan o’qituvchi tuzgan. Darslar bepul.",
           // Approved by Umid 13 Dec. "C1" is said once per screen: the founder line already says it, so this one says "shu o‘qituvchi".
           "Bu darslar ingliz tili kamida B1 darajada bo‘lgan o‘quvchilar uchun. Agar siz B1 dasiz va B2 yoki C1 olmoqchi bo‘lsangiz, to‘g‘ri joydasiz.",
         ),

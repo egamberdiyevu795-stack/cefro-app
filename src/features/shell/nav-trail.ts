@@ -131,6 +131,18 @@ export function usePreviousUrl(here: string): string | null {
   );
 }
 
+/**
+ * The student's last visit in this tab to the same list as `href` (same page, same `part`), with what it had in its address
+ * (the highlighted lesson); else `href` itself. For a page reached through a redirect, where the page before is not a place.
+ */
+export function lastVisitTo(href: string, urls: readonly string[] = trail.urls.slice(0, trail.at)): string {
+  const list = (url: string) => {
+    const u = new URL(url, "http://x");
+    return `${u.pathname}|${u.searchParams.get("part") ?? ""}|${u.searchParams.get("mock") ?? ""}`;
+  };
+  return [...urls].reverse().find((url) => list(url) === list(href)) ?? href;
+}
+
 /** The names of the pages a student goes back to. A page not listed here (a task, a form) is not a place to return to. */
 const PLACES: readonly [RegExp, string][] = [
   [/^\/dashboard$/, "Bosh sahifa"],

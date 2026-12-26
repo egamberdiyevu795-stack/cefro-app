@@ -9,6 +9,7 @@ import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, t
 import { mockLink } from "@/features/demo/demo-mode";
 import { PROGRESS_EVENT, readStore, seedFromServer, setWordsOwner } from "./progress";
 import type { StartPart } from "@/content/lesson-flow/speaking-intro";
+import { FROM_RESULT_PARAM } from "@/features/explain/href";
 import { TEACHER_REPORT_COPY } from "@/features/explain/teacher-report-copy";
 
 /*
@@ -103,7 +104,8 @@ export function LessonsMap({
   }, [focused]);
   const doneCount = states.filter((s) => s === "done").length;
   const timeLeft = progress ? timeLeftText(minutesLeft(progress.done, [MAP])) : null;
-  const href = (step: string) => mockLink(`/learn/${step}`, demo);
+  // "intro" is the student's own tap on "CEFRO qanday o’rgatadi", never something to skip.
+  const href = (step: string) => mockLink(`/learn/${step}${focused && step !== "intro" ? `?${FROM_RESULT_PARAM}=1` : ""}`, demo);
   return (
     <div data-testid="lessons-map" className="grid grid-cols-1 gap-4">
       {demo && <DemoLabel variant="lesson" className="justify-self-start bg-card" />}

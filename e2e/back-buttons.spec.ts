@@ -82,3 +82,33 @@ test("while an answer is recorded: back, a bottom tab and the phone's back all a
   await page.getByTestId("exit-leave").click();
   await expect(page).toHaveURL(/\/practice\?mock=1$/);
 });
+
+/* Real mode, a visitor who has not seen the one-time intro (26 Dec: its ✕ opened Part 2's list whatever the part). */
+for (const [part, list, step] of [
+  ["1.1", "/learn?part=1.1", "part-1-1-lesson-0"],
+  ["1.2", "/learn?part=1.2", "part-1-2-lesson-0"],
+  ["2", "/learn", "part-2-lesson-0"],
+  ["3", "/learn/part-3", "part-3-lesson-0"],
+] as const) {
+  test(`Part ${part}: ✕ on the intro returns to Part ${part}'s lessons`, async ({ page }) => {
+    await page.goto(list);
+    await page.getByTestId(`map-${step}`).click();
+    await expect(page).toHaveURL(/\/learn\/intro\?next=/);
+    await page.getByTestId("lesson-exit").click();
+    await expect(page.getByRole("heading", { name: `Part ${part} darslari` })).toBeVisible();
+  });
+}
+
+test("a lesson recommended by a result opens without the intro, and its ✕ returns to the same highlighted list", async ({ page }) => {
+  await page.goto("/learn?part=1.2&dars=part-1-2-lesson-1");
+  await page.getByTestId("map-part-1-2-lesson-0").click(); // the one a visitor may open without Telegram
+  await expect(page).toHaveURL(/\/learn\/part-1-2-lesson-0\?natija=1$/);
+  await page.getByTestId("lesson-exit").click();
+  await expect(page).toHaveURL(/part=1\.2&dars=part-1-2-lesson-1$/);
+});
+
+test("Part 3's lesson opened from a link: ✕ opens Part 3's lessons, not Part 2's", async ({ page }) => {
+  await page.goto("/learn/part-3-lesson-1?mock=1");
+  await page.getByTestId("lesson-exit").click();
+  await expect(page).toHaveURL(/\/learn\/part-3\?mock=1$/);
+});

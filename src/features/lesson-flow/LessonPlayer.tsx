@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { LeaveDialog } from "@/features/shell/LeaveGuard";
+import { backTarget, openInPlace, previousUrl } from "@/features/shell/nav-trail";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Card, DemoLabel, Icon, PillAction, PillButton, cx } from "@/components/ds";
@@ -91,7 +93,8 @@ function saveToServer(body: { details: StartDetails } | { extras: ExtraDetails }
 
 /** The key of the lesson's own entries in the browser history (one per screen: the phone's back button steps back). */
 const HISTORY_KEY = "cefroLesson";
-type HistoryMark = { step: string; index: number };
+/** `depth`: how many entries of this lesson lie under this one, so ✕ can step over all of them at once. */
+type HistoryMark = { step: string; index: number; depth?: number };
 function historyMark(): HistoryMark | undefined {
   const state = window.history.state as Record<string, unknown> | null;
   const mark = state?.[HISTORY_KEY] as HistoryMark | undefined;
@@ -99,7 +102,9 @@ function historyMark(): HistoryMark | undefined {
 }
 function markHistory(mark: HistoryMark, mode: "push" | "replace", url?: string): void {
   try {
-    const state = { ...((window.history.state as Record<string, unknown> | null) ?? {}), [HISTORY_KEY]: mark };
+    const now = historyMark();
+    const depth = (now?.step === mark.step ? (now.depth ?? 0) : 0) + (mode === "push" ? 1 : 0);
+    const state = { ...((window.history.state as Record<string, unknown> | null) ?? {}), [HISTORY_KEY]: { ...mark, depth } };
     if (mode === "push") window.history.pushState(state, "");
     else window.history.replaceState(state, "", url);
   } catch {
@@ -126,7 +131,7 @@ const LADDER_GOAL = "Maqsad"; // DRAFT (Umid to approve)
  * scrolls to it. Top bar, progress, answer bar, pinned card, task cards and buttons are the app's own design language;
  * only the lesson sentences are bubbles.
  *
- * Moving around: ‹ (and the phone's back button) goes to the previous screen, on the first screen to the previous
+ * Moving around: ‹ (and the phone's back button) goes to the previous screen, on the first screen out of the
  * lesson; nothing done is lost, and a screen already done is shown whole, never asked again. ✕ mid-lesson asks first;
  * where the student was is kept in this browser (progress.ts), so reopening the lesson continues from the same screen.
  */
@@ -432,10 +437,22 @@ export function LessonPlayer({
       markHistory({ step, index: to }, "replace");
     }
   };
+  // Out of the lesson, to the page it was opened from (Home, the list of lessons, a result) with one step back over all of
+  // the lesson's own entries, so the phone's back button does not walk into the lesson again. A finished lesson, or one opened
+  // from a link, goes to its list. The page is asked again for the new progress: the browser's copy is from before the lesson.
+  const leave = () => {
+    const here = `${window.location.pathname}${window.location.search}`;
+    const target = backTarget(here, previousUrl(here), { href: exitHref, label: "" });
+    const mark = historyMark();
+    if (target.visited && mark?.step === step && (!atLast || target.href === exitHref)) {
+      window.addEventListener("popstate", () => window.setTimeout(() => router.refresh(), 300), { once: true });
+      window.history.go(-((mark.depth ?? 0) + 1));
+    } else openInPlace(router, exitHref);
+  };
   // ✕: straight out on the first screen and on a finished lesson; otherwise asked first (where they are is kept anyway).
   const onExit = () => {
     if (embedded) embedded.onClose();
-    else if (position === 0 || atLast) router.push(exitHref);
+    else if (position === 0 || atLast) leave();
     else setConfirmExit(true);
   };
 
@@ -533,7 +550,17 @@ export function LessonPlayer({
           <div className="min-h-0 flex-1" aria-busy="true" />
         )}
       </div>
-      {confirmExit && <ExitDialog onStay={() => setConfirmExit(false)} onLeave={() => router.push(exitHref)} />}
+      {confirmExit && (
+        <LeaveDialog
+          title="Darsdan chiqasizmi?"
+          text="Natijangiz saqlanadi. Keyin shu joydan davom etasiz."
+          stay="Darsni davom ettirish"
+          leave="Chiqish"
+          leaving="Yuklanmoqda…"
+          onStay={() => setConfirmExit(false)}
+          onLeave={leave}
+        />
+      )}
     </div>
   );
 }
@@ -544,6 +571,7 @@ const PRACTISING_KINDS: ReadonlySet<string> = new Set(["round", "speak", "prep",
 /** What the top bar says as its title. */
 const topBarTitleOf = (flow: LessonFlow): string => flow.title ?? "CEFRO qanday o’rgatadi";
 
+const LESSON_EXIT = "Darsdan chiqish";
 const ROUND_BUTTON =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 /** The top-left ‹ (item 35): a dark 24px icon in a 44×44px tap area. */
@@ -561,7 +589,7 @@ function TopBar({
   total,
   cardProgress,
   speaking,
-  exitLabel = "Darsdan chiqish",
+  exitLabel = LESSON_EXIT,
 }: {
   /** In a practice sheet the ✕ is the sheet's close button and says so. */
   exitLabel?: string;
@@ -589,8 +617,13 @@ function TopBar({
           <button type="button" onClick={onBack} aria-label="Oldingi qadam" className={BACK_BUTTON} data-testid="lesson-back">
             <Icon name="chevronLeft" size={24} />
           </button>
+        ) : exitLabel === LESSON_EXIT ? (
+          // Step 1: ‹ goes back out, to where the lesson was opened from. The corner is never empty (26 Dec).
+          <button type="button" onClick={onExit} aria-label="Orqaga" className={BACK_BUTTON} data-testid="lesson-back">
+            <Icon name="chevronLeft" size={24} />
+          </button>
         ) : (
-          // Step 1 has nothing to go back to (✕ exits): the place stays, so the title does not move.
+          // A practice sheet has only its ✕ on step 1: the place stays, so the title does not move.
           <span className="size-11 shrink-0" aria-hidden="true" />
         )}
         <div className="min-w-0 flex-1 text-center">
@@ -680,61 +713,6 @@ function AnswerBar({ screen, seconds }: { screen: Screen; seconds: number }) {
           share: Math.min(0.9, Math.max(0.2, (seconds - part.from) / (part.to - part.from))),
         }))}
       />
-    </div>
-  );
-}
-
-/** ✕ mid-lesson: “Darsdan chiqasizmi? Natijangiz saqlanadi.” Leaving keeps the place; reopening continues from it. */
-function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
-  const stayRef = useRef<HTMLButtonElement>(null);
-  const [leaving, setLeaving] = useState(false);
-  useEffect(() => {
-    stayRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onStay();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onStay]);
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-fg/30 p-0 sm:items-center sm:p-4" data-testid="exit-dialog" onClick={onStay}>
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="exit-title"
-        aria-describedby="exit-text"
-        className="w-full max-w-xl rounded-t-2xl bg-card px-4 pb-5 pt-5 shadow-card sm:max-w-sm sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 id="exit-title" className="text-title font-semibold">
-          Darsdan chiqasizmi?
-        </h2>
-        <p id="exit-text" className="mt-1 text-body text-fg-muted">
-          Natijangiz saqlanadi. Keyin shu joydan davom etasiz.
-        </p>
-        <div className="mt-4 space-y-2">
-          <button
-            ref={stayRef}
-            type="button"
-            onClick={onStay}
-            className="inline-flex h-11 w-full items-center justify-center rounded-full bg-primary px-6 text-body font-medium text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            data-testid="exit-stay"
-          >
-            Darsni davom ettirish
-          </button>
-          <PillAction
-            size="lg"
-            variant="quiet"
-            className="w-full"
-            disabled={leaving}
-            testId="exit-leave"
-            onClick={() => {
-              setLeaving(true);
-              onLeave();
-            }}
-          >
-            {leaving ? "Yuklanmoqda…" : "Chiqish"}
-          </PillAction>
-        </div>
-      </div>
     </div>
   );
 }

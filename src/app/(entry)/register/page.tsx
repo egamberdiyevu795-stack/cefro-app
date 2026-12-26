@@ -8,6 +8,7 @@ import { WELCOME_PATH } from "@/features/entry/welcome";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { REGISTER, entryHref } from "@/features/entry/content";
 import { emailAvailable } from "@/server/email/email";
+import { mockLink } from "@/features/demo/demo-mode";
 import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFrame";
 
 export const metadata: Metadata = { title: "Hisob ochish" };
@@ -28,7 +29,7 @@ export default async function Page(props: PageProps<"/register">) {
   const mock = isMockQuery(query);
   const bot = mock ? null : telegramBotName();
   return (
-    <EntryFrame mock={mock}>
+    <EntryFrame mock={mock} back={{ href: mockLink("/", mock), label: "Orqaga" }}>
       {mock && <DemoLabel variant="entry" className="w-fit bg-card" />}
       <section className="space-y-3">
         <EntryHeading>{REGISTER.heading}</EntryHeading>

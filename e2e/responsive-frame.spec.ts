@@ -64,6 +64,15 @@ for (const url of ["/dashboard?mock=1", "/lessons?mock=1", "/result?mock=1"]) {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(url);
+    if (url.startsWith("/result")) {
+      // A page inside a tab: on phones the way back takes the logo's place, in line with the page content.
+      const back = (await page.getByTestId("back-link").boundingBox())!;
+      const main = (await page.locator("main").boundingBox())!;
+      expect(Math.round(back.x)).toBe(Math.round(main.x));
+      expect(back.y + back.height).toBeLessThanOrEqual(main.y);
+      expect(await page.locator("a:visible").filter({ hasText: /^CEFRO$/ }).count()).toBe(0);
+      return;
+    }
     const phone = await page.evaluate(() => {
       const logos = [...document.querySelectorAll<HTMLAnchorElement>("a")].filter((a) => a.textContent?.trim() === "CEFRO" && a.offsetParent);
       const logo = logos[0].getBoundingClientRect();

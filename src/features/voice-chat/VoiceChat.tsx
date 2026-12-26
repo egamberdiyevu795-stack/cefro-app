@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/features/shell/BackLink";
 import { useEffect, useRef, useState } from "react";
 import { Icon, PillAction, PillButton, cx, styles } from "@/components/ds";
 import { LogoMark } from "@/components/ds/LogoLockup";
@@ -455,11 +455,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     <main className="fixed inset-0 z-50 flex justify-center bg-page font-ui text-fg" data-testid="voice-chat" data-phase={phase} data-hands={hands}>
       <div className="flex h-full w-full max-w-md flex-col px-4 pb-5 pt-3">
         <header className="flex items-center justify-between">
-          <Link href={backHref} aria-label={say.back} className={round}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m14.5 5-7 7 7 7" />
-            </svg>
-          </Link>
+          <BackLink href={backHref} label={say.back} iconOnly testId="voice-back" />
           <div className="flex items-center gap-2.5">
             <LogoMark className="size-9 text-fg" />
             <div>

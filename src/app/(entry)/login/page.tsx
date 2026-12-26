@@ -7,6 +7,7 @@ import { telegramBotName } from "@/server/auth/telegram-plugin";
 import { safeNextPath } from "@/features/account/safe-next";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { SIGN_IN, entryHref } from "@/features/entry/content";
+import { mockLink } from "@/features/demo/demo-mode";
 import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFrame";
 import { emailAvailable } from "@/server/email/email";
 import { isSignedIn } from "@/server/identity/current-user";
@@ -25,7 +26,7 @@ export default async function Page(props: PageProps<"/login">) {
   if (!mock && (await isSignedIn())) redirect(next === "/" ? "/dashboard" : next);
   const bot = mock ? null : telegramBotName();
   return (
-    <EntryFrame mock={mock}>
+    <EntryFrame mock={mock} back={{ href: mockLink("/", mock), label: "Orqaga" }}>
       {mock && <DemoLabel variant="entry" className="w-fit bg-card" />}
       <EntryHeading>{SIGN_IN.heading}</EntryHeading>
       <Card>

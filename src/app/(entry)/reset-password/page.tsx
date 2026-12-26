@@ -3,6 +3,7 @@ import { Card, DemoLabel } from "@/components/ds";
 import { ResetPasswordForm } from "@/features/account/PasswordResetForms";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { RESET, entryHref } from "@/features/entry/content";
+import { mockLink } from "@/features/demo/demo-mode";
 import { EntryFrame, EntryHeading } from "@/features/entry/EntryFrame";
 
 export const metadata: Metadata = { title: "Yangi parol tanlang", referrer: "no-referrer" };
@@ -17,7 +18,7 @@ export default async function Page(props: PageProps<"/reset-password">) {
   const mock = isMockQuery(query);
   const token = typeof query.token === "string" ? query.token : "";
   return (
-    <EntryFrame mock={mock}>
+    <EntryFrame mock={mock} back={{ href: mockLink("/login", mock), label: "Orqaga" }}>
       {mock && <DemoLabel variant="entry" className="w-fit bg-card" />}
       <section className="space-y-3">
         <EntryHeading>{RESET.heading}</EntryHeading>

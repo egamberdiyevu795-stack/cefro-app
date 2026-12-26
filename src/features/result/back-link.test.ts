@@ -14,10 +14,10 @@ describe("resultBack: where a part's result leads back to", () => {
     expect(resultBack({ referer: `https://cefro.example/practice/mock/${MOCK}`, mockId: MOCK })).toEqual({ href: `/practice/mock/${MOCK}`, label: "Mock imtihon" });
   });
 
-  it("nothing (the shell's default) for a single practice, an unknown or broken referrer", () => {
-    expect(resultBack({ referer: null, mockId: null })).toBeUndefined();
-    expect(resultBack({ referer: "not a url", mockId: null })).toBeUndefined();
-    expect(resultBack({ referer: "https://cefro.example/practice", mockId: null })).toBeUndefined();
+  it("Tarix, where every result is kept, for a single practice, an unknown or broken referrer", () => {
+    expect(resultBack({ referer: null, mockId: null })).toEqual({ href: "/history", label: "Tarix" });
+    expect(resultBack({ referer: "not a url", mockId: null })).toEqual({ href: "/history", label: "Tarix" });
+    expect(resultBack({ referer: "https://cefro.example/practice", mockId: null })).toEqual({ href: "/history", label: "Tarix" });
   });
 
   it("never builds a link that leaves the site, whatever the referrer says", () => {

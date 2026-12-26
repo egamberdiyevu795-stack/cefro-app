@@ -40,7 +40,7 @@ export default async function FullMockPage(props: PageProps<"/practice/mock">) {
     for (const part of MOCK_PARTS) ids[part] = pickTaskForPart(mockTasksForPart(part), [], () => 0)?.id;
     const scale = Number(one(query.timeScale));
     return (
-      <AppShell flags={flags} account="mock">
+      <AppShell flags={flags} account="mock" back={{ href: "/practice?mock=1", label: "Mashq" }}>
         <FullMockRunner
           mock
           plans={buildMockPlan(MOCK_PARTS, ids)}
@@ -66,7 +66,7 @@ export default async function FullMockPage(props: PageProps<"/practice/mock">) {
   const plans = buildMockPlan(todo, await planMockTasks(userId, todo));
 
   return (
-    <AppShell flags={flags} account="real">
+    <AppShell flags={flags} account="real" back={{ href: "/practice", label: "Mashq" }}>
       <FullMockRunner mock={false} plans={plans} finished={finished} lock={lock} />
     </AppShell>
   );

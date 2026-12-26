@@ -1,5 +1,7 @@
 "use client";
 
+import { LeaveGuard } from "@/features/shell/LeaveGuard";
+import { openInPlace } from "@/features/shell/nav-trail";
 import { lessonsMapHref } from "@/features/lessons/part-map";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -305,7 +307,8 @@ export function PracticeExperience({
         // A retry of a saved run (the /result prototype) gets the saved runs' retry result; everything else this task's
         // own demo result (a retry of a demo result is judged against its goal).
         const retryOf = state.retryOf;
-        router.push(
+        openInPlace(
+          router,
           retryOf && mock.retry ? mockScoringHref(mock.retry) : demoScoringHref(taskId, retryOf && mock.demoRetry ? mock.demoRetry : null, lesson),
         );
         return;
@@ -372,7 +375,7 @@ export function PracticeExperience({
       recorder.discard();
       recorder.releaseStream(); // turn the microphone off while reading feedback
       // Scoring…, then the result, at the attempt's own address: a reload or a link reopens it.
-      router.push(`/result/${encodeURIComponent(attempt.id)}${lesson ? `?lesson=${lesson}` : ""}`);
+      openInPlace(router, `/result/${encodeURIComponent(attempt.id)}${lesson ? `?lesson=${lesson}` : ""}`);
     } catch (error) {
       const message = error instanceof ApiError ? error.userMessage : "Javobingizni yuborishda xato yuz berdi.";
       track("upload_failed", { taskId, properties: { code: error instanceof ApiError ? error.code : "unknown" } });
@@ -402,12 +405,6 @@ export function PracticeExperience({
 
   // ── Page-level behaviour ─────────────────────────────────────────
   const hasUnsentRecording = ["recording", "review", "uploading", "uploadFailed"].includes(phase.kind);
-  useEffect(() => {
-    if (!hasUnsentRecording) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [hasUnsentRecording]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -562,6 +559,7 @@ export function PracticeExperience({
 
   return (
     <div className="space-y-4">
+      {hasUnsentRecording && !embedded && <LeaveGuard />}
       {/* Mock mode scores nothing (Finish opens the demo result); a mock retry's goal comes from a saved demo run. */}
       {isMock && <DemoLabel variant="mode" className="bg-card" />}
       {pageError && <InlineNotice title="Nimadir xato ketdi.">{pageError}</InlineNotice>}

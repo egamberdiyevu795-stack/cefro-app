@@ -35,7 +35,7 @@ export default async function Page(props: PageProps<"/telegram">) {
     if (userId) await capturePostHogEvent(userId, "telegram_gate_shown", { step, account: signedIn ? "email" : "visitor" });
   }
   return (
-    <EntryFrame mock={false}>
+    <EntryFrame mock={false} back={{ href: "/dashboard", label: "Orqaga" }}>
       <EntryHeading>{copy.title}</EntryHeading>
       <Card>
         <p className="mb-5 text-body text-fg">{copy.body}</p>

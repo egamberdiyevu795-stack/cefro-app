@@ -67,7 +67,7 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
     const result = previous?.evaluation && isMultilevelQ8(previous.evaluation.result) ? previous.evaluation.result : null;
     const focus = result?.retry_focus[0];
     return (
-      <AppShell flags={flags} account="real">
+      <AppShell flags={flags} account="real" back={{ href: "/practice", label: "Mashq" }}>
         <Part3Practice
           mode="real"
           task={toPublicArgumentTask(task)}
@@ -92,7 +92,7 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
   const lock = parseLockPreview(one(query.consent));
 
   return (
-    <AppShell flags={flags} account="mock">
+    <AppShell flags={flags} account="mock" back={{ href: "/practice?mock=1", label: "Mashq" }}>
       <Part3Practice
         task={toPublicArgumentTask(task)}
         lock={lock}

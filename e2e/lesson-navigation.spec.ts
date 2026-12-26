@@ -21,8 +21,8 @@ test("back, phone back, exit confirmation and resume; gap labels; the map", asyn
   await page.goto("/learn/part-2-lesson-2?mock=1");
   await expect(page.getByTestId("lesson-step")).toHaveText("Qadam 1/8");
   await expect(page.getByTestId("demo-label")).toHaveText("Namuna rejimi. Hech narsa saqlanmaydi.");
-  // Step 1: no ‹ and no "Orqaga" (✕ exits); the top bar's title keeps its place.
-  await expect(page.getByTestId("lesson-back")).toHaveCount(0);
+  // Step 1: ‹ leads out of the lesson, so there is no "Orqaga" beside the black button yet.
+  await expect(page.getByTestId("lesson-back")).toHaveAttribute("aria-label", "Orqaga");
   await expect(page.getByTestId("lesson-back-button")).toHaveCount(0);
   await next(page);
   // From step 2: the dark 24px ‹ in a 44×44 tap area, and "Orqaga" (1/3 width, outlined) left of the black button (2/3).
@@ -106,7 +106,7 @@ test.describe("iPhone", () => {
     await expect(screen(page)).toHaveAttribute("data-screen", "l2-2");
     await page.goBack();
     await expect(screen(page)).toHaveAttribute("data-screen", "l2-1");
-    await expect(page.getByTestId("lesson-back")).toHaveCount(0); // step 1
+    await expect(page.getByTestId("lesson-back-button")).toHaveCount(0); // step 1
     await page.goForward();
     await expect(screen(page)).toHaveAttribute("data-screen", "l2-2");
     await page.goForward();

@@ -35,7 +35,7 @@ export default async function Part3ResultPage(props: PageProps<"/result/part3">)
 
   if (query.state === "scoring") {
     return (
-      <AppShell flags={flags} account="mock">
+      <AppShell flags={flags} account="mock" back={{ href: "/history?mock=1", label: "Tarix" }}>
         <ScoringResult
           demo
           state={{
@@ -61,7 +61,7 @@ export default async function Part3ResultPage(props: PageProps<"/result/part3">)
     isDevelopmentProvider: evaluation.isDevelopmentProvider,
   });
   return (
-    <AppShell flags={flags} account="mock">
+    <AppShell flags={flags} account="mock" back={{ href: "/history?mock=1", label: "Tarix" }}>
       <Part3ScoredResult
         explain
         quickWins

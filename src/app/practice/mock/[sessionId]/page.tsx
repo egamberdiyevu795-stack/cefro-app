@@ -48,7 +48,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
     if (sessionId !== DEMO_MOCK_ID) notFound();
     const flags: FeatureFlags = query.flags === "off" ? allFlags(false) : FEATURE_FLAGS;
     return (
-      <AppShell flags={flags} account="mock">
+      <AppShell flags={flags} account="mock" back={{ href: "/practice?mock=1", label: "Mashq" }}>
         <MockResult initial={await demoMockResult(demoMockOptions(query))} demo explain quickWins practiceHref="/practice?mock=1" pricingHref="/pricing?manba=mock-natija&mock=1" />
       </AppShell>
     );
@@ -69,7 +69,7 @@ export default async function MockResultPage(props: PageProps<"/practice/mock/[s
     </>
   );
   return (
-    <AppShell flags={FEATURE_FLAGS} account="real">
+    <AppShell flags={FEATURE_FLAGS} account="real" back={{ href: "/practice", label: "Mashq" }}>
       <MockResult initial={result} explain={await explainV2For()} quickWins={await quickWinsFor()} practiceHref="/practice" pricingHref="/pricing?manba=mock-natija" retryNote={await retryNoteFor(userId!)} after={after} coach={(await canTalkToCefro(userId)) ? <VoiceChatCard mockId={result.id} /> : null} />
     </AppShell>
   );

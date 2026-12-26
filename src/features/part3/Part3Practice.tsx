@@ -1,5 +1,7 @@
 "use client";
 
+import { LeaveGuard } from "@/features/shell/LeaveGuard";
+import { openInPlace } from "@/features/shell/nav-trail";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoLabel } from "@/components/ds";
@@ -183,7 +185,7 @@ export function Part3Practice({
         });
         recorder.discard();
         recorder.releaseStream();
-        router.push(`/result/${encodeURIComponent(attempt.id)}`);
+        openInPlace(router, `/result/${encodeURIComponent(attempt.id)}`);
       } catch (error) {
         setPhase({ kind: "uploadFailed", message: error instanceof ApiError ? error.userMessage : "Javobingizni yuborishda xato yuz berdi." });
       } finally {
@@ -227,7 +229,7 @@ export function Part3Practice({
     // Mock mode: nothing is uploaded. The microphone goes off and the demo "Baholanmoqda…" takes over.
     recorder.discard();
     recorder.releaseStream();
-    router.push(part3ResultHref(nextPart3Key(task.id, chosen, retryOf), { scoring: true }));
+    openInPlace(router, part3ResultHref(nextPart3Key(task.id, chosen, retryOf), { scoring: true }));
   }, [recorder, router, task.id, chosen, retryOf, isReal, submit, embedded]);
 
   const deadline = phase.kind === "preparing" || phase.kind === "recording" ? phase.endsAt : null;
@@ -247,12 +249,6 @@ export function Part3Practice({
 
   // Real mode: leaving while the answer is being recorded or not yet sent would lose it.
   const hasUnsent = isReal && (phase.kind === "recording" || phase.kind === "sending" || phase.kind === "uploadFailed");
-  useEffect(() => {
-    if (!hasUnsent) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [hasUnsent]);
 
   // An upload that failed because the device went offline is sent again as soon as it is back online.
   useEffect(() => {
@@ -348,6 +344,7 @@ export function Part3Practice({
 
   return (
     <div className="space-y-4">
+      {hasUnsent && !embedded && <LeaveGuard />}
       {!isReal && !embedded && <DemoLabel variant="mode" className="bg-card" />}
       {pageError && <InlineNotice title="Nimadir xato ketdi.">{pageError}</InlineNotice>}
       {content}

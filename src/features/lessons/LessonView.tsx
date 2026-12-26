@@ -151,13 +151,9 @@ function LessonBody({ lesson }: { lesson: Lesson }) {
  * works and the examples. No "why" (it is filled from one student's result), no drill recorder and no Retry, so no
  * black button.
  */
-export function TeacherLessonView({ lesson, backHref, demo }: { lesson: Lesson; backHref: string; demo: boolean }) {
+export function TeacherLessonView({ lesson, demo }: { lesson: Lesson; demo: boolean }) {
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 lg:mx-0" data-testid="lesson">
-      <Link href={backHref} className={cx("inline-flex min-h-11 items-center gap-1 justify-self-start text-label text-fg-muted hover:text-fg", styles.FOCUS_RING)}>
-        <Icon name="chevronDown" size={14} className="rotate-90" />
-        Class
-      </Link>
       <Card aria-labelledby="lesson-title">
         {demo && <DemoLabel variant="class" className="mb-3" />}
         <p className="text-caption text-fg-muted">Lesson · read-only</p>

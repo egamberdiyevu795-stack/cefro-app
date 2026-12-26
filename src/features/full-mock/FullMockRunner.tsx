@@ -1,5 +1,7 @@
 "use client";
 
+import { LeaveGuard } from "@/features/shell/LeaveGuard";
+import { openInPlace } from "@/features/shell/nav-trail";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from "react";
 import { DemoLabel } from "@/components/ds";
@@ -135,7 +137,7 @@ export function FullMockRunner({
     if (mock) {
       dispatch({ type: "allSent" });
       if (laptop) laptop.onDone();
-      else router.push(DEMO_MOCK_HREF);
+      else openInPlace(router, DEMO_MOCK_HREF);
       return;
     }
     const mockId = sessionId;
@@ -148,7 +150,7 @@ export function FullMockRunner({
         setFinishError(null);
         dispatch({ type: "allSent" });
         if (laptop) laptop.onDone();
-        else router.push(`/practice/mock/${encodeURIComponent(mockId)}`);
+        else openInPlace(router, `/practice/mock/${encodeURIComponent(mockId)}`);
       })
       .catch((error) => !cancelled && setFinishError(error instanceof ApiError ? error.userMessage : "Mockni yopib bo’lmadi. Qayta urinib ko’ring."));
     return () => {
@@ -168,12 +170,6 @@ export function FullMockRunner({
 
   // Leaving while a part is being recorded, or before every part reached the server, would lose answers.
   const unsent = !mock && (state.phase === "playing" || (state.phase === "sending" && !everySent));
-  useEffect(() => {
-    if (!unsent) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsent]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -216,6 +212,7 @@ export function FullMockRunner({
 
   return (
     <div className="space-y-4">
+      {unsent && <LeaveGuard />}
       {mock && !laptop && <DemoLabel variant="mode" className="bg-card" />}
       {content}
     </div>

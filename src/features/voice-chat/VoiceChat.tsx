@@ -21,6 +21,8 @@ const NOBODY_MS = 20_000;
 const TAP_MS = 350;
 /** How long a tap waits for a sleeping speaker to wake before a new one is made (after a phone call). */
 const WAKE_MS = 400;
+/** This close to the end of the talk counts as "at the bottom", so the newest words are followed. */
+const BOTTOM_PX = 48;
 /** Spoken Uzbek, letters a second: only until the whole voice has arrived and its real length is known. */
 const LETTERS_A_SECOND = 13;
 
@@ -76,6 +78,8 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   const [over, setOver] = useState(false);
   const [refused, setRefused] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  /** The student opened the folded question card again during the talk. */
+  const [unfolded, setUnfolded] = useState(false);
 
   const live = useRef(freshLive());
   const turns = useRef<VoiceTurn[]>([]);
@@ -248,6 +252,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     const ms = clockNow() - l.since;
     const id = ++ids.current;
     setLocked(false);
+    atBottom.current = true;
     setMessages((all) => [...all, { id, from: "student", ms, bars: toBars(l.levels), text: "" }]);
     mic.current?.source.disconnect();
     take.current = null;
@@ -391,6 +396,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     quiet();
     turns.current = [];
     setMessages([]);
+    setUnfolded(false);
     setOver(false);
     setLocked(false);
     setNote(null);
@@ -533,9 +539,25 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     };
   }, [mock]);
 
+  // The talk follows the newest words only while the student is at the bottom: scrolled up to read, it stays where they are
+  // (it pulled them down at every word before, 26 Dec). Their own turn brings them back down.
+  const atBottom = useRef(true);
+  const followed = useRef(0);
   useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
+    const el = list.current;
+    if (!el || !atBottom.current) return;
+    followed.current = el.scrollHeight - el.clientHeight;
+    el.scrollTop = followed.current;
   }, [messages, phase, said]);
+  const scrolled = () => {
+    const el = list.current;
+    if (!el) return;
+    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_PX;
+  };
+
+  // The question card folds to one line once the talk starts, so the talk has room (on a short laptop screen it had none).
+  const started = messages.length > 0;
+  const questionOpen = !started || unfolded;
 
   const status = phase === "idle" ? say.ready : phase === "listening" ? say.listening : phase === "thinking" ? say.thinking : say.speaking;
   const hint =
@@ -546,7 +568,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
 
   return (
     <main className="fixed inset-0 z-50 flex justify-center bg-page font-ui text-fg" data-testid="voice-chat" data-phase={phase} data-hands={hands}>
-      <div className="flex h-full w-full max-w-md flex-col px-4 pb-5 pt-3">
+      <div className="flex h-full w-full max-w-md flex-col px-4 pb-5 pt-3 lg:max-w-2xl">
         <header className="flex items-center justify-between">
           <Link href={backHref} aria-label={say.back} className={round}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -585,15 +607,25 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
                 </button>
               )}
             </div>
-            <p className="mt-1 text-title font-medium" lang="en">
-              {question}
-            </p>
-            {coach?.details.map((detail) => (
+            <button
+              type="button"
+              onClick={() => setUnfolded(!questionOpen)}
+              aria-expanded={questionOpen}
+              disabled={!started}
+              className={cx("mt-1 flex w-full items-start gap-2 text-left disabled:cursor-default", styles.FOCUS_RING)}
+              data-testid="voice-question-toggle"
+            >
+              <span className={cx("min-w-0 flex-1 text-title font-medium", !questionOpen && "truncate")} lang="en">
+                {question}
+              </span>
+              {started && <Icon name="chevronDown" size={20} className={cx("mt-0.5 shrink-0 text-fg-muted transition-transform", questionOpen && "rotate-180")} />}
+            </button>
+            {questionOpen && coach?.details.map((detail) => (
               <p key={detail} className="mt-1.5 text-body text-fg-muted" lang="en">
                 {detail}
               </p>
             ))}
-            {coach && coach.images.length > 0 && (
+            {questionOpen && coach && coach.images.length > 0 && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {coach.images.map((image) => (
                   // eslint-disable-next-line @next/next/no-img-element -- the exam's own small pictures, as on its result page
@@ -604,7 +636,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
           </section>
         )}
 
-        <div ref={list} className="mt-3 min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" data-testid="voice-messages">
+        <div ref={list} onScroll={scrolled} className="mt-3 min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" data-testid="voice-messages">
           <div className="flex min-h-full flex-col justify-end gap-3 py-2">
             {messages.length === 0 && phase === "idle" && <p className="mb-auto mt-auto px-6 text-center text-lead text-fg-muted">{!coach ? say.empty : single ? say.answerEmpty : say.coachEmpty}</p>}
             {messages.map((m, i) =>

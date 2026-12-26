@@ -244,3 +244,40 @@ test("a phone call in the middle of a talk: it stops, says so, and the next pres
   });
   expect(after).toEqual({ speakers: 2, running: "running", mics: 2 });
 });
+
+test("a short laptop screen: the question folds once the talk starts, and scrolling up to read is not pulled back down", async ({ page }) => {
+  test.setTimeout(180_000);
+  await register(page, `voice-desk-owner-${run}@example.com`);
+  await page.setViewportSize({ width: 1366, height: 608 }); // the owner's laptop, 26 Dec
+  await page.goto("/practice/talk");
+  const chat = page.getByTestId("voice-chat");
+  const mic = page.getByTestId("voice-mic");
+  const list = page.getByTestId("voice-messages");
+  await expect(page.getByTestId("voice-question-toggle")).toBeDisabled(); // open before the talk, nothing to fold
+
+  const turn = async (ms: number) => {
+    await mic.hover();
+    await page.mouse.down();
+    await expect(chat).toHaveAttribute("data-phase", "listening");
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+  };
+  await turn(1500);
+  await expect(page.getByTestId("voice-question-toggle")).toHaveAttribute("aria-expanded", "false");
+  expect((await page.getByTestId("voice-question").boundingBox())!.height).toBeLessThan(140);
+  await expect(page.getByTestId("voice-cefro").last()).toBeInViewport({ ratio: 1 });
+  await expect(chat).toHaveAttribute("data-phase", "idle", { timeout: 60_000 });
+  await turn(1200);
+  await expect(chat).toHaveAttribute("data-phase", "speaking");
+  await shot(page, "desk-1-folded");
+
+  // While he speaks, the student scrolls up to read: the page stays there, word after word.
+  await list.evaluate((el) => (el.scrollTop = 0));
+  await list.dispatchEvent("scroll");
+  await page.waitForTimeout(1500);
+  expect(await list.evaluate((el) => el.scrollTop)).toBeLessThan(5);
+
+  // The question opens again with a tap.
+  await page.getByTestId("voice-question-toggle").click();
+  await expect(page.getByTestId("voice-question-toggle")).toHaveAttribute("aria-expanded", "true");
+});

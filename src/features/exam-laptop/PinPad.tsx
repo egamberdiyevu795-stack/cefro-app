@@ -36,7 +36,7 @@ export function PinPad({ name, onSubmit, onCancel, hint }: { name: string; onSub
   return (
     <Card aria-labelledby="pin-title" className="mx-auto w-full max-w-md" data-testid="pin-pad">
       <p className="text-caption text-fg-muted">Sinf PIN’i</p>
-      <h1 id="pin-title" className="mt-1 text-heading font-medium tracking-[-0.02em] text-fg">
+      <h1 id="pin-title" className="mt-1 text-heading font-semibold tracking-[-0.02em] text-fg">
         {name}
       </h1>
       <p className="mt-1 text-body text-fg-muted">4 xonali PIN’ingizni yozing.</p>

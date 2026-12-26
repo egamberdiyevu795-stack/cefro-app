@@ -1,5 +1,6 @@
 "use client";
 
+import { StopButton } from "./StopButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, Segmented, cx } from "@/components/ds";
 import { COMPARE_COPY, COPY } from "@/content/lesson-flow/part3-b2-copy";
@@ -377,9 +378,7 @@ export function SayView({ cardId, points, onDone }: { cardId: string; points: Pa
                 {COPY.say}
               </PillAction>
             ) : (
-              <PillAction size="lg" icon="stop" className="w-full" onClick={() => void take.stop()} testId="p3-say-stop">
-                To’xtatish
-              </PillAction>
+              <StopButton size="lg" className="w-full" onStop={() => void take.stop()} testId="p3-say-stop" />
             )}
             {take.phase === "recording" ? (
               <PillAction size="md" variant="light" icon="retry" className="w-full" onClick={() => void take.reset()} testId="p3-say-restart">
@@ -673,9 +672,9 @@ export function AnswerView({ cardId, prep, mode = LESSON4_MODE, onDone }: { card
               {COPY.say}
             </PillAction>
           ) : (
-            <PillAction size="lg" icon="stop" className="w-full" onClick={() => void take.stop()} disabled={!recording} testId="p3-answer-stop">
+            <StopButton size="lg" className="w-full" onStop={() => void take.stop()} disabled={!recording} testId="p3-answer-stop">
               {COPY.finished}
-            </PillAction>
+            </StopButton>
           )}
           {recording && (
             <>
@@ -930,9 +929,7 @@ export function FlipView({ side, onDone }: { side: "advantages" | "disadvantages
                 {COPY.say}
               </PillAction>
             ) : (
-              <PillAction size="lg" icon="stop" className="w-full" onClick={() => void take.stop()} testId="p3-flip-stop">
-                To’xtatish
-              </PillAction>
+              <StopButton size="lg" className="w-full" onStop={() => void take.stop()} testId="p3-flip-stop" />
             )}
             {take.phase === "recording" ? (
               <PillAction size="md" variant="light" icon="retry" className="w-full" onClick={() => void take.reset()} testId="p3-flip-restart">

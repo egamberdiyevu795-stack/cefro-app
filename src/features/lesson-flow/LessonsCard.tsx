@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, PillButton, SegmentBar } from "@/components/ds";
+import { Card, PillButton, SegmentBar, cx } from "@/components/ds";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { mockLink } from "@/features/demo/demo-mode";
 import type { LessonProgress } from "@/domain/lessons/progress";
@@ -68,31 +68,23 @@ export function LessonsCard({
     const minutes = lesson.kind === "intro" ? SPEAKING_INTRO.minutes : at?.minutes;
     const doneInPart = map?.filter((l) => progress?.done[l.step]).length ?? 0;
     return (
-      <Card className={className} data-testid="lessons-card" data-lesson={lesson.kind} data-main="1" lang="uz">
-        <p className="flex items-center justify-between gap-3">
-          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-label font-semibold text-accent-strong">{LESSONS_CARD_COPY.today}</span>
-          {minutes !== undefined && <span className="text-label text-fg-muted">{minutes} daqiqa</span>}
+      // The same three lines as its neighbours on Home (the mock, the exam date): title, one grey line, button at the bottom.
+      <Card className={cx("flex flex-col", className)} data-testid="lessons-card" data-lesson={lesson.kind} data-main="1" lang="uz">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-title font-medium tracking-[-0.01em] text-fg" data-testid="lessons-card-line">
+            {lesson.name}
+          </h2>
+          <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-label font-semibold text-accent-strong">{LESSONS_CARD_COPY.today}</span>
+        </div>
+        <p className="mt-1 text-label text-fg-muted">
+          {[map && `${doneInPart} / ${map.length} tugallandi`, minutes !== undefined && `${minutes} daqiqa`].filter(Boolean).join(" · ")}
         </p>
-        <h2 className="mt-3 text-title font-semibold tracking-[-0.01em] text-fg" data-testid="lessons-card-line">
-          {lesson.name}
-        </h2>
-        {map && (
-          <>
-            <SegmentBar filled={doneInPart} total={map.length} className="mt-4" />
-            <p className="mt-2 text-label text-fg-muted">
-              {doneInPart} / {map.length} tugallandi
-            </p>
-          </>
-        )}
-        <PillButton href={mockLink(lesson.href, demo)} size="lg" className="mt-4 w-full">
-          {lesson.kind === "continue" ? LESSONS_CARD_COPY.continueButton : "Darsni boshlash"}
-        </PillButton>
-        {/* A brand-new student has one way on; the list of lessons waits until they have done the first. */}
-        {lesson.kind !== "intro" && (
-          <PillButton href={mockLink("/lessons", demo)} variant="quiet" className="mt-2 w-full">
-            Darslarni ochish
+        {map && <SegmentBar filled={doneInPart} total={map.length} className="mt-3" />}
+        <div className="mt-auto flex flex-wrap gap-2 pt-4">
+          <PillButton href={mockLink(lesson.href, demo)} size="lg" className="w-full sm:w-auto">
+            {lesson.kind === "continue" ? LESSONS_CARD_COPY.continueButton : "Darsni boshlash"}
           </PillButton>
-        )}
+        </div>
       </Card>
     );
   }

@@ -179,6 +179,32 @@ the logo and no back. Beside a page title it is the circle alone. In a lesson �
 While an answer is recorded or not yet sent, `LeaveGuard` asks before any way out. A new page inside a tab passes `back` to
 `AppShell`; never write another back link.
 
+**Desktop pages (26 Dec):** every page uses the whole frame. Two columns that each keep their own height (Home, Hisob, a mock's
+result), never shared rows: a short card stretched to its neighbour shows as an empty white field. Buttons are as wide as their
+words from 640 px up. On phones the columns dissolve into one list (`contents` and `order`).
+
+**One look on every page (26 Dec, owner: "make everything consistent"):** check a new page against this list.
+- **Title:** `PageTitle` (28/600), one per page. A tab, a lessons list and a signed-out page have it above the cards; a page with one task
+  (mock start, a brief, prices, join a class) has it in its first card. 36 px is for scores only. Home has none.
+- **Card title:** 17/500. With a list or text under it: `CardHeader` (with its line). An action card (title, one grey line, one button) has no line.
+- **Card:** radius 24, padding 24 (20 on phones). Nothing floats outside a card, buttons included.
+- **Buttons:** the black one is always `size="lg"` (48), and so is a grey one beside it; other grey ones 44; small chips 36. From 640 px a
+  button is as wide as its words (signed-out forms: as wide as the form). `variant="light"` only on a grey well: on white it reads as text.
+- **Place:** in the app frame everything starts at the left edge of the content; a page never centres a narrow column there. Signed-out pages
+  (`EntryFrame`) are one centred column, and the logo and ‹ stand in the same column.
+- **Frame:** the lessons lists (`/learn`, `/learn?part=1`, `/learn/part-3`) stand in `AppShell` like every page. Only a running lesson is full screen.
+- **Home's first row:** lesson | full mock | exam date, three equal cards with title, line and button level. No picture.
+- **Back** names the page it opens; "Orqaga" only on the signed-out forms (icon only, for screen readers).
+
+**Exam parts:** `PartNumber` (1.1, 1.2, 2, 3) leads a part's card; no pictures there. A card does one job: the whole of it opens one
+page. Home leads with the next lesson (black) and always has a grey way to the full mock (`HomeMockCard`).
+
+**Every tap is answered:** `NavProgress` dims the tapped link and shows the bar; with no internet it says so and stays. A lesson's
+stop is always `StopButton`. "Davom etish" is the next step only; more of the same screen is "Davomini o’qish".
+
+**Paid AI check:** one message everywhere (`CREDITS_COPY.practiceTitle`, `practicePaid`, `mockPaid`): what opens it and the price.
+Never "balans", "paket" or "ruxsat". A visitor is told before signing up. Check locks with `ACCESS_LIMITS=on`: mock mode hides them.
+
 ## Feature flags
 
 **No control that does nothing** (launch cleanup, 2026-11-08). The designed-but-unbuilt "Coming soon" controls are

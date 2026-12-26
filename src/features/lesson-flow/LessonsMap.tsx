@@ -4,8 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { mergeProgress, parseProgress, type LessonProgress } from "@/domain/lessons/progress";
-import { BackLink } from "@/features/shell/BackLink";
-import { DemoLabel, Icon, SegmentBar, cx } from "@/components/ds";
+import { Card, DemoLabel, Icon, PageTitle, PillAction, SegmentBar, cx, styles } from "@/components/ds";
 import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, timeLeftText, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
 import { PROGRESS_EVENT, readStore, seedFromServer, setWordsOwner } from "./progress";
@@ -73,7 +72,6 @@ const STATE_TEXT: Record<MapState, string> = { done: "Tugallangan", current: "Ho
 export function LessonsMap({
   owner,
   demo,
-  backHref,
   server,
   part = 2,
   oneDay = false,
@@ -81,7 +79,6 @@ export function LessonsMap({
 }: {
   owner: string;
   demo: boolean;
-  backHref: string;
   server?: LessonProgress;
   part?: 2 | 3 | "1.1" | "1.2";
   oneDay?: boolean;
@@ -108,20 +105,14 @@ export function LessonsMap({
   const timeLeft = progress ? timeLeftText(minutesLeft(progress.done, [MAP])) : null;
   const href = (step: string) => mockLink(`/learn/${step}`, demo);
   return (
-    <div className="min-h-dvh bg-page font-ui text-fg" data-testid="lessons-map">
-      <div className="mx-auto w-full max-w-xl px-4 pb-10">
-        <header className="flex h-14 items-center gap-3 pt-2">
-          <BackLink href={backHref} label={part === "1.1" || part === "1.2" ? "Part 1" : "Darslar"} iconOnly testId="map-back" />
-          <h1 className="min-w-0 flex-1 text-title font-semibold tracking-[-0.01em]">{title} darslari</h1>
-        </header>
-        {demo && <DemoLabel variant="lesson" className="mb-3 bg-card" />}
-
-        <section className="rounded-tile bg-card p-4 shadow-card">
-          <p className="flex items-baseline justify-between text-body font-semibold">
-            <span>{title}</span>
-            <span className="text-label font-medium text-fg-muted tabular-nums" data-testid="map-count">
-              {progress ? `${doneCount} / ${MAP.length} tugallandi` : " "}
-            </span>
+    <div data-testid="lessons-map" className="grid grid-cols-1 gap-4">
+      {demo && <DemoLabel variant="lesson" className="justify-self-start bg-card" />}
+      <PageTitle>{title} darslari</PageTitle>
+      {/* Desktop: the lessons on the left, how far the student is on the right (Home's two columns). Phones: progress, lessons, links. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.46fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+        <Card aria-label={`${title}: bajarilgan darslar`} className="lg:col-start-2">
+          <p className="text-title font-medium tracking-[-0.01em] text-fg tabular-nums" data-testid="map-count">
+            {progress ? `${doneCount} / ${MAP.length} tugallandi` : " "}
           </p>
           {/* Only the next lesson's minutes (23 Dec): the whole part's time read like a long queue. Kept for screen readers. */}
           {timeLeft && (
@@ -129,10 +120,10 @@ export function LessonsMap({
               {timeLeft}
             </p>
           )}
-          <SegmentBar filled={doneCount} total={MAP.length} className="mt-3" />
-        </section>
+          <SegmentBar filled={doneCount} total={MAP.length} className="mt-4" />
+        </Card>
 
-        <ol className="mt-4 space-y-1 rounded-card bg-card p-2 shadow-card" aria-label={`${title} darslari`}>
+        <ol className="space-y-1 rounded-card bg-card p-2 shadow-card sm:p-3 lg:col-start-1 lg:row-span-2 lg:row-start-1" aria-label={`${title} darslari`}>
           {MAP.map((lesson, i) => {
             const isFocus = lesson.step === focused;
             // From a report (Umid, 21 Dec): the focused lesson is the "current" one; every other unfinished lesson is grey
@@ -208,25 +199,18 @@ export function LessonsMap({
           })}
         </ol>
 
-        {part === "1.1" && (
-          <button
-            type="button"
-            onClick={() => setAnswersOpen(true)}
-            data-testid="map-my-answers"
-            className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full bg-card text-label font-medium shadow-card hover:bg-well focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            Mening javoblarim
-          </button>
-        )}
-        {answersOpen && <MyAnswersSheet onClose={() => setAnswersOpen(false)} />}
-
-        <Link
-          href={href("intro")}
-          className="mt-4 flex min-h-11 items-center justify-center gap-1.5 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg"
-        >
-          <Icon name="info" size={14} /> CEFRO qanday o’rgatadi
-        </Link>
+        <div className="flex flex-col gap-2 lg:col-start-2">
+          {part === "1.1" && (
+            <PillAction variant="light" size="lg" onClick={() => setAnswersOpen(true)} testId="map-my-answers" className="w-full shadow-card">
+              Mening javoblarim
+            </PillAction>
+          )}
+          <Link href={href("intro")} className={cx("flex min-h-11 items-center justify-center gap-1.5 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg", styles.FOCUS_RING)}>
+            <Icon name="info" size={14} /> CEFRO qanday o’rgatadi
+          </Link>
+        </div>
       </div>
+      {answersOpen && <MyAnswersSheet onClose={() => setAnswersOpen(false)} />}
     </div>
   );
 }

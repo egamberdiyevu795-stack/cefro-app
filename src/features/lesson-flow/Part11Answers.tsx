@@ -1,5 +1,6 @@
 "use client";
 
+import { StopButton } from "./StopButton";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import { pickPart11Questions } from "@/content/speaking/part1/part1-1-sets";
@@ -306,9 +307,7 @@ function TakeClock({ phase, t, banner, onStop }: { phase: string; t: number; ban
           <div className="min-h-8">{banner && t >= 20 && <Banner text="0:20 → Tugating" />}</div>
           <Clock label="Javobingiz" elapsed={t} total={30} />
           <TimeBar elapsed={t} total={30} marks={banner ? [20] : []} />
-          <PillAction size="lg" variant="light" icon="stop" className="mt-3 w-full" onClick={onStop} testId="p11-take-stop">
-            To’xtatish
-          </PillAction>
+          <StopButton size="lg" variant="light" className="mt-3 w-full" onStop={onStop} testId="p11-take-stop" />
         </div>
       )}
     </>

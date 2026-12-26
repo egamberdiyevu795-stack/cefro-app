@@ -216,7 +216,7 @@ describe("task list page (/practice)", () => {
     const ids = [...html.matchAll(/<section [^>]*id="(part-[^"]+)"/g)].map((m) => m[1]);
     expect(ids).toEqual(["part-1-1", "part-1-2", "part-2", "part-3"]);
     const section = sectionOf(html, "part-2");
-    expect(section).toContain("Part 2 · Uzun javob");
+    expect(section!.replace(/<[^>]+>/g, "")).toContain("Part 2 · Uzun javob");
     expect(section!.match(/href="\/practice\/speaking\//g)).toHaveLength(7);
   });
 

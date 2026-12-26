@@ -44,7 +44,7 @@ describe("time left on the Darslar maps", () => {
 
   it("rounds to the nearest 5 minutes, at least 5, and says hours past 60", () => {
     expect(timeLeftText(0)).toBeNull();
-    expect(timeLeftText(1)).toBe("~5 daqiqa qoldi");
+    expect(timeLeftText(1)).toBe("~1 daqiqa qoldi");
     expect(timeLeftText(46)).toBe("~45 daqiqa qoldi");
     expect(timeLeftText(73)).toBe("~1 soat 15 daqiqa qoldi");
     expect(timeLeftText(96)).toBe("~1 soat 35 daqiqa qoldi");

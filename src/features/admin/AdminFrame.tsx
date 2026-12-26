@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ADMIN_COPY } from "@/content/copy/admin";
 import { FEATURE_FLAGS } from "@/config/features";
-import { cx, styles } from "@/components/ds";
+import { PageTitle, cx, styles } from "@/components/ds";
 import { AppShell } from "@/features/shell/AppShell";
 import type { Admin } from "@/server/access/admin";
 
@@ -25,7 +25,7 @@ export function AdminFrame({ admin, active, title, children }: { admin: Admin; a
   const owner = admin.role === "owner";
   return (
     <AppShell flags={FEATURE_FLAGS} account="real" back={false} activeHref="/profile">
-      <h1 className="mb-1 text-title font-medium tracking-[-0.01em] text-fg">{title}</h1>
+      <PageTitle className="mb-1">{title}</PageTitle>
       <p className="mb-3 text-label text-fg-muted">
         {admin.email} · {owner ? ADMIN_COPY.roleOwner : ADMIN_COPY.roleManager}
       </p>

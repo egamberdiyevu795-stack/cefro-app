@@ -45,7 +45,7 @@ export default async function JoinClassPage(props: PageProps<"/profile/classes/j
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} activeHref="/profile" back={{ href: accountHref, label: "Hisob" }}>
       {mock && <DemoLabel variant="changes" className="mb-4 bg-card" />}
-      <div className="mx-auto max-w-2xl lg:mx-0">
+      <div className="max-w-2xl">
         <JoinClass
           suggestedName={suggested}
           accountHref={accountHref}

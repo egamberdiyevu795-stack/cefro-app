@@ -1,6 +1,10 @@
+"use client";
+
 /**
  * The CEFRO logo: the speech-bubble C with its orange voice dot, and the wordmark, as one inline SVG.
  * Source files (all sizes, light and dark) live outside the repo; this copy is outlined so it needs no font.
+ * A client component on purpose: its drawing is then sent once, in the shared script, and not again in the data of every page
+ * (the not-found screen, which Next.js packs into every page, has the logo too: 1.6 KB gzip each time).
  * Black parts follow currentColor, so the logo takes the text colour of wherever it sits.
  */
 export function LogoLockup({ className }: { className?: string }) {

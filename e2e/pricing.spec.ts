@@ -50,7 +50,7 @@ test("the other reasons and the status line", async ({ page }) => {
   await page.goto("/pricing?mock=1&obuna=1&sabab=mock");
   await expect(page.getByTestId("pricing-reason")).toContainText("Mock qolmadi");
   await page.goto("/pricing?mock=1&obuna=1&sabab=balans&holat=trial");
-  await expect(page.getByTestId("pricing-reason")).toContainText("Balans yetarli emas");
+  await expect(page.getByTestId("pricing-reason")).toContainText("Hozir bepul AI tekshiruvi yo’q");
   await expect(page.getByTestId("plan-status")).toContainText("Bepul kirish: yana 7 kun");
   await page.goto("/pricing?mock=1&obuna=1&holat=plan");
   await expect(page.getByTestId("pricing-reason")).toHaveCount(0);

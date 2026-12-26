@@ -62,7 +62,7 @@ export function AccountCard({
             <p className="text-title font-medium tracking-[-0.01em] text-fg">Hisobsiz mashq qilyapsiz</p>
             <p className="mt-1 text-body text-fg-muted">Javoblaringiz shu brauzerda saqlanadi. Istalgan qurilmada saqlash uchun hisob oching.</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <PillButton href="/register?next=/profile">Hisob ochish</PillButton>
+              <PillButton href="/register?next=/profile" size="lg">Hisob ochish</PillButton>
               <PillButton href="/login?next=/profile" variant="quiet">
                 Kirish
               </PillButton>

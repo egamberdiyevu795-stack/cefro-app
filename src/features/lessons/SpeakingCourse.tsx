@@ -1,10 +1,11 @@
-import Link from "next/link";
-import { Card, Icon, cx, styles } from "@/components/ds";
+import { Card, PageTitle, cx } from "@/components/ds";
 import type { LessonProgress } from "@/domain/lessons/progress";
-import { Part2Progress } from "./Part2Progress";
-import { Part1Progress } from "./Part1Progress";
-import { Part3Progress } from "./Part3Progress";
+import { PART_NAMES } from "@/features/dashboard/progress";
+import { COURSE_CARD, COURSE_LIST, CourseRow } from "./CourseRow";
 import { IntroProgress } from "./IntroProgress";
+import { Part1Progress } from "./Part1Progress";
+import { Part2Progress } from "./Part2Progress";
+import { Part3Progress } from "./Part3Progress";
 
 /**
  * The Darslar tab (`/lessons`): the speaking course, part by part. "Speakingga tanishtiruv" (spec 11 Dec: the first lesson
@@ -13,58 +14,22 @@ import { IntroProgress } from "./IntroProgress";
  */
 export function SpeakingCourse({ introHref, part1Href, part2Href, part3Href, owner, demo, server }: { introHref: string; part1Href: string; part2Href: string; part3Href: string; owner: string; demo: boolean; server?: LessonProgress }) {
   return (
-    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 lg:mx-0" data-testid="lesson-list">
-      <h1 className="text-heading font-semibold tracking-[-0.01em] text-fg">Darslar</h1>
-      <Card aria-label="Speaking darslari">
-        <ul className="-my-1 divide-y divide-line">
-          <li data-testid="course-intro" data-state="open">
-            <Link href={introHref} className={cx("flex min-h-16 items-center gap-3 py-3 hover:text-fg", styles.FOCUS_RING)} data-testid="intro-lesson-link">
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-well text-body font-semibold text-fg" aria-hidden="true">
-                <Icon name="book" size={18} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-body font-semibold text-fg">Speakingga tanishtiruv</span>
-                <IntroProgress owner={owner} server={server} />
-              </span>
-              <Icon name="chevronDown" size={16} className="-rotate-90 text-fg-subtle" />
-            </Link>
-          </li>
-          <li data-testid="course-part1" data-state="open">
-            <Link href={part1Href} className={cx("flex min-h-16 items-center gap-3 py-3 hover:text-fg", styles.FOCUS_RING)} data-testid="part1-lessons-link">
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-well text-body font-semibold text-fg" aria-hidden="true">
-                1
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-body font-semibold text-fg">Part 1</span>
-                <Part1Progress owner={owner} server={server} half="1" />
-              </span>
-              <Icon name="chevronDown" size={16} className="-rotate-90 text-fg-subtle" />
-            </Link>
-          </li>
-          <li data-testid="course-part2" data-state="open">
-            <Link href={part2Href} className={cx("flex min-h-16 items-center gap-3 py-3 hover:text-fg", styles.FOCUS_RING)} data-testid="part2-lessons-link">
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-well text-body font-semibold text-fg" aria-hidden="true">
-                2
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-body font-semibold text-fg">Part 2</span>
-                <Part2Progress owner={owner} demo={demo} server={server} />
-              </span>
-              <Icon name="chevronDown" size={16} className="-rotate-90 text-fg-subtle" />
-            </Link>
-          </li>
-          <li data-testid="course-part3" data-state="open">
-            <Link href={part3Href} className={cx("flex min-h-16 items-center gap-3 py-3 hover:text-fg", styles.FOCUS_RING)} data-testid="part3-lessons-link">
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-well text-body font-semibold text-fg" aria-hidden="true">
-                3
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-body font-semibold text-fg">Part 3</span>
-                <Part3Progress owner={owner} demo={demo} server={server} />
-              </span>
-              <Icon name="chevronDown" size={16} className="-rotate-90 text-fg-subtle" />
-            </Link>
-          </li>
+    <div className="grid grid-cols-1 gap-4" data-testid="lesson-list">
+      <PageTitle>Darslar</PageTitle>
+      <Card aria-label="Speaking darslari" className={COURSE_CARD}>
+        <ul className={cx(COURSE_LIST, "lg:grid-cols-3")}>
+          <CourseRow wide icon="book" name="Speakingga tanishtiruv" href={introHref} testId="intro-lesson-link" itemTestId="course-intro">
+            <IntroProgress owner={owner} server={server} />
+          </CourseRow>
+          <CourseRow part="1" name={`${PART_NAMES["1.1"]} · ${PART_NAMES["1.2"]}`} href={part1Href} testId="part1-lessons-link" itemTestId="course-part1">
+            <Part1Progress owner={owner} server={server} half="1" />
+          </CourseRow>
+          <CourseRow part="2" name={PART_NAMES["2"]} href={part2Href} testId="part2-lessons-link" itemTestId="course-part2">
+            <Part2Progress owner={owner} demo={demo} server={server} />
+          </CourseRow>
+          <CourseRow part="3" name={PART_NAMES["3"]} href={part3Href} testId="part3-lessons-link" itemTestId="course-part3">
+            <Part3Progress owner={owner} demo={demo} server={server} />
+          </CourseRow>
         </ul>
       </Card>
     </div>

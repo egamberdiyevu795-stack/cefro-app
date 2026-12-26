@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ds";
 import { GROWTH_COPY } from "@/content/copy/growth";
-import { EntryFrame } from "@/features/entry/EntryFrame";
+import { EntryFrame, EntryHeading } from "@/features/entry/EntryFrame";
 import { WhyFree } from "@/features/growth/WhyFree";
 import { readAccessSettings } from "@/server/access/access-store";
 
@@ -15,11 +15,10 @@ export default async function NegaBepulPage() {
   const settings = await readAccessSettings();
   return (
     <EntryFrame back={{ href: "/dashboard", label: "Bosh sahifa" }}>
-      <main id="main" className="flex flex-col gap-4 pb-8" data-testid="nega-bepul-page">
-        <Card>
-          <WhyFree inviteEvery={settings.inviteEvery} headingLevel={1} />
-        </Card>
-      </main>
+      <EntryHeading>{GROWTH_COPY.whyTitle}</EntryHeading>
+      <Card data-testid="nega-bepul-page">
+        <WhyFree inviteEvery={settings.inviteEvery} heading={false} />
+      </Card>
     </EntryFrame>
   );
 }

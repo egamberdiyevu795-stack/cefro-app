@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { DemoLabel } from "@/components/ds";
 import { FEATURE_FLAGS, allFlags, type FeatureFlags } from "@/config/features";
 import { LESSONS_FREE, MOCK_PACKS, PLAN, PRICING } from "@/config/pricing";
-import { PRICING_COPY } from "@/content/copy/uz";
 import { pricingSource, tashkentDay, telegramHref, userCode } from "@/domain/pricing/offer";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { PricingView, type PricingReason, type PricingStatus } from "@/features/pricing/PricingView";
@@ -43,6 +42,8 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
   let status: PricingStatus = null;
   let code = "demo";
   let registered = true;
+  /** Never had a mock: "Mock qolmadi" (none left) would be wrong. */
+  let firstMock = false;
   if (mock) {
     const holat = one(query.holat);
     if (holat === "trial") status = { kind: "trial", daysLeft: 7 };
@@ -53,7 +54,9 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
     assertServerConfigured();
     const userId = await findCurrentUserId();
     code = userCode(userId);
-    registered = userId ? (await accessSummary(userId)).registered : false;
+    const summary = userId ? await accessSummary(userId) : null;
+    registered = summary?.registered ?? false;
+    firstMock = (summary?.mocksStarted ?? 0) === 0;
     const access = await lessonAccessFor(userId);
     if (access.kind === "trial") status = { kind: "trial", daysLeft: access.daysLeft };
     if (access.kind === "plan") status = { kind: "plan", until: tashkentDay(access.until) };
@@ -67,17 +70,16 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
   const signUpHref = registered ? null : mock ? "/register?mock=1" : `/register?next=${encodeURIComponent(here)}`;
 
   return (
-    <AppShell flags={flags} account={mock ? "mock" : "real"} back={{ href: mock ? `${backTo}?mock=1` : backTo, label: PRICING_COPY.back }}>
+    <AppShell flags={flags} account={mock ? "mock" : "real"} back={{ href: mock ? `${backTo}?mock=1` : backTo, label: reason === "darslar" ? "Darslar" : "Mashq" }} activeHref={backTo}>
       {mock && (
-        <div className="mx-auto mb-3 w-full max-w-2xl">
-          <DemoLabel variant="lesson" className="bg-card" />
-        </div>
+        <DemoLabel variant="lesson" className="mb-3 bg-card" />
       )}
       <PricingView
         plan={PLAN}
         sellPlan={!LESSONS_FREE || one(query.obuna) === "1"}
         mockPacks={MOCK_PACKS}
         reason={reason}
+        firstMock={firstMock}
         source={source}
         status={status}
         href={telegramHref(PRICING.botUsername, PLAN.id, code)}

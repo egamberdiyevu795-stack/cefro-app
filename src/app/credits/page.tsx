@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ds";
-import { BackLink } from "@/features/shell/BackLink";
+import { EntryFrame, EntryHeading } from "@/features/entry/EntryFrame";
 
 export const metadata: Metadata = { title: "Mualliflik" };
 
@@ -11,17 +11,10 @@ export const metadata: Metadata = { title: "Mualliflik" };
  */
 export default function CreditsPage() {
   return (
-    <div className="min-h-dvh bg-page px-4 pb-8 pt-2 font-ui text-fg sm:pt-16">
-      <main id="main" className="mx-auto w-full max-w-2xl">
-        <div className="mb-4 flex h-12 items-center">
-          <BackLink href="/" label="Bosh sahifa" />
-        </div>
-        <Card aria-labelledby="credits-title">
-          <h1 id="credits-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-            Mualliflik
-          </h1>
-
-          <h2 className="mt-6 text-body font-medium text-fg">Savollarni o’qiydigan ovoz</h2>
+    <EntryFrame back={{ href: "/", label: "Bosh sahifa" }}>
+      <EntryHeading>Mualliflik</EntryHeading>
+        <Card>
+          <h2 className="text-title font-medium tracking-[-0.01em] text-fg">Savollarni o’qiydigan ovoz</h2>
           <p className="mt-2 text-body text-fg">
             CEFRO’dagi savollar va kirish so’zlari{" "}
             <a className="underline underline-offset-2" href="https://github.com/rhasspy/piper" rel="noopener noreferrer">
@@ -31,7 +24,7 @@ export default function CreditsPage() {
             yaratilgan. Ular o’z savol matnlarimizdan bir marta, oldindan yaratilgan.
           </p>
 
-          <h2 className="mt-6 text-body font-medium text-fg">Mualliflik ko’rsatmasi (CC BY 4.0)</h2>
+          <h2 className="mt-6 text-title font-medium tracking-[-0.01em] text-fg">Mualliflik ko’rsatmasi (CC BY 4.0)</h2>
           <p className="mt-2 text-body text-fg">
             Ovoz modelini Piper loyihasi{" "}
             <a className="underline underline-offset-2" href="http://www.openslr.org/60/" rel="noopener noreferrer">
@@ -48,7 +41,6 @@ export default function CreditsPage() {
             yozuvlari emas, korpus va model mualliflari CEFRO’ni qo’llab-quvvatlamaydi.
           </p>
         </Card>
-      </main>
-    </div>
+    </EntryFrame>
   );
 }

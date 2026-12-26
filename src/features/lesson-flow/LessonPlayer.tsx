@@ -571,6 +571,8 @@ const PRACTISING_KINDS: ReadonlySet<string> = new Set(["round", "speak", "prep",
 /** What the top bar says as its title. */
 const topBarTitleOf = (flow: LessonFlow): string => flow.title ?? "CEFRO qanday o’rgatadi";
 
+/** More of the same screen. "Davom etish" is only ever the next step (26 Dec: one label meant both). Approved by Umid 26 Dec. */
+const READ_ON = "Davomini o’qish";
 const LESSON_EXIT = "Darsdan chiqish";
 const ROUND_BUTTON =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -1100,8 +1102,8 @@ function ScreenView({
       {/* The button's place is kept at the bottom from the start: it appears there, and nothing above it jumps. */}
       {paused ? (
         <footer className="shrink-0 pb-5 pt-2">
-          <PillAction size="lg" variant="light" className="lesson-pop w-full" onClick={() => { manual.current = false; if (skeletonOpen) setGoOnFrom(shown); else setSkeletonParts((n) => n + 1); }} testId="lesson-more">
-            Davom etish
+          <PillAction size="lg" variant="light" icon="chevronDown" className="lesson-pop w-full" onClick={() => { manual.current = false; if (skeletonOpen) setGoOnFrom(shown); else setSkeletonParts((n) => n + 1); }} testId="lesson-more">
+            {READ_ON}
           </PillAction>
         </footer>
       ) : (buttonLabel || (screen.finish && smallHref) || screen.later) && (

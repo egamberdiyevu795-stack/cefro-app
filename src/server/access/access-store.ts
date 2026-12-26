@@ -296,7 +296,7 @@ export async function accessLockFor(userId: string | null, what: "mock" | { prac
 
 const MOCK_MESSAGES: Record<"no_mocks" | "mock_needs_account", string> = {
   no_mocks: CREDITS_COPY.noMocks,
-  mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
+  mock_needs_account: CREDITS_COPY.mockNeedsAccount,
 };
 
 /**

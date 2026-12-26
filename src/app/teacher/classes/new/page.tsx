@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Card, CardHeader, DemoLabel } from "@/components/ds";
+import { Card, CardHeader, DemoLabel, PageTitle } from "@/components/ds";
 import { FEATURE_FLAGS } from "@/config/features";
 import { CreateClassForm } from "@/features/teacher/actions";
 import { teacherLinks } from "@/features/teacher/links";
@@ -24,9 +24,9 @@ export default async function NewClassPage(props: PageProps<"/teacher/classes/ne
       {/* The form on the left and what happens next beside it, as on the class page, so the right half is not empty. */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)] lg:items-start">
         <Card aria-labelledby="new-class-title">
-          <h1 id="new-class-title" className="mb-5 text-title font-medium tracking-[-0.01em] text-fg">
+          <PageTitle id="new-class-title" className="mb-5">
             Sinf ochish
-          </h1>
+          </PageTitle>
           <CreateClassForm demo={page.mock} />
         </Card>
         <Card aria-labelledby="next-title">

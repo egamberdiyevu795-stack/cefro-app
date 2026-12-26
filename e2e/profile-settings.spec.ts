@@ -131,7 +131,8 @@ test.describe("mock mode (?mock=1)", () => {
     await expect(page.getByTestId("profile-member-since")).toHaveText(/^A’zo bo’lgan sana: \d\d\.\d\d\.\d\d$/);
     await expect(page.getByTestId("profile-attempts")).toHaveText("6 ta mashq urinishi");
     await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi");
-    // Section order: account with its exam date, settings (password), sign-out, delete last.
+    // On a phone (desktop puts the settings beside the account). Section order: account with its exam date, settings (password), sign-out, delete last.
+    await page.setViewportSize({ width: 390, height: 844 });
     const tops = await Promise.all(
       [page.getByTestId("profile-name"), page.getByTestId("exam-countdown"), page.getByRole("heading", { name: "Parolni o’zgartirish" }), page.getByRole("button", { name: "Chiqish" }), page.getByRole("button", { name: "Hisobimni o’chirish" })].map(
         async (l) => (await l.boundingBox())!.y,

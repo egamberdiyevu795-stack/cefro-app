@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardHeader, PillButton, cx, styles } from "@/components/ds";
+import { Card, CardHeader, PillButton, PageTitle, cx, styles } from "@/components/ds";
 import type { CommonProblem } from "@/features/teacher/view-model";
 import { teacherHref, teacherLinks } from "@/features/teacher/links";
 import { CommonProblemsCard } from "@/features/teacher/sections";
@@ -44,9 +44,9 @@ export function ResultsView({
       <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2">
         <div>
           <p className="text-caption text-fg-muted">{className}</p>
-          <h1 className="text-title font-medium tracking-[-0.01em] text-fg">
+          <PageTitle>
             {title} · {date}
-          </h1>
+          </PageTitle>
           <p className="mt-0.5 text-label text-fg-muted" data-testid="results-summary">
             {finishedText(rows)}
             {closed ? " · Closed" : ""}

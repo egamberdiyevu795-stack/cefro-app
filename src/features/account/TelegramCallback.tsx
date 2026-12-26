@@ -52,7 +52,7 @@ export function TelegramCallback() {
   return (
     <div className="space-y-4">
       <Notice tone="alert">{error}</Notice>
-      <PillButton href={retry} className="w-full">
+      <PillButton href={retry} size="lg" className="w-full">
         Qayta urinish
       </PillButton>
     </div>

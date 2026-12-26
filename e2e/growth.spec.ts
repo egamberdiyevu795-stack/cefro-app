@@ -199,19 +199,19 @@ test("invites: a personal link, where a friend came from, the counter, the hones
   await expect(a.page.getByTestId("invite-counter")).toHaveText("0/5 do’st");
   await expect(a.page.getByTestId("invite-stats")).toHaveText("1 ta do’st ro’yxatdan o’tgan, 0 tasi birinchi javobini yuborgan.");
 
-  // B's first scored answer: the honesty pop-up (a few seconds after the result), with the invite copy button and “Nega bepul?”.
+  // B's first scored answer: the honesty card under the result (not a pop-up over it), with the invite copy button and “Nega bepul?”.
   await b.page.goto(TASK_URL);
   await recordAndSubmit(b.page);
   await expect(b.page).toHaveURL(/\/result\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   const honesty = b.page.getByTestId("honesty-card");
   await expect(honesty).toBeVisible({ timeout: 60_000 });
   await expect(honesty).toContainText("CEFRO hozir bepul. Bitta iltimos: foydali bo‘lsa, do‘stingizga yuboring.");
-  await expect(b.page.getByRole("dialog")).toBeVisible();
+  await expect(b.page.getByRole("dialog")).toHaveCount(0);
   await honesty.getByTestId("honesty-copy").click();
   await expect(honesty.getByTestId("honesty-copy")).toHaveText("Nusxalandi");
   expect(await b.page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/\?ref=[2-9a-z]{8}$/);
   await expect(b.page.getByTestId("feedback-link").first()).toHaveAttribute("href", "https://t.me/Cefrobot");
-  // “Nega bepul?” opens the explanation inside the same pop-up; ✕ closes it and it does not come back on this visit.
+  // “Nega bepul?” opens the explanation inside the same card; ✕ closes it and it does not come back on this visit.
   await honesty.getByTestId("honesty-link").click();
   await expect(honesty.getByTestId("why-free")).toBeVisible();
   await expect(honesty.getByRole("heading", { name: "Nega CEFRO bepul?" })).toBeVisible();

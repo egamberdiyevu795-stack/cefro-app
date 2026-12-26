@@ -1,7 +1,7 @@
 import "server-only";
 import type { RecordingLock } from "@/domain/consent";
 import { isMockRetry } from "@/domain/credits";
-import { accessLimitsOn, accessLockFor, accessSummary, costLockFor } from "@/server/access/access-store";
+import { accessLimitsOn, readAccessSettings, accessLockFor, accessSummary, costLockFor } from "@/server/access/access-store";
 import { findAttempt } from "@/server/attempts/attempt-repository";
 import { consentRequired, recordingLockFor } from "@/server/consent/consent";
 import { isFullMockSession } from "@/server/sessions/mock-service";
@@ -41,5 +41,11 @@ export async function practiceLockFor(
     } else if (options.lesson8 && summary.lesson8Free) return null;
     else if (options.lesson7 && typeof what === "object" && isLesson7Part(what.practice) && (await lesson7FreeAvailable(userId, what.practice))) return null;
   }
-  return accessLockFor(userId, what);
+  const lock = await accessLockFor(userId, what);
+  // A visitor was told "sign up, it is free", signed up, and met the paid lock (26 Dec). Where the part has no free check for a
+  // new account either, the price is said now, not after the sign-up.
+  if (lock === "scoring_needs_account" && typeof what === "object" && !options.lesson7 && !options.lesson8 && !options.retryOf && accessLimitsOn()) {
+    if ((await readAccessSettings()).freePracticeByPart[what.practice] <= 0) return "practice_limit";
+  }
+  return lock;
 }

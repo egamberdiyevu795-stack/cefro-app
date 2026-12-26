@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, CardHeader, Icon, PillButton, StatRow, Thumb, cx, styles } from "@/components/ds";
+import { Card, CardHeader, Icon, PillButton, StatRow, Thumb, PageTitle, cx, styles } from "@/components/ds";
 import { NO_LONGER_IN_CLASS } from "@/domain/teacher/rules";
 import { AttemptRow } from "@/features/history/sections";
 import { formatDate } from "@/features/history/view-model";
@@ -73,7 +73,7 @@ export function ClassOverview({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)] lg:items-start">
       <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2">
-        <h1 className="text-title font-medium tracking-[-0.01em] text-fg">{name}</h1>
+        <PageTitle>{name}</PageTitle>
         {/* The page's one black button (docs/v1-plan.md section 5, T3): Copy join code is grey now. */}
         <PillButton href={href.examStart} icon="mic" size="lg" className="w-full sm:w-auto">
           Imtihon noutbukini boshlash
@@ -234,9 +234,9 @@ export function StudentView({
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)] lg:items-start">
       <Card aria-labelledby="student-title" className="lg:col-span-2">
         <p className="text-caption text-fg-muted">Shu sinf o’quvchisi</p>
-        <h1 id="student-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
+        <PageTitle id="student-title" className="mt-1">
           {detail.name}
-        </h1>
+        </PageTitle>
         <p className="mt-3 text-caption text-fg-muted">Hozirgi darajasi</p>
         <p className="text-stat font-semibold tracking-[-0.02em] text-fg" data-testid="student-level">
           {detail.level}

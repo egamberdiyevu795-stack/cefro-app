@@ -7,6 +7,8 @@ export { RadarChart, type RadarAxis } from "./RadarChart";
 export { ListRow, Thumb } from "./ListRow";
 export { Sidebar, SidebarItem, TopBar, TopBarLink, type NavItem } from "./Navigation";
 export { RollingNumber } from "./RollingNumber";
+export { PartNumber } from "./PartNumber";
+export { PageTitle } from "./PageTitle";
 export { SegmentBar } from "./SegmentBar";
 export { TimeRing } from "./TimeRing";
 export { Segmented } from "./Segmented";

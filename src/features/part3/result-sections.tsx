@@ -62,7 +62,7 @@ export function Part3ScoredResult({
             <ExplanationCard explanation={view.explanation} demo={demo} quickWins={quickWins} retry={quickWins ? retryHref : null} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
             {!(quickWins && teacherReportOf(view.explanation)) && (
               <div className="mt-3">
-                <PillButton href={retryHref} icon="retry" className="w-full sm:w-auto">
+                <PillButton href={retryHref} icon="retry" size="lg" className="w-full sm:w-auto">
                   Shu maqsad bilan qayta urinish
                 </PillButton>
               </div>
@@ -225,7 +225,7 @@ function FixCard({ view, retryHref, className }: { view: Part3ResultView; retryH
       )}
       <div className="mt-5">
         {retryHref && (
-        <PillButton href={retryHref} icon="retry" className="w-full sm:w-auto">
+        <PillButton href={retryHref} icon="retry" size="lg" className="w-full sm:w-auto">
           Shu maqsad bilan qayta urinish
         </PillButton>
         )}

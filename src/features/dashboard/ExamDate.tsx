@@ -50,16 +50,16 @@ export function ExamDate({
   let body: React.ReactNode;
   if (state.kind === "countdown" && !editing) {
     body = (
-      <Summary title={<span data-testid="exam-countdown">{state.label}</span>} detail={formatDay(state.date)} big>
-        <button type="button" disabled={!ready} onClick={() => setEditing(true)} aria-label="Imtihon sanasini o’zgartirish" className={EXAM_TEXT_ACTION}>
+      <Summary title={<span data-testid="exam-countdown">{state.label}</span>} date={formatDay(state.date)} card={variant === "card"}>
+        <button type="button" disabled={!ready} onClick={() => setEditing(true)} aria-label="Imtihon sanasini o’zgartirish" className={variant === "card" ? CARD_ACTION : EXAM_TEXT_ACTION}>
           O’zgartirish
         </button>
       </Summary>
     );
   } else if (state.kind === "skipped" && !editing) {
     body = (
-      <Summary title="Kiritilmagan">
-        <button type="button" disabled={!ready} onClick={() => setEditing(true)} className={EXAM_TEXT_ACTION} data-testid="exam-add">
+      <Summary title="Kiritilmagan" card={variant === "card"}>
+        <button type="button" disabled={!ready} onClick={() => setEditing(true)} className={variant === "card" ? CARD_ACTION : EXAM_TEXT_ACTION} data-testid="exam-add">
           Imtihon sanasini qo’shish
         </button>
       </Summary>
@@ -96,15 +96,28 @@ export function ExamDate({
   );
 }
 
-/** "Imtihoningiz", a line (the countdown, or "Kiritilmagan"), an optional detail, and one small action on the right. */
-function Summary({ title, detail, big = false, children }: { title: React.ReactNode; detail?: string; big?: boolean; children: React.ReactNode }) {
+/** On the card: a small text action on phones (one short row), the quiet pill from 1024 px, level with the buttons of the cards beside it. */
+const CARD_ACTION = cx(EXAM_TEXT_ACTION, "lg:h-12 lg:justify-center lg:rounded-full lg:bg-well lg:px-6 lg:text-body lg:font-medium lg:text-fg lg:hover:bg-line");
+
+/**
+ * The countdown (or "Kiritilmagan") and one action. On Home's card: title, grey line, button, like the cards beside it (action on the
+ * right on phones). Inline, in Hisob's list: the grey label first, then the value, like every other row there.
+ */
+function Summary({ title, date, card, children }: { title: React.ReactNode; date?: string; card: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div>
-        <p className="text-caption text-fg-muted">Imtihoningiz</p>
-        <p className={cx("mt-0.5", big ? "text-title font-medium tracking-[-0.01em] text-fg" : "text-label text-fg-muted")}>{title}</p>
-        {detail && <p className="mt-0.5 text-label text-fg-muted">{detail}</p>}
-      </div>
+    <div className={cx("flex items-center justify-between gap-4", card && "lg:h-full lg:flex-col lg:items-start")}>
+      {card ? (
+        <div>
+          <p className="text-title font-medium tracking-[-0.01em] text-fg">{date ? title : "Imtihoningiz"}</p>
+          <p className="mt-1 text-label text-fg-muted">{date ? `Imtihoningiz · ${date}` : title}</p>
+        </div>
+      ) : (
+        <div>
+          <p className="text-caption text-fg-muted">Imtihoningiz</p>
+          <p className={cx("mt-0.5", date ? "text-title font-medium tracking-[-0.01em] text-fg" : "text-label text-fg-muted")}>{title}</p>
+          {date && <p className="mt-0.5 text-label text-fg-muted">{date}</p>}
+        </div>
+      )}
       {children}
     </div>
   );

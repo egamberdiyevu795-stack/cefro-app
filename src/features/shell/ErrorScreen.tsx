@@ -1,4 +1,4 @@
-import { Card, PillAction, PillButton } from "@/components/ds";
+import { Card, PillAction, PillButton, PageTitle, WordmarkLink } from "@/components/ds";
 
 /**
  * The page-failure screen, on the design system (app/error.tsx and app/global-error.tsx). Most often in production
@@ -8,13 +8,11 @@ import { Card, PillAction, PillButton } from "@/components/ds";
 export function ErrorScreen({ digest, onRetry }: { digest?: string; onRetry: () => void }) {
   return (
     <div className="flex min-h-dvh items-start justify-center bg-page px-4 pt-16 font-ui text-fg sm:items-center sm:pt-0">
-      <main id="main" className="w-full max-w-lg">
-        <p className="mb-4 text-body font-semibold tracking-[0.08em] text-fg">CEFRO</p>
+      <main id="main" className="w-full max-w-md">
+        <WordmarkLink href="/dashboard" className="mb-6 flex h-11 w-fit" />
+        <PageTitle id="error-title" className="mb-6">CEFRO hozir ishlamayapti</PageTitle>
         <Card aria-labelledby="error-title">
-          <h1 id="error-title" className="text-title font-medium tracking-[-0.01em] text-fg">
-            CEFRO hozir ishlamayapti
-          </h1>
-          <p className="mt-2 text-body text-fg">
+          <p className="text-body text-fg">
             Bizda nimadir ishlamayapti, shuning uchun bu sahifa ochilmayapti. Bir necha daqiqadan keyin qayta urinib ko’ring.
           </p>
           {digest && <p className="mt-3 text-caption text-fg-muted">Murojaat raqami: {digest}</p>}

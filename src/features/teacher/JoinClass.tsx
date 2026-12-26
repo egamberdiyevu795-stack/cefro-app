@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { onPostHog } from "@/features/growth/posthog-client";
 import { useState } from "react";
-import { cx, styles } from "@/components/ds";
+import { PageTitle, cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { PIN_PROBLEM, isPin } from "@/domain/teacher/exam-laptop";
 import { JOIN_CODE_LENGTH, SHARE_TEXT, UNKNOWN_CODE_MESSAGE, normaliseJoinCode, shownNameProblem } from "@/domain/teacher/rules";
@@ -13,7 +13,7 @@ type Invite = { className: string; teacherName: string };
 
 const FIELD = cx("h-11 w-full rounded-tile border border-fg-subtle bg-card px-3 text-body text-fg placeholder:text-fg-muted", styles.FOCUS_RING);
 const PRIMARY_SUBMIT = cx(
-  "inline-flex h-11 items-center justify-center rounded-full bg-primary text-on-primary px-6 text-body font-medium hover:bg-primary-hover disabled:opacity-60",
+  "inline-flex h-12 items-center justify-center rounded-full bg-primary text-on-primary px-6 text-body font-medium hover:bg-primary-hover disabled:opacity-60",
   styles.FOCUS_RING,
 );
 
@@ -106,9 +106,9 @@ export function JoinClass({
   if (shared && invite) {
     return (
       <section aria-labelledby="shared-title" className="rounded-card bg-card p-5 shadow-card sm:p-6" data-testid="shared">
-        <h1 id="shared-title" className="text-title font-medium tracking-[-0.01em] text-fg">
+        <PageTitle id="shared-title">
           Siz {invite.teacherName} bilan ulashyapsiz
-        </h1>
+        </PageTitle>
         <p className="mt-2 text-body text-fg">
           {invite.className} · {name.trim()}. Every part and mock you make from now on, and your recordings, are shared. Demo mode: nothing was saved.
         </p>
@@ -122,9 +122,9 @@ export function JoinClass({
   if (!invite) {
     return (
       <section aria-labelledby="join-title" className="rounded-card bg-card p-5 shadow-card sm:p-6" data-testid="join-step">
-        <h1 id="join-title" className="text-title font-medium tracking-[-0.01em] text-fg">
+        <PageTitle id="join-title">
           Sinfga qo’shilish
-        </h1>
+        </PageTitle>
         <p className="mt-2 text-body text-fg-muted">Ustozingiz bergan kodni kiriting. Keyingi ekranda tasdiqlamaguningizcha hech narsa ulashilmaydi.</p>
         <form method="post" onSubmit={(e) => void lookUp(e)} noValidate className="mt-5">
           <label htmlFor="join-code" className="text-caption font-semibold text-fg">
@@ -165,9 +165,9 @@ export function JoinClass({
   return (
     <section aria-labelledby="share-title" className="rounded-card bg-card p-5 shadow-card sm:p-6" data-testid="share-step">
       <p className="text-caption text-fg-muted">Ustoz bilan ulashish</p>
-      <h1 id="share-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
+      <PageTitle id="share-title" className="mt-1">
         {invite.teacherName} · {invite.className}
-      </h1>
+      </PageTitle>
       <form method="post" onSubmit={(e) => void share(e)} noValidate className="mt-5">
         <label htmlFor="shown-name" className="text-caption font-semibold text-fg">
           Ustozingiz ko’radigan ism

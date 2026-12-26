@@ -193,7 +193,7 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
       {view.kind === "list" && (
         <>
           <Card aria-labelledby="tap-title" data-testid="roster">
-            <h1 id="tap-title" className="text-heading font-medium tracking-[-0.02em] text-fg">
+            <h1 id="tap-title" className="text-heading font-semibold tracking-[-0.02em] text-fg">
               Ismingizni bosing
             </h1>
             <p className="mt-1 text-body text-fg-muted">{className}</p>
@@ -258,7 +258,7 @@ export function ExamLaptop({ classId, classMockId, className, title, room, endHr
 
       {view.kind === "done" && (
         <Card aria-labelledby="done-title" className="mx-auto w-full max-w-xl text-center" data-testid="laptop-done">
-          <h1 id="done-title" className="text-heading font-medium tracking-[-0.02em] text-fg">
+          <h1 id="done-title" className="text-heading font-semibold tracking-[-0.02em] text-fg">
             Tayyor.
           </h1>
           <p className="mt-2 text-lead text-fg">Natijalaringiz telefoningizda bo’ladi.</p>

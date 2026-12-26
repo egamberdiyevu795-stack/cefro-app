@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { FEATURE_FLAGS } from "@/config/features";
+import { AppShell } from "@/features/shell/AppShell";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { Part1Index } from "@/features/lessons/Part1Index";
 import { LessonsMap } from "@/features/lesson-flow/LessonsMap";
@@ -32,10 +34,19 @@ export default async function LessonsMapPage(props: PageProps<"/learn">) {
   // `?part=1.2`: the Part 1.2 lessons map (a Part 1.2 lesson's ✕ comes back here).
   // `?part=1.1`: the Part 1.1 lessons map (reachable by URL only until Part 1 is opened in the Darslar tab).
   const wanted = Array.isArray(query.part) ? query.part[0] : query.part;
+  const back = { href: mockLink("/lessons", mock), label: "Darslar" };
   if (wanted === "1") {
-    return <Part1Index owner={owner} server={server} demo={mock} backHref={mockLink("/lessons", mock)} part11Href={mockLink("/learn?part=1.1", mock)} part12Href={mockLink("/learn?part=1.2", mock)} />;
+    return (
+      <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} activeHref="/lessons" back={{ ...back, testId: "part1-back" }}>
+        <Part1Index owner={owner} server={server} demo={mock} part11Href={mockLink("/learn?part=1.1", mock)} part12Href={mockLink("/learn?part=1.2", mock)} />
+      </AppShell>
+    );
   }
   const part = wanted === "1.2" ? "1.2" : wanted === "1.1" ? "1.1" : 2;
   const focus = Array.isArray(query[FOCUS_PARAM]) ? query[FOCUS_PARAM][0] : query[FOCUS_PARAM];
-  return <LessonsMap owner={owner} demo={mock} backHref={mockLink(part === 2 ? "/lessons" : "/learn?part=1", mock)} server={server} part={part} focus={focus ?? null} />;
+  return (
+    <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} activeHref="/lessons" back={{ ...(part === 2 ? back : { href: mockLink("/learn?part=1", mock), label: "Part 1" }), testId: "map-back" }}>
+      <LessonsMap owner={owner} demo={mock} server={server} part={part} focus={focus ?? null} />
+    </AppShell>
+  );
 }

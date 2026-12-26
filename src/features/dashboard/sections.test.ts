@@ -6,7 +6,9 @@ import type { ExamDateState } from "@/domain/exam-date";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 
 const { ExamDate } = await import("./ExamDate");
-const { BiggestFixPreviewCard, ExamPartsCard, FindYourLevelCard, PractiseNextCard, ProgressPreviewCard, PREVIEW_PLACEHOLDER, PREVIEW_UNLOCK } = await import("./sections");
+const { ExamParts } = await import("./ExamParts");
+const { HomeMockCard } = await import("./HomeMockCard");
+const { BiggestFixPreviewCard, FindYourLevelCard, ProgressPreviewCard, PREVIEW_PLACEHOLDER, PREVIEW_UNLOCK } = await import("./sections");
 
 const BLACK = /class="[^"]*\bbg-primary text-on-primary\b/g;
 const blacks = (markup: string) => (markup.match(BLACK) ?? []).length;
@@ -64,15 +66,19 @@ describe("exam date before the page is ready (server HTML, before hydration)", (
   });
 });
 
-describe("Keyingi mashq", () => {
-  it("shows the whole goal, never clamped, on every screen size", () => {
-    const goal = "Try adding a third conditional sentence (for example, 'If I hadn't listened to him, I would have given up') to show even greater grammatical range when you tell the story.";
-    const markup = html(createElement(PractiseNextCard, { next: { taskId: "b2-part2-advice-from-someone", title: "Advice from someone", partLabel: "Part 2", minutes: 3, reason: "Maqsadingizga hali yetmadingiz", goal, href: "/x" } }));
-    const shown = `Maqsadingiz: ${goal.replace(/'/g, "&#x27;")}`;
-    expect(markup).toContain(shown);
-    expect(markup).not.toContain("line-clamp");
-    expect(classOf(markup, shown)).not.toMatch(/truncate|hidden/);
-    expect(blacks(markup)).toBe(1);
+describe("the full mock on Home", () => {
+  it("mocks left: how many, and the button opens the mock; grey while a lesson leads", () => {
+    const markup = html(createElement(HomeMockCard, { left: 2 }));
+    expect(markup).toContain("Qolgan mocklar: 2 ta");
+    expect(markup).toContain('href="/practice/mock"');
+    expect(blacks(markup)).toBe(0);
+    expect(blacks(html(createElement(HomeMockCard, { left: 2, primary: true })))).toBe(1);
+  });
+  it("none left: the price, and the button opens the prices, not a lock", () => {
+    const markup = html(createElement(HomeMockCard, { left: 0 }));
+    expect(markup).toContain("5 000 so‘m");
+    expect(markup).toContain('href="/pricing?sabab=mock"');
+    expect(markup).not.toContain('href="/practice/mock"');
   });
 });
 
@@ -93,7 +99,7 @@ describe("welcome card", () => {
 describe("exam part tiles", () => {
   it("a part with no task says Tez kunda and has no link; Part 2 keeps its link", () => {
     const markup = html(
-      createElement(ExamPartsCard, {
+      createElement(ExamParts, {
         parts: [
           { part: "Part 1.1", name: "Shaxsiy savollar", band: null, bandLabel: null, href: null },
           { part: "Part 2", name: "Uzun javob", band: null, bandLabel: null, href: "/practice#part-2" },
@@ -109,9 +115,16 @@ describe("exam part tiles", () => {
       expect(tiles[i]).not.toContain("Boshlash");
     }
     expect(tiles[1]).toContain('href="/practice#part-2"');
-    expect(tiles[1]).toContain(">Boshlash<");
+    expect(tiles[1].match(/<a /g)).toHaveLength(1); // one card, one job
     expect(markup).not.toMatch(TOO_SMALL);
     expect(blacks(markup)).toBe(0);
+  });
+
+  it("a paid part says so and still opens its own practice, never the lessons", () => {
+    const markup = html(createElement(ExamParts, { parts: [{ part: "Part 1.1", name: "Shaxsiy savollar", band: null, bandLabel: null, href: "/practice#part-1-1", offer: { kind: "paid" } }] }));
+    expect(markup).toContain("AI tekshiruv pullik");
+    expect(markup.match(/<a /g)).toHaveLength(1);
+    expect(markup).toContain('href="/practice#part-1-1"');
   });
 });
 

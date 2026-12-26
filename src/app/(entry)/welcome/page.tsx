@@ -56,7 +56,7 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
         <p className="text-lead text-fg-muted">{WELCOME.line}</p>
       </section>
       {/* A small, still picture of the lesson chat, so its messages are expected. Not interactive. */}
-      <Card className="!p-4" data-testid="welcome-preview">
+      <Card data-testid="welcome-preview">
         <p className="mb-3 text-label font-medium text-fg-muted">{WELCOME.previewTitle}</p>
         <div className="space-y-2 rounded-tile bg-page p-3" aria-hidden="true">
           <div className="flex items-end gap-2">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, CardHeader, Icon, cx, styles } from "@/components/ds";
+import { Card, CardHeader, Icon, PartNumber, PageTitle, cx, styles } from "@/components/ds";
 import { examPartAnchor, examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
 import type { PartOffer } from "@/domain/part-offer";
 import { OfferBadge } from "@/features/access/FreeOfferCard";
@@ -103,23 +103,31 @@ export function TaskList({
   talkCard?: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 lg:mx-0" data-testid="task-list">
-      {top}
-      <div className="px-1">
-        <h1 className="text-heading font-semibold tracking-[-0.01em] text-fg">Mashq</h1>
-        <p className="mt-1 text-body text-fg-muted">Imtihondagidek tasodifiy mavzu oling yoki ustida ishlash uchun birini tanlang. O’z so’zlaringizni ko’ring, bitta narsani tuzating va qayta urining.</p>
+    // Desktop: two columns over the whole frame (26 Dec: one narrow column left half of the screen empty).
+    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 lg:mx-0 lg:max-w-none lg:grid-cols-2 lg:items-start" data-testid="task-list">
+      {top && <div className="flex lg:col-span-2">{top}</div>}
+      <PageTitle className="lg:col-span-2">Mashq</PageTitle>
+      <div className={cx("grid gap-4 lg:col-span-2 lg:items-start", offerCard && mockCard ? "lg:grid-cols-2" : null)}>
+        {offerCard}
+        {mockCard}
       </div>
-      {offerCard}
-      {mockCard}
-      {talkCard}
+      {talkCard && <div className="lg:col-span-2">{talkCard}</div>}
       {parts.map(({ part, name, level, note, timing, status, sample, random, practisedCount = 0, tasks, offer }) => {
         const anchor = examPartAnchor(part);
         const locked = offer?.kind === "paid";
         return (
           <Card key={part} id={anchor} aria-labelledby={`${anchor}-heading`} className="scroll-mt-4" data-status={status}>
+            {/* The part's own number leads the card on desktop (owner, 26 Dec), as on Home. */}
+            <PartNumber part={part} quiet={locked} className="mb-3 hidden lg:block" />
             <CardHeader
               id={`${anchor}-heading`}
-              title={`${examPartLabel(part)} · ${name}`}
+              title={
+                // Desktop: the number stands above, so the title is the name alone (as on Home); screen readers hear both.
+                <>
+                  <span className="lg:sr-only">{examPartLabel(part)} · </span>
+                  {name}
+                </>
+              }
               action={
                 <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                   {status === "open" && <OfferBadge offer={offer} />}
@@ -164,7 +172,7 @@ export function TaskList({
                             <span className="block text-caption text-fg-muted">{[task.frequency, task.detail].filter(Boolean).join(" · ")}</span>
                           )}
                         </span>
-                        {task.tag && <Tag>{task.tag}</Tag>}
+                        {task.tag && !locked && <Tag>{task.tag}</Tag>}
                         <Icon name="chevronDown" size={16} className="-rotate-90 text-fg-subtle" />
                       </Link>
                     </li>
@@ -222,7 +230,7 @@ function RandomRow({ random, locked = false }: { random: TaskListRandom; locked?
       <span className="min-w-0 flex-1">
         <span className="block text-body font-semibold text-fg">{random.title}</span>
         <span className="block text-caption text-fg-muted">{random.detail}</span>
-        {random.tag && (
+        {random.tag && !locked && (
           <span className="mt-2 flex">
             <Tag onWell>{random.tag}</Tag>
           </span>

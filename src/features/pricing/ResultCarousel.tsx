@@ -35,7 +35,7 @@ export function ResultCarousel({ slides, caption, dotLabel }: { slides: readonly
   };
 
   return (
-    <div className="mt-3" data-testid="result-carousel" aria-roledescription="carousel">
+    <div data-testid="result-carousel" aria-roledescription="carousel">
       <div
         ref={track}
         onScroll={onScroll}

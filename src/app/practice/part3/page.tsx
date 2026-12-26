@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { Card, CardHeader, DemoLabel, Icon, cx, styles } from "@/components/ds";
+import { Card, CardHeader, DemoLabel, Icon, PageTitle, cx, styles } from "@/components/ds";
 import { FEATURE_FLAGS, PART_LIVE, allFlags, type FeatureFlags } from "@/config/features";
 import { listArgumentTasks } from "@/content/speaking/part3";
 import { isMockQuery } from "@/features/demo/demo-mode";
@@ -29,9 +29,9 @@ export default async function Part3ListPage(props: PageProps<"/practice/part3">)
         <DemoLabel variant="mode" className="bg-card" />
         <Card aria-labelledby="part3-title">
           <p className="text-caption text-fg-muted">Speaking · Part 3 · C1</p>
-          <h1 id="part3-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
+          <PageTitle id="part3-title" className="mt-1">
             Ikki tomonlama fikr
-          </h1>
+          </PageTitle>
           <p className="mt-3 text-body text-fg">
             Haqiqiy imtihondagidek: bitta fikr, Pros va Cons ro’yxati bilan. Ikkala tomonni asoslang, har bir
             ro’yxatdan ikkita fikr: 1 daqiqa tayyorlanish, 2 daqiqa gapirish.

@@ -4,9 +4,12 @@
  * needs to change. Prices and package names are NOT here: they are only in src/config/pricing.ts. Strings in
  * [square brackets] are blanks he must fill with real facts. The full placeholder list is at the end of this file.
  */
-import { LESSONS_FREE } from "@/config/pricing";
+import { LESSONS_FREE, MOCK_PRICE } from "@/config/pricing";
 
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"] as const;
+
+/** "5 000 so‘m": the price of one full mock, from the one price file. */
+const MOCK_PRICE_TEXT = `${String(MOCK_PRICE).replace(/\B(?=(\d{3})+$)/g, " ")} so‘m`;
 
 /**
  * The plan screen (`/pricing`, owner decisions 11 Dec 2026). Numbers come from src/config/pricing.ts.
@@ -33,10 +36,12 @@ export const PRICING_COPY = {
     },
     mock: {
       title: "Mock qolmadi",
+      /** A student who never had a mock: nothing "ran out". approved by Umid 26 Dec. */
+      firstTitle: "To’liq mock pullik",
       text: "Yangi mock uchun obunani oling.",
     },
     balans: {
-      title: "Balans yetarli emas",
+      title: "Hozir bepul AI tekshiruvi yo’q", // approved by Umid 26 Dec
       text: "Javobingizni AI tekshirishi uchun obunani oling: unda to‘liq mock imtihonlar bor, har biri hamma partni tekshiradi.",
     },
   },
@@ -124,7 +129,7 @@ export const COST_COPY = {
   /** Today's AI budget (DAILY_SPEND_LIMIT_USD) is used up. */
   budgetReached: "Bugun baholash juda ko’p bo’ldi va kunlik chegaraga yetdik. Iltimos, ertaga qayta urinib ko’ring. Yozuvingiz saqlanmadi va hech narsa hisobingizdan yechilmadi.",
   /** Any AI scoring needs a signed-in account. */
-  accountRequired: "Javobingizni baholash uchun hisobingizga kiring yoki ro’yxatdan o’ting. Bu bepul.",
+  accountRequired: "Javobingizni baholash uchun hisobingizga kiring yoki ro’yxatdan o’ting. Hisob ochish bepul.",
   /** Titles of the locked screen before recording. */
   pausedTitle: "Baholash vaqtincha to’xtatilgan",
   budgetTitle: "Bugungi baholash tugadi",
@@ -145,6 +150,12 @@ export const CREDITS_COPY = {
   // While the lessons are free the plan is not sold (LESSONS_FREE), so these two do not mention it.
   noMocks: LESSONS_FREE ? "Mock imtihon uchun mock qolmadi." : "Mock imtihon uchun mock qolmadi. Obunada 2 ta to‘liq mock bor.",
   noMocksTitle: "Mock qolmadi",
+  /** Approved by Umid 26 Dec: one honest message everywhere a free AI check is missing, instead of "balans", "paket" and "ruxsat". */
+  practiceTitle: "Hozir bepul AI tekshiruvi yo’q",
+  practicePaid: `To’liq mock olsangiz, AI 4 qismning hammasini tekshiradi va ballingizni aytadi. Narxi: ${MOCK_PRICE_TEXT}.`,
+  mockPaid: `Narxi: ${MOCK_PRICE_TEXT}. AI ballingizni aytadi va xatolaringizni ko’rsatadi.`,
+  mockBuy: "Mock sotib olish",
+  mockNeedsAccount: "Mock uchun hisob kerak. Hisob ochish bepul.",
   noRetriesTitle: "Qayta urinish qolmadi",
   /** The black button of the "no mocks" lock: opens /pricing. */
   // DRAFT (Claude, 11 Dec).

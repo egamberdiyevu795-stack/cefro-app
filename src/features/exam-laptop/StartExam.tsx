@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Card, CardHeader, PillAction, Segmented, cx, styles } from "@/components/ds";
+import { Card, CardHeader, PillAction, Segmented, PageTitle, cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { DEFAULT_ROOM_LABEL, ROOM_LABEL_MAX_LENGTH, normaliseRoomLabel, type PaperMode } from "@/domain/teacher/exam-laptop";
 import { examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
@@ -74,9 +74,9 @@ export function StartExam({ classId, className, open, suggestion, demo, demoClas
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)] lg:items-start">
     <Card aria-labelledby="start-exam-title" data-testid="start-exam">
       <p className="text-caption text-fg-muted">{className}</p>
-      <h1 id="start-exam-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
+      <PageTitle id="start-exam-title" className="mt-1">
         {open ? `Join ${open.title}` : "Imtihon noutbukini boshlash"}
-      </h1>
+      </PageTitle>
       <p className="mt-2 text-body text-fg">
         {open
           ? "Bu sinf mockini boshqa noutbuk allaqachon boshlagan. Bu noutbuk unga qo’shiladi: boshqa noutbukda topshirayotgan o’quvchilarni bu yerda tanlab bo’lmaydi."

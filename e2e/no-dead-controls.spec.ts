@@ -178,11 +178,11 @@ test.describe("no control that does nothing", () => {
       await expect(page.getByRole("button", { name: gone })).toHaveCount(0);
       await expect(page.getByRole("link", { name: gone })).toHaveCount(0);
     }
-    // "Mock imtihon": never a button (a control that does nothing). The only thing allowed is the Oxirgi urinishlar row of a
-    // finished mock, a real link that opens the mock result and keeps mock mode.
+    // "Mock imtihon": never a button (a control that does nothing). Two real links are allowed, and both keep mock
+    // mode: the Oxirgi urinishlar row of a finished mock (opens its result), and Home's full mock card (26 Dec, opens the mock).
     await expect(page.getByRole("button", { name: /mock exam/i })).toHaveCount(0);
     const mockRows = page.getByRole("link", { name: /mock imtihon/i });
-    for (const row of await mockRows.all()) await expect(row).toHaveAttribute("href", /^\/practice\/mock\/[^?]+\?mock=1/);
+    for (const row of await mockRows.all()) await expect(row).toHaveAttribute("href", /^\/practice\/mock(\/[^?]+)?\?mock=1/);
     await expect(page.getByText(/Search tasks and lessons/)).toHaveCount(0);
     // The honest status of the parts that are not live yet stays.
     await expect(page.getByTestId("part-tile").filter({ hasText: "Tez kunda" })).toHaveCount(3);

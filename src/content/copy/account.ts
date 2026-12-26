@@ -17,6 +17,8 @@ export const ACCOUNT_COPY = {
   becomeTeacher: "Men ustozman",
   copyCode: "Kodni nusxalash",
   copied: "Nusxalandi",
+  /** The browser refused the clipboard: the same words as on the teacher's class code. */
+  copyByHand: "Qo’lda nusxalang: yuqoridagi kodni belgilang.",
 } as const;
 
 export const DELETE_COPY = {

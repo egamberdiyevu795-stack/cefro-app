@@ -39,7 +39,7 @@ export function CreditsCard({
           {retriesLeft !== null && <StatRow label={copy.retriesLabel} value={leftLabel(retriesLeft)} />}
         </dl>
       )}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
           <p className="text-caption text-fg-muted">{copy.userCodeLabel}</p>
           <p className="mt-0.5 select-all font-mono text-title font-medium tracking-[0.08em] text-fg" data-testid="user-code">

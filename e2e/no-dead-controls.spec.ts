@@ -82,9 +82,10 @@ async function comingSoonOutsidePartTiles(page: Page): Promise<number> {
   });
 }
 
-/** Marks the page's visible buttons (`data-probe="0"`, "1", …; not the Next.js dev overlay) and returns how many. */
+/** Opens every closed <details> (a button inside one cannot be clicked), then marks the page's visible buttons (`data-probe="0"`, "1", …; not the Next.js dev overlay) and returns how many. */
 async function markButtons(page: Page): Promise<number> {
   return page.evaluate(() => {
+    for (const fold of document.querySelectorAll("details")) fold.open = true;
     const visible = [...document.querySelectorAll("button, [role=button]")].filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
     visible.forEach((el, i) => el.setAttribute("data-probe", String(i)));
     return visible.length;

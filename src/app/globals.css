@@ -1,4 +1,12 @@
-@import "tailwindcss";
+/*
+ * Tailwind, imported piece by piece: the same as `@import "tailwindcss"` without its "components" layer, which nothing here
+ * uses. For old browsers postcss.config.mjs turns each layer into a longer selector on every rule, and the stylesheet is
+ * inside every page twice, so an empty layer cost about 1 KB gzip a page. Do not write `@layer components`; use a component.
+ */
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
 @import "./design-system.css";
 
 /*

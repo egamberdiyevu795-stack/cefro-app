@@ -120,7 +120,7 @@ export function buildCoach(input: { mock: MockResultSource; answerOf: (part: Exa
     ...(main?.better ? [`- A better version at their level: ${line(main.better.replaceAll("**", ""))}`] : []),
     `- On their screen now: ${line([screen.question, ...screen.details].join(" / "))}`,
     ...(part !== "3" && screen.details.length > 1 ? ["- Several questions are on the screen: work out from their whole answer which one the problem is about, and name that one."] : []),
-    ...(main ? [`- The lesson that teaches it: "${main.lesson.title}"`] : []),
+    ...(main && report?.lessonFits ? [`- The lesson that teaches it: "${main.lesson.title}"`] : ["- No lesson teaches this yet: do not name one."]),
     `- How their teacher works on ${examPartLabel(part)}:`,
     ...TEACHER_RULES[part].map((r) => `  - ${r}`),
     ...(own.band ? [`- Their level in this part: ${own.band.label}`] : []),
@@ -131,7 +131,7 @@ export function buildCoach(input: { mock: MockResultSource; answerOf: (part: Exa
   return {
     attemptId: mock.id === DEMO_MOCK_ID ? null : own.attemptId,
     brief: lines.join("\n"),
-    screen: { mockId: mock.id, partLabel: examPartLabel(part), ...screen, tries: COACH_TRIES, lesson: main ? { title: main.lesson.title, href: main.lessonHref } : null },
+    screen: { mockId: mock.id, partLabel: examPartLabel(part), ...screen, tries: COACH_TRIES, lesson: main && report?.lessonFits ? { title: main.lesson.title, href: main.lessonHref } : null },
   };
 }
 

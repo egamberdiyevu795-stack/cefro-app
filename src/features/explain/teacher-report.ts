@@ -1,7 +1,7 @@
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { focusLessonHref } from "./href";
 import { lessonForSignal, type LessonPick } from "./lesson-rule";
-import { LEVEL_UP_COPY, QUICK_WIN_SAY, levelStep, type SayLine } from "./level-up";
+import { answerSay, LEVEL_UP_COPY, QUICK_WIN_SAY, levelStep, type SayLine } from "./level-up";
 import type { QuickWin } from "./quick-wins";
 import type { Explanation } from "./types";
 
@@ -47,6 +47,8 @@ export interface TeacherReport {
   score: { band: number; next: number | null; max: number };
   /** Only the level holds the score and we know what the next one needs. */
   levelUp: boolean;
+  /** False: no lesson teaches the sentences in `say`, so none is offered. */
+  lessonFits: boolean;
   /** The other problems, collapsed: at most `MAX_OTHERS`. */
   others: ReportItem[];
   /** No quick win: the task was done as the exam asks, and the main problem is the level (QUICK_WIN_UI.none says so). */
@@ -100,13 +102,14 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   let main: ReportItem;
   let say: readonly SayLine[] = [];
   let levelUp = false;
+  let lessonFits = true;
   const { band, bandMax } = e.analysis;
   const next = e.title?.above ?? null;
   let better: { text: string; kind: "own" | "model" } | null;
   if (e.quickWins.length > 0) {
     const q = e.quickWins[0];
     main = itemOfQuickWin(e, q, demo);
-    const words = QUICK_WIN_SAY[q.id];
+    const words = QUICK_WIN_SAY[q.id] ?? (q.id === "QW-2-MISSQ" ? answerSay("2", q.question ?? null) : null);
     say = words ? [words] : [];
     better = betterOf(stored?.better, q.quote, reasonFor(q.cap)?.modelAnswer ?? null);
   } else if (e.reasons.some((x) => usable(x, e.analysis.band))) {
@@ -122,6 +125,10 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
       main = { ...main, problem: LEVEL_UP_COPY.problem(step.from, next), quote: null, action: LEVEL_UP_COPY.action(step.to) };
       say = step.say;
       levelUp = true;
+      lessonFits = step.inLessons !== false;
+    } else if (r.kind === "questions") {
+      const words = answerSay(e.analysis.part, r.question ?? null);
+      say = words ? [words] : [];
     }
   } else {
     return null;
@@ -131,7 +138,7 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   const others = e.quickWins.slice(1, 1 + MAX_OTHERS).map((q) => itemOfQuickWin(e, q, demo));
   // The approved "you did everything the exam asks" line only when the main problem is the language itself.
   const taskDone = e.quickWins.length === 0 && main.key === "reason:language";
-  return { part: e.analysis.part, main: { ...main, better: better?.text ?? null, betterKind: better?.kind ?? null, aiText, say }, score: { band, next, max: bandMax }, levelUp, others, taskDone };
+  return { part: e.analysis.part, main: { ...main, better: better?.text ?? null, betterKind: better?.kind ?? null, aiText, say }, score: { band, next, max: bandMax }, levelUp, lessonFits, others, taskDone };
 }
 
 /**

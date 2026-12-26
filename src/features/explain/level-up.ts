@@ -27,6 +27,8 @@ export interface LevelStep {
   from: string;
   to: string;
   say: readonly SayLine[];
+  /** False: no lesson teaches these sentences yet, so neither the page nor Cefro sends the student to one. */
+  inLessons?: false;
 }
 
 const STEPS: Record<ExamPartId, Readonly<Record<string, LevelStep>>> = {
@@ -70,6 +72,7 @@ const STEPS: Record<ExamPartId, Readonly<Record<string, LevelStep>>> = {
     B2: {
       from: "B2",
       to: "C1",
+      inLessons: false,
       say: [
         { pattern: "Had it not been for …, I would never have …", example: "Had it not been for my father’s advice, I would never have finished school.", where: "hikoyaning oxirida" },
         { pattern: "Not only does it …, but it also …", example: "Not only does it save time, but it also helps people avoid mistakes.", where: "3-savolda" },
@@ -105,6 +108,19 @@ export const LEVEL_UP_COPY = {
   action: (to: string) => `Gaplaringiz ichida bitta-ikkita ${to} darajadagi gapni ishlating.`,
   sayTitle: "Mana shu gaplar:",
 } as const;
+
+/** A question left without an answer: how to begin it, by the question (1-3 within the part). The lessons' own words. */
+const MAIN_REASON: SayLine = { pattern: "I believe the main reason is that …, which means that …", example: "I believe the main reason is that the food is fresher, which means that people eat better.", where: "birinchi gapda" };
+const ANSWER_SAY: Record<Exclude<ExamPartId, "3">, readonly SayLine[]> = {
+  "1.1": Array<SayLine>(3).fill({ pattern: "…, because … For example, …", example: "I like my school, because my friends are there. For example, we play chess after lessons.", where: "qisqa javobdan keyin" }),
+  "1.2": [{ pattern: "The first picture depicts … In contrast, the second picture shows …", example: "The first picture depicts a market. In contrast, the second picture shows a supermarket.", where: "4-savolda" }, MAIN_REASON, MAIN_REASON],
+  "2": [
+    { pattern: "It was the day when …", example: "It was the day when I got my exam result.", where: "hikoya boshida" },
+    { pattern: "In the end, it taught me that …, and I felt really …", example: "In the end, it taught me that hard work pays off, and I felt really proud.", where: "hikoya oxirida" },
+    { pattern: "I think people …, because … For example, …", example: "I think people should listen to advice, because it saves them from mistakes. For example, …", where: "3-savolda" },
+  ],
+};
+export const answerSay = (part: ExamPartId, question: number | null): SayLine | null => (part === "3" || question === null ? null : (ANSWER_SAY[part][question - 1] ?? null));
 
 /** The words that fix a quick win; all of them are the lessons' own. Null: no fixed sentence does it. */
 export const QUICK_WIN_SAY: Record<QuickWinId, SayLine | null> = {

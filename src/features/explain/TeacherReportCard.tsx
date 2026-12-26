@@ -98,7 +98,7 @@ export function TeacherReportCard({ report, retry = null, partLabel = null }: { 
           <ListenButton text={main.better.replaceAll("**", "")} />
         </div>
       )}
-      <LessonLink item={main} className="mt-3" />
+      {report.lessonFits && <LessonLink item={main} className="mt-3" />}
       {others.length > 0 && (
         <section className="mt-5 border-t border-line pt-4" data-testid="report-others">
           <p className="text-caption font-semibold text-fg-muted">{QUICK_WIN_UI.quickWinsTitle}</p>

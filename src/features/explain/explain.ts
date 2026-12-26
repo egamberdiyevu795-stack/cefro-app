@@ -121,6 +121,7 @@ function assemble(
       rule: ruleOf(a, cap),
       quote: built.quote,
       counts: built.counts ?? null,
+      question: built.question ?? null,
       fix: withoutPointCodes(built.fix) ?? EXPLAIN_COPY.fixFallback[cap.kind],
       ifLifted: cap.ifLifted,
       shortcut,

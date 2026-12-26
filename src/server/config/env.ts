@@ -95,9 +95,12 @@ const envSchema = z.object({
   GEMINI_QUICK_WINS_MODEL: z.string().min(1).optional(),
   /** The call is cut off after this long (and never runs past the processing budget): no quick wins, the result still shows. */
   QUICK_WINS_TIMEOUT_MS: z.coerce.number().int().min(2_000).max(120_000).default(30_000),
-  /** "Cefro bilan suhbat" (server/voice-chat): the model that hears and answers, the one that speaks, and its voice. */
+  /** "Cefro bilan suhbat" (server/voice-chat): the model that hears and answers, the one that speaks, and its voice. The
+   * cheaper speaking model comes first: Umid could not tell the two apart (25 Dec). */
   VOICE_REPLY_MODEL: z.string().min(1).default("gemini-3.8-flash"),
-  VOICE_SPEECH_MODEL: z.string().min(1).default("gemini-3.8-flash-tts"),
+  VOICE_SPEECH_MODEL: z.string().min(1).default("gemini-3.8-flash-lite-tts"),
+  /** Speaks when the one above has used up its answers for the day. */
+  VOICE_BACKUP_SPEECH_MODEL: z.string().min(1).default("gemini-3.8-flash-tts"),
   /** One of Google's ready voices (Puck: upbeat; Fenrir: excitable; Sadachbia: lively; Zubenelgenubi: casual). */
   VOICE_NAME: z.string().min(1).default("Puck"),
   /** Thinking models spend output tokens on reasoning, so keep this generous. */

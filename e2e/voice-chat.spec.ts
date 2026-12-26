@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { shortPartIntros } from "./short-intro";
 
 /** Cefro bilan suhbat (/practice/talk): a real page of the student app, open to the owner only for now. The AI is the development mock. */
 
@@ -31,7 +32,9 @@ test("a visitor and a student: no card, no page, no answers", async ({ page }) =
     await expect(page.getByTestId("voice-chat-card")).toHaveCount(0);
   }
   expect((await page.goto("/practice/talk"))?.status()).toBe(404);
+  expect((await page.goto("/practice/talk?mock=demo-mock"))?.status()).toBe(404);
   expect((await page.request.post("/api/voice-chat", { multipart: { audio: { name: "a", mimeType: "audio/webm", buffer: Buffer.alloc(200) } } })).status()).toBe(404);
+  expect((await page.request.get("/api/voice-chat")).status()).toBe(404);
 });
 
 test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
@@ -95,6 +98,16 @@ test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
   await expect(page.getByTestId("voice-line")).toContainText("Cefro javob bera olmadi");
   await page.unroute("**/api/voice-chat");
 
+  // A limit is told when the page opens, before anybody speaks for nothing.
+  await page.route("**/api/voice-chat*", (route) => route.fulfill({ status: 429, json: { error: { code: "voice_day_limit", message: "Bugungi suhbatlar tugadi. Ertaga davom etamiz." } } }));
+  await page.reload();
+  await expect(page.getByTestId("voice-line")).toContainText("Bugungi suhbatlar tugadi");
+  await expect(mic).toBeDisabled();
+  await shot(page, "8-limit");
+  await page.unroute("**/api/voice-chat*");
+  await page.reload();
+  await expect(mic).toBeEnabled();
+
   // Hands-free: after his answer he listens again by himself.
   await page.getByTestId("voice-hands").click();
   await expect(chat).toHaveAttribute("data-hands", "true");
@@ -104,4 +117,70 @@ test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
   await expect(chat).toHaveAttribute("data-phase", "speaking");
   await expect(chat).toHaveAttribute("data-phase", "listening", { timeout: 15_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("the coach after a mock: he speaks first, the student tries again, and it ends with the lesson", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`voice-owner-${run}@example.com`);
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Kirish", exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  expect((await page.goto("/practice/talk?mock=not-a-mock"))?.status()).toBe(404);
+  await page.goto("/practice/talk?mock=demo-mock"); // the made-up mock
+  const chat = page.getByTestId("voice-chat");
+  const mic = page.getByTestId("voice-mic");
+  await expect(page.getByTestId("voice-question")).toContainText("Mockdagi savolingiz");
+  await expect(mic).toHaveCount(0);
+  await shot(page, "5-coach-start");
+  await page.getByTestId("voice-begin").click();
+  await expect(chat).toHaveAttribute("data-phase", "speaking");
+  await expect(page.getByTestId("voice-cefro")).toContainText("Sinov murabbiyi");
+  await expect(page.getByTestId("voice-student")).toHaveCount(0); // nobody has spoken yet
+  await shot(page, "6-coach-speaking");
+  for (let n = 1; n <= 6; n++) {
+    await mic.click();
+    await expect(chat).toHaveAttribute("data-phase", "listening");
+    await page.waitForTimeout(500);
+    await mic.click();
+    await expect(page.getByTestId("voice-cefro")).toHaveCount(n + 1, { timeout: 15_000 });
+  }
+  const over = page.getByTestId("voice-over");
+  await expect(over).toBeVisible({ timeout: 15_000 }); // the sixth try was the last
+  await expect(mic).toHaveCount(0);
+  await expect(over.getByRole("link")).toHaveCount(2);
+  await expect(over.getByRole("link").first()).toHaveAttribute("href", /^\/learn/);
+  await shot(page, "7-coach-over");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("the coach after one part on its own: the card is under the score, and the talk is about that answer", async ({ page, context }) => {
+  test.setTimeout(240_000);
+  await shortPartIntros(context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(`voice-owner-${run}@example.com`);
+  await page.getByLabel("Parol").fill(PASSWORD);
+  await page.getByRole("button", { name: "Kirish", exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  await page.goto("/practice/speaking/b2-part2-advice-from-someone");
+  await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
+  await page.getByRole("button", { name: "Hozir gapirishni boshlash" }).click();
+  await expect(page.getByRole("button", { name: "Tugatish", exact: true })).toBeVisible();
+  await page.waitForTimeout(2000);
+  await page.getByRole("button", { name: "Tugatish", exact: true }).click();
+  await page.getByRole("button", { name: "Baribir tugatish" }).click();
+  await expect(page.getByRole("heading", { name: /^Part 2 · Ball [0-5] · / })).toBeVisible({ timeout: 60_000 });
+  const id = page.url().split("/result/")[1].split(/[?#]/)[0];
+  // Without a reload, on the page the student lands on.
+  const card = page.getByTestId("voice-chat-card");
+  await expect(card).toBeVisible();
+  await shot(page, "9-result");
+  await card.getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`/practice/talk\\?mock=answer-${id}`));
+  await expect(page.getByTestId("voice-question")).toContainText("Savolingiz · Part 2");
+  await page.getByTestId("voice-begin").click();
+  await expect(page.getByTestId("voice-cefro")).toContainText("Sinov murabbiyi");
+  await shot(page, "10-answer-coach");
 });

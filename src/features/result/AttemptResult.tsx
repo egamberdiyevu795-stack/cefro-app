@@ -39,7 +39,10 @@ export function AttemptResult({
   explain = false,
   quickWins = false,
   lessonsDone,
+  coach = null,
 }: {
+  /** Under a scored answer's result card: the way to the AI coach, for those who may use it. */
+  coach?: React.ReactNode;
   /** EXPLAIN_V2 (server/explain/flag.ts): show "Nega X, Y emas?" instead of the generic fix. */
   explain?: boolean;
   /** QUICK_WINS (server/explain/flag.ts): quick wins and the lesson rule's lessons (docs/quick-wins.md). */
@@ -254,7 +257,9 @@ export function AttemptResult({
             setComparing("previous");
             track("comparison_viewed", { taskId: task.id, attemptId: attempt.id, properties: { previousAttemptId: previous.id } });
           } : null}
-        />
+        >
+          {coach}
+        </ScoredResult>
       );
     }
     case "not_scored":

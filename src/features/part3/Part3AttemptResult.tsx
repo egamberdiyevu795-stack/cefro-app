@@ -32,7 +32,10 @@ export function Part3AttemptResult({
   explain = false,
   quickWins = false,
   lessonsDone,
+  coach = null,
 }: {
+  /** Under a scored answer's result card: the way to the AI coach, for those who may use it. */
+  coach?: React.ReactNode;
   /** EXPLAIN_V2 (server/explain/flag.ts). */
   explain?: boolean;
   /** QUICK_WINS (server/explain/flag.ts): the quick wins and lesson cards (docs/quick-wins.md). */
@@ -147,7 +150,7 @@ export function Part3AttemptResult({
       isDevelopmentProvider: attempt.evaluation?.meta.isDevelopmentProvider ?? false,
       explain: { done: lessonsDone, quickWins: attempt.quickWins ?? null },
     });
-    return <Part3ScoredResult explain={explain} quickWins={quickWins} view={view} retryHref={part3RealPracticeHref(task.id, { retry: attempt.id })} demo={false} audio={audio} yourTeacher={yourTeacher} helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }} />;
+    return <Part3ScoredResult explain={explain} quickWins={quickWins} view={view} retryHref={part3RealPracticeHref(task.id, { retry: attempt.id })} demo={false} audio={audio} yourTeacher={yourTeacher} helpful={{ attemptId: attempt.id, initial: attempt.feedbackHelpful ?? null }}>{coach}</Part3ScoredResult>;
   }
 
   // Failed (or completed without a Part 3 result we can read): "AI bahosi hali tayyor emas" when the transcript was

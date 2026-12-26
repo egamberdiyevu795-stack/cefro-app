@@ -140,7 +140,7 @@ const PLACES: readonly [RegExp, string][] = [
   [/^\/history$/, "Tarix"],
   [/^\/profile$/, "Hisob"],
   [/^\/practice\/mock\/[^/]+$/, "Mock imtihon"],
-  [/^\/result(\/[^/]+)?$/, "Natija"], // DRAFT (Umid to approve)
+  [/^\/result(\/[^/]+)?$/, "Natija"],
 ];
 
 export function placeName(url: string): string | null {

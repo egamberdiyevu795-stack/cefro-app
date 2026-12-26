@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { PillAction } from "@/components/ds";
 import { GUARD_KEY, isGuardEntry, openInPlace } from "./nav-trail";
 
-/** DRAFT (Claude, 26 Dec), waiting for Umid's text. */
 const COPY = {
   title: "Yozuvni to‘xtatib chiqasizmi?",
   text: "Chiqsangiz, bu javobingiz saqlanmaydi.",

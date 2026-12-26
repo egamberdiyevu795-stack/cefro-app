@@ -17,7 +17,7 @@ export const DELETED_ITEMS = [
   "Hisobingiz: ism, email va parol",
 ] as const;
 
-/** The last line for an account without a password (Telegram): it has no email or password to list. DRAFT (Claude, 25 Dec). */
+/** The last line for an account without a password (Telegram): it has no email or password to list. */
 export const DELETED_TELEGRAM_ACCOUNT = "Hisobingiz: ism va Telegram";
 
 /**

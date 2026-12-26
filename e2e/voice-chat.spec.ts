@@ -184,3 +184,100 @@ test("the coach after one part on its own: the card is under the score, and the 
   await expect(page.getByTestId("voice-cefro")).toContainText("Sinov murabbiyi");
   await shot(page, "10-answer-coach");
 });
+
+test("a phone call in the middle of a talk: it stops, says so, and the next press works with sound again", async ({ page }) => {
+  test.setTimeout(180_000);
+  // Keep the page's speakers and microphones within reach, as a call reaches them on a phone.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __speakers: AudioContext[]; __mics: MediaStream[] };
+    w.__speakers = [];
+    w.__mics = [];
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        w.__speakers.push(this);
+      }
+    };
+    const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      const stream = await ask(c);
+      w.__mics.push(stream);
+      return stream;
+    };
+  });
+  await register(page, `voice-call-owner-${run}@example.com`);
+  await page.goto("/practice/talk");
+  const chat = page.getByTestId("voice-chat");
+  const mic = page.getByTestId("voice-mic");
+  await expect(chat).toHaveAttribute("data-phase", "idle");
+
+  await mic.hover();
+  await page.mouse.down();
+  await expect(chat).toHaveAttribute("data-phase", "listening");
+  await page.waitForTimeout(800);
+
+  // The call: the phone takes the sound (closed for good on some phones) and ends the microphone track.
+  await page.evaluate(async () => {
+    const w = window as unknown as { __speakers: AudioContext[]; __mics: MediaStream[] };
+    for (const track of w.__mics.flatMap((s) => s.getAudioTracks())) {
+      track.stop(); // ended, as a call leaves it on some phones (stop() itself sends no event, so the call's is sent too)
+      track.dispatchEvent(new Event("ended"));
+    }
+    await Promise.all(w.__speakers.map((s) => s.close()));
+  });
+  await page.mouse.up();
+  await expect(chat).toHaveAttribute("data-phase", "idle");
+  await expect(page.getByTestId("voice-line")).toContainText("Suhbat to’xtab qoldi");
+  await expect(page.getByTestId("voice-student")).toHaveCount(0); // the cut turn is not left half-way on the screen
+
+  // Back from the call: the next press makes a new speaker and a new microphone, and Cefro is heard.
+  await page.mouse.down();
+  await expect(chat).toHaveAttribute("data-phase", "listening");
+  await page.waitForTimeout(1500);
+  await page.mouse.up();
+  await expect(chat).toHaveAttribute("data-phase", "speaking");
+  await expect.poll(() => swing(page), { intervals: [50] }).toBeGreaterThan(60);
+  const after = await page.evaluate(() => {
+    const w = window as unknown as { __speakers: AudioContext[]; __mics: MediaStream[] };
+    return { speakers: w.__speakers.length, running: w.__speakers.at(-1)?.state, mics: w.__mics.length };
+  });
+  expect(after).toEqual({ speakers: 2, running: "running", mics: 2 });
+});
+
+test("a short laptop screen: the question folds once the talk starts, and scrolling up to read is not pulled back down", async ({ page }) => {
+  test.setTimeout(180_000);
+  await register(page, `voice-desk-owner-${run}@example.com`);
+  await page.setViewportSize({ width: 1366, height: 608 }); // the owner's laptop, 26 Dec
+  await page.goto("/practice/talk");
+  const chat = page.getByTestId("voice-chat");
+  const mic = page.getByTestId("voice-mic");
+  const list = page.getByTestId("voice-messages");
+  await expect(page.getByTestId("voice-question-toggle")).toBeDisabled(); // open before the talk, nothing to fold
+
+  const turn = async (ms: number) => {
+    await mic.hover();
+    await page.mouse.down();
+    await expect(chat).toHaveAttribute("data-phase", "listening");
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+  };
+  await turn(1500);
+  await expect(page.getByTestId("voice-question-toggle")).toHaveAttribute("aria-expanded", "false");
+  expect((await page.getByTestId("voice-question").boundingBox())!.height).toBeLessThan(140);
+  await expect(page.getByTestId("voice-cefro").last()).toBeInViewport({ ratio: 1 });
+  await expect(chat).toHaveAttribute("data-phase", "idle", { timeout: 60_000 });
+  await turn(1200);
+  await expect(chat).toHaveAttribute("data-phase", "speaking");
+  await shot(page, "desk-1-folded");
+
+  // While he speaks, the student scrolls up to read: the page stays there, word after word.
+  await list.evaluate((el) => (el.scrollTop = 0));
+  await list.dispatchEvent("scroll");
+  await page.waitForTimeout(1500);
+  expect(await list.evaluate((el) => el.scrollTop)).toBeLessThan(5);
+
+  // The question opens again with a tap.
+  await page.getByTestId("voice-question-toggle").click();
+  await expect(page.getByTestId("voice-question-toggle")).toHaveAttribute("aria-expanded", "true");
+});

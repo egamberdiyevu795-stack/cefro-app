@@ -40,4 +40,6 @@ export const VOICE_COPY = {
   limitMock: "Bu javob bo’yicha suhbatlar tugadi.",
   limitApp: "Cefro bugun juda ko’p gaplashdi. Ertaga qayting.",
   noMicrophone: "Mikrofonga ruxsat bering va qayta urinib ko’ring.",
+  // Approved by Umid (26 Dec): after a phone call or another app took the sound mid-talk.
+  interrupted: "Suhbat to’xtab qoldi. Davom etish uchun yana bosing. Ovoz chiqmasa, sahifani yangilang.",
 } as const;

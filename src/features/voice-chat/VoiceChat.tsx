@@ -19,6 +19,10 @@ const SOUND_AFTER_MS = 350;
 const NOBODY_MS = 20_000;
 /** A press shorter than this is a tap: it keeps listening until the next tap, so nobody has to hold the button. */
 const TAP_MS = 350;
+/** How long a tap waits for a sleeping speaker to wake before a new one is made (after a phone call). */
+const WAKE_MS = 400;
+/** This close to the end of the talk counts as "at the bottom", so the newest words are followed. */
+const BOTTOM_PX = 48;
 /** Spoken Uzbek, letters a second: only until the whole voice has arrived and its real length is known. */
 const LETTERS_A_SECOND = 13;
 
@@ -74,6 +78,8 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   const [over, setOver] = useState(false);
   const [refused, setRefused] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  /** The student opened the folded question card again during the talk. */
+  const [unfolded, setUnfolded] = useState(false);
 
   const live = useRef(freshLive());
   const turns = useRef<VoiceTurn[]>([]);
@@ -96,25 +102,72 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   }
 
   function open(): Engine {
+    // A phone call (or another app taking the sound) leaves the old speaker "interrupted" or closed for good on some phones,
+    // and nothing played into it is heard. A new one is made here, inside the student's tap, where phones allow sound.
+    const state = engine.current?.context.state as AudioContextState | "interrupted" | undefined;
+    if (engine.current && (state === "closed" || state === "interrupted")) dropEngine();
     if (!engine.current) {
       const context = new AudioContext();
       const analyser = context.createAnalyser();
       analyser.fftSize = 1024;
+      context.onstatechange = () => interrupted(context);
       engine.current = { context, analyser };
     }
-    void engine.current.context.resume();
+    void engine.current.context.resume().catch(() => undefined);
     return engine.current;
   }
 
-  /** The microphone, asked for once and kept until the page is left, so a press starts listening at once. */
+  function dropEngine() {
+    const old = engine.current;
+    engine.current = null;
+    if (!old) return;
+    old.context.onstatechange = null;
+    void old.context.close().catch(() => undefined);
+  }
+
+  /** The speaker after a tap: running, or a new one if the old one would not wake (a call took it). */
+  async function wake(): Promise<Engine> {
+    const current = open();
+    if (current.context.state === "running") return current;
+    await Promise.race([current.context.resume().catch(() => undefined), new Promise((done) => setTimeout(done, WAKE_MS))]);
+    if ((current.context.state as string) === "running") return current;
+    dropEngine();
+    return open();
+  }
+
+  /** A microphone the student can be heard through: a call can end its track or keep it muted after the call. */
+  function micWorks(stream: MediaStream): boolean {
+    const tracks = stream.getAudioTracks();
+    return stream.active && tracks.length > 0 && tracks.every((track) => track.readyState === "live" && track.enabled && !track.muted);
+  }
+
+  function dropMic() {
+    mic.current?.source.disconnect();
+    mic.current?.stream.getTracks().forEach((track) => track.stop());
+    mic.current = null;
+  }
+
+  /** The microphone, asked for once and kept until the page is left (or a call takes it), so a press starts listening at once. */
   async function openMic(): Promise<MediaStream | null> {
-    const { context } = open();
-    if (mic.current?.stream.active) return mic.current.stream;
+    const { context } = await wake();
+    if (mic.current && !micWorks(mic.current.stream)) dropMic();
+    if (mic.current) {
+      // The speaker was made again after a call: the microphone joins the new one.
+      if (mic.current.source.context !== context) {
+        mic.current.source.disconnect();
+        mic.current = { stream: mic.current.stream, source: context.createMediaStreamSource(mic.current.stream) };
+      }
+      return mic.current.stream;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       if (!mounted.current) {
         stream.getTracks().forEach((track) => track.stop());
         return null;
+      }
+      for (const track of stream.getAudioTracks()) {
+        track.onended = () => interrupted(null);
+        track.onmute = () => interrupted(null);
       }
       mic.current = { stream, source: context.createMediaStreamSource(stream) };
       return stream;
@@ -122,6 +175,26 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
       setNote(say.noMicrophone);
       return null;
     }
+  }
+
+  /**
+   * A call or another app took the sound or the microphone mid-turn: everything stops and waits for the next tap, which
+   * makes the speaker and the microphone again. Nothing to do when nothing is going on.
+   */
+  function interrupted(context: AudioContext | null) {
+    if (context && engine.current?.context !== context) return;
+    const state = context?.state as AudioContextState | "interrupted" | undefined;
+    if (context && state === "running") return;
+    const l = live.current;
+    if (l.phase === "idle") return;
+    quiet();
+    setLocked(false);
+    setMessages((all) => {
+      const last = all.at(-1);
+      return last?.from === "student" && !last.text ? all.slice(0, -1) : all;
+    });
+    setNote(say.interrupted);
+    go("idle");
   }
 
   /** Everything stops: the recording, the answer on its way, and Cefro's voice. */
@@ -179,6 +252,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     const ms = clockNow() - l.since;
     const id = ++ids.current;
     setLocked(false);
+    atBottom.current = true;
     setMessages((all) => [...all, { id, from: "student", ms, bars: toBars(l.levels), text: "" }]);
     mic.current?.source.disconnect();
     take.current = null;
@@ -240,6 +314,8 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   function answer(event: VoiceEvent, id: number) {
     const l = live.current;
     if (event.type === "silent" || event.type === "failed") {
+      // Nothing heard can be a microphone a call left silent: the next tap opens it again.
+      if (event.type === "silent") dropMic();
       setMessages((all) => all.filter((m) => m.id !== id));
       setNote(event.type === "silent" ? say.silent : say.failed);
       go("idle");
@@ -320,6 +396,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     quiet();
     turns.current = [];
     setMessages([]);
+    setUnfolded(false);
     setOver(false);
     setLocked(false);
     setNote(null);
@@ -406,6 +483,28 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  // Back on the page after a call or another app: a turn that was going on cannot go on.
+  const onBack = useRef(() => undefined as void);
+  useEffect(() => {
+    onBack.current = () => {
+      if (document.visibilityState !== "visible") return;
+      const state = engine.current?.context.state as AudioContextState | "interrupted" | undefined;
+      const micDead = mic.current !== null && !micWorks(mic.current.stream);
+      if (state === "running" && !micDead) return;
+      if (micDead) dropMic();
+      interrupted(null);
+    };
+  });
+  useEffect(() => {
+    const back = () => onBack.current();
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("pageshow", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("pageshow", back);
+    };
+  }, []);
+
   useEffect(() => {
     mounted.current = true;
     const l = live.current;
@@ -440,9 +539,25 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     };
   }, [mock]);
 
+  // The talk follows the newest words only while the student is at the bottom: scrolled up to read, it stays where they are
+  // (it pulled them down at every word before, 26 Dec). Their own turn brings them back down.
+  const atBottom = useRef(true);
+  const followed = useRef(0);
   useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
+    const el = list.current;
+    if (!el || !atBottom.current) return;
+    followed.current = el.scrollHeight - el.clientHeight;
+    el.scrollTop = followed.current;
   }, [messages, phase, said]);
+  const scrolled = () => {
+    const el = list.current;
+    if (!el) return;
+    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_PX;
+  };
+
+  // The question card folds to one line once the talk starts, so the talk has room (on a short laptop screen it had none).
+  const started = messages.length > 0;
+  const questionOpen = !started || unfolded;
 
   const status = phase === "idle" ? say.ready : phase === "listening" ? say.listening : phase === "thinking" ? say.thinking : say.speaking;
   const hint =
@@ -453,7 +568,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
 
   return (
     <main className="fixed inset-0 z-50 flex justify-center bg-page font-ui text-fg" data-testid="voice-chat" data-phase={phase} data-hands={hands}>
-      <div className="flex h-full w-full max-w-md flex-col px-4 pb-5 pt-3">
+      <div className="flex h-full w-full max-w-md flex-col px-4 pb-5 pt-3 lg:max-w-2xl">
         <header className="flex items-center justify-between">
           <BackLink href={backHref} label={say.back} iconOnly testId="voice-back" />
           <div className="flex items-center gap-2.5">
@@ -488,15 +603,25 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
                 </button>
               )}
             </div>
-            <p className="mt-1 text-title font-medium" lang="en">
-              {question}
-            </p>
-            {coach?.details.map((detail) => (
+            <button
+              type="button"
+              onClick={() => setUnfolded(!questionOpen)}
+              aria-expanded={questionOpen}
+              disabled={!started}
+              className={cx("mt-1 flex w-full items-start gap-2 text-left disabled:cursor-default", styles.FOCUS_RING)}
+              data-testid="voice-question-toggle"
+            >
+              <span className={cx("min-w-0 flex-1 text-title font-medium", !questionOpen && "truncate")} lang="en">
+                {question}
+              </span>
+              {started && <Icon name="chevronDown" size={20} className={cx("mt-0.5 shrink-0 text-fg-muted transition-transform", questionOpen && "rotate-180")} />}
+            </button>
+            {questionOpen && coach?.details.map((detail) => (
               <p key={detail} className="mt-1.5 text-body text-fg-muted" lang="en">
                 {detail}
               </p>
             ))}
-            {coach && coach.images.length > 0 && (
+            {questionOpen && coach && coach.images.length > 0 && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {coach.images.map((image) => (
                   // eslint-disable-next-line @next/next/no-img-element -- the exam's own small pictures, as on its result page
@@ -507,7 +632,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
           </section>
         )}
 
-        <div ref={list} className="mt-3 min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" data-testid="voice-messages">
+        <div ref={list} onScroll={scrolled} className="mt-3 min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" data-testid="voice-messages">
           <div className="flex min-h-full flex-col justify-end gap-3 py-2">
             {messages.length === 0 && phase === "idle" && <p className="mb-auto mt-auto px-6 text-center text-lead text-fg-muted">{!coach ? say.empty : single ? say.answerEmpty : say.coachEmpty}</p>}
             {messages.map((m, i) =>

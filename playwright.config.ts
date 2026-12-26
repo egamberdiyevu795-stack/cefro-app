@@ -67,7 +67,7 @@ export default defineConfig({
       // by production builds and on Vercel (src/server/auth/auth-limits.ts, clientIp).
       CEFRO_TEST_CLIENT_IP: "1",
       // The owner account of e2e/growth.spec.ts (the admin pages): this sign-up email is an admin, in this throwaway run only.
-      ADMIN_EMAILS: `growth-owner-${runId}@example.com,voice-owner-${runId}@example.com`,
+      ADMIN_EMAILS: `growth-owner-${runId}@example.com,voice-owner-${runId}@example.com,voice-call-owner-${runId}@example.com,voice-desk-owner-${runId}@example.com`,
       // "Forgot password" emails are not sent by the dev server: they are appended here (one JSON line each), and
       // e2e/forgot-password.spec.ts opens the link from this file.
       EMAIL_OUTBOX_FILE: `./data/e2e/${runId}-outbox.jsonl`,

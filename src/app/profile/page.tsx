@@ -150,7 +150,9 @@ export default async function AccountPage(props: PageProps<"/profile">) {
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/profile" demoTeacher={demoTeacher}>
       {mock && <DemoLabel variant="changes" className="mb-4 bg-card" />}
       <h1 className="mb-4 text-heading font-semibold tracking-[-0.01em] text-fg">Hisob</h1>
-      <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:mx-0">
+      {/* Desktop: who the student is on the left, what they can change on the right. */}
+      <div className="mx-auto grid max-w-2xl gap-4 lg:mx-0 lg:max-w-none lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
         <AccountCard
           account={account}
           attempts={attempts.length}
@@ -161,6 +163,8 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           showLevel={!isTeacher}
         />
         {credits && !isTeacher && <CreditsCard {...credits} pricingHref={mock ? "/pricing?manba=profil&mock=1" : "/pricing?manba=profil"} />}
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
         {adminRole && (
           <Card className="flex items-center justify-between gap-4" data-testid="admin-link">
             <div className="min-w-0">
@@ -205,6 +209,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           <LeaveCard mock={mock} items={deletedItems(teacherLive(), account.hasPassword)} proof={proof} bot={mock ? null : telegramBotName()} openDelete={query[DELETE_STEP_PARAM] === "1"} />
         )}
         {!mock && <GrowthLinks />}
+        </div>
       </div>
     </AppShell>
   );

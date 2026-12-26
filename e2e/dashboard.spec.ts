@@ -93,7 +93,7 @@ async function recordFailedAnswer(page: Page) {
 
 test("new student: the first visit, with the exam date question; saving a date shows the countdown", async ({ page }) => {
   await page.goto("/dashboard");
-  // 24 Dec: one thing to do. The first lesson is the page's one black button; the date and the empty progress card follow.
+  // 24 Dec: one thing to do. The first lesson is the page's one black button; the date follows.
   const start = page.getByTestId("lessons-card");
   await expect(start).toHaveAttribute("data-lesson", "intro");
   await expect(start.getByRole("link")).toHaveCount(1);
@@ -101,11 +101,8 @@ test("new student: the first visit, with the exam date question; saving a date s
   await expect(blacks(page)).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Darajangizni aniqlang" })).toHaveCount(0);
   await expect(page.getByTestId("part-tile")).toHaveCount(0);
-  // The empty Speaking rivoji card: the skills map is visible before the first practice, with no level in it.
-  const preview = page.getByTestId("progress-preview");
-  await expect(preview.getByRole("heading", { name: "Speaking rivoji" })).toBeVisible();
-  await expect(preview.getByText("Ko’nikmalar xaritasini ochish uchun 1 ta topshiriqqa javob bering")).toBeVisible();
-  await expect(preview.getByRole("list", { name: /birinchi baholangan javobgacha bo’sh/ }).first()).toBeAttached();
+  // 26 Dec: no empty report before there is anything to report.
+  await expect(page.getByTestId("progress-preview")).toHaveCount(0);
   await expect(page.getByTestId("current-level")).toHaveCount(0);
   // Empty lists wait for a first answer.
   await expect(page.getByRole("region", { name: "Oxirgi urinishlar" })).toHaveCount(0);
@@ -267,7 +264,7 @@ test("attempts that are not scored: no first-visit screen; Oxirgi urinishlar and
   await auditPhone(page);
 });
 
-test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix and recent attempts; Edit the exam date", async ({ page, browser }) => {
+test("after answers: real level, skills, full mock, exam parts, biggest fix and recent attempts; Edit the exam date", async ({ page, browser }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
 
@@ -281,10 +278,10 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
   await expect(page.getByText(/^Up from/)).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Har bir ko’nikma bo’yicha darajangiz" })).toBeVisible();
 
-  // Imtihon qismlari: Part 2 has a band, the others say Start.
+  // Imtihon qismlari: Part 2 has a band.
   const tiles = page.getByTestId("part-tile");
   await expect(tiles.nth(2)).toContainText(/Ball [0-5]/);
-  await expect(tiles.nth(2).getByRole("link")).toHaveText("Mashq qilish");
+  await expect(tiles.nth(2).getByRole("link")).toHaveCount(1);
   // The Part 2 tile opens the Part 2 task list, where the student picks a task.
   await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice#part-2");
   await expectComingSoonTiles(page);
@@ -294,14 +291,11 @@ test("after answers: real level, skills, Keyingi mashq, exam parts, biggest fix 
   await expect(fix.getByRole("link", { name: "Qayta urinishni boshlash" })).toHaveAttribute("href", /\?retry=[0-9a-f-]{36}$/);
   await expect(page.getByTestId("still-in")).toHaveCount(0);
 
-  // 23 Dec: the one black button opens the next lesson; Keyingi mashq (the next task not practised yet) is grey.
+  // The one black button opens the next lesson. No "Keyingi mashq" (owner, 26 Dec).
   await expect(blacks(page)).toHaveCount(1);
   await expect(page.getByTestId("lessons-card").locator(BLACK)).toHaveAttribute("href", /^\/learn\//);
-  const next = page.getByRole("region", { name: "An important decision" });
-  await expect(next).toContainText("Keyingi mashq");
-  await expect(next).toContainText("Hali mashq qilinmagan");
-  await expect(next.getByRole("link")).toHaveAttribute("href", "/practice/speaking/b2-part2-important-decision");
-  await expect(next.getByRole("link")).toHaveText("Boshlash");
+  await expect(page.getByTestId("home-mock")).toHaveCount(0); // this suite runs with three parts closed, so there is no full mock
+  await expect(page.getByText("Keyingi mashq")).toHaveCount(0);
 
   // The exam date question is on the returning dashboard too.
   const exam = dayFromToday(10);

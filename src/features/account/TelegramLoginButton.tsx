@@ -25,6 +25,8 @@ export const BOT_LOGIN_COPY = {
   /** DRAFT (Claude, 14 Dec): the student came back from Telegram but Start did not reach the bot. */
   backNoStart: "Telegram’da bot oynasining eng pastidagi «START» tugmasini bosing. Keyin shu sahifaga qayting.",
   reopen: "Telegram’ni qayta ochish",
+  /** Approved by Umid 26 Dec: Start was pressed, the next page is loading. */
+  signedIn: "Kirdingiz. Ochilmoqda…",
 } as const;
 
 /**
@@ -64,6 +66,10 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
   const [backNoStart, setBackNoStart] = useState(false);
   const left = useRef(false);
   const busy = useRef(false);
+  // Signed in: the next page is loading. Asking again would be refused (the request is used up), and half of the students who had
+  // just signed in saw "Telegram orqali kirib bo’lmadi" for it (26 Dec, PostHog: 54 of 103 sign-ins).
+  const [signedIn, setSignedIn] = useState(false);
+  const finished = useRef(false);
 
   const start = useCallback(async (): Promise<{ id: string; url: string; at: number } | null> => {
     try {
@@ -91,7 +97,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
   }, [start]);
 
   const check = useCallback(async () => {
-    if (!request || busy.current) return;
+    if (!request || busy.current || finished.current) return;
     busy.current = true;
     try {
       const response = await fetch("/api/auth/telegram-bot/claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: request.id }), credentials: "same-origin" });
@@ -100,6 +106,8 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
         return;
       }
       if (response.ok) {
+        finished.current = true;
+        setSignedIn(true);
         await telegramSignedIn(await response.json().catch(() => null));
         window.location.href = next;
         return;
@@ -117,7 +125,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
   }, [request, next, start]);
 
   useEffect(() => {
-    if (!waiting) return;
+    if (!waiting || signedIn) return;
     const first = window.setTimeout(() => void check(), 0); // look at once (a reload, or the student just came back)
     const timer = window.setInterval(() => void check(), 2000);
     const onBack = () => {
@@ -135,7 +143,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
       window.removeEventListener("focus", onBack);
       document.removeEventListener("visibilitychange", onBack);
     };
-  }, [waiting, check]);
+  }, [waiting, signedIn, check]);
 
   function openTelegram(event: { preventDefault: () => void }, req: { id: string; url: string; at: number }) {
     setError(null);
@@ -174,7 +182,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
         href={request?.url ?? "#"}
         target="_blank"
         rel="noopener noreferrer"
-        aria-disabled={!request}
+        aria-disabled={!request || signedIn}
         onClick={(event) => {
           if (!request) return event.preventDefault();
           openTelegram(event, request);
@@ -182,7 +190,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
         className={cx(
           "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1d6fa5] px-6 text-body font-medium text-white transition-colors hover:bg-[#185d8a]",
           styles.FOCUS_RING,
-          !request && "pointer-events-none opacity-60",
+          (!request || signedIn) && "pointer-events-none opacity-60",
         )}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 fill-current">
@@ -190,14 +198,14 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
         </svg>
         {/* Until the server answers (a few seconds on 3G) the button cannot open Telegram yet: it says so, instead of looking
             ready and doing nothing (owner, 13 Dec: students tapped it 5 times in 8 seconds). */}
-        {request ? COST_COPY.telegramButton : BOT_LOGIN_COPY.preparing}
+        {signedIn ? BOT_LOGIN_COPY.signedIn : request ? COST_COPY.telegramButton : BOT_LOGIN_COPY.preparing}
       </a>
-      {waiting && !error && !backNoStart && (
+      {waiting && !signedIn && !error && !backNoStart && (
         <p className="text-label text-fg-muted" aria-live="polite">
           {BOT_LOGIN_COPY.waiting}
         </p>
       )}
-      {backNoStart && request && !error && (
+      {backNoStart && !signedIn && request && !error && (
         <div className="space-y-2" data-testid="telegram-login-back">
           <p className="text-body font-semibold text-fg" aria-live="polite">
             {BOT_LOGIN_COPY.backNoStart}
@@ -216,7 +224,7 @@ export function TelegramLoginButton({ next }: { bot: string; next: string }) {
           </a>
         </div>
       )}
-      {notOpened && request && !error && (
+      {notOpened && !signedIn && request && !error && (
         <a href={request.url} target="_blank" rel="noopener noreferrer" className="block text-center text-label font-semibold text-fg underline" data-testid="telegram-login-web">
           {BOT_LOGIN_COPY.notOpened}
         </a>

@@ -1,5 +1,6 @@
 "use client";
 
+import { StopButton } from "./StopButton";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Card, Icon, PillAction, SegmentBar, cx } from "@/components/ds";
 import type { ChunkId } from "@/domain/part2/answer";
@@ -1000,9 +1001,7 @@ export function StartRound({
               Hammasini aytdim
             </PillAction>
           ) : speech.listening ? (
-            <PillAction icon="stop" onClick={speech.stop} testId="round-stop">
-              To’xtatish
-            </PillAction>
+            <StopButton onStop={speech.stop} testId="round-stop" />
           ) : (
             <PillAction icon="mic" onClick={listen} testId="round-say">
               {round === 1 ? "O’qish" : "Aytish"}

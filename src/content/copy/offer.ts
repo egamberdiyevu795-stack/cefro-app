@@ -28,15 +28,15 @@ export const OFFER_COPY = {
   telegramBody: "Ochish uchun Telegram orqali kiring. Bu bir daqiqa oladi.",
   telegramButton: (part: ExamPartId) => `${examPartLabel(part)}ni boshlash`,
   noneTitle: "Hozir bepul: barcha darslar",
-  noneBody: "Javobni sun’iy intellekt baholashi paketlarda ochiladi.",
-  paidLine: (parts: readonly ExamPartId[]) => `${partsList(parts)}: pullik paketda ochiladi.`,
-  pricingLink: "Paketlarni ko‘rish",
+  noneBody: "Javobingizni AI tekshirishi esa pullik.",
+  paidLine: (parts: readonly ExamPartId[]) => `${partsList(parts)}: AI tekshiruvi pullik.`,
+  pricingLink: "Narxlar",
 
   // 1. The small label on each part card (Mashq) and each part tile (Home).
   badgeFree: (left: number) => `Bepul · bugun ${left} ta`,
   badgeUsed: "Bugun ishlatildi",
   badgeTelegram: "Bepul · Telegram orqali",
-  badgePaid: "Paketda",
+  badgePaid: "Pullik",
   tileFreeLine: (left: number) => `Bugun ${left} ta bepul urinish`,
   // 15 Dec (owner): students read "Pullik paketda ochiladi" as "the lessons are paid". It is the AI check that is paid.
   tilePaidLine: "AI tekshiruv pullik",
@@ -54,7 +54,7 @@ export const OFFER_COPY = {
 } as const;
 
 /** Approved by the owner on 12 Dec (his words; "balingizni" written "ballingizni", apostrophes as ‘ and ’). */
-const APPROVED: readonly (keyof typeof OFFER_COPY)[] = ["freeTitle", "freeBody", "freeHow", "paidLine", "lessonInviteTitle", "shareText"];
+const APPROVED: readonly (keyof typeof OFFER_COPY)[] = ["freeTitle", "freeBody", "freeHow", "lessonInviteTitle", "shareText"];
 
 /** Every other key above is still Claude's draft, waiting for the owner. */
 export const DRAFT_KEYS: readonly (keyof typeof OFFER_COPY)[] = (Object.keys(OFFER_COPY) as (keyof typeof OFFER_COPY)[]).filter((k) => !APPROVED.includes(k));

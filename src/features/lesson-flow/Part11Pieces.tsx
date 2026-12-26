@@ -1,5 +1,6 @@
 "use client";
 
+import { StopButton } from "./StopButton";
 import { useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import type { Item } from "@/content/lesson-flow";
@@ -112,9 +113,7 @@ function TakeClock({ phase, t, onStop }: { phase: string; t: number; onStop: () 
           <div className="min-h-8">{t >= 20 && <Banner text="0:20 → Tugating" />}</div>
           <Clock label="Javobingiz" elapsed={t} total={30} />
           <TimeBar elapsed={t} total={30} marks={[20]} />
-          <PillAction size="lg" variant="light" icon="stop" className="mt-3 w-full" onClick={onStop} testId="p11-take-stop">
-            To’xtatish
-          </PillAction>
+          <StopButton size="lg" variant="light" className="mt-3 w-full" onStop={onStop} testId="p11-take-stop" />
         </div>
       )}
     </>
@@ -661,9 +660,7 @@ function Own({ n, saved, onDone }: { n: StructureNo; saved?: string; onDone: (re
                 Aytdim
               </PillAction>
             ) : speech.listening ? (
-              <PillAction icon="stop" onClick={speech.stop} testId="p11-own-stop">
-                To’xtatish
-              </PillAction>
+              <StopButton onStop={speech.stop} testId="p11-own-stop" />
             ) : netKind ? null : (
               <PillAction icon="mic" disabled={!filled || !speech.ready} onClick={() => speech.start(check)} testId="p11-own-say">
                 Aytish

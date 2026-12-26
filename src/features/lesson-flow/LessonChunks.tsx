@@ -1,5 +1,6 @@
 "use client";
 
+import { StopButton } from "./StopButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import type { Sentence } from "@/domain/part2/answer";
@@ -275,9 +276,7 @@ export function SpeakFormula({ onDone }: { onDone: (passed: boolean) => void }) 
                 Gapirish
               </PillAction>
             ) : (
-              <PillAction size="lg" icon="stop" className="w-full" onClick={() => void stopTake()} testId="speak-stop">
-                To’xtatish
-              </PillAction>
+              <StopButton size="lg" className="w-full" onStop={() => void stopTake()} testId="speak-stop" />
             )}
           </div>
           {micProblem && phase === "recording" && (

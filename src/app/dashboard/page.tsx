@@ -1,3 +1,5 @@
+import { ExamParts, type ExamPartTileView } from "@/features/dashboard/ExamParts";
+import { HomeMockCard } from "@/features/dashboard/HomeMockCard";
 import { partOffers } from "@/domain/part-offer";
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -45,17 +47,14 @@ import {
 } from "@/features/dashboard/progress";
 import {
   BiggestFixCard,
-  ExamPartsCard,
   FindYourLevelCard,
   GuestCard,
-  PractiseNextCard,
   ProgressCard,
   BiggestFixPreviewCard,
   ProgressPreviewCard,
   RECENT_ATTEMPT_COUNT,
   RecentAttemptsCard,
   Wordmark,
-  type ExamPartTileView,
 } from "@/features/dashboard/sections";
 import { recentRows } from "@/features/history/view-model";
 import { getAttemptViewForUser, listAttemptHistory } from "@/server/attempts/attempt-service";
@@ -75,6 +74,11 @@ import { classWithStudents } from "@/server/teacher/teacher-service";
 import { listOwnClasses, userRole } from "@/server/teacher/teacher-store";
 
 export const metadata: Metadata = { title: "Bosh sahifa" };
+
+/** One desktop column of Home; on phones its cards join the single list. */
+const COLUMN = "contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4";
+/** Home's first row on desktop: the lesson, the full mock and the exam date as equal cards, as tall as the tallest (two when one is missing). */
+const TOP_ROW = "contents lg:col-span-2 lg:grid lg:auto-cols-fr lg:grid-flow-col lg:gap-4";
 
 /*
  * The student's dashboard, from their own attempts (`listAttemptHistory`, the same owner rule as History and the
@@ -189,7 +193,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const next = builtNext && { ...builtNext, href: link(builtNext.href) };
   // Each tile says what the part offers today, so a student knows which part is free before tapping (owner, 12 Dec).
   const offers = !isTeacher && access && access.registered ? partOffers(access) : null;
-  const tiles: ExamPartTileView[] = partTiles(attempts).map((t) => ({ ...t, part: t.partLabel, href: t.href && link(t.href), offer: offers?.[t.part] }));
+  const tiles: ExamPartTileView[] = partTiles(attempts).map((t) => ({ ...t, part: t.partLabel, href: t.href && link(t.href), offer: offers?.[t.part] }))
   const view = dashboardView(attempts);
   // Recent attempts: a mock is one row opening the mock result, like History (its parts still count in the numbers above).
   const demoMock = mock && !demoTeacher ? await demoMockHistory(now) : null;
@@ -235,6 +239,20 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const lessonsDone = Object.values(lessonProgress?.done ?? {}).filter(Boolean).length;
   const askPart2Feedback = !mock && signedIn && !isTeacher && part2Finished && !part2FeedbackGiven;
 
+  // The returning student's Home stands in two columns on desktop; every other Home is one short list.
+  const columns = view === "returning" && Boolean(summary && fix && next);
+  // The first row: lesson | full mock | exam date (26 Dec), the same for a returning and a brand-new student.
+  const afterIntro = nextStep !== null && view === "first_visit"; // nothing answered yet: like a brand-new student, no empty reports
+  const topRow = columns || newcomer || nextStep !== null;
+  const place = columns ? "lg:order-none" : "lg:col-span-2";
+  const lessonsCard = !isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} main={lessonMain} className={cx("order-first", topRow ? "lg:order-none" : place)} />;
+  // The full mock (owner, 26 Dec). Black only when no lesson is left to lead with.
+  const homeMock = !isTeacher && mockInProgress === null && (mock || fullMockLive()) && (
+    <HomeMockCard left={access ? access.mocksLeft : null} primary={!lessonMain && !quietFirst} mock={mock} className={newcomer || nextStep ? "order-3 lg:order-none" : "order-1 lg:order-none"} />
+  );
+  const talkCard = talk && !isTeacher && <VoiceChatCard className={cx("order-first", place)} />;
+  const inviteCard = invite && !newcomer && <InviteCard invite={invite} where="dashboard" className={cx(lessonsDone > 0 ? "order-2" : "order-last", columns ? "lg:order-none" : "lg:order-last lg:col-span-2")} />;
+
   return (
     <div className="min-h-dvh bg-page font-ui text-fg md:p-6">
       <div className="mx-auto flex max-w-[1280px] px-4 pt-4 md:min-h-[calc(100dvh-3rem)] md:gap-6 md:rounded-shell md:bg-shell md:p-6 md:shadow-card">
@@ -277,18 +295,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             )}
           </header>
 
-          <main id="main" className="grid grid-cols-1 gap-4 pb-28 md:pb-0 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.44fr)]">
-            {nextStep?.kind === "next" && (
-              <NextStepCard
-                part={nextStep.part}
-                partLabel={nextStep.partLabel}
-                lessonName={nextStep.name}
-                href={mockLink(nextStep.href, mock)}
-                className="order-first lg:col-span-2"
-              />
-            )}
-            {/* Right under it, the exam countdown (and the date question, ExamDatePrompt, for a student without one). */}
-            {nextStep?.kind === "next" && countdown && examSlot("card", "order-first lg:col-span-2")}
+          <main id="main" className="grid grid-cols-1 gap-4 pb-28 md:pb-0 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.46fr)] lg:items-start">
             {guest && <GuestCard className={newcomer ? "order-3 lg:order-none lg:col-span-2" : "order-first lg:col-span-2"} />}
             {/* Owner, 13 Dec: a student with no speaking date is asked for it as Home opens. A brand-new student is asked at
                 the end of the intro instead, so this waits until they have done something (the intro, a lesson or a mock). */}
@@ -313,28 +320,38 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               />
             )}
             {/* v2 lessons: the way into "Darslar" (first on phones; under the cards on desktop, like the guest card). */}
-            {!isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} main={lessonMain} className="order-first lg:col-span-2" />}
-            {talk && !isTeacher && <VoiceChatCard className="order-first lg:col-span-2" />}
+            {topRow ? (
+              <div className={TOP_ROW}>
+                {/* Right after the first lesson its place is the next lesson of the part the student finds hardest (14 Dec). */}
+                {nextStep?.kind === "next" ? (
+                  <NextStepCard part={nextStep.part} partLabel={nextStep.partLabel} lessonName={nextStep.name} href={mockLink(nextStep.href, mock)} className="order-first lg:order-none" />
+                ) : (
+                  lessonsCard
+                )}
+                {homeMock}
+                {countdown && examSlot("card", nextStep ? "order-first lg:order-none" : "order-2 lg:order-none")}
+              </div>
+            ) : (
+              lessonsCard
+            )}
+            {!columns && talkCard}
             {view === "returning" && summary && fix && next ? (
+              // Two columns that each keep their own height (26 Dec, owner: "ekran juda odd, space ko'p"): cards used to stand in
+              // shared rows, so a short card was stretched to its tall neighbour and showed as an empty white field. On phones the
+              // columns dissolve (`contents`) and the `order` numbers put every card in one list, as before.
               <>
-                <PractiseNextCard next={next} quiet={quietFirst} className={cx("order-1 lg:order-none lg:col-start-1 lg:row-start-1", !countdown && "lg:col-span-2")} />
-                {countdown && !nextStep && examSlot("card", "order-2 lg:order-none lg:col-start-2 lg:row-start-1")}
-                <ProgressCard
-                  progress={summary}
-                  className="lg:col-start-1 lg:row-start-2"
-                  progressClassName="order-3 lg:order-none"
-                  radarClassName="order-5 lg:order-none"
-                />
-                <ExamPartsCard parts={tiles} className="order-7 lg:order-none lg:col-start-2 lg:row-start-2" />
-                <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-6 lg:order-none lg:col-start-1 lg:row-start-3" />
-                <BiggestFixCard fix={fix} className="order-4 lg:order-none lg:col-start-2 lg:row-start-3" />
+                <ExamParts parts={tiles} className="order-3 lg:order-none lg:col-span-2" />
+                <div className={COLUMN}>
+                  <ProgressCard progress={summary} progressClassName="order-4 lg:order-none" radarClassName="order-6 lg:order-none" />
+                  <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-7 lg:order-none" />
+                </div>
+                <div className={COLUMN}>
+                  <BiggestFixCard fix={fix} className="order-5 lg:order-none" />
+                  {talkCard}
+                  {inviteCard}
+                </div>
               </>
-            ) : newcomer ? (
-              <>
-                {countdown && examSlot("card", "order-2 lg:order-none lg:col-span-2")}
-                <ProgressPreviewCard preview={progressPreview(attempts, { target, now })} className="order-4 lg:order-none lg:col-span-2" />
-              </>
-            ) : !isTeacher ? (
+            ) : newcomer || afterIntro ? null /* 26 Dec: no empty report (dashes, zeros and bars about nothing): it comes with the first result. */ : !isTeacher ? (
               // No scored answer yet: the same cards in the same places as a returning student's Home, each showing what
               // will appear in it, so nothing moves when the first result arrives (phones: the same order too).
               <>
@@ -350,11 +367,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 />
                 {countdown && !nextStep && examSlot("card", "order-2 lg:order-none lg:col-start-2 lg:row-start-1")}
                 <ProgressPreviewCard preview={progressPreview(attempts, { target, now })} className="order-3 lg:order-none lg:col-start-1 lg:row-start-2" />
-                <ExamPartsCard
+                <ExamParts
                   // Before the first mock the Lessons card already says where to start (Part 1.2, Umid, 9 Dec): no second,
                   // different "start here" on the Part 2 tile, so a new student sees one way in, not three.
                   parts={startHere ? tiles : tiles.map((t) => (t.part === "Part 2" ? { ...t, recommendation: "Part 2 dan boshlang · darajangizni eng tez ko’rsatadi" } : t))}
-                  className="order-7 lg:order-none lg:col-start-2 lg:row-start-2"
+                  className="order-7 lg:order-none lg:col-span-2"
                 />
                 <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-6 lg:order-none lg:col-start-1 lg:row-start-3" />
                 <BiggestFixPreviewCard className="order-4 lg:order-none lg:col-start-2 lg:row-start-3" />
@@ -363,7 +380,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             {askPart2Feedback && <FeedbackCard kind="part2_lessons" className="order-last lg:col-span-2" />}
             {/* After a first finished lesson the invite sits high on phones, right under the first card (owner, 12 Dec: at the
                 bottom nobody saw it); before that it waits at the bottom: there is nothing to recommend yet. */}
-            {invite && <InviteCard invite={invite} where="dashboard" className={cx(lessonsDone > 0 ? "order-2" : "order-last", "lg:order-last lg:col-span-2")} />}
+            {!columns && inviteCard}
             {!mock && <GrowthLinks className="order-last lg:col-span-2" />}
           </main>
         </div>

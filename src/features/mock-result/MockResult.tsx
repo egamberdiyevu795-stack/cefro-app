@@ -94,8 +94,21 @@ export function MockResult({
   }, [view.scoring]);
 
   const hasRetry = Boolean(view.fix?.retryHref);
+  // The ways on stand at the end of the parts card: every button of the app is inside a card.
+  const parts = (
+    <PartsCard rows={view.rows} quickWins={showQuickWins}>
+      <div className="mt-5 flex flex-col gap-2 border-t border-line pt-5 sm:flex-row">
+        <PillButton href={practiceHref} variant={(hasRetry && !view.plan) || view.scoring ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
+          Mashq sahifasiga qaytish
+        </PillButton>
+        <PillButton href={pricingHref} variant="quiet" size="lg" className="w-full sm:w-auto">
+          {PRICING_COPY.anotherMock}
+        </PillButton>
+      </div>
+    </PartsCard>
+  );
   return (
-    <div className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start" data-testid="mock-result" data-status={view.status}>
+    <div className="grid w-full grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start" data-testid="mock-result" data-status={view.status}>
       {demo && <DemoLabel variant="result" className="w-fit bg-card lg:col-span-2" />}
       <p role="status" className="sr-only">
         {announce}
@@ -105,18 +118,12 @@ export function MockResult({
         {!view.scoring && view.rows.some((r) => r.state === "scored") && coach}
         {view.plan && <PlanCard plan={view.plan} demo={demo} steps={!showQuickWins} />}
         {showQuickWins && view.quickWins && (view.quickWins.report ? <TeacherReportCard report={demo ? withDemoLinks(view.quickWins.report) : view.quickWins.report} partLabel={examPartLabel(view.quickWins.report.part)} /> : <QuickWinsCards view={view.quickWins} demo={demo} />)}
-        <PartsCard rows={view.rows} quickWins={showQuickWins} />
+        {!view.plan && parts}
       </div>
       <div className="grid gap-4">
+        {/* With a plan there is no fix card: the four parts stand beside it, so the right half is never empty. */}
+        {view.plan && parts}
         {!view.plan && <FixCard view={view} retryNote={demo ? null : retryNote} />}
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <PillButton href={practiceHref} variant={(hasRetry && !view.plan) || view.scoring ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
-            Mashq sahifasiga qaytish
-          </PillButton>
-          <PillButton href={pricingHref} variant="quiet" size="lg" className="w-full sm:w-auto">
-            {PRICING_COPY.anotherMock}
-          </PillButton>
-        </div>
         {!view.scoring && !demo && after}
       </div>
     </div>
@@ -247,7 +254,7 @@ function Tile({ tile }: { tile: LevelTile }) {
   );
 }
 
-function PartsCard({ rows, quickWins }: { rows: readonly MockRowView[]; quickWins: boolean }) {
+function PartsCard({ rows, quickWins, children }: { rows: readonly MockRowView[]; quickWins: boolean; children?: React.ReactNode }) {
   return (
     <Card aria-labelledby="mock-parts-title">
       <CardHeader id="mock-parts-title" title="To’rtta qismingiz" />
@@ -256,6 +263,7 @@ function PartsCard({ rows, quickWins }: { rows: readonly MockRowView[]; quickWin
           <PartRow key={row.part} row={row} quickWins={quickWins} />
         ))}
       </ul>
+      {children}
     </Card>
   );
 }
@@ -364,7 +372,7 @@ function Fix({ fix, retryNote }: { fix: FixView; retryNote: string | null }) {
       )}
       <div className="mt-5 flex flex-wrap items-center gap-3">
         {fix.retryHref && (
-          <PillButton href={fix.retryHref} icon="retry" className="w-full sm:w-auto">
+          <PillButton href={fix.retryHref} icon="retry" size="lg" className="w-full sm:w-auto">
             Shu maqsad bilan qayta urinish
           </PillButton>
         )}

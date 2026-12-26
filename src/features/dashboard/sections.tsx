@@ -1,6 +1,4 @@
 import Link from "next/link";
-import type { PartOffer } from "@/domain/part-offer";
-import { OFFER_COPY } from "@/content/copy/offer";
 import {
   Card,
   CardHeader,
@@ -18,38 +16,16 @@ import {
 import type { FeatureFlags } from "@/config/features";
 import { mockLink } from "@/features/demo/demo-mode";
 import { AttemptRow } from "@/features/history/sections";
-import { levelOfBand, type HistoryRow } from "@/features/history/view-model";
+import { type HistoryRow } from "@/features/history/view-model";
 import { FIRST_VISIT, FIRST_VISIT_FREE_MOCK, FIRST_VISIT_LESSONS, HOME_LESSON_COPY, NOT_SCORED_YET, minutesLabel } from "./mock-data";
 import { homeLesson, type HomeLesson } from "@/features/lesson-flow/home-lesson";
-import { emptyRadarAxes, radarAxes, RADAR_RINGS, type DashboardFix, type PractiseNext, type Progress, type ProgressPreview } from "./progress";
+import { emptyRadarAxes, radarAxes, RADAR_RINGS, type DashboardFix, type Progress, type ProgressPreview } from "./progress";
 
 /*
  * Dashboard cards. Each takes a `className` for its place in the page grid (order on phones, cell on desktop).
  * Everything is built from components/ds and the design-system tokens; the values come from the student's own
  * attempts (progress.ts), except the first visit's wording.
  */
-
-/** The recommended next task, with the screen's one black button. A retry shows its goal. */
-export function PractiseNextCard({ next, quiet = false, className }: { next: PractiseNext; quiet?: boolean; className?: string }) {
-  return (
-    <Card aria-labelledby="next-title" className={cx("flex items-center justify-between gap-4", className)}>
-      <div className="min-w-0">
-        <p className="text-caption text-fg-muted">{next.goal ? "Keyingi mashq · Qayta urinish" : "Keyingi mashq"}</p>
-        <h2 id="next-title" className="mt-0.5 truncate text-title font-medium tracking-[-0.01em] text-fg">
-          {next.title}
-        </h2>
-        <p className="mt-0.5 text-label text-fg-muted">
-          {next.partLabel} · {next.minutes} min · {next.reason}
-        </p>
-        {/* The whole goal, on every screen size: it is what the retry is for. */}
-        {next.goal && <p className="mt-1 break-words text-label text-fg" data-testid="next-goal">Maqsadingiz: {next.goal}</p>}
-      </div>
-      <PillButton href={next.href} variant={quiet ? "quiet" : "primary"} label={`${next.goal ? "Qayta urinish: " : "Boshlash: "}${next.title}`} className="shrink-0">
-        Boshlash
-      </PillButton>
-    </Card>
-  );
-}
 
 /**
  * Signed out (not mock mode): a quiet card on top of Home, so a student who opens the dashboard link without an account
@@ -117,12 +93,12 @@ export function FindYourLevelCard({
     return (
       <Card aria-labelledby="find-title" className={cx("flex flex-col justify-center", className)}>
         <p className="text-label text-fg-muted">{copy.welcome}</p>
-        <h2 id="find-title" className="mt-2 text-stat font-semibold tracking-[-0.03em] text-fg">
+        <h2 id="find-title" className="mt-2 text-heading font-semibold tracking-[-0.02em] text-fg">
           {c.title}
         </h2>
         <p className="mt-3 max-w-md text-body text-fg-muted">{c.text}</p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <PillButton href={mockLink(c.href, mock)} variant={quiet ? "quiet" : "primary"}>{c.button}</PillButton>
+          <PillButton href={mockLink(c.href, mock)} variant={quiet ? "quiet" : "primary"} size="lg">{c.button}</PillButton>
         </div>
         {exam && <div className="mt-6 border-t border-line pt-4">{exam}</div>}
       </Card>
@@ -131,12 +107,12 @@ export function FindYourLevelCard({
   return (
     <Card aria-labelledby="find-title" className={cx("flex flex-col justify-center", className)}>
       <p className="text-label text-fg-muted">{copy.welcome}</p>
-      <h2 id="find-title" className="mt-2 text-stat font-semibold tracking-[-0.03em] text-fg">
+      <h2 id="find-title" className="mt-2 text-heading font-semibold tracking-[-0.02em] text-fg">
         {copy.title}
       </h2>
       <p className="mt-3 max-w-md text-body text-fg-muted">{freeMock ? FIRST_VISIT_FREE_MOCK.text : copy.text}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <PillButton href={mockLink(target.href, mock)} variant={quiet ? "quiet" : "primary"}>{freeMock ? FIRST_VISIT_FREE_MOCK.button : hasAttempts ? "Mashqni boshlash" : "Birinchi mashqingizni boshlang"}</PillButton>
+        <PillButton href={mockLink(target.href, mock)} variant={quiet ? "quiet" : "primary"} size="lg">{freeMock ? FIRST_VISIT_FREE_MOCK.button : hasAttempts ? "Mashqni boshlash" : "Birinchi mashqingizni boshlang"}</PillButton>
         <span className="text-label text-fg-muted">{minutesLabel(target.minutes)}</span>
       </div>
       {exam && <div className="mt-6 border-t border-line pt-4">{exam}</div>}
@@ -292,72 +268,6 @@ export function ProgressPreviewCard({ preview, className }: { preview: ProgressP
   );
 }
 
-/** One exam part tile: its latest level and band, or "Boshlash" when nothing is scored in it yet; "Tez kunda" with no task yet. */
-export type ExamPartTileView = {
-  part: string;
-  name: string;
-  band: number | null;
-  bandLabel: string | null;
-  /** Null: the part has no task yet. The tile says "Tez kunda" and has no link. */
-  href: string | null;
-  /** Set on the one recommended part (first visit): shown on the tile with a "Tavsiya etiladi" label. */
-  recommendation?: string;
-  /** What this part offers today (free, used, paid…), as a label on the tile (domain/part-offer.ts; owner, 12 Dec). */
-  offer?: PartOffer;
-};
-
-/** Exam part tiles. `wide` lays the four tiles in one row on larger screens (first visit, full-width card). */
-export function ExamPartsCard({ parts, wide = false, className }: { parts: readonly ExamPartTileView[]; wide?: boolean; className?: string }) {
-  return (
-    <Card aria-labelledby="parts-title" className={className}>
-      <CardHeader id="parts-title" title="Imtihon qismlari" />
-      <ul className={cx("grid grid-cols-2 gap-3", wide && "sm:grid-cols-4")}>
-        {parts.map((p) => {
-          const tried = p.band !== null;
-          if (p.href === null) {
-            return (
-              <li key={p.part} className="flex flex-col rounded-tile bg-well p-3" data-testid="part-tile">
-                <h3 className="whitespace-nowrap text-caption font-semibold text-fg">{p.part}</h3>
-                <p className="truncate text-caption text-fg-muted">{p.name}</p>
-                <p className="mt-3 text-label text-fg-muted">Tez kunda</p>
-              </li>
-            );
-          }
-          return (
-            <li key={p.part} className="flex flex-col rounded-tile bg-well p-3" data-testid="part-tile">
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <h3 className="whitespace-nowrap text-caption font-semibold text-fg">{p.part}</h3>
-                {p.recommendation && <span className="rounded-full bg-card px-2 text-caption font-medium text-fg-muted">Tavsiya etiladi</span>}
-              </div>
-              <p className="truncate text-caption text-fg-muted">{p.name}</p>
-              {/* The level leads (as on Home and History); the exam band is the smaller line under it. */}
-              <p className="mt-3 text-title font-medium tracking-[-0.01em] text-fg">{tried && p.bandLabel ? levelOfBand(p.bandLabel) : "Daraja yo’q"}</p>
-              <p className="text-label text-fg-muted">{tried ? `Ball ${p.band} · ${p.bandLabel}` : (p.recommendation ?? "Hali sinab ko’rilmagan")}</p>
-              {/* Today's free tries, or that the part opens with a package: said on the tile, before the tap (owner, 12 Dec). */}
-              {tileOfferLine(p.offer) && (
-                <p className={cx("mt-1 flex items-center gap-1 text-label font-medium", p.offer?.kind === "paid" ? "text-fg-muted" : "text-fg")} data-testid="tile-offer">
-                  {p.offer?.kind === "paid" && <Icon name="lock" size={12} className="shrink-0" />}
-                  {tileOfferLine(p.offer)}
-                </p>
-              )}
-              {p.offer?.kind === "paid" && (
-                <Link href="/lessons" className="mt-1 text-label font-medium text-fg underline underline-offset-2" data-testid="tile-lessons-link">
-                  {OFFER_COPY.tileLessonsLink}
-                </Link>
-              )}
-              <div className="mt-auto pt-3">
-                <PillButton href={p.href} variant="light" size="sm" label={`${tried ? "Mashq qilish" : "Boshlash"} ${p.part}`}>
-                  {tried ? "Mashq qilish" : "Boshlash"}
-                </PillButton>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
-  );
-}
-
 /** How many attempts the dashboard lists; "Hammasini ko’rish" opens the History page with the rest. */
 export const RECENT_ATTEMPT_COUNT = 4;
 
@@ -466,12 +376,3 @@ export function BiggestFixCard({ fix, className }: { fix: DashboardFix; classNam
 }
 
 export { Wordmark } from "@/features/shell/shell-links";
-
-/** The tile's line under the level for a part not tried yet: today's free tries, or that it opens with a package. */
-function tileOfferLine(offer: PartOffer | undefined): string | null {
-  if (offer?.kind === "free") return OFFER_COPY.tileFreeLine(offer.left);
-  if (offer?.kind === "paid") return OFFER_COPY.tilePaidLine;
-  if (offer?.kind === "used") return OFFER_COPY.badgeUsed;
-  if (offer?.kind === "telegram") return OFFER_COPY.badgeTelegram;
-  return null;
-}

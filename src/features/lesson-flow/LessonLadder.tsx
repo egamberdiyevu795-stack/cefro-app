@@ -1,5 +1,6 @@
 "use client";
 
+import { StopButton } from "./StopButton";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Card, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
 import { RULES, type AnswerCheck, type LessonContext, type Rule } from "@/content/lesson-flow";
@@ -465,9 +466,7 @@ export function PracticeView({
                 Gapirish
               </PillAction>
             ) : (
-              <PillAction size="lg" icon="stop" className="w-full" onClick={() => void stopTake()} testId="practice-stop">
-                To’xtatish
-              </PillAction>
+              <StopButton size="lg" className="w-full" onStop={() => void stopTake()} testId="practice-stop" />
             )}
           </div>
           {micProblem && phase === "recording" && (
@@ -837,9 +836,9 @@ function RuleSheet({ rule, onClose }: { rule: Rule; onClose: () => void }) {
                 </PillAction>
               )}
               {phase === "listening" && (
-                <PillAction size="lg" icon="stop" className="w-full" onClick={stopSay} testId="rule-done">
+                <StopButton size="lg" className="w-full" onStop={stopSay} testId="rule-done">
                   {speech.supported ? "Tayyor" : "Aytdim"}
-                </PillAction>
+                </StopButton>
               )}
               {phase === "done" && (
                 <>

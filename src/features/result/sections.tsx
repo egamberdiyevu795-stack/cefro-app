@@ -766,7 +766,7 @@ function AiPendingResult({
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           {canCheck ? (
             <>
-              <PillAction onClick={onTryAgain!} icon="retry" disabled={isRetrying} className="w-full sm:w-auto">
+              <PillAction onClick={onTryAgain!} icon="retry" size="lg" disabled={isRetrying} className="w-full sm:w-auto">
                 {isRetrying ? "Tekshirilmoqda…" : "Qayta tekshirish"}
               </PillAction>
               <Action target={recordHref ?? practiceHref(state.task)} variant="quiet" icon="mic" className="w-full sm:w-auto">

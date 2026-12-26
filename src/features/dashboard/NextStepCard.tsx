@@ -1,4 +1,4 @@
-import { Card, PillButton } from "@/components/ds";
+import { Card, PillButton, cx } from "@/components/ds";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 
 /**
@@ -17,13 +17,13 @@ export const NEXT_STEP_COPY = {
  */
 export function NextStepCard({ part, partLabel, lessonName, href, className }: { part: ExamPartId; partLabel: string; lessonName: string; href: string; className?: string }) {
   return (
-    <Card className={className} data-testid="next-step-card" data-part={part}>
-      <p className="text-body font-semibold text-fg" lang="uz">
+    <Card className={cx("flex flex-col", className)} data-testid="next-step-card" data-part={part}>
+      <h2 className="text-title font-medium tracking-[-0.01em] text-fg" lang="uz">
         {NEXT_STEP_COPY.title(partLabel)}
-      </p>
+      </h2>
       <p className="mt-1 text-label text-fg-muted">{lessonName}</p>
-      <div className="mt-4" data-testid="next-step-start" data-href={href}>
-        <PillButton href={href} size="lg" className="w-full">
+      <div className="mt-auto pt-4" data-testid="next-step-start" data-href={href}>
+        <PillButton href={href} size="lg" className="w-full sm:w-auto">
           {NEXT_STEP_COPY.button}
         </PillButton>
       </div>

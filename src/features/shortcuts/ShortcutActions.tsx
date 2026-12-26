@@ -15,7 +15,7 @@ export function PracticeButton({ shortcut, taskId, className }: { shortcut: stri
     <>
       <PillAction
         icon="book"
-        variant="light"
+        variant="quiet"
         className={className}
         testId="shortcut-practice"
         onClick={() => {

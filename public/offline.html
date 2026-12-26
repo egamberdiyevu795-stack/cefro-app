@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Internet yo‘q · CEFRO</title>
+    <!-- Shown by /sw.js when a page is opened with no internet. Texts: DRAFT (Claude, 26 Dec), waiting for Umid. -->
+    <style>
+      body { margin: 0; min-height: 100vh; background: #ededeb; color: #151517; font-family: Inter, system-ui, sans-serif; display: flex; align-items: flex-start; justify-content: center; }
+      main { box-sizing: border-box; width: 100%; max-width: 28rem; margin: 5rem 1rem; padding: 1.5rem; background: #fff; border-radius: 28px; }
+      h1 { margin: 0; font-size: 17px; font-weight: 600; }
+      p { margin: 0.5rem 0 1.5rem; font-size: 15px; line-height: 1.5; color: #5e5f64; }
+      button { width: 100%; height: 48px; border: 0; border-radius: 999px; background: #151517; color: #fff; font: inherit; font-size: 15px; font-weight: 500; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Internet yo‘q</h1>
+      <p>Ulanishni tekshirib, qayta urinib ko‘ring. Darsdagi joyingiz saqlangan.</p>
+      <button type="button" onclick="location.reload()">Qayta urinish</button>
+    </main>
+    <script>
+      addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>

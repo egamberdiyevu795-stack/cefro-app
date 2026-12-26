@@ -74,8 +74,8 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("next-step-card")).toHaveAttribute("data-part", "2");
   await expect(page.getByTestId("next-step-start").getByRole("link")).toHaveAttribute("href", "/learn/part-2-lesson-0");
-  await expect(card).toHaveAttribute("data-lesson", "next");
-  await expect(card).toContainText("Part 2 · 0 / 11 tugallandi · keyingisi: 0-dars");
+  // One card for the next lesson, not two (26 Dec): "Darslar" gives its place to it.
+  await expect(card).toHaveCount(0);
   // The date is asked on the countdown card in place, not in the pop-up, while the next-step card shows.
   await expect(page.getByText("Imtihoningiz qachon?")).toBeVisible();
   await expect(page.getByTestId("exam-date-prompt")).toHaveCount(0);
@@ -110,7 +110,6 @@ test("a visitor with no account does the intro first, signs up after picking a p
   // The pick and the finished intro joined the new account: Home opens with Part 1.2 first.
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByTestId("next-step-card")).toHaveAttribute("data-part", "1.2");
-  await expect(page.getByTestId("lessons-card")).toContainText("Part 1.2");
   // The welcome screen is only for a student who has not started: this one is sent on to their lesson.
   await page.goto("/welcome");
   await expect(page).toHaveURL(/\/learn\/(part-1-2-lesson-0|intro\?next=%2Flearn%2Fpart-1-2-lesson-0)$/);

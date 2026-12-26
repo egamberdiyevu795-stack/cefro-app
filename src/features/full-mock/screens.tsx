@@ -1,5 +1,6 @@
-import { Card, CardHeader, Icon, PillAction, PillButton, cx } from "@/components/ds";
-import { leftLabel, SUPPORT_HREF, type Left } from "@/domain/access";
+import { CREDITS_COPY } from "@/content/copy/uz";
+import { Card, Icon, PillAction, PillButton, PageTitle, cx } from "@/components/ds";
+import { leftLabel, type Left } from "@/domain/access";
 import { MOCK_PARTS, mockProgressLabel } from "@/domain/speaking/full-mock";
 import { examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
 import { PART_NAMES } from "@/features/dashboard/progress";
@@ -57,11 +58,13 @@ export function MockStartCard({
   const resuming = done.length > 0;
   const next = MOCK_PARTS.find((p) => !done.includes(p));
   return (
-    <Card aria-labelledby="mock-start-title" className="mx-auto w-full max-w-2xl" data-testid="mock-start">
+    <Card aria-labelledby="mock-start-title" className="lg:grid lg:grid-cols-2 lg:gap-x-10" data-testid="mock-start">
+      {/* Desktop: the words and the button on the left, the four parts on the right. Phones: one column in reading order. */}
+      <div>
       <p className="text-caption text-fg-muted">Speaking · 4 qism</p>
-      <h1 id="mock-start-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
+      <PageTitle id="mock-start-title" className="mt-1">
         {greeting ?? (resuming ? "Mockingizni davom ettiring" : "To’liq mock imtihon")}
-      </h1>
+      </PageTitle>
       <p className="mt-3 text-body text-fg">
         {resuming
           ? `Tugatgan qismlaringiz saqlandi. Mock ${next ? examPartLabel(next) : "oxirgi qism"} bilan davom etadi.`
@@ -71,7 +74,8 @@ export function MockStartCard({
         {greeting ? "Imtihondagidek, qismlar orasida to’xtab bo’lmaydi. Natijalaringiz telefoningizda bo’ladi." : "Imtihondagidek, qismlar orasida to’xtab bo’lmaydi. Natijalarni tugagach ko’rasiz."}
       </p>
 
-      <ol className="mt-5 divide-y divide-line" data-testid="mock-parts">
+      </div>
+      <ol className="mt-5 divide-y divide-line lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0" data-testid="mock-parts">
         {MOCK_PARTS.map((part) => {
           const isDone = done.includes(part);
           return (
@@ -139,14 +143,14 @@ export function MockSendingCard({
   const canRetry = failed.some((s) => !s.final) || Boolean(finishFailed);
   const finalFailure = failed.find((s) => s.final);
   return (
-    <Card aria-labelledby="mock-sending-title" className="mx-auto w-full max-w-2xl" data-testid="mock-sending">
+    <Card aria-labelledby="mock-sending-title" className="w-full max-w-2xl" data-testid="mock-sending">
       <p className="flex items-center gap-2 text-label font-semibold text-fg" aria-live="polite">
         <Icon name="scoring" size={16} className="text-fg-subtle" />
         {failed.length > 0 || finishFailed ? "Hammasi yuborilmadi" : "Javoblaringiz yuborilmoqda"}
       </p>
-      <h1 id="mock-sending-title" className="mt-3 text-stat font-semibold tracking-[-0.03em] text-fg">
+      <PageTitle id="mock-sending-title" className="mt-3">
         {failed.length > 0 ? "Ba’zi qismlar hali yuborilmadi" : finishFailed ? "Oxirgi qadam" : "Deyarli tayyor"}
-      </h1>
+      </PageTitle>
       <p className="mt-3 text-body text-fg">
         {failed.length > 0
           ? (finalFailure?.message ?? "Yozuvlaringiz saqlanib turibdi. Internetni tekshirib, qayta yuboring.")
@@ -202,8 +206,11 @@ export function MockExamCard({ state, quietLock = false }: { state: MockCardStat
   const next = state.kind === "continue" ? MOCK_PARTS.find((p) => !state.done.includes(p)) : undefined;
   return (
     <Card aria-labelledby="mock-card-title" data-testid="mock-card" data-state={state.kind}>
-      <CardHeader id="mock-card-title" title={state.kind === "continue" ? "Mockingizni davom ettiring" : "To’liq mock imtihon"} className="mb-1" />
-      <p className="text-body text-fg">
+      {/* An action card (one title, one line, one button) has no line under its title, here and on Home. */}
+      <h2 id="mock-card-title" className="text-title font-medium tracking-[-0.01em] text-fg">
+        {state.kind === "continue" ? "Mockingizni davom ettiring" : "To’liq mock imtihon"}
+      </h2>
+      <p className="mt-1 text-label text-fg-muted">
         {state.kind === "continue" && next
           ? `Saqlandi: ${state.done.map(examPartLabel).join(", ") || "hech narsa"}. Keyingisi: ${examPartLabel(next)}.`
           : "Barcha 4 qism, taxminan 15 daqiqa, haqiqiy imtihondagidek."}
@@ -227,13 +234,13 @@ export function MockExamCard({ state, quietLock = false }: { state: MockCardStat
         <div data-testid="mock-locked">
           <p className="mt-2 text-label text-fg-muted">
             {state.lock === "no_mocks"
-              ? "Mock imtihon uchun ruxsat kerak. Telegram orqali yozing va hisobingiz emailini yuboring."
-              : "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang."}
+              ? CREDITS_COPY.mockPaid
+              : CREDITS_COPY.mockNeedsAccount}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             {state.lock === "no_mocks" ? (
-              <PillButton href={SUPPORT_HREF} size="lg" variant={quietLock ? "quiet" : "primary"} className="w-full sm:w-auto">
-                Telegram orqali ruxsat so’rash
+              <PillButton href="/pricing?sabab=mock" size="lg" variant={quietLock ? "quiet" : "primary"} className="w-full sm:w-auto">
+                {CREDITS_COPY.mockBuy}
               </PillButton>
             ) : (
               <PillButton href="/register?next=%2Fpractice" size="lg" variant={quietLock ? "quiet" : "primary"} className="w-full sm:w-auto">
@@ -266,7 +273,7 @@ export function ContinueMockCard({ href, done, quiet = false, className }: { hre
         </h2>
         <p className="mt-0.5 text-label text-fg-muted">{next ? `${MOCK_PARTS.length} qismdan ${done.length} tasi saqlandi · keyingisi: ${examPartLabel(next)}` : "Barcha qismlar saqlandi"}</p>
       </div>
-      <PillButton href={href} variant={quiet ? "quiet" : "primary"} className="shrink-0">
+      <PillButton href={href} variant={quiet ? "quiet" : "primary"} size="lg" className="shrink-0">
         Davom etish
       </PillButton>
     </Card>

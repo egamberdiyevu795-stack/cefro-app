@@ -71,6 +71,9 @@ export const RESET = {
 export const REGISTER = {
   heading: "Natijalaringizni saqlang",
   line: "Javoblaringiz, fikrlar va rivojingiz hisobingizda saqlanadi, shunda yaxshilanayotganingizni ko’rasiz.",
+  /** Approved by Umid 26 Dec: what happens after the tap, said before it (one in four who tapped did not get back). */
+  steps: ["Telegram ochiladi", "Botda «START» tugmasini bosing", "Shu sahifaga qayting"],
+  reassure: "Bepul. Telefon raqamingiz so‘ralmaydi.",
   switchText: "Hisobingiz bormi?",
   switchLink: "Kirish",
   // DRAFT (Umid to approve), 12 Dec: the small link under the Telegram button that opens the email form.

@@ -1,12 +1,11 @@
 import { GROWTH_COPY } from "@/content/copy/growth";
 
 /** "Nega CEFRO bepul?": Umid's approved text (8 Dec), shared by the honesty pop-up and the /nega-bepul page. */
-export function WhyFree({ inviteEvery, headingLevel = 2 }: { inviteEvery: number; headingLevel?: 1 | 2 }) {
+export function WhyFree({ inviteEvery, heading = true }: { inviteEvery: number; /** False where the page itself has the title. */ heading?: boolean }) {
   const t = GROWTH_COPY;
-  const Heading = headingLevel === 1 ? "h1" : "h2";
   return (
     <div className="flex flex-col gap-3" data-testid="why-free">
-      <Heading className="text-title font-medium tracking-[-0.01em] text-fg">{t.whyTitle}</Heading>
+      {heading && <h2 className="text-title font-medium tracking-[-0.01em] text-fg">{t.whyTitle}</h2>}
       {t.whyParagraphs.map((text) => (
         <p key={text} className="text-body text-fg">
           {text}

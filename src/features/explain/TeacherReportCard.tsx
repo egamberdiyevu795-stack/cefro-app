@@ -80,12 +80,12 @@ export function TeacherReportCard({ report, retry = null, partLabel = null }: { 
           </PillAction>
         )}
         {retry && typeof retry === "string" && (
-          <PillButton href={retry} icon="retry" className="w-full sm:w-auto">
+          <PillButton href={retry} icon="retry" size="lg" className="w-full sm:w-auto">
             {TEACHER_REPORT_COPY.retry}
           </PillButton>
         )}
         {retry && typeof retry === "function" && (
-          <PillAction icon="retry" onClick={retry} testId="report-retry" className="w-full sm:w-auto">
+          <PillAction icon="retry" size="lg" onClick={retry} testId="report-retry" className="w-full sm:w-auto">
             {TEACHER_REPORT_COPY.retry}
           </PillAction>
         )}

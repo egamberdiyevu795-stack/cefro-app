@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, CardHeader, Icon, cx, styles } from "@/components/ds";
+import { Card, CardHeader, Icon, PageTitle, cx, styles } from "@/components/ds";
 import { examPartLabel } from "@/domain/speaking/exam-part";
 import { PART_NAMES } from "@/features/dashboard/progress";
 import { levelOfBand } from "@/features/history/view-model";
@@ -28,9 +28,9 @@ export function TeacherMock({ mock, ratingUrl, mockRatingUrl, demo }: { mock: Te
       <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
       <Card aria-labelledby="mock-title" data-testid="teacher-mock-header">
         <p className="text-caption text-fg-muted">{mock.studentName}</p>
-        <h1 id="mock-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
+        <PageTitle id="mock-title" className="mt-1">
           {header.title}
-        </h1>
+        </PageTitle>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-fg">
           <span className="inline-flex items-center gap-1.5 font-semibold" data-testid="mock-status">
             <Icon name={mock.status === "finished" ? "check" : "clock"} size={14} className="text-fg-subtle" />

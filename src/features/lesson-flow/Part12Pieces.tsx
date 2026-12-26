@@ -1,5 +1,6 @@
 "use client";
 
+import { StopButton } from "./StopButton";
 import { PartBar } from "./PartBar";
 import Image from "next/image";
 import Link from "next/link";
@@ -684,9 +685,7 @@ export function Ladder({ text, rounds, stop, saved, onDone }: { text: string; ro
                   Hammasini aytdim
                 </PillAction>
               ) : speech.listening ? (
-                <PillAction icon="stop" onClick={speech.stop} testId="p12-round-stop">
-                  To’xtatish
-                </PillAction>
+                <StopButton onStop={speech.stop} testId="p12-round-stop" />
               ) : (
                 <PillAction icon="mic" onClick={() => speech.start(check)} testId="p12-round-say">
                   {level === 1 ? "O’qish" : "Aytish"}
@@ -856,9 +855,7 @@ export function Rounds({ text, rounds, stop, saved, onDone }: { text: string; ro
                   Hammasini aytdim
                 </PillAction>
               ) : speech.listening ? (
-                <PillAction icon="stop" onClick={speech.stop} testId="p12-round-stop">
-                  To’xtatish
-                </PillAction>
+                <StopButton onStop={speech.stop} testId="p12-round-stop" />
               ) : (
                 <PillAction icon="mic" onClick={() => speech.start(check)} testId="p12-round-say">
                   {round === 1 ? "O’qish" : "Aytish"}
@@ -1238,9 +1235,7 @@ function TimedRead({ saved, onDone }: { saved?: string; onDone: (result: string)
           </PillAction>
         )}
         {!result && !self && take.phase === "speak" && (
-          <PillAction size="lg" variant="light" icon="stop" className="mt-3 w-full" onClick={() => void take.stop()} testId="p12-timer-stop">
-            To’xtatish
-          </PillAction>
+          <StopButton size="lg" variant="light" className="mt-3 w-full" onStop={() => void take.stop()} testId="p12-timer-stop" />
         )}
       </Card>
       {self && !result && (
@@ -1334,9 +1329,7 @@ function PictureTask({ saved, onDone, onReset }: { saved?: string; onDone: (resu
             </PillAction>
           )}
           {take.phase === "speak" && (
-            <PillAction size="lg" variant="light" icon="stop" className="mt-3 w-full" onClick={() => void take.stop()} testId="p12-take-stop">
-              To’xtatish
-            </PillAction>
+            <StopButton size="lg" variant="light" className="mt-3 w-full" onStop={() => void take.stop()} testId="p12-take-stop" />
           )}
         </Card>
       )}
@@ -1644,9 +1637,7 @@ function FollowUp({ question, questionType, saved, onDone }: { question: string;
             <div className="min-h-8">{t >= 20 && <Banner text="0:20 → Tugating" />}</div>
             <Clock label="Javobingiz" elapsed={t} total={30} />
             <TimeBar elapsed={t} total={30} marks={[20]} />
-            <PillAction size="lg" variant="light" icon="stop" className="mt-3 w-full" onClick={() => void take.stop()} testId="p12-take-stop">
-              To’xtatish
-            </PillAction>
+            <StopButton size="lg" variant="light" className="mt-3 w-full" onStop={() => void take.stop()} testId="p12-take-stop" />
           </div>
         )}
       </Card>
@@ -1962,9 +1953,7 @@ function FullTaskView({
               </div>
               <Clock label="Javobingiz" elapsed={t} total={SPEAK_SECONDS[stage]} />
               <TimeBar elapsed={t} total={SPEAK_SECONDS[stage]} marks={final ? [] : stage === 0 ? [15, 30] : [20]} />
-              <PillAction size="lg" variant="light" icon="stop" className="mt-3 w-full" onClick={() => void run.stop()} testId="p12-take-stop">
-                To’xtatish
-              </PillAction>
+              <StopButton size="lg" variant="light" className="mt-3 w-full" onStop={() => void run.stop()} testId="p12-take-stop" />
             </div>
           )}
           {stage < 0 && (
@@ -2362,9 +2351,9 @@ export function RuleSheet12({ rule, onClose }: { rule: Pick<Part12Rule, "title" 
                 </PillAction>
               )}
               {phase === "listening" && (
-                <PillAction size="lg" icon="stop" className="w-full" onClick={stopSay} testId="rule-done">
+                <StopButton size="lg" className="w-full" onStop={stopSay} testId="rule-done">
                   {speech.supported ? "Tayyor" : "Aytdim"}
-                </PillAction>
+                </StopButton>
               )}
               {phase === "done" && (
                 <>

@@ -112,6 +112,11 @@ body {
     width: 92%;
   }
 }
+/* The link that was tapped, while its page is on the way (NavProgress). */
+a[data-pending] {
+  opacity: 0.55;
+  transition: opacity 150ms;
+}
 .nav-progress-bar {
   animation: nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
 }

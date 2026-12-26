@@ -34,7 +34,7 @@ export function AppShell({
    * the app goes back there instead (BackLink.tsx). `false`: no back link, for the main
    * tabs (the side menu already goes everywhere) and for pages that have their own, more precise back link (a lesson).
    */
-  back?: { href: string; label: string } | false;
+  back?: { href: string; label: string; testId?: string } | false;
   children: React.ReactNode;
 }) {
   const items = navItemsFor(flags, mock).map((item) => (demoTeacher && item.href.startsWith("/dashboard") ? { ...item, href: asDemoTeacher("/dashboard") } : item));
@@ -59,7 +59,7 @@ export function AppShell({
             </div>
           ) : (
             <header className="mb-3 flex h-12 items-center">
-              <BackLink href={back?.href ?? (demoTeacher ? asDemoTeacher("/dashboard") : mockLink("/dashboard", mock))} label={back?.label ?? "Bosh sahifa"} />
+              <BackLink href={back?.href ?? (demoTeacher ? asDemoTeacher("/dashboard") : mockLink("/dashboard", mock))} label={back?.label ?? "Bosh sahifa"} testId={back?.testId} />
             </header>
           )}
           <main id="main" className="pb-28 md:pb-0">

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Card, Icon, PillAction, ProgressBar, cx, styles } from "@/components/ds";
+import { Card, Icon, PillAction, ProgressBar, PageTitle, cx, styles } from "@/components/ds";
 import type { PublicSpeakingTask } from "@/domain/speaking/task";
 import { questionNumber } from "@/domain/speaking/task";
 import type { QuestionStep } from "../lib/question-sequence-machine";
@@ -51,9 +51,9 @@ export function Part1BriefCard({
       <p className="text-caption text-fg-muted">
         Speaking · {part1Label(task)} · {goal ? "Qayta urinish" : "Mashq"}
       </p>
-      <h1 id="task-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
+      <PageTitle id="task-title" className="mt-1">
         {task.title}
-      </h1>
+      </PageTitle>
       <p className="mt-3 text-body text-fg">{task.question}</p>
 
       <dl className="mt-5 grid grid-cols-3 gap-2">
@@ -195,9 +195,9 @@ export function Part1IntroCard({ task, text }: { task: PublicSpeakingTask; text:
         <Icon name="play" size={16} className="text-fg-subtle" />
         Tinglash
       </p>
-      <h1 id="intro-title" className="mt-3 text-stat font-semibold tracking-[-0.03em] text-fg">
+      <PageTitle id="intro-title" className="mt-3">
         {part1Label(task)}
-      </h1>
+      </PageTitle>
       <p className="mt-3 text-body text-fg" data-testid="intro-text">
         {text.replace(/^Part 1\.[12]\.\s*/, "")}
       </p>

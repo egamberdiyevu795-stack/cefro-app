@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Card, Icon, PillAction, cx } from "@/components/ds";
+import { Card, Icon, PillAction } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { ApiError, saveFeedbackHelpful } from "@/features/speaking-practice/lib/api-client";
 
@@ -52,7 +52,7 @@ export function FeedbackHelpful({ target, className }: { target: FeedbackHelpful
   };
 
   return (
-    <Card aria-labelledby={titleId} data-testid="feedback-helpful" className={cx("py-4 sm:py-4", className)}>
+    <Card aria-labelledby={titleId} data-testid="feedback-helpful" className={className}>
       {/* One live region for both states, so a screen reader hears the thank-you that replaces the question. */}
       <div role="status" aria-live="polite">
         {state.kind === "answered" ? (

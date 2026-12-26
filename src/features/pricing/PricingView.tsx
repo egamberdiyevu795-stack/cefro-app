@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { onPostHog } from "@/features/growth/posthog-client";
-import { Card, Icon, PillAction, PillButton, RollingNumber } from "@/components/ds";
+import { Card, Icon, PillAction, PillButton, RollingNumber, PageTitle, CardHeader } from "@/components/ds";
 import type { PricingPlan } from "@/config/pricing";
 import { PRICING_COPY as copy } from "@/content/copy/uz";
 import { formatSom, planEventProperties, type PricingSource } from "@/domain/pricing/offer";
@@ -22,6 +22,7 @@ export function PricingView({
   sellPlan,
   mockPacks,
   reason,
+  firstMock = false,
   source,
   status,
   href,
@@ -35,6 +36,8 @@ export function PricingView({
   mockPacks: readonly PricingPlan[];
   mockHrefs: readonly (string | null)[];
   reason: PricingReason | null;
+  /** The student never had a mock (not "none left"). */
+  firstMock?: boolean;
   /** Which screen or link brought the student here (analytics only). */
   source: PricingSource;
   status: PricingStatus;
@@ -60,13 +63,17 @@ export function PricingView({
     }).catch(() => undefined);
     onPostHog((posthog) => posthog.capture("package_purchase_clicked", { ...planEventProperties(product), reason, source }));
   };
-  const MockHeading = sellPlan ? "h2" : "h1"; // the plan's own h1 is not on the page then
   const mockCard = (
     <Card aria-labelledby="mock-title" data-testid="mock-pack">
       {sellPlan && <p className="text-label text-fg-muted">{copy.mockTitle}</p>}
-      <MockHeading id="mock-title" className="mt-1 text-title font-medium text-fg">
-        {copy.mockName}
-      </MockHeading>
+      {sellPlan ? (
+        <h2 id="mock-title" className="mt-1 text-title font-medium tracking-[-0.01em] text-fg">
+          {copy.mockName}
+        </h2>
+      ) : (
+        // The plan's own h1 is not on the page then.
+        <PageTitle id="mock-title">{copy.mockName}</PageTitle>
+      )}
       <div className="mt-3 flex items-center justify-between gap-3">
         <p className="text-body font-medium text-fg" id="mock-count-label">
           {copy.mockCount}
@@ -117,15 +124,15 @@ export function PricingView({
       </ul>
       <div className="mt-5 flex flex-col gap-2">
         {signUpHref ? (
-          <PillButton href={signUpHref} size="lg" variant={mockFirst ? "primary" : "quiet"} className="w-full">
+          <PillButton href={signUpHref} size="lg" variant={mockFirst ? "primary" : "quiet"} className="w-full sm:w-auto sm:self-start">
             {copy.signUp}
           </PillButton>
         ) : mockHref ? (
-          <PillButton href={mockHref} size="lg" variant={mockFirst ? "primary" : "quiet"} className="w-full" onClick={buyClick(mockPack)}>
+          <PillButton href={mockHref} size="lg" variant={mockFirst ? "primary" : "quiet"} className="w-full sm:w-auto sm:self-start" onClick={buyClick(mockPack)}>
             {copy.mockBuy(count)}
           </PillButton>
         ) : (
-          <PillAction size="lg" disabled variant="quiet" className="w-full">
+          <PillAction size="lg" disabled variant="quiet" className="w-full sm:w-auto sm:self-start">
             {copy.mockBuy(count)}
           </PillAction>
         )}
@@ -137,10 +144,10 @@ export function PricingView({
     </Card>
   );
   return (
-    <div className="mx-auto grid w-full max-w-2xl gap-4" data-testid="pricing">
+    <div className="grid w-full gap-4 lg:grid-cols-2 lg:items-start" data-testid="pricing">
       {why && (
-        <div role="status" className="rounded-card bg-well p-4" data-testid="pricing-reason" data-reason={reason}>
-          <p className="text-title font-medium text-fg">{why.title}</p>
+        <div role="status" className="rounded-card bg-well p-5 sm:px-6 lg:col-span-2" data-testid="pricing-reason" data-reason={reason}>
+          <p className="text-title font-medium text-fg">{firstMock && reason === "mock" ? copy.reasons.mock.firstTitle : why.title}</p>
           {sellPlan && <p className="mt-1 text-body text-fg">{why.text}</p>}
         </div>
       )}
@@ -150,9 +157,9 @@ export function PricingView({
 
       {sellPlan && (
       <Card aria-labelledby="plan-title" data-testid="plan">
-        <h1 id="plan-title" className="text-heading font-medium tracking-[-0.01em] text-fg">
+        <PageTitle id="plan-title">
           {copy.title}
-        </h1>
+        </PageTitle>
         <p className="mt-1 text-lead text-fg-muted">{copy.subtitle}</p>
         {status && (
           <p className="mt-3 inline-flex rounded-full bg-well px-3 py-1 text-label font-medium text-fg" data-testid="plan-status">
@@ -178,7 +185,7 @@ export function PricingView({
         <div className="mt-6 flex flex-col gap-2">
           {signUpHref ? (
             <>
-              <PillButton href={signUpHref} size="lg" variant={mockFirst ? "quiet" : "primary"} className="w-full">
+              <PillButton href={signUpHref} size="lg" variant={mockFirst ? "quiet" : "primary"} className="w-full sm:w-auto sm:self-start">
                 {copy.signUp}
               </PillButton>
               <p className="text-label text-fg-muted" data-testid="signup-note">
@@ -186,12 +193,12 @@ export function PricingView({
               </p>
             </>
           ) : href ? (
-            <PillButton href={href} size="lg" variant={mockFirst ? "quiet" : "primary"} className="w-full" onClick={buyClick(plan)}>
+            <PillButton href={href} size="lg" variant={mockFirst ? "quiet" : "primary"} className="w-full sm:w-auto sm:self-start" onClick={buyClick(plan)}>
               {copy.buy}
             </PillButton>
           ) : (
             <>
-              <PillAction size="lg" disabled testId="buy-button" className="w-full">
+              <PillAction size="lg" disabled testId="buy-button" className="w-full sm:w-auto sm:self-start">
                 {copy.buy}
               </PillAction>
               <p className="text-label text-fg-muted" data-testid="buy-note">
@@ -206,10 +213,8 @@ export function PricingView({
       {!mockFirst && mockCard}
 
       <Card aria-labelledby="steps-title">
-        <h2 id="steps-title" className="text-title font-medium text-fg">
-          {copy.stepsTitle}
-        </h2>
-        <ol className="mt-3 grid gap-2">
+        <CardHeader id="steps-title" title={copy.stepsTitle} />
+        <ol className="grid gap-2">
           {(sellPlan ? copy.steps : copy.mockSteps).map((step, i) => (
             <li key={step} className="flex items-start gap-2.5 text-body text-fg">
               <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-well text-label font-medium text-fg">
@@ -221,10 +226,8 @@ export function PricingView({
         </ol>
       </Card>
 
-      <Card aria-labelledby="result-title">
-        <h2 id="result-title" className="text-title font-medium text-fg">
-          {copy.resultTitle}
-        </h2>
+      <Card aria-labelledby="result-title" className="lg:col-span-2">
+        <CardHeader id="result-title" title={copy.resultTitle} />
         <ResultCarousel slides={copy.resultImages} caption={copy.resultCaption} dotLabel={copy.resultDot} />
       </Card>
     </div>

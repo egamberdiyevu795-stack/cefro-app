@@ -1,23 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { cx, styles } from "@/components/ds";
+import { Card, Icon, cx, styles } from "@/components/ds";
 import { GROWTH_COPY } from "@/content/copy/growth";
 import { inviteUrl } from "@/domain/growth/invites";
 import { IN_PROGRESS_STATUSES, type AttemptView } from "@/domain/speaking/attempt";
 import { useAttemptPolling } from "@/features/speaking-practice/hooks/useAttemptPolling";
 import { growthEvent } from "./events";
-import { Popup, markClosed, markShown, mayOpen, POPUP_DELAY_MS } from "./Popup";
+import { markClosed, timesClosed } from "./Popup";
 import { ShareInviteButton } from "./ShareInviteButton";
 import { WhyFree } from "./WhyFree";
 
 const POPUP_ID = "honesty";
 
 /**
- * The honesty pop-up after a student's FIRST scored result (Umid, 8 Dec): "CEFRO hozir bepul…", a button that copies their invite
- * link, and "Nega bepul?" which opens the full text inside the same pop-up. The server decides the attempt is the account's first
- * one; this waits until it is actually scored, reports `first_scored_answer` once, then opens, unless another pop-up was shown
- * this visit or the student closed this one before (it never comes back).
+ * The honesty card after a student's FIRST scored result (Umid, 8 Dec): "CEFRO hozir bepul…", a button that copies their invite
+ * link, and "Nega bepul?" which opens the full text in the same card. The server decides the attempt is the account's first
+ * one; this waits until it is actually scored, reports `first_scored_answer` once, then shows, unless
+ * the student closed it before (it never comes back).
+ *
+ * 26 Dec: a card under the result, not a pop-up. It used to cover the first score four seconds after it appeared, while the
+ * student was still reading it; now they meet it once they have read the page.
  */
 export function HonestyCard({ attemptId, initialStatus, code, inviteEvery }: { attemptId: string; initialStatus: AttemptView["status"]; code: string; inviteEvery: number }) {
   const [status, setStatus] = useState(initialStatus);
@@ -32,12 +35,9 @@ export function HonestyCard({ attemptId, initialStatus, code, inviteEvery }: { a
     growthEvent("first_scored_answer", { attemptId });
   }, [scored, attemptId]);
   useEffect(() => {
-    if (!scored || !mayOpen(POPUP_ID)) return;
-    // A few seconds after the score shows: the student sees their result first, then the ask.
-    const timer = window.setTimeout(() => {
-      markShown(POPUP_ID);
-      setOpen(true);
-    }, POPUP_DELAY_MS);
+    if (!scored) return;
+    // Whether it was closed before is kept in this browser, so it is read after the page has arrived.
+    const timer = window.setTimeout(() => setOpen(timesClosed(POPUP_ID) === 0), 0);
     return () => window.clearTimeout(timer);
   }, [scored]);
   const close = useCallback(() => {
@@ -48,8 +48,17 @@ export function HonestyCard({ attemptId, initialStatus, code, inviteEvery }: { a
   if (!open) return null;
 
   return (
-    <Popup id={POPUP_ID} label={t.honestyTitle} onClose={close}>
-      <div data-testid="honesty-card">
+    <Card aria-label={t.honestyTitle} className="relative" data-testid="honesty-card">
+      <button
+        type="button"
+        aria-label="Yopish"
+        onClick={close}
+        className={cx("absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-full text-fg-muted hover:bg-well hover:text-fg", styles.FOCUS_RING)}
+        data-testid="popup-honesty-close"
+      >
+        <Icon name="cross" size={20} />
+      </button>
+      <div className="pr-10">
         {why ? (
           <WhyFree inviteEvery={inviteEvery} />
         ) : (
@@ -61,7 +70,7 @@ export function HonestyCard({ attemptId, initialStatus, code, inviteEvery }: { a
             <button
               type="button"
               onClick={() => setWhy(true)}
-              className={cx("inline-flex min-h-9 items-center text-body font-medium text-fg underline underline-offset-4", styles.FOCUS_RING)}
+              className={cx("inline-flex min-h-11 items-center text-body font-medium text-fg underline underline-offset-4", styles.FOCUS_RING)}
               data-testid="honesty-link"
             >
               {t.honestyLink}
@@ -69,6 +78,6 @@ export function HonestyCard({ attemptId, initialStatus, code, inviteEvery }: { a
           )}
         </div>
       </div>
-    </Popup>
+    </Card>
   );
 }

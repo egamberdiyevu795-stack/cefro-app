@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Card, CardHeader, Icon, PillAction, PillButton, ScoringLabel, TimeRing, cx, styles } from "@/components/ds";
+import { Card, CardHeader, Icon, PillAction, PillButton, ScoringLabel, TimeRing, PageTitle, cx, styles } from "@/components/ds";
 import { introBody } from "@/content/speaking/part-intro-audio";
 import { COST_COPY, CREDITS_COPY } from "@/content/copy/uz";
 import { RECORDING_LOCKED_MESSAGE, type RecordingLock } from "@/domain/consent";
@@ -26,7 +26,8 @@ import { MicCheck } from "./MicCheck";
 export function PracticeLayout({ task, step, below }: { task: React.ReactNode; step: React.ReactNode; below?: React.ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.62fr)] lg:items-start">
-      <div className="order-2 lg:order-none">{task}</div>
+      {/* The "your questions come later" card is as tall as the task beside it: no half-empty column. */}
+      <div className="order-2 lg:order-none lg:has-[[data-testid=questions-hidden]]:self-stretch">{task}</div>
       <div className="order-1 flex flex-col gap-4 lg:order-none">
         {step}
         {below}
@@ -85,7 +86,7 @@ export function TaskCard({ task, questionsFirst = false }: { task: PublicSpeakin
  */
 export function QuestionsHiddenCard({ title, body }: { title: string; body: string }) {
   return (
-    <Card aria-labelledby="hidden-title" data-testid="questions-hidden">
+    <Card aria-labelledby="hidden-title" data-testid="questions-hidden" className="lg:flex lg:h-full lg:items-center lg:justify-center">
       <div className="flex flex-col items-center px-2 py-6 text-center">
         <span className="inline-flex size-11 items-center justify-center rounded-full bg-well text-fg">
           <Icon name="eyeOff" size={20} />
@@ -143,9 +144,9 @@ export function BriefCard({
       <p className="text-caption text-fg-muted">
         Speaking · Part {task.part} · {goal ? "Qayta urinish" : "Mashq"}
       </p>
-      <h1 id="task-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
+      <PageTitle id="task-title" className="mt-1">
         {task.title}
-      </h1>
+      </PageTitle>
       <p className="mt-3 text-body text-fg">{task.question}</p>
 
       <dl className="mt-5 grid grid-cols-2 gap-2">
@@ -201,7 +202,7 @@ const LOCK_TITLE: Record<RecordingLock, string> = {
   no_mocks: CREDITS_COPY.noMocksTitle,
   no_retries: CREDITS_COPY.noRetriesTitle,
   mock_needs_account: "Mock uchun hisob kerak",
-  practice_limit: "Balans yetarli emas",
+  practice_limit: CREDITS_COPY.practiceTitle,
   telegram_needed: COST_COPY.telegramTitle,
   scoring_needs_account: COST_COPY.accountTitle,
   ai_paused: COST_COPY.pausedTitle,
@@ -235,7 +236,7 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
     <div role="status" data-testid="recording-locked" data-lock={lock}>
       <p className="flex items-center gap-2 text-title font-medium tracking-[-0.01em] text-fg">
         <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-well text-fg">
-          <Icon name="micOff" size={16} />
+          <Icon name={ACCESS_LOCKS.includes(lock) || lock === "no_mocks" || lock === "no_retries" ? "lock" : "micOff"} size={16} />
         </span>
         {LOCK_TITLE[lock]}
       </p>
@@ -566,7 +567,7 @@ export function MicrophoneState({ kind, onRetry }: { kind: MicrophoneStateKind; 
         <div role="alert" data-testid="microphone-state" data-state="denied">
           {head("Mikrofonga ruxsat bloklangan", "micOff")}
           <p className="mt-3 text-body text-fg">Javobingizni yozib olish uchun CEFRO’ga mikrofon kerak. Uni yoqib, qayta urinib ko’ring.</p>
-          <dl className="mt-4 divide-y divide-line border-y border-line">
+          <FixRows>
             <FixRow device="Kompyuterda">
               Manzil satrining chap tomonidagi qulf yoki sozlamalar belgisini tanlang, o’rnating: <span className="font-semibold">Mikrofon</span> →{" "}
               <span className="font-semibold">Ruxsat berish</span>, so’ralsa sahifani yangilang.
@@ -577,7 +578,7 @@ export function MicrophoneState({ kind, onRetry }: { kind: MicrophoneStateKind; 
             <FixRow device="Android (Chrome)">
               Manzil satrining chap tomonidagi sozlamalar belgisini bosing › Ruxsatlar › Mikrofon › Ruxsat berish.
             </FixRow>
-          </dl>
+          </FixRows>
           {retry}
         </div>
       );
@@ -607,6 +608,24 @@ export function MicrophoneState({ kind, onRetry }: { kind: MicrophoneStateKind; 
         </div>
       );
   }
+}
+
+/** The student's own device first and open; the other two wait behind one line (26 Dec: a phone was shown the computer's steps first). */
+function FixRows({ children }: { children: React.ReactElement[] }) {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  const own = /Android/i.test(ua) ? 2 : /iPhone|iPad|iPod/i.test(ua) ? 1 : 0;
+  return (
+    <>
+      <dl className="mt-4 border-y border-line">{children[own]}</dl>
+      <details className="group">
+        <summary className={cx("flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-label text-fg-muted hover:text-fg [&::-webkit-details-marker]:hidden", styles.FOCUS_RING)}>
+          <Icon name="chevronDown" size={16} className="transition-transform group-open:rotate-180" />
+          Boshqa qurilmada
+        </summary>
+        <dl className="divide-y divide-line border-t border-line">{children.filter((_, i) => i !== own)}</dl>
+      </details>
+    </>
+  );
 }
 
 function FixRow({ device, children }: { device: string; children: React.ReactNode }) {
@@ -787,9 +806,9 @@ export function PartIntroCard({
         <Icon name="play" size={16} className="text-fg-subtle" />
         Tinglash
       </p>
-      <h1 id="step-title" className="mt-3 text-stat font-semibold tracking-[-0.03em] text-fg">
+      <PageTitle id="step-title" className="mt-3">
         {part}
-      </h1>
+      </PageTitle>
       <p className="mt-3 text-body text-fg" data-testid="intro-text">
         {introBody(text)}
       </p>

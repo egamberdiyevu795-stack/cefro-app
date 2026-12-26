@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { examFromDays } from "@/content/lesson-flow";
 import type { LessonProgress } from "@/domain/lessons/progress";
+import { FEATURE_FLAGS } from "@/config/features";
+import { AppShell } from "@/features/shell/AppShell";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { LessonsMap } from "@/features/lesson-flow/LessonsMap";
 import { FOCUS_PARAM } from "@/features/explain/href";
@@ -35,5 +37,9 @@ export default async function Part3MapPage(props: PageProps<"/learn/part-3">) {
     kind = (await introExamFor(userId)).kind;
   }
   const focus = Array.isArray(query[FOCUS_PARAM]) ? query[FOCUS_PARAM][0] : query[FOCUS_PARAM];
-  return <LessonsMap owner={owner} demo={mock} part={3} oneDay={kind === "tomorrow" || kind === "today"} backHref={mockLink("/lessons", mock)} server={server} focus={focus ?? null} />;
+  return (
+    <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} activeHref="/lessons" back={{ href: mockLink("/lessons", mock), label: "Darslar", testId: "map-back" }}>
+      <LessonsMap owner={owner} demo={mock} part={3} oneDay={kind === "tomorrow" || kind === "today"} server={server} focus={focus ?? null} />
+    </AppShell>
+  );
 }

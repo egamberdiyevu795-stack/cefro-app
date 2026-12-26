@@ -39,7 +39,20 @@ export default async function Page(props: PageProps<"/register">) {
         {bot ? (
           // Owner, 13 Dec: new accounts only through Telegram (students here do not use email). Email sign-in stays on /login
           // for the accounts made before; those link Telegram before their next lesson (server/access/telegram-gate.ts).
-          <TelegramLoginButton bot={bot} next={next} />
+          <div className="space-y-5">
+            <TelegramLoginButton bot={bot} next={next} />
+            <ol className="space-y-2" data-testid="register-steps">
+              {REGISTER.steps.map((step, i) => (
+                <li key={step} className="flex items-center gap-3 text-body text-fg">
+                  <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-well text-caption font-semibold">
+                    {i + 1}
+                  </span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+            <p className="text-label text-fg-muted">{REGISTER.reassure}</p>
+          </div>
         ) : (
           <AuthForm mode="register" next={next} mock={mock} forgotHref={mock || emailAvailable() ? entryHref("/forgot-password", { mock }) : undefined} />
         )}

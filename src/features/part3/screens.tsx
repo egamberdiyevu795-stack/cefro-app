@@ -1,4 +1,4 @@
-import { Card, CardHeader, Icon, PillAction, ProgressBar, cx } from "@/components/ds";
+import { Card, CardHeader, Icon, PillAction, ProgressBar, PageTitle, cx } from "@/components/ds";
 import { SIDE_LABELS, pointsOn, type PointId, type PublicArgumentTask } from "@/domain/speaking/argument-task";
 import { MicCheck } from "@/features/speaking-practice/components/MicCheck";
 import { Countdown, GoalCard, LevelMeter, PartIntroCard, SPEAK_NOW_MS } from "@/features/speaking-practice/components/screens";
@@ -70,9 +70,9 @@ export function Part3BriefCard({
   return (
     <Card aria-labelledby="task-title">
       <p className="text-caption text-fg-muted">Speaking · Part 3 · {goal ? "Qayta urinish" : "Mashq"}</p>
-      <h1 id="task-title" className="mt-1 text-stat font-semibold tracking-[-0.03em] text-fg">
+      <PageTitle id="task-title" className="mt-1">
         {task.title}
-      </h1>
+      </PageTitle>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-body text-fg">
         {task.instructions.map((line) => (
           <li key={line}>{line}</li>

@@ -80,7 +80,7 @@ export function FreeOfferCard({
       </div>
       {button && (
         <div className="mt-4">
-          <PillButton href={button.href} variant={variant} className="w-full sm:w-auto" prefetch={false}>
+          <PillButton href={button.href} variant={variant} size="lg" className="w-full sm:w-auto" prefetch={false}>
             {button.label}
           </PillButton>
         </div>

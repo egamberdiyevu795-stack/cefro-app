@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Card, DemoLabel } from "@/components/ds";
+import { Card, DemoLabel, PageTitle } from "@/components/ds";
 import { FEATURE_FLAGS } from "@/config/features";
 import { getSpeakingTask } from "@/content/speaking";
 import { getArgumentTask } from "@/content/speaking/part3";
@@ -122,9 +122,9 @@ function NotScoredCard({ title, studentName, status, aiPending }: { title: strin
       <p className="text-caption text-fg-muted">
         {studentName} · {title}
       </p>
-      <h1 id="attempt-title" className="mt-2 text-title font-medium tracking-[-0.01em] text-fg">
+      <PageTitle id="attempt-title" className="mt-2">
         {scoring ? "Baholanmoqda…" : aiPending ? "AI bahosi hali tayyor emas" : "Bu javob baholanmadi"}
-      </h1>
+      </PageTitle>
       <p className="mt-2 text-body text-fg-muted">
         {scoring
           ? "Baholangach, natija shu yerda chiqadi."

@@ -19,7 +19,7 @@ export function SidebarItem({ item, active }: { item: NavItem; active: boolean }
 }
 
 /** The link around a nav item: on phones an icon with its name under it, from 768 px the icon alone (the rail). */
-export const NAV_LINK = cx("flex min-w-11 flex-col items-center gap-0.5 rounded-icon", FOCUS_RING);
+export const NAV_LINK = cx("flex min-w-0 flex-col items-center gap-0.5 rounded-icon md:min-w-11", FOCUS_RING);
 
 /**
  * The icon square and, on phones, its name (owner, 15 Dec: students took Mashq's locked AI practice for the lessons; with
@@ -28,11 +28,11 @@ export const NAV_LINK = cx("flex min-w-11 flex-col items-center gap-0.5 rounded-
 export function NavGlyph({ icon, label, active }: { icon: IconName; label: string; active: boolean }) {
   return (
     <>
-      <span className={cx("relative flex h-8 w-14 items-center justify-center rounded-full transition-colors md:size-11", active ? NAV_ITEM_ACTIVE : NAV_ITEM_IDLE)} aria-hidden="true">
+      <span className={cx("relative flex h-8 w-14 max-w-full items-center justify-center rounded-full transition-colors md:size-11", active ? NAV_ITEM_ACTIVE : NAV_ITEM_IDLE)} aria-hidden="true">
         {active && <NavPill />}
         <Icon name={icon} size={20} className="relative" />
       </span>
-      <span aria-hidden="true" className={cx("text-[11px] leading-none md:hidden", active ? "font-semibold text-fg" : "text-fg-muted")}>
+      <span aria-hidden="true" className={cx("max-w-full truncate text-[11px] leading-tight md:hidden", active ? "font-semibold text-fg" : "text-fg-muted")}>
         {label}
       </span>
     </>
@@ -53,18 +53,18 @@ export function Sidebar({
     <nav
       aria-label="Asosiy"
       className={cx(
-        "fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2",
+        "fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2",
         "md:static md:border-0 md:bg-transparent md:p-0",
       )}
     >
-      <ul className="flex items-center justify-around md:flex-col md:justify-start md:gap-3">
+      <ul className="flex items-start md:items-center md:flex-col md:justify-start md:gap-3">
         {items.map((item) => (
-          <li key={item.label}>
+          <li key={item.label} className="min-w-0 flex-1 md:flex-none">
             {/* The path decides (mock mode adds ?mock=1 to every link). */}
             <SidebarItem item={item} active={item.href.split(/[?#]/)[0] === activeHref} />
           </li>
         ))}
-        {last && <li>{last}</li>}
+        {last && <li className="min-w-0 flex-1 md:flex-none">{last}</li>}
       </ul>
     </nav>
   );

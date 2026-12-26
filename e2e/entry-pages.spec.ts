@@ -92,7 +92,7 @@ async function audit(page: Page, url: string, black: string, size: (typeof SIZES
   await page.setViewportSize({ width: size.width, height: size.height });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   // One centred column: narrow (max 448 px) for the forms and for home on a phone; home on a laptop is wider, never
-  // more than 1024 px, so nothing stretches across the whole screen. The header row (wordmark) spans the laptop page.
+  // more than 1024 px, so nothing stretches across the whole screen. The header row (wordmark, ‹) is that same column (26 Dec).
   const column = await page.locator("main").evaluate((el) => {
     const box = el.getBoundingClientRect();
     return { width: box.width, centre: box.left + box.width / 2, viewport: window.innerWidth };
@@ -111,7 +111,7 @@ async function audit(page: Page, url: string, black: string, size: (typeof SIZES
   expect(Math.abs(column.centre - column.viewport / 2)).toBeLessThanOrEqual(1);
   if (size.name === "laptop") {
     const header = await page.getByRole("banner").boundingBox();
-    expect(header!.width).toBeGreaterThan(column.width);
+    expect(header!.width).toBe(column.width);
   }
   expect(await blackControls(page)).toEqual([black]);
   const { smallest, failures } = await textAudit(page);

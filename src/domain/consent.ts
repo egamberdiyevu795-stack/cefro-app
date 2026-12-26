@@ -54,11 +54,12 @@ export const RECORDING_LOCKED_MESSAGE: Record<RecordingLock, string> = {
   withdrawn: "Yozib olishga rozilik bekor qilindi. Ota-onangiz yoki vasiyingizdan qayta tasdiqlashini so’rang, keyin yozib olishni ochamiz.",
   no_mocks: CREDITS_COPY.noMocks,
   no_retries: CREDITS_COPY.noRetries,
-  mock_needs_account: "Mock imtihon hisobga beriladi. Hisob oching yoki kiring, keyin ruxsat so’rang.",
+  mock_needs_account: CREDITS_COPY.mockNeedsAccount,
   // DRAFT (Claude, 11 Dec): points to the plan screen instead of "contact the admin".
   // While the lessons are free the plan is not sold (LESSONS_FREE), so it is not mentioned (approved by Umid 24 Dec).
+  // 26 Dec: "balans" said nothing to a student who never had one. What opens it, and the price, in one sentence. Approved by Umid 26 Dec.
   practice_limit: LESSONS_FREE
-    ? "Javobingizni yozib olish uchun balansingiz yetarli emas."
+    ? CREDITS_COPY.practicePaid
     : "Javobingizni yozib olish uchun balansingiz yetarli emas. Obunani ko‘ring: unda to‘liq mock imtihonlar bor.",
   telegram_needed: COST_COPY.telegramNeeded,
   scoring_needs_account: COST_COPY.accountRequired,

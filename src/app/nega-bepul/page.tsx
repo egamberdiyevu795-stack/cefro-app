@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card, PillButton } from "@/components/ds";
+import { Card } from "@/components/ds";
 import { GROWTH_COPY } from "@/content/copy/growth";
 import { EntryFrame } from "@/features/entry/EntryFrame";
 import { WhyFree } from "@/features/growth/WhyFree";
@@ -14,16 +14,11 @@ export const metadata: Metadata = { title: GROWTH_COPY.whyTitle };
 export default async function NegaBepulPage() {
   const settings = await readAccessSettings();
   return (
-    <EntryFrame>
+    <EntryFrame back={{ href: "/dashboard", label: "Bosh sahifa" }}>
       <main id="main" className="flex flex-col gap-4 pb-8" data-testid="nega-bepul-page">
         <Card>
           <WhyFree inviteEvery={settings.inviteEvery} headingLevel={1} />
         </Card>
-        <div>
-          <PillButton href="/dashboard" variant="quiet">
-            {GROWTH_COPY.whyBack}
-          </PillButton>
-        </div>
       </main>
     </EntryFrame>
   );

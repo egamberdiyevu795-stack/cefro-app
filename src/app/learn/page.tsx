@@ -37,5 +37,5 @@ export default async function LessonsMapPage(props: PageProps<"/learn">) {
   }
   const part = wanted === "1.2" ? "1.2" : wanted === "1.1" ? "1.1" : 2;
   const focus = Array.isArray(query[FOCUS_PARAM]) ? query[FOCUS_PARAM][0] : query[FOCUS_PARAM];
-  return <LessonsMap owner={owner} demo={mock} backHref={mockLink("/dashboard", mock)} server={server} part={part} focus={focus ?? null} />;
+  return <LessonsMap owner={owner} demo={mock} backHref={mockLink(part === 2 ? "/lessons" : "/learn?part=1", mock)} server={server} part={part} focus={focus ?? null} />;
 }

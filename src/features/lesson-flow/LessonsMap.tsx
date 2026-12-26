@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { mergeProgress, parseProgress, type LessonProgress } from "@/domain/lessons/progress";
+import { BackLink } from "@/features/shell/BackLink";
 import { DemoLabel, Icon, SegmentBar, cx } from "@/components/ds";
 import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, mapStates, minutesLeft, timeLeftText, type MapState } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
@@ -109,15 +110,9 @@ export function LessonsMap({
   return (
     <div className="min-h-dvh bg-page font-ui text-fg" data-testid="lessons-map">
       <div className="mx-auto w-full max-w-xl px-4 pb-10">
-        <header className="flex h-14 items-center gap-1 pt-2">
-          <Link
-            href={backHref}
-            aria-label="Bosh sahifa"
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <Icon name="chevronLeft" size={22} />
-          </Link>
-          <h1 className="min-w-0 flex-1 text-title font-semibold tracking-[-0.01em]">{part === 3 ? "Part 3 darslari" : "Darslar"}</h1>
+        <header className="flex h-14 items-center gap-3 pt-2">
+          <BackLink href={backHref} label={part === "1.1" || part === "1.2" ? "Part 1" : "Darslar"} iconOnly testId="map-back" />
+          <h1 className="min-w-0 flex-1 text-title font-semibold tracking-[-0.01em]">{title} darslari</h1>
         </header>
         {demo && <DemoLabel variant="lesson" className="mb-3 bg-card" />}
 

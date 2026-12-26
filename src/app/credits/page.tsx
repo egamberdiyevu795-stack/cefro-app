@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Card } from "@/components/ds";
+import { BackLink } from "@/features/shell/BackLink";
 
 export const metadata: Metadata = { title: "Mualliflik" };
 
@@ -11,13 +11,11 @@ export const metadata: Metadata = { title: "Mualliflik" };
  */
 export default function CreditsPage() {
   return (
-    <div className="min-h-dvh bg-page px-4 pb-8 pt-8 font-ui text-fg sm:pt-16">
+    <div className="min-h-dvh bg-page px-4 pb-8 pt-2 font-ui text-fg sm:pt-16">
       <main id="main" className="mx-auto w-full max-w-2xl">
-        <p className="mb-4 text-body font-semibold tracking-[0.08em] text-fg">
-          <Link href="/" className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label="CEFRO bosh sahifasi">
-            CEFRO
-          </Link>
-        </p>
+        <div className="mb-4 flex h-12 items-center">
+          <BackLink href="/" label="Bosh sahifa" />
+        </div>
         <Card aria-labelledby="credits-title">
           <h1 id="credits-title" className="text-title font-medium tracking-[-0.01em] text-fg">
             Mualliflik

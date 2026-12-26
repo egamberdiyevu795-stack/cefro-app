@@ -1,3 +1,4 @@
+import { mockLink } from "@/features/demo/demo-mode";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -107,7 +108,7 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
   if (speakingTask.delivery) {
     const scale = Number(one(query.timeScale));
     return (
-      <AppShell flags={flags} account={mock ? "mock" : "real"}>
+      <AppShell flags={flags} account={mock ? "mock" : "real"} back={{ href: mockLink("/practice", mock), label: "Mashq" }}>
         <Part1Experience
           task={task}
           sequence={toQuestionSequenceTask(speakingTask)}
@@ -124,7 +125,7 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
 
   return (
     // The real flow shows the signed-in student's account; mock mode the mocked one.
-    <AppShell flags={flags} account={mock ? "mock" : "real"}>
+    <AppShell flags={flags} account={mock ? "mock" : "real"} back={{ href: mockLink("/practice", mock), label: "Mashq" }}>
       <PracticeExperience
         task={task}
         mock={mock ? { retry: mockRetry, demoRetry: demoRetry?.id ?? null } : null}

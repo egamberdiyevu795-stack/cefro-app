@@ -24,7 +24,7 @@ export default async function Part3ListPage(props: PageProps<"/practice/part3">)
   }
   const flags: FeatureFlags = query.flags === "off" ? allFlags(false) : FEATURE_FLAGS;
   return (
-    <AppShell flags={flags} account="mock">
+    <AppShell flags={flags} account="mock" back={{ href: "/practice?mock=1", label: "Mashq" }}>
       <div className="mx-auto max-w-2xl space-y-4">
         <DemoLabel variant="mode" className="bg-card" />
         <Card aria-labelledby="part3-title">

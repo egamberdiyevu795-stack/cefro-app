@@ -172,6 +172,13 @@ Sign out and Delete come last. No black button for an account; a visitor without
 Telegram account has no password, so deleting it needs a Telegram sign-in from the last 10 minutes
 (`server/account/fresh-sign-in.ts`). Fields and small text actions are 44 px high.
 
+**Going back (26 Dec):** one control, `BackLink` (`features/shell/BackLink.tsx`): a white 44 px circle with ‹ and the name of the
+page it returns to. It goes one step back in the browser when the student came from a page of the app (`nav-trail.ts`), else it
+opens the page above *in place of* this one, so the phone's back button never loops. On phones it takes the logo's row; tabs show
+the logo and no back. Beside a page title it is the circle alone. In a lesson ‹ is always top left (step 1: out of the lesson).
+While an answer is recorded or not yet sent, `LeaveGuard` asks before any way out. A new page inside a tab passes `back` to
+`AppShell`; never write another back link.
+
 ## Feature flags
 
 **No control that does nothing** (launch cleanup, 2026-11-08). The designed-but-unbuilt "Coming soon" controls are

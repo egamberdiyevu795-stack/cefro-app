@@ -2,7 +2,9 @@ import { Sidebar } from "@/components/ds";
 import type { FeatureFlags } from "@/config/features";
 import { AccountTab } from "@/features/dashboard/AccountTab";
 import { navItemsFor } from "@/features/dashboard/mock-data";
-import { BackLink, Wordmark } from "@/features/shell/shell-links";
+import { mockLink } from "@/features/demo/demo-mode";
+import { BackLink } from "@/features/shell/BackLink";
+import { Wordmark } from "@/features/shell/shell-links";
 import { asDemoTeacher } from "@/features/teacher/links";
 
 /**
@@ -28,7 +30,8 @@ export function AppShell({
   /** Mock mode's demo teacher: Home and Account open the demo teacher's pages (`?mock=1&as=teacher`). */
   demoTeacher?: boolean;
   /**
-   * The header's back link, when it is not the dashboard (e.g. a teacher's class). `false`: no back link, for the main
+   * The page above this one, for the back control (the dashboard when left out). A student who came from another page of
+   * the app goes back there instead (BackLink.tsx). `false`: no back link, for the main
    * tabs (the side menu already goes everywhere) and for pages that have their own, more precise back link (a lesson).
    */
   back?: { href: string; label: string } | false;
@@ -48,13 +51,15 @@ export function AppShell({
         </aside>
 
         <div className="min-w-0 flex-1">
-          {/* Phones (no rail): the full logo on its own row, left-aligned with the page content. */}
-          <div className="mb-3 flex h-11 items-center md:hidden">
-            <Wordmark mock={mock} href={demoTeacher ? asDemoTeacher("/dashboard") : undefined} />
-          </div>
-          {back !== false && (
-            <header className="mb-2 flex h-12 items-center md:mb-3">
-              <BackLink mock={mock} href={back?.href ?? (demoTeacher ? asDemoTeacher("/dashboard") : undefined)} label={back?.label} />
+          {/* Phones (no rail): one row on top. A tab shows the full logo, left-aligned with the page content; a page inside a
+              tab shows the way back in its place, where the thumb and the eye look for it. */}
+          {back === false ? (
+            <div className="mb-3 flex h-11 items-center md:hidden">
+              <Wordmark mock={mock} href={demoTeacher ? asDemoTeacher("/dashboard") : undefined} />
+            </div>
+          ) : (
+            <header className="mb-3 flex h-12 items-center">
+              <BackLink href={back?.href ?? (demoTeacher ? asDemoTeacher("/dashboard") : mockLink("/dashboard", mock))} label={back?.label ?? "Bosh sahifa"} />
             </header>
           )}
           <main id="main" className="pb-28 md:pb-0">

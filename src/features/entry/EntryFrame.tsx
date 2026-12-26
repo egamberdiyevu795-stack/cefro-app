@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { WordmarkLink, cx, styles } from "@/components/ds";
 import { mockLink } from "@/features/demo/demo-mode";
+import { BackLink } from "@/features/shell/BackLink";
 
 /**
  * The frame of the signed-out pages (home, sign in, Create account, password reset): the grey page, the CEFRO wordmark
@@ -15,11 +16,14 @@ import { mockLink } from "@/features/demo/demo-mode";
  */
 export function EntryFrame({
   mock = false,
+  back,
   headerEnd,
   width = "narrow",
   children,
 }: {
   mock?: boolean;
+  /** ‹ beside the logo: the page above this one (or the page the student came from). None on the landing page. */
+  back?: { href: string; label: string };
   headerEnd?: React.ReactNode;
   width?: "narrow" | "wide";
   children: React.ReactNode;
@@ -27,7 +31,10 @@ export function EntryFrame({
   return (
     <div className="min-h-dvh bg-page font-ui text-fg">
       <header className="mx-auto flex w-full max-w-md items-center justify-between gap-4 px-4 pt-4 sm:pt-10 md:max-w-[1120px] md:px-8 md:pt-6">
-        <WordmarkLink href={mockLink("/", mock)} className="flex h-11 w-fit" />
+        <div className="flex items-center gap-3">
+          {back && <BackLink {...back} iconOnly />}
+          <WordmarkLink href={mockLink("/", mock)} className="flex h-11 w-fit" />
+        </div>
         {headerEnd}
       </header>
       <main

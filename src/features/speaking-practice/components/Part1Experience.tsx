@@ -1,5 +1,7 @@
 "use client";
 
+import { LeaveGuard } from "@/features/shell/LeaveGuard";
+import { openInPlace } from "@/features/shell/nav-trail";
 import { lessonsMapHref } from "@/features/lessons/part-map";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -190,7 +192,7 @@ function Part1Run({
         clientAttemptId: result.key,
         questionOffsetsMs: result.offsetsMs,
       });
-      router.push(`/result/${encodeURIComponent(attempt.id)}${lesson === 7 ? "?lesson=7" : ""}`);
+      openInPlace(router, `/result/${encodeURIComponent(attempt.id)}${lesson === 7 ? "?lesson=7" : ""}`);
     } catch (error) {
       const message = error instanceof ApiError ? error.userMessage : "Javobingizni yuborishda xato yuz berdi.";
       track("upload_failed", { taskId: task.id, properties: { code: error instanceof ApiError ? error.code : "unknown" } });
@@ -213,7 +215,7 @@ function Part1Run({
       }
       if (mock) {
         // Mock mode: nothing is uploaded; the demo "Baholanmoqda…" takes over.
-        router.push(demoScoringHref(task.id, retryOfId && mock.demoRetry ? mock.demoRetry : null));
+        openInPlace(router, demoScoringHref(task.id, retryOfId && mock.demoRetry ? mock.demoRetry : null));
         return;
       }
       const url = URL.createObjectURL(result.recording.blob);
@@ -256,12 +258,6 @@ function Part1Run({
 
   // An unsent answer warns before the page is left.
   const unsent = phase.kind === "question" || (phase.kind === "finished" && upload?.kind !== "sending" && !isMock);
-  useEffect(() => {
-    if (!unsent) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsent]);
 
   useEffect(() => {
     if (upload?.kind !== "failed") return;
@@ -313,6 +309,7 @@ function Part1Run({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(19rem,0.8fr)_minmax(0,1fr)] lg:items-start">
+      {unsent && !embedded && <LeaveGuard />}
       <Part1QuestionCard
         task={task}
         index={phase.index}

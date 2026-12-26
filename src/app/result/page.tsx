@@ -73,7 +73,7 @@ export default async function ResultPage(props: PageProps<"/result">) {
   const recordHref = practiceHref(task.id, { mock: true, ...(selection.from ? { retry: selection.from.anchor, run: selection.from.run } : {}) });
 
   return (
-    <AppShell flags={flags} account="mock">
+    <AppShell flags={flags} account="mock" back={{ href: "/history?mock=1", label: "Tarix" }}>
       {state.kind === "scored" ? (
         <ScoredResult explain quickWins view={state.view} task={task} retryHref={retryHref} lesson={lesson} demo helpful={{ demo: true }} />
       ) : state.kind === "scoring" ? (
@@ -126,7 +126,7 @@ async function demoResult({
     const after = now && comparedOf(now);
     if (before && after) {
       return (
-        <AppShell flags={flags} account="mock">
+        <AppShell flags={flags} account="mock" back={{ href: "/history?mock=1", label: "Tarix" }}>
           <ComparisonResult
             before={before}
             after={after}
@@ -143,7 +143,7 @@ async function demoResult({
     ? { homeHref: withMock("/dashboard"), onCompareEntry: withMock(`/result?${new URLSearchParams({ demo: demoKey, lesson: "8", compare: "entry" })}`) }
     : null;
   return (
-    <AppShell flags={flags} account="mock">
+    <AppShell flags={flags} account="mock" back={{ href: "/history?mock=1", label: "Tarix" }}>
       {state.kind === "scored" ? (
         <ScoredResult explain quickWins view={state.view} task={task} retryHref={retryHref} lesson={lesson} demo yourTeacher={yourTeacher} helpful={{ demo: true }} retest={retest} />
       ) : state.kind === "scoring" ? (

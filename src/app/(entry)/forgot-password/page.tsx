@@ -3,6 +3,7 @@ import { Card, DemoLabel, Notice } from "@/components/ds";
 import { ForgotPasswordForm } from "@/features/account/PasswordResetForms";
 import { isMockQuery } from "@/features/demo/demo-mode";
 import { FORGOT, entryHref } from "@/features/entry/content";
+import { mockLink } from "@/features/demo/demo-mode";
 import { EntryFrame, EntryHeading, EntrySwitch } from "@/features/entry/EntryFrame";
 import { emailAvailable } from "@/server/email/email";
 
@@ -17,7 +18,7 @@ export default async function Page(props: PageProps<"/forgot-password">) {
   const mock = isMockQuery(await props.searchParams);
   const available = mock || emailAvailable();
   return (
-    <EntryFrame mock={mock}>
+    <EntryFrame mock={mock} back={{ href: mockLink("/login", mock), label: "Orqaga" }}>
       {mock && <DemoLabel variant="entry" className="w-fit bg-card" />}
       <section className="space-y-3">
         <EntryHeading>{FORGOT.heading}</EntryHeading>

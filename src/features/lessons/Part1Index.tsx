@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, DemoLabel, Icon, cx, styles } from "@/components/ds";
 import type { LessonProgress } from "@/domain/lessons/progress";
+import { BackLink } from "@/features/shell/BackLink";
 import { Part1Progress } from "./Part1Progress";
 
 /** `/learn?part=1`: the two halves of Part 1 as rows (same card style as the Darslar tab), each opening its lessons map. */
@@ -8,15 +9,8 @@ export function Part1Index({ owner, server, demo, backHref, part11Href, part12Hr
   return (
     <div className="min-h-dvh bg-page font-ui text-fg" data-testid="part1-index">
       <div className="mx-auto w-full max-w-xl px-4 pb-10">
-        <header className="flex h-14 items-center gap-1 pt-2">
-          <Link
-            href={backHref}
-            aria-label="Darslar"
-            data-testid="part1-back"
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-well hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <Icon name="chevronLeft" size={22} />
-          </Link>
+        <header className="flex h-14 items-center gap-3 pt-2">
+          <BackLink href={backHref} label="Darslar" iconOnly testId="part1-back" />
           <h1 className="min-w-0 flex-1 text-title font-semibold tracking-[-0.01em]">Part 1</h1>
         </header>
         {demo && <DemoLabel variant="lesson" className="mb-3 bg-card" />}

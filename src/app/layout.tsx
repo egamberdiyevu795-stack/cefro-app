@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { NavProgress } from "@/components/NavProgress";
+import { Suspense } from "react";
+import { NavTrail } from "@/features/shell/NavTrail";
 import { SiteFooter } from "@/components/SiteFooter";
 import { AttributionCapture } from "@/features/growth/AttributionCapture";
 
@@ -26,6 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <NavProgress />
+        <Suspense fallback={null}>
+          <NavTrail />
+        </Suspense>
         <AttributionCapture />
         {children}
         <SiteFooter />

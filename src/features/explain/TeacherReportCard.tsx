@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Card, CardHeader, Icon, PillAction, PillButton, cx, styles } from "@/components/ds";
 import { ListenButton } from "@/features/lesson-flow/LessonChunks";
+import { LEVEL_UP_COPY } from "./level-up";
 import { QUICK_WIN_UI } from "./quick-win-copy";
 import { TEACHER_REPORT_COPY } from "./teacher-report-copy";
 import type { ReportItem, TeacherReport } from "./teacher-report";
@@ -22,7 +23,11 @@ import type { ReportItem, TeacherReport } from "./teacher-report";
 export function TeacherReportCard({ report, retry = null, partLabel = null }: { report: TeacherReport; retry?: string | (() => void) | null; /** "Part 2": shown on the mock page, where the card names its part. */ partLabel?: string | null }) {
   const [showBetter, setShowBetter] = useState(false);
   const { main, others } = report;
-  const title = partLabel ? `${partLabel} · ${TEACHER_REPORT_COPY.mainTitle}` : TEACHER_REPORT_COPY.mainTitle;
+  // Nothing went wrong, only the level holds the score: that is a next step, not an obstacle.
+  const heading = report.levelUp && report.score.next !== null ? LEVEL_UP_COPY.title(report.score.next) : TEACHER_REPORT_COPY.mainTitle;
+  const title = partLabel ? `${partLabel} · ${heading}` : heading;
+  // A quick win's approved line often holds its English words already.
+  const say = report.levelUp || !/['‘“]\p{L}/u.test(main.action ?? "") ? main.say : [];
   return (
     <Card aria-labelledby={`teacher-report-${report.part}`} data-testid="teacher-report" data-main={main.key} data-ai-text={main.aiText ? "1" : "0"}>
       <CardHeader id={`teacher-report-${report.part}`} title={title} />
@@ -46,6 +51,27 @@ export function TeacherReportCard({ report, retry = null, partLabel = null }: { 
           </span>
           <span>{main.action}</span>
         </p>
+      )}
+      {say.length > 0 && (
+        <div className="mt-4" data-testid="report-say">
+          <p className="text-caption font-semibold text-fg-muted">{LEVEL_UP_COPY.sayTitle}</p>
+          <ul className="mt-2 grid gap-2">
+            {say.map((s) => (
+              <li key={s.pattern} className="rounded-tile bg-well px-3 py-2">
+                <p lang="en" className="text-body font-semibold text-fg">
+                  {s.pattern}
+                </p>
+                <p lang="en" className="mt-1 text-body text-fg">
+                  {s.example}
+                </p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="text-caption text-fg-muted">{s.where}</p>
+                  <ListenButton text={s.example} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {main.better && (
@@ -72,7 +98,7 @@ export function TeacherReportCard({ report, retry = null, partLabel = null }: { 
           <ListenButton text={main.better.replaceAll("**", "")} />
         </div>
       )}
-      <LessonLink item={main} className="mt-3" />
+      {report.lessonFits && <LessonLink item={main} className="mt-3" />}
       {others.length > 0 && (
         <section className="mt-5 border-t border-line pt-4" data-testid="report-others">
           <p className="text-caption font-semibold text-fg-muted">{QUICK_WIN_UI.quickWinsTitle}</p>

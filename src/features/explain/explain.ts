@@ -6,6 +6,7 @@ import type { ShortcutId, ShortcutView } from "@/features/shortcuts";
 import { analyseMultilevel, analyseQ8 } from "./analysis";
 import { EXPLAIN_COPY } from "./copy";
 import { lessonsFor, questionsOf } from "./lesson-rule";
+import { LEVEL_UP_COPY, levelStep } from "./level-up";
 import { detectQuickWins, parseStoredQuickWins, weaknessesOf } from "./quick-wins";
 import type { BindingCap, CapKind, ExplainContext, Explanation, Ladder, PartAnalysis, Reason, Strength } from "./types";
 
@@ -114,13 +115,16 @@ function assemble(
   const fallback = [...a.caps].sort((x, y) => x.cap - y.cap)[0];
   const binding: BindingCap[] = a.binding.length > 0 || a.meetsTarget || !fallback ? a.binding : [{ kind: fallback.kind, cap: fallback.cap, ifLifted: null }];
   const reasons: Reason[] = binding.slice(0, MAX_REASONS).map((cap) => {
-    const built = build(cap);
+    // Only the level holds the score: the same line as the card above and Cefro. A repeated mistake is not what the next level asks for.
+    const step = cap.kind === "language" ? levelStep(a.part, a.facts.languageLevel) : null;
+    const built = step ? { quote: null, fix: LEVEL_UP_COPY.action(step.to), modelAnswer: null } : build(cap);
     const shortcut = shortcutFor(cap.kind, shortcuts);
     return {
       kind: cap.kind,
       rule: ruleOf(a, cap),
       quote: built.quote,
       counts: built.counts ?? null,
+      question: built.question ?? null,
       fix: withoutPointCodes(built.fix) ?? EXPLAIN_COPY.fixFallback[cap.kind],
       ifLifted: cap.ifLifted,
       shortcut,

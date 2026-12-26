@@ -109,3 +109,36 @@ describe("course links", () => {
     expect(partOfStep("intro")).toBeNull();
   });
 });
+
+describe("what the next score needs (Umid, 26 Dec)", () => {
+  const strong = () => {
+    const r = ml({ topicCap: 5, languageCap: 4 });
+    Object.assign(r.scoring, { language_level: "B2" });
+    return r;
+  };
+
+  it("a strong Part 2 held only by its level: the score, the next one, and the C1 sentences to add", () => {
+    const report = teacherReportOf(explainMultilevel(strong(), "2"))!;
+    expect(report).toMatchObject({ levelUp: true, taskDone: true, score: { band: 4, next: 5, max: 5 } });
+    expect(report.main.problem).toContain("B2");
+    expect(report.main.action).toContain("C1");
+    expect(report.main.quote).toBeNull();
+    expect(report.main.say.map((s) => s.pattern)).toEqual(["Had it not been for …, I would never have …", "Not only does it …, but it also …"]);
+    const html = renderToStaticMarkup(createElement(ExplanationCard, { explanation: explainMultilevel(strong(), "2"), quickWins: true }));
+    expect(html).toContain("5 ball uchun nima kerak?");
+    expect(html).not.toContain(TEACHER_REPORT_COPY.mainTitle);
+    for (const s of report.main.say) expect(html).toContain(s.pattern);
+  });
+
+  it("a mistake about the task stays the main problem, with its own words to say", () => {
+    const report = teacherReportOf(explainMultilevel(missed(), "2"))!;
+    expect(report.levelUp).toBe(false);
+    expect(report.score).toMatchObject({ band: 2, next: 4 });
+  });
+
+  it("no invented shortcut where the level is too low for one", () => {
+    const r = ml({ topicCap: 5, languageCap: 0 });
+    Object.assign(r.scoring, { language_level: "below_B1", zero_reason: "below_B1" });
+    expect(teacherReportOf(explainMultilevel(r, "2"))?.main.say ?? []).toEqual([]);
+  });
+});

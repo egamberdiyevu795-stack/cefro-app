@@ -1,6 +1,7 @@
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { focusLessonHref } from "./href";
 import { lessonForSignal, type LessonPick } from "./lesson-rule";
+import { answerSay, LEVEL_UP_COPY, QUICK_WIN_SAY, levelStep, type SayLine } from "./level-up";
 import type { QuickWin } from "./quick-wins";
 import type { Explanation } from "./types";
 
@@ -39,7 +40,15 @@ export interface TeacherReport {
     betterKind: "own" | "model" | null;
     /** True when the problem and action lines are the model's own Uzbek (TEACHER_REPORT_AI_TEXT). */
     aiText: boolean;
+    /** The exact sentences that fix it (level-up.ts), for the page and for Cefro. Empty: no fixed sentence does. */
+    say: readonly SayLine[];
   };
+  /** The score, the one to aim at now, and the best there is. `next` null: already the best. */
+  score: { band: number; next: number | null; max: number };
+  /** Only the level holds the score and we know what the next one needs. */
+  levelUp: boolean;
+  /** False: no lesson teaches the sentences in `say`, so none is offered. */
+  lessonFits: boolean;
   /** The other problems, collapsed: at most `MAX_OTHERS`. */
   others: ReportItem[];
   /** No quick win: the task was done as the exam asks, and the main problem is the level (QUICK_WIN_UI.none says so). */
@@ -91,10 +100,17 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   const stored = e.storedQuickWins;
   const reasonFor = (cap: string) => e.reasons.find((r) => r.kind === cap) ?? null;
   let main: ReportItem;
+  let say: readonly SayLine[] = [];
+  let levelUp = false;
+  let lessonFits = true;
+  const { band, bandMax } = e.analysis;
+  const next = e.title?.above ?? null;
   let better: { text: string; kind: "own" | "model" } | null;
   if (e.quickWins.length > 0) {
     const q = e.quickWins[0];
     main = itemOfQuickWin(e, q, demo);
+    const words = QUICK_WIN_SAY[q.id] ?? (q.id === "QW-2-MISSQ" ? answerSay("2", q.question ?? null) : null);
+    say = words ? [words] : [];
     better = betterOf(stored?.better, q.quote, reasonFor(q.cap)?.modelAnswer ?? null);
   } else if (e.reasons.some((x) => usable(x, e.analysis.band))) {
     // "3 of 3 answered" but a questions cap has no honest line without a quick win to say why: the next reason leads.
@@ -103,6 +119,17 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
     const lesson = (r.kind === "language" ? lessonForSignal(e.analysis.part, "grammar_range") : null) ?? e.lessons[0];
     main = { key: `reason:${r.kind}`, problem: r.rule ?? r.fix, quote: r.quote?.text ?? null, action: r.rule ? r.fix : null, lesson, lessonHref: focusLessonHref(e.analysis.part, lesson.step, demo) };
     better = betterOf(stored?.better, r.quote?.text ?? null, r.modelAnswer);
+    const step = r.kind === "language" ? levelStep(e.analysis.part, e.analysis.facts.languageLevel) : null;
+    if (step && next !== null) {
+      // A mistake they repeated is not what the next level asks for: the sentences are.
+      main = { ...main, problem: LEVEL_UP_COPY.problem(step.from, next), quote: null, action: LEVEL_UP_COPY.action(step.to) };
+      say = step.say;
+      levelUp = true;
+      lessonFits = step.inLessons !== false;
+    } else if (r.kind === "questions") {
+      const words = answerSay(e.analysis.part, r.question ?? null);
+      say = words ? [words] : [];
+    }
   } else {
     return null;
   }
@@ -111,7 +138,7 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   const others = e.quickWins.slice(1, 1 + MAX_OTHERS).map((q) => itemOfQuickWin(e, q, demo));
   // The approved "you did everything the exam asks" line only when the main problem is the language itself.
   const taskDone = e.quickWins.length === 0 && main.key === "reason:language";
-  return { part: e.analysis.part, main: { ...main, better: better?.text ?? null, betterKind: better?.kind ?? null, aiText }, others, taskDone };
+  return { part: e.analysis.part, main: { ...main, better: better?.text ?? null, betterKind: better?.kind ?? null, aiText, say }, score: { band, next, max: bandMax }, levelUp, lessonFits, others, taskDone };
 }
 
 /**
@@ -132,5 +159,5 @@ export function mockTeacherReportOf(
   if (reports.length === 0) return null;
   const main = reports.find((r) => r.part === mainPart) ?? reports[0];
   const others = reports.filter((r) => r !== main).map((r): ReportItem => ({ ...r.main, key: `${r.part}:${r.main.key}`, problem: `${label(r.part)} · ${r.main.problem}` }));
-  return { part: main.part, main: main.main, others, taskDone: main.taskDone };
+  return { ...main, others };
 }

@@ -27,7 +27,7 @@ import { getMockResult, partSourceOfAttempt } from "@/server/sessions/mock-resul
  */
 
 /** A coach session is short and has an end: the opening, then at most this many tries. Also what keeps its cost small. */
-export const COACH_TRIES = 6;
+export const COACH_TRIES = 4;
 const EARLIER_MOCKS = 3;
 const MAX_TRANSCRIPT = 5_000;
 
@@ -111,13 +111,16 @@ export function buildCoach(input: { mock: MockResultSource; answerOf: (part: Exa
     ...mock.parts.filter((p) => !single || p.part === part).map((p) => `- ${examPartLabel(p.part)}: ${p.state === "scored" && p.band ? `scored ${p.band.label} (${p.band.band} of ${p.band.bandMax})` : p.state === "not_done" ? "not done" : "no score"}`),
     "",
     `# The one thing to work on: ${examPartLabel(part)}`,
+    ...(report ? [`- Point A: ${report.score.band} of ${report.score.max}. ${report.score.next === null ? "That is the best score." : `Point B: ${report.score.next}.`}`] : []),
+    ...(report?.levelUp ? ["- They did what the task asks. ONLY the level of their English holds the score, and the sentences below are what the next score asks for."] : []),
     main ? `- The problem (Uzbek, the result page's own words): ${line(main.problem)}` : "- No clear mistake was found: this part is the furthest from its target. Praise it and push it one step.",
     ...(main?.quote ? [`- Their own words at that moment: "${line(main.quote)}"`] : main ? ["- They said nothing there, so there is nothing to quote."] : []),
     ...(main?.action ? [`- What to do (Uzbek): ${line(main.action)}`] : []),
+    ...(report?.main.say ?? []).map((s) => `- TEACH THIS SENTENCE (the result page shows the same one): "${s.pattern}" For example: "${s.example}" Where it goes (Uzbek): ${s.where}`),
     ...(main?.better ? [`- A better version at their level: ${line(main.better.replaceAll("**", ""))}`] : []),
     `- On their screen now: ${line([screen.question, ...screen.details].join(" / "))}`,
     ...(part !== "3" && screen.details.length > 1 ? ["- Several questions are on the screen: work out from their whole answer which one the problem is about, and name that one."] : []),
-    ...(main ? [`- The lesson that teaches it: "${main.lesson.title}"`] : []),
+    ...(main && report?.lessonFits ? [`- The lesson that teaches it: "${main.lesson.title}"`] : ["- No lesson teaches this yet: do not name one."]),
     `- How their teacher works on ${examPartLabel(part)}:`,
     ...TEACHER_RULES[part].map((r) => `  - ${r}`),
     ...(own.band ? [`- Their level in this part: ${own.band.label}`] : []),
@@ -128,7 +131,7 @@ export function buildCoach(input: { mock: MockResultSource; answerOf: (part: Exa
   return {
     attemptId: mock.id === DEMO_MOCK_ID ? null : own.attemptId,
     brief: lines.join("\n"),
-    screen: { mockId: mock.id, partLabel: examPartLabel(part), ...screen, tries: COACH_TRIES, lesson: main ? { title: main.lesson.title, href: main.lessonHref } : null },
+    screen: { mockId: mock.id, partLabel: examPartLabel(part), ...screen, tries: COACH_TRIES, lesson: main && report?.lessonFits ? { title: main.lesson.title, href: main.lessonHref } : null },
   };
 }
 

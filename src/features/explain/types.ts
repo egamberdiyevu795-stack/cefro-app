@@ -57,6 +57,8 @@ export interface Reason {
   rule: string | null;
   /** The student's own words that show it; null when there are none (a question not answered at all). */
   quote: { label: string; text: string } | null;
+  /** The question it is about (1-3 within the part), when the reason is an answer that is missing. */
+  question?: number | null;
   /** One fix line. */
   fix: string;
   /** The band this reason alone holds back, if lifted. */

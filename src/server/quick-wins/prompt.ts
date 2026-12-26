@@ -1,6 +1,7 @@
 import "server-only";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { aiQuickWinsOf, WEAKNESSES } from "@/features/explain/quick-wins";
+import { levelStep } from "@/features/explain/level-up";
 import type { QuickWinId } from "@/features/explain/quick-win-copy";
 
 /*
@@ -68,14 +69,17 @@ export const TEACHER_STYLE_EXAMPLES: readonly { blocker: string; action: string 
  * with every changed or added word in **bold**, so they see what earns the point and can say it on the next try.
  * Not a model answer: their ideas and most of their words stay.
  */
-export function betterRules(scoring: unknown): string[] {
-  const s = (scoring ?? {}) as { band?: unknown; band_max?: unknown };
+export function betterRules(scoring: unknown, part: ExamPartId): string[] {
+  const s = (scoring ?? {}) as { band?: unknown; band_max?: unknown; language_level?: unknown; language_cap?: unknown };
   const band = typeof s.band === "number" ? s.band : null;
   const max = typeof s.band_max === "number" ? s.band_max : null;
   const step = band !== null && max !== null ? `from ${band} to ${Math.min(band + 1, max)} (of ${max})` : "by one score step";
+  // Only the level holds the score: the rewrite shows the same sentences the page and the coach teach.
+  const up = s.language_cap === band && typeof s.language_level === "string" ? levelStep(part, s.language_level) : null;
   return [
     `"better": English. The student's OWN words around the problem moment (the quoted part and the 1-3 sentences around it), rewritten to score ONE step higher: ${step}. Never jump further.`,
     "Keep their ideas, their story and most of their words; change only what earns that one step (a missing question answered, a reason added, a wrong form corrected, a linker).",
+    ...(up ? [`Their language level is what holds the score, so the change that earns the step is ONE of these structures, fitted naturally to their own story: ${up.say.map((x) => `"${x.pattern}"`).join(" or ")}. Fixing small mistakes alone does not earn it.`] : []),
     "Wrap every changed or added word in **double asterisks**; leave unchanged words plain. About as long as the original part; at most 600 characters. As they would say it aloud. Not a model answer.",
     'If the student said nothing that answers the task (a skipped question, all off topic), there is nothing to raise: return "better": null.',
   ];
@@ -115,7 +119,7 @@ export function buildQuickWinPrompt(input: QuickWinPromptInput): { system: strin
     "Diagnose like the teacher (Umid). First check: did the student do what the exam asks? English level comes second. Good English with the task not done still scores low; say so.",
     ...TEACHER_RULES[input.part].map((r) => `- ${r}`),
     'Below B1 (grammar and vocabulary keep the answer below B1): no shortcut. Say plainly that the English level is the problem and give one concrete thing to practise.',
-    ...betterRules(input.scoring),
+    ...betterRules(input.scoring, input.part),
     '"advice": Uzbek, for the student, in the teacher\'s voice: "blocker" = what holds the score back, one short line; "action" = the one thing to do next time, one short line, naming exact English words when they help. Plain words, "siz" form, no score promises, never a number of points. Use the typographic apostrophe in o‘ and g‘ (never a plain \').',
     ...(TEACHER_STYLE_EXAMPLES.length ? ["Style examples (copy the tone and length, not the content):", ...TEACHER_STYLE_EXAMPLES.map((e) => `- blocker: ${e.blocker} | action: ${e.action}`)] : []),
     "",

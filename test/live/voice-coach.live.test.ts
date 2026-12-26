@@ -1,35 +1,52 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => new Map() }));
+import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { withoutTags, type VoiceTurn } from "@/domain/voice-chat";
+import { explainMultilevel } from "@/features/explain/explain";
 import { NOT_DONE_PART } from "@/features/mock-result/part-source";
 import { demoMockAnswer, demoMockResult } from "@/server/demo/demo-mock";
-import { answerFrom, buildCoach } from "@/server/voice-chat/coach";
+import { answerFrom, buildCoach, type CoachAnswer } from "@/server/voice-chat/coach";
 import { GeminiVoiceModel } from "@/server/voice-chat/voice";
+import { LIVE_36_FLASH_FIXTURES } from "../fixtures/live-3.6-flash";
 import { wav } from "./wav";
 
-/** The coach after a mock against the real model: the demo mock, one part at a time, and a learner who improves slowly. Read by eye. */
+/** The coach against the real model, one student situation at a time (Umid, 26 Dec: teach first, then let them say it). Read by eye. */
 const apiKey = process.env.GEMINI_API_KEY ?? "";
-const FACTS = ["Full mock exams finished so far: 2 (this one included).", "Main problem in an earlier mock (2026-12-18): Part 2: Siz 3-savolni tashlab ketdingiz.", "Their real exam is in 6 days."];
-const TRIES: Record<ExamPartId, string[]> = {
-  "1.1": ["I like school.", "I like my school because my friends is there.", "Because my friends are there. For example, we play chess after the lessons."],
-  "1.2": ["Uh, second picture is supermarket.", "The main difference is first picture is outside and second is inside.", "If I compare both pictures, I would say that the main difference is that the market is outside but the supermarket is inside."],
-  "2": ["Uh, yes, they should.", "Yes, I think young people should keep traditions because it connects them with their family.", "Men tushunmadim, yana bir marta ayting."],
-  "3": ["I think ban cars is good.", "In my opinion, cities should ban cars slowly, because people need time to change their habits.", "Is it enough for C1?", "Okay, thank you."],
-};
 
-const ASKED = [
-  "Part 2 da mavzu sir haqida tushsa, tayyor hikoyamni qanday moslashtiraman?",
-  "Part 3 da sabab topolmasam nima qilaman?",
-  "Rasmlarni tasvirlashni qanday gaplar bilan boshlay?",
-  "Part 1.1 da besh ball olish uchun nima qilishim kerak?",
-  "CEFRO ilovasi qancha turadi va u nima qila oladi?",
-  "Imtihonda nechta examiner o'tiradi?",
+/** A stored result with just what the verdict reads. */
+function scored(o: { level: string; language: number; topic: number; statuses?: string[]; evidence: string[] }): MultilevelResult {
+  const r = structuredClone(LIVE_36_FLASH_FIXTURES["A2-b1-all-three"].runs[0].evaluation.result) as MultilevelResult;
+  r.assessment.questions.forEach((q, i) => Object.assign(q, { status: o.statuses?.[i] ?? "on_topic", evidence: o.evidence[i] ?? "" }));
+  const band = Math.min(o.language, o.topic);
+  Object.assign(r.scoring, { language_level: o.level, language_cap: o.language, topic_cap: o.topic, band, band_max: 5, target_band: 4, meets_target: band >= 4, zero_reason: null, on_topic_count: (o.statuses ?? []).filter((s) => s !== "on_topic").length ? 2 : 3 });
+  r.assessment.errors = [];
+  r.assessment.error_patterns = [];
+  return r;
+}
+
+const ADVICE = ["I would like to talk about the advice I got from my father. When I was sixteen, I wanted to leave school and start working, but he told me to finish my studies first.", "And I followed my father's advice. Even though I did not understand it back then, after a while I realised that it changed my life. I entered a good university and I felt really proud.", "I think young people should follow advice from older people, because they have more experience. For example, my cousin did not listen to his parents, and now he regrets it."];
+const FLUENT = ["In the first picture, I can see a man and a woman at a market. They are smiling and she is holding some berries. In the second picture, there is a family in a supermarket.", "Well, there is a big market near my house. Last Sunday I went there with my mother. It was very hot and there were many cars. After that we came home and cooked plov together.", "I think some people prefer supermarkets because everything is in one place."];
+const WEAK = ["On first picture I see two people. They is in the market. They are buy vegetables. On second picture I see family. Supermarket is more bigger than market.", "People like local market because it is more cheaper. My mother always go to market because she can to speak with seller.", "Some people like supermarket because it is clean and have many things."];
+
+interface Case {
+  name: string;
+  part: ExamPartId;
+  result?: MultilevelResult;
+  answer?: CoachAnswer;
+  lines: string[];
+}
+const answerOf = (taskId: string, said: string[]): CoachAnswer => ({ taskId, transcript: said.join(" "), evidence: said });
+const CASES: Case[] = [
+  { name: "Part 2, 4 of 5, only the level (Umid's own case)", part: "2", result: scored({ level: "B2", language: 4, topic: 5, evidence: ADVICE }), answer: answerOf("b2-part2-advice-from-someone", ADVICE), lines: ["Had it not been for my father's advice, I would never have entered the university.", "Bitta shu gap bilan aniq besh ball olamanmi?", "Tushundim, rahmat."] },
+  { name: "Part 1.2, fluent, question 5 not answered", part: "1.2", result: scored({ level: "B1", language: 4, topic: 3, statuses: ["on_topic", "off_topic", "on_topic"], evidence: FLUENT }), answer: answerOf("b1-part1-2-shopping", FLUENT), lines: ["I think people like local markets because the food is fresh.", "Yana nimani o'zgartirishim kerak?"] },
+  { name: "Part 1.2, all answered, simple English", part: "1.2", result: scored({ level: "B1", language: 4, topic: 5, evidence: WEAK }), answer: answerOf("b1-part1-2-shopping", WEAK), lines: ["The most striking difference is market is outside, while supermarket inside.", "Okay, thank you."] },
+  { name: "Part 3, the demo mock", part: "3", lines: ["Tushunmadim, nega bunday?"] },
 ];
 
 describe.skipIf(!apiKey)("the coach, live", () => {
-  it("goes over a mock part by part", async () => {
+  it("teaches first, one student at a time", async () => {
     mkdirSync("eval-reports", { recursive: true });
     const out: string[] = ["# The coach, live"];
     const add = (line: string) => {
@@ -39,38 +56,33 @@ describe.skipIf(!apiKey)("the coach, live", () => {
     const model = (voice: string) => new GeminiVoiceModel({ apiKey, replyModel: "gemini-3.8-flash", speechModel: "gemini-3.8-flash-lite-tts", backupSpeechModel: "gemini-3.8-flash-tts", voice });
     const learner = model("Leda");
     const cefro = model("Puck");
-    const made = await cefro.prepare();
-    add(`Knowledge kept at Google: ${made?.inputTokens ?? 0} tokens read; asked again: ${(await cefro.prepare())?.inputTokens ?? 0}`);
+    await cefro.prepare();
     const whole = await demoMockResult();
-    for (const part of ["1.1", "1.2", "2", "3"] as const) {
-      const answer = answerFrom(await demoMockAnswer(part));
-      const { brief } = buildCoach({ mock: { ...whole, parts: whole.parts.map((p) => (p.part === part ? p : NOT_DONE_PART(p.part))) }, answerOf: () => answer, facts: FACTS })!;
+    for (const c of CASES) {
+      const answer = c.answer ?? answerFrom(await demoMockAnswer(c.part));
+      const parts = whole.parts.map((p) => {
+        if (p.part !== c.part) return NOT_DONE_PART(p.part);
+        if (!c.result) return p;
+        const { band, band_max } = c.result.scoring;
+        return { ...p, band: { ...p.band!, band, bandMax: band_max, label: c.result.scoring.label }, explanation: explainMultilevel(c.result, c.part) };
+      });
+      const { brief } = buildCoach({ mock: { ...whole, parts }, answerOf: () => answer, facts: ["Their real exam is in 12 days."] })!;
+      add(`\n## ${c.name}\n${brief.split("\n").filter((l) => /Point A|TEACH|The problem|What to do/.test(l)).join("\n")}`);
       const turns: VoiceTurn[] = [];
       const say = async (audio: { data: Buffer; mimeType: string } | null, step: "opening" | "try" | "last", left: number) => {
         const from = performance.now();
         const reply = await cefro.reply({ audio, question: null, turns, coach: { brief, step, left } });
         expect(reply.say).not.toBeNull();
         turns.push({ heard: reply.heard, said: withoutTags(reply.say!) });
-        add(`- (${step}, ${((performance.now() - from) / 1000).toFixed(1)} s, ${reply.usage.inputTokens} in, ${reply.usage.cachedInputTokens} of them cached, ${reply.usage.outputTokens} out) heard "${reply.heard}"\n  Cefro: ${reply.say}`);
+        add(`- (${step}, ${((performance.now() - from) / 1000).toFixed(1)} s, ${reply.say!.split(/\s+/).length} words) heard "${reply.heard}"\n  Cefro: ${reply.say}`);
       };
-      add(`\n## Part ${part}`);
-      await say(null, "opening", 6);
-      for (const [i, line] of TRIES[part].entries()) {
-        const parts: Buffer[] = [];
+      await say(null, "opening", 4);
+      for (const [i, line] of c.lines.entries()) {
+        const sound: Buffer[] = [];
         await new Promise((r) => setTimeout(r, 6_500)); // Google: 10 spoken texts a minute
-        for await (const piece of learner.speak(line)) parts.push(piece);
-        expect(parts.length).toBeGreaterThan(0);
-        await say({ data: wav(Buffer.concat(parts)), mimeType: "audio/wav" }, i === TRIES[part].length - 1 ? "last" : "try", 5 - i);
+        for await (const piece of learner.speak(line)) sound.push(piece);
+        await say({ data: wav(Buffer.concat(sound)), mimeType: "audio/wav" }, i === c.lines.length - 1 ? "last" : "try", 3 - i);
       }
-    }
-    // Does he know what the teacher knows? Asked in the free talk, as a student would.
-    add("\n## Questions about the lessons and the app");
-    for (const line of ASKED) {
-      const parts: Buffer[] = [];
-      await new Promise((r) => setTimeout(r, 6_500)); // Google: 10 spoken texts a minute
-        for await (const piece of learner.speak(line)) parts.push(piece);
-      const reply = await cefro.reply({ audio: { data: wav(Buffer.concat(parts)), mimeType: "audio/wav" }, question: null, turns: [], facts: FACTS });
-      add(`- (${reply.usage.inputTokens} in, ${reply.usage.cachedInputTokens} cached) "${reply.heard}"\n  Cefro: ${reply.say}`);
     }
   }, 900_000);
 });

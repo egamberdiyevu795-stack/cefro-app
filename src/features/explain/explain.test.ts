@@ -1,3 +1,4 @@
+import { LEVEL_UP_COPY } from "./level-up";
 import { describe, expect, it } from "vitest";
 import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
 import type { Q8Result } from "@/domain/evaluation/q8/result";
@@ -107,11 +108,16 @@ describe("reasons: at most two, with the student's own words, one fix and a less
   });
 
   it("a language reason comes from a repeated error pattern, never from a one-off error", () => {
-    const e = explainMultilevel(ml({ topicCap: 5, languageCap: 2, level: "B1", errors: [oneOff, articleA, articleB], patterns: [articlePattern] }), "2");
+    const e = explainMultilevel(ml({ topicCap: 5, languageCap: 1, level: "A2", errors: [oneOff, articleA, articleB], patterns: [articlePattern] }), "2");
     expect(e.reasons[0].kind).toBe("language");
     expect(e.reasons[0].quote?.text).toBe("I have car");
     expect(e.reasons[0].fix).toBe("Check every noun for a / the.");
     expect(JSON.stringify(e.reasons)).not.toContain("he go home");
+  });
+
+  it("a level with a next step gives the step's line, the same as the first card, not the repeated mistake", () => {
+    const e = explainMultilevel(ml({ topicCap: 5, languageCap: 2, level: "B1", errors: [articleA, articleB], patterns: [articlePattern] }), "2");
+    expect(e.reasons[0]).toMatchObject({ kind: "language", quote: null, fix: LEVEL_UP_COPY.action("B2") });
   });
 
   it("with only one-off errors the language reason has no error quote and no error-based fix", () => {

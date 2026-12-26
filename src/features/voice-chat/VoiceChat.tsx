@@ -19,6 +19,8 @@ const SOUND_AFTER_MS = 350;
 const NOBODY_MS = 20_000;
 /** A press shorter than this is a tap: it keeps listening until the next tap, so nobody has to hold the button. */
 const TAP_MS = 350;
+/** How long a tap waits for a sleeping speaker to wake before a new one is made (after a phone call). */
+const WAKE_MS = 400;
 /** Spoken Uzbek, letters a second: only until the whole voice has arrived and its real length is known. */
 const LETTERS_A_SECOND = 13;
 
@@ -96,25 +98,72 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   }
 
   function open(): Engine {
+    // A phone call (or another app taking the sound) leaves the old speaker "interrupted" or closed for good on some phones,
+    // and nothing played into it is heard. A new one is made here, inside the student's tap, where phones allow sound.
+    const state = engine.current?.context.state as AudioContextState | "interrupted" | undefined;
+    if (engine.current && (state === "closed" || state === "interrupted")) dropEngine();
     if (!engine.current) {
       const context = new AudioContext();
       const analyser = context.createAnalyser();
       analyser.fftSize = 1024;
+      context.onstatechange = () => interrupted(context);
       engine.current = { context, analyser };
     }
-    void engine.current.context.resume();
+    void engine.current.context.resume().catch(() => undefined);
     return engine.current;
   }
 
-  /** The microphone, asked for once and kept until the page is left, so a press starts listening at once. */
+  function dropEngine() {
+    const old = engine.current;
+    engine.current = null;
+    if (!old) return;
+    old.context.onstatechange = null;
+    void old.context.close().catch(() => undefined);
+  }
+
+  /** The speaker after a tap: running, or a new one if the old one would not wake (a call took it). */
+  async function wake(): Promise<Engine> {
+    const current = open();
+    if (current.context.state === "running") return current;
+    await Promise.race([current.context.resume().catch(() => undefined), new Promise((done) => setTimeout(done, WAKE_MS))]);
+    if ((current.context.state as string) === "running") return current;
+    dropEngine();
+    return open();
+  }
+
+  /** A microphone the student can be heard through: a call can end its track or keep it muted after the call. */
+  function micWorks(stream: MediaStream): boolean {
+    const tracks = stream.getAudioTracks();
+    return stream.active && tracks.length > 0 && tracks.every((track) => track.readyState === "live" && track.enabled && !track.muted);
+  }
+
+  function dropMic() {
+    mic.current?.source.disconnect();
+    mic.current?.stream.getTracks().forEach((track) => track.stop());
+    mic.current = null;
+  }
+
+  /** The microphone, asked for once and kept until the page is left (or a call takes it), so a press starts listening at once. */
   async function openMic(): Promise<MediaStream | null> {
-    const { context } = open();
-    if (mic.current?.stream.active) return mic.current.stream;
+    const { context } = await wake();
+    if (mic.current && !micWorks(mic.current.stream)) dropMic();
+    if (mic.current) {
+      // The speaker was made again after a call: the microphone joins the new one.
+      if (mic.current.source.context !== context) {
+        mic.current.source.disconnect();
+        mic.current = { stream: mic.current.stream, source: context.createMediaStreamSource(mic.current.stream) };
+      }
+      return mic.current.stream;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       if (!mounted.current) {
         stream.getTracks().forEach((track) => track.stop());
         return null;
+      }
+      for (const track of stream.getAudioTracks()) {
+        track.onended = () => interrupted(null);
+        track.onmute = () => interrupted(null);
       }
       mic.current = { stream, source: context.createMediaStreamSource(stream) };
       return stream;
@@ -122,6 +171,26 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
       setNote(say.noMicrophone);
       return null;
     }
+  }
+
+  /**
+   * A call or another app took the sound or the microphone mid-turn: everything stops and waits for the next tap, which
+   * makes the speaker and the microphone again. Nothing to do when nothing is going on.
+   */
+  function interrupted(context: AudioContext | null) {
+    if (context && engine.current?.context !== context) return;
+    const state = context?.state as AudioContextState | "interrupted" | undefined;
+    if (context && state === "running") return;
+    const l = live.current;
+    if (l.phase === "idle") return;
+    quiet();
+    setLocked(false);
+    setMessages((all) => {
+      const last = all.at(-1);
+      return last?.from === "student" && !last.text ? all.slice(0, -1) : all;
+    });
+    setNote(say.interrupted);
+    go("idle");
   }
 
   /** Everything stops: the recording, the answer on its way, and Cefro's voice. */
@@ -240,6 +309,8 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   function answer(event: VoiceEvent, id: number) {
     const l = live.current;
     if (event.type === "silent" || event.type === "failed") {
+      // Nothing heard can be a microphone a call left silent: the next tap opens it again.
+      if (event.type === "silent") dropMic();
       setMessages((all) => all.filter((m) => m.id !== id));
       setNote(event.type === "silent" ? say.silent : say.failed);
       go("idle");
@@ -404,6 +475,28 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
+  }, []);
+
+  // Back on the page after a call or another app: a turn that was going on cannot go on.
+  const onBack = useRef(() => undefined as void);
+  useEffect(() => {
+    onBack.current = () => {
+      if (document.visibilityState !== "visible") return;
+      const state = engine.current?.context.state as AudioContextState | "interrupted" | undefined;
+      const micDead = mic.current !== null && !micWorks(mic.current.stream);
+      if (state === "running" && !micDead) return;
+      if (micDead) dropMic();
+      interrupted(null);
+    };
+  });
+  useEffect(() => {
+    const back = () => onBack.current();
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("pageshow", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("pageshow", back);
+    };
   }, []);
 
   useEffect(() => {

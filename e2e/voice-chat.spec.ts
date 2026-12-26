@@ -184,3 +184,63 @@ test("the coach after one part on its own: the card is under the score, and the 
   await expect(page.getByTestId("voice-cefro")).toContainText("Sinov murabbiyi");
   await shot(page, "10-answer-coach");
 });
+
+test("a phone call in the middle of a talk: it stops, says so, and the next press works with sound again", async ({ page }) => {
+  test.setTimeout(180_000);
+  // Keep the page's speakers and microphones within reach, as a call reaches them on a phone.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __speakers: AudioContext[]; __mics: MediaStream[] };
+    w.__speakers = [];
+    w.__mics = [];
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        w.__speakers.push(this);
+      }
+    };
+    const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      const stream = await ask(c);
+      w.__mics.push(stream);
+      return stream;
+    };
+  });
+  await register(page, `voice-call-owner-${run}@example.com`);
+  await page.goto("/practice/talk");
+  const chat = page.getByTestId("voice-chat");
+  const mic = page.getByTestId("voice-mic");
+  await expect(chat).toHaveAttribute("data-phase", "idle");
+
+  await mic.hover();
+  await page.mouse.down();
+  await expect(chat).toHaveAttribute("data-phase", "listening");
+  await page.waitForTimeout(800);
+
+  // The call: the phone takes the sound (closed for good on some phones) and ends the microphone track.
+  await page.evaluate(async () => {
+    const w = window as unknown as { __speakers: AudioContext[]; __mics: MediaStream[] };
+    for (const track of w.__mics.flatMap((s) => s.getAudioTracks())) {
+      track.stop(); // ended, as a call leaves it on some phones (stop() itself sends no event, so the call's is sent too)
+      track.dispatchEvent(new Event("ended"));
+    }
+    await Promise.all(w.__speakers.map((s) => s.close()));
+  });
+  await page.mouse.up();
+  await expect(chat).toHaveAttribute("data-phase", "idle");
+  await expect(page.getByTestId("voice-line")).toContainText("Suhbat to’xtab qoldi");
+  await expect(page.getByTestId("voice-student")).toHaveCount(0); // the cut turn is not left half-way on the screen
+
+  // Back from the call: the next press makes a new speaker and a new microphone, and Cefro is heard.
+  await page.mouse.down();
+  await expect(chat).toHaveAttribute("data-phase", "listening");
+  await page.waitForTimeout(1500);
+  await page.mouse.up();
+  await expect(chat).toHaveAttribute("data-phase", "speaking");
+  await expect.poll(() => swing(page), { intervals: [50] }).toBeGreaterThan(60);
+  const after = await page.evaluate(() => {
+    const w = window as unknown as { __speakers: AudioContext[]; __mics: MediaStream[] };
+    return { speakers: w.__speakers.length, running: w.__speakers.at(-1)?.state, mics: w.__mics.length };
+  });
+  expect(after).toEqual({ speakers: 2, running: "running", mics: 2 });
+});

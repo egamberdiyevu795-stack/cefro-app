@@ -19,7 +19,7 @@ export const FREE_RETRIES_PER_MOCK = 1;
 export const RETRIES_PER_MOCK_CREDIT = 4;
 
 /** What paid for a scoring (speaking_attempts.paid_with). */
-export type PaidWith = "mock" | "retry" | "lesson8" | "lesson7" | "practice";
+export type PaidWith = "mock" | "retry" | "lesson8" | "lesson7" | "practice" | "part_test";
 
 export interface RetryCounts {
   /** Every full mock this account started, class mocks included (each gives a free retry). */

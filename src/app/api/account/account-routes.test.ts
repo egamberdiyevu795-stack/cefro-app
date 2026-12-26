@@ -27,7 +27,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ProfilePage from "@/app/profile/page";
 import { DELETED_ITEMS, DELETED_TEACHER_ITEM, deletedItems } from "@/domain/account";
 import { DeleteAccount } from "@/features/settings/DeleteAccount";
-import { DeleteCard } from "@/features/profile/sections";
+import { LeaveCard } from "@/features/profile/sections";
 import { resetAuthLimitersForTesting } from "@/server/auth/auth-limits";
 import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
 import {
@@ -456,7 +456,7 @@ describe("the Hisobimni o’chirish list follows the Teacher view switch", () =>
     if (!node || typeof node !== "object") return null;
     if (Array.isArray(node)) return node.map(deleteCardItems).find((x) => x) ?? null;
     const element = node as { type?: unknown; props?: { items?: readonly string[]; children?: unknown } };
-    if (element.type === DeleteCard) return element.props!.items!;
+    if (element.type === LeaveCard) return element.props!.items!;
     return deleteCardItems(element.props?.children);
   }
 

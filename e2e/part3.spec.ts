@@ -31,6 +31,8 @@ function watch(page: Page) {
 async function audit(page: Page, blacks: number) {
   await expect(page.locator("main").locator(BLACK)).toHaveCount(blacks);
   await expect(page.locator(BLACK)).toHaveCount(blacks);
+  // The footer first shows its plain links and swaps in the mock ones once the query is read (SiteFooter's Suspense fallback).
+  await expect(page.locator("footer a[href='/pricing?manba=footer']")).toHaveCount(0);
   const hrefs = await page.locator("a[href^='/']").evaluateAll((links) => links.map((a) => a.getAttribute("href")!));
   for (const href of hrefs) expect(new URL(href, "http://x").searchParams.get("mock"), href).toBe("1");
   const report = await page.evaluate(() => {

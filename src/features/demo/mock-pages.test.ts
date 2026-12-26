@@ -256,7 +256,7 @@ describe("links that used to open the task list at / now open /practice, keeping
 });
 
 describe("Account page (/profile) in mock mode", () => {
-  it("the demo student, sections in order: account (name, email, level, member since, attempts), exam date, password then sign out, delete last", async () => {
+  it("the demo student, sections in order: account (name, email, level, exam date, lessons, member since, attempts), password, then sign out, delete last", async () => {
     const markup = await html(ProfilePage(props({ mock: "1" })));
     expect(markup).toContain(DEMO_CHANGES_TEXT);
     expect(markup).toMatch(/data-testid="profile-name"[^>]*>O’quvchi</);
@@ -266,14 +266,22 @@ describe("Account page (/profile) in mock mode", () => {
     expect(markup).toMatch(/data-testid="profile-attempts"[^>]*>6 ta mashq urinishi</);
     // The demo student's latest scored Part 2 answer is the "A tradition" retry: a real level, not "Hali daraja yo’q".
     expect(markup).toMatch(/data-testid="profile-level"[^>]*>(Below B1|B1|B2|Above B2)</);
-    const order = ['data-testid="profile-name"', 'data-testid="profile-email"', 'data-testid="profile-level"', 'data-testid="profile-member-since"',
-      'data-testid="profile-attempts"', 'data-testid="exam-countdown"', ">Parolni o’zgartirish<", ">Chiqish<", ">Hisobimni o’chirish<"].map((needle) => mainOf(markup).indexOf(needle));
+    const order = ['data-testid="profile-name"', 'data-testid="profile-email"', 'data-testid="profile-level"', 'data-testid="exam-countdown"', 'data-testid="profile-lessons"',
+      'data-testid="profile-member-since"', 'data-testid="profile-attempts"', 'data-testid="user-code"', ">Parolni o’zgartirish<", ">Chiqish<", ">Hisobimni o’chirish<"].map((needle) => mainOf(markup).indexOf(needle));
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(mainOf(markup).match(BLACK)).toBeNull(); // Account is settings: no black button at all
     expect(markup).not.toMatch(SMALL);
     expect(markup).not.toMatch(/Tez kunda|Target level|Change email|Language|Notifications|Test your microphone/i);
     expectMockLinksOnly(markup);
+  });
+
+  it("a Telegram account (&telegram=1): its @username instead of an email, no password form, delete still there", async () => {
+    const markup = mainOf(await html(ProfilePage(props({ mock: "1", telegram: "1" }))));
+    expect(markup).toMatch(/data-testid="profile-telegram"[^>]*>@aziza_k</);
+    expect(markup).not.toContain('data-testid="profile-email"');
+    expect(markup).not.toContain("Hozirgi parol");
+    expect(markup).toContain(">Hisobimni o’chirish<");
   });
 
   it("pilot consent preview (&consent=): the read-only Yozib olishga rozilik section after the account; none without it", async () => {
@@ -284,7 +292,7 @@ describe("Account page (/profile) in mock mode", () => {
       expect(markup).toContain(title);
       expect(markup).toContain("Yozuvlar baholangandan 30 kun keyin o’chiriladi.");
       expect(markup.indexOf('data-testid="consent-status"')).toBeGreaterThan(markup.indexOf('data-testid="profile-attempts"'));
-      expect(markup.indexOf('data-testid="consent-status"')).toBeLessThan(markup.indexOf('data-testid="exam-countdown"'));
+      expect(markup.indexOf('data-testid="consent-status"')).toBeLessThan(markup.indexOf(">Chiqish<"));
       expect(markup.match(BLACK)).toBeNull(); // Account is settings: no black button at all
       expect(markup).not.toMatch(SMALL);
     }

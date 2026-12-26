@@ -75,7 +75,7 @@ export function RoleSwitch({ role, mock }: { role: "student" | "teacher"; mock: 
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className={cx("min-h-9 text-body text-fg-muted underline underline-offset-4 hover:text-fg", styles.FOCUS_RING)}
+            className={cx("min-h-11 text-body text-fg-muted underline underline-offset-4 hover:text-fg", styles.FOCUS_RING)}
             data-testid="stop-teaching"
           >
             O’qitishni to’xtatish

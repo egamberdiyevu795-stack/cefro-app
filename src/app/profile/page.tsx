@@ -2,21 +2,32 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Card, DemoLabel, PillButton } from "@/components/ds";
+import { ACCOUNT_COPY } from "@/content/copy/account";
+import { GROWTH_COPY } from "@/content/copy/growth";
+import { lessonCount } from "@/domain/lessons/count";
+import { EMPTY_PROGRESS } from "@/domain/lessons/progress";
+import { RoleSwitch } from "@/features/profile/RoleSwitch";
+import { SettingRow } from "@/features/profile/SettingRow";
+import { ChangePassword } from "@/features/settings/ChangePassword";
+import { DELETE_STEP_PARAM } from "@/features/settings/deleted";
+import { signedInJustNow } from "@/server/account/fresh-sign-in";
+import { telegramBotName } from "@/server/auth/telegram-plugin";
+import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { adminRoleOf, type AdminRole } from "@/server/access/admin";
 import { accessSummary } from "@/server/access/access-store";
 import type { Left } from "@/domain/access";
 import { userCode } from "@/domain/pricing/offer";
 import { CreditsCard } from "@/features/profile/CreditsCard";
-import { deletedItems } from "@/domain/account";
+import { deletedItems, type DeleteProof } from "@/domain/account";
 import { FEATURE_FLAGS } from "@/config/features";
 import { addDays, examDateState, MAX_DAYS_AHEAD, todayIn, type ExamDateState } from "@/domain/exam-date";
 import { ExamDate } from "@/features/dashboard/ExamDate";
 import { isMockQuery } from "@/features/demo/demo-mode";
-import { AccountCard, ConsentCard, DeleteCard, SignInCard } from "@/features/profile/sections";
+import { AccountCard, ConsentCard, LeaveCard, SettingsCard } from "@/features/profile/sections";
 import { parseConsentPreview, type ConsentRecord } from "@/domain/consent";
 import { readOwnConsent } from "@/server/consent/consent";
 import { asDemoTeacher, isDemoTeacherQuery, studentLinks } from "@/features/teacher/links";
-import { BecomeTeacherCard, MyClassesCard, TeacherLinkCard, type MembershipView } from "@/features/teacher/sections";
+import { MyClasses, TeacherLinkCard, type MembershipView } from "@/features/teacher/sections";
 import { mockLink } from "@/features/demo/demo-mode";
 import { DEMO_CLASS, DEMO_TEACHER } from "@/server/demo/demo-teacher";
 import { teacherLive } from "@/server/teacher/release";
@@ -25,7 +36,7 @@ import { currentLevel } from "@/features/profile/view-model";
 import { levelTarget } from "@/server/dashboard/target";
 import { AppShell } from "@/features/shell/AppShell";
 import { GrowthLinks } from "@/features/growth/GrowthLinks";
-import { InviteCard } from "@/features/growth/InviteCard";
+import { InviteBody, InviteCounter } from "@/features/growth/InviteCard";
 import { readInviteCard } from "@/server/growth/invites";
 import { readAccount, type AccountInfo } from "@/server/account/account-store";
 import { listAttemptHistory } from "@/server/attempts/attempt-service";
@@ -36,18 +47,23 @@ import { demoAccount, demoAttempts, demoExamDate } from "@/server/demo/demo-data
 import { readExamDate } from "@/server/exam-date/exam-date-store";
 import { findCurrentUserId } from "@/server/identity/current-user";
 
+/** Mock mode: the demo student has finished the first Part 2 lessons. */
+const DEMO_LESSONS_DONE: Record<string, number> = { "part-2-lesson-0": 1, "part-2-lesson-1": 1, "part-2-lesson-2": 1, "part-2-lesson-3a": 1 };
+
 export const metadata: Metadata = { title: "Hisob" };
 
 /*
  * The Account page, opened directly by the Account tab (Profile and Settings merged, approved by Asadbek on
  * 2026-11-07; `/settings` redirects here). Top to bottom:
- *   (a) name (editable), email (shown), current level (the same level, target and basis as Home; never invented), member since,
- *       number of practice attempts;
- *   (b) the exam date (the dashboard's editor and rules);
- *   (c) Change password, then Sign out;
- *   (d) Delete my account, last, in its own section.
+ *   (a) who and where they stand: name (editable), email or Telegram, current level (the same level, target and basis as Home;
+ *       never invented), the exam date (the dashboard's editor and rules), lessons finished, member since, practice attempts;
+ *   (b) lessons, mocks and retries left, the user code, the prices;
+ *   (c) settings, one line each, opened by a tap: invite, classes, password (only where there is one), teaching;
+ *   (d) Sign out, then Delete my account, last and small.
+ * (Rebuilt 25 Dec: one long page of open forms before, and a Telegram account could neither delete itself nor read its own
+ * details: its placeholder email was shown and the delete step asked for a password it never had.)
  * Only the caller's own data (`findCurrentUserId`, the History rule). A visitor without an account sees their browser's
- * attempts, level and exam date, then Sign in / Create account; no password or delete sections.
+ * attempts, level, lessons and exam date under Create account / Sign in; no settings and no delete.
  *
  * `?mock=1`: the demo student (server/demo/demo-data.ts) through the same code. No configuration check, no cookie, no
  * database, no API call: nothing is saved or changed. "Namuna rejimi. O’zgarishlar saqlanmaydi."
@@ -68,6 +84,8 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   let account: AccountInfo;
   let attempts;
   let stored;
+  let lessonsDone = EMPTY_PROGRESS.done;
+  let proof: DeleteProof = "password";
   // Teacher view: null = not shown (the owner turned the Teacher view off with TEACHER_LIVE=false).
   let classes: { role: "teacher" } | { role: "student"; memberships: MembershipView[] } | null = null;
   let consent: ConsentRecord | null = null;
@@ -82,6 +100,12 @@ export default async function AccountPage(props: PageProps<"/profile">) {
     account = demoTeacher ? { ...demoAccount(now), name: DEMO_TEACHER.name, email: "teacher@example.com" } : demoAccount(now);
     attempts = demoTeacher ? [] : await demoAttempts(now);
     stored = demoExamDate(now);
+    lessonsDone = DEMO_LESSONS_DONE;
+    // `&telegram=1`: the demo student as a Telegram account (no email, no password).
+    if (query.telegram === "1" && account.kind === "registered") {
+      account = { ...account, email: null, telegram: { username: "aziza_k" }, hasPassword: false };
+      proof = "telegram";
+    }
     credits = demoTeacher ? null : { userCode: "demo1234", mocksLeft: 4, retriesLeft: 2 };
     consent = demoTeacher ? null : parseConsentPreview(typeof query.consent === "string" ? query.consent : undefined, now);
     classes = demoTeacher
@@ -101,6 +125,8 @@ export default async function AccountPage(props: PageProps<"/profile">) {
     account = await readAccount(userId);
     attempts = userId ? await listAttemptHistory(userId) : [];
     stored = userId ? await readExamDate(userId) : { examDate: null, examDateSkippedAt: null };
+    if (userId) lessonsDone = (await readLessonProgress(userId)).done;
+    if (account.kind === "registered" && !account.hasPassword) proof = (await signedInJustNow(now)) ? "telegram" : "telegram_again";
     consent = account.kind === "registered" ? await readOwnConsent(userId) : null;
     adminRole = userId && account.kind === "registered" ? await adminRoleOf(userId) : null;
     if (userId && account.kind === "registered") invite = await readInviteCard(userId);
@@ -119,7 +145,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   }
 
   const today = todayIn(now);
-  const signedIn = account.kind === "registered";
+  const isTeacher = classes?.role === "teacher";
   return (
     <AppShell flags={FEATURE_FLAGS} account={mock ? "mock" : "real"} back={false} activeHref="/profile" demoTeacher={demoTeacher}>
       {mock && <DemoLabel variant="changes" className="mb-4 bg-card" />}
@@ -129,12 +155,12 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           account={account}
           attempts={attempts.length}
           level={currentLevel(attempts, { target: levelTarget(), now })}
+          lessons={lessonCount(lessonsDone)}
+          exam={<ExamDate state={accountExamState(examDateState(stored, now))} today={today} max={addDays(today, MAX_DAYS_AHEAD)} variant="inline" demo={mock} />}
           mock={mock}
-          showLevel={classes?.role !== "teacher"}
+          showLevel={!isTeacher}
         />
-        {credits && classes?.role !== "teacher" && <CreditsCard {...credits} pricingHref={mock ? "/pricing?manba=profil&mock=1" : "/pricing?manba=profil"} />}
-        {invite && classes?.role !== "teacher" && <InviteCard invite={invite} where="profile" />}
-        {!mock && <GrowthLinks />}
+        {credits && !isTeacher && <CreditsCard {...credits} pricingHref={mock ? "/pricing?manba=profil&mock=1" : "/pricing?manba=profil"} />}
         {adminRole && (
           <Card className="flex items-center justify-between gap-4" data-testid="admin-link">
             <div className="min-w-0">
@@ -147,16 +173,38 @@ export default async function AccountPage(props: PageProps<"/profile">) {
           </Card>
         )}
         {consent && <ConsentCard record={consent} />}
-        <ExamDate state={accountExamState(examDateState(stored, now))} today={today} max={addDays(today, MAX_DAYS_AHEAD)} variant="card" demo={mock} />
-        {classes?.role === "teacher" && <TeacherLinkCard href={demoTeacher ? asDemoTeacher("/dashboard") : "/dashboard"} mock={mock} />}
-        {classes?.role === "student" && (
-          <MyClassesCard memberships={classes.memberships} joinHref={mockLink(studentLinks.join, mock)} accountHref={mockLink(studentLinks.account, mock)} demo={mock} />
+        {isTeacher && <TeacherLinkCard href={demoTeacher ? asDemoTeacher("/dashboard") : "/dashboard"} mock={mock} />}
+        {account.kind === "registered" && (classes?.role === "student" || account.hasPassword || (invite && !isTeacher)) && (
+          <SettingsCard>
+            {invite && !isTeacher && (
+              <SettingRow title={GROWTH_COPY.inviteTitle} value={<InviteCounter invite={invite} />} testId="setting-invite">
+                <InviteBody invite={invite} where="profile" />
+              </SettingRow>
+            )}
+            {classes?.role === "student" && (
+              // Open for a student who is in a class: what the teacher sees, and the way out, are never hidden.
+              <SettingRow title={ACCOUNT_COPY.classes} value={classes.memberships.find((m) => !m.ended)?.className ?? ACCOUNT_COPY.classesNone} open={classes.memberships.length > 0} testId="setting-classes">
+                <MyClasses memberships={classes.memberships} joinHref={mockLink(studentLinks.join, mock)} accountHref={mockLink(studentLinks.account, mock)} demo={mock} />
+              </SettingRow>
+            )}
+            {account.hasPassword && (
+              <SettingRow title="Parolni o’zgartirish" testId="setting-password">
+                <ChangePassword demo={mock} />
+              </SettingRow>
+            )}
+            {/* A student can become a teacher here: nobody approves it (the role opens no student's work). Last: most people
+                here are students. */}
+            {classes?.role === "student" && (
+              <SettingRow title={ACCOUNT_COPY.becomeTeacher} testId="become-teacher-card">
+                <RoleSwitch role="student" mock={mock} />
+              </SettingRow>
+            )}
+          </SettingsCard>
         )}
-        {/* A student with an account can become a teacher here: nobody approves it (the role opens no student's work). It
-            comes after the student's own classes: most people here are students. */}
-        {classes?.role === "student" && signedIn && <BecomeTeacherCard mock={mock} />}
-        <SignInCard signedIn={signedIn} mock={mock} />
-        {signedIn && <DeleteCard mock={mock} items={deletedItems(teacherLive())} />}
+        {account.kind === "registered" && (
+          <LeaveCard mock={mock} items={deletedItems(teacherLive(), account.hasPassword)} proof={proof} bot={mock ? null : telegramBotName()} openDelete={query[DELETE_STEP_PARAM] === "1"} />
+        )}
+        {!mock && <GrowthLinks />}
       </div>
     </AppShell>
   );

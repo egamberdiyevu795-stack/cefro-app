@@ -6,8 +6,8 @@ import { Card, cx, styles } from "@/components/ds";
 import { useHydrated } from "@/components/ds/useHydrated";
 import { examDateProblem, examDateState, formatDay, type ExamDateState } from "@/domain/exam-date";
 
-/** The small text actions here (Edit, Add exam date, Skip, Cancel, Remove date): a 36 px tap area, like Save. */
-export const EXAM_TEXT_ACTION = cx(styles.SMALL_ACTION, "min-h-9 min-w-11 justify-end px-1");
+/** The small text actions here (Edit, Add exam date, Skip, Cancel, Remove date): a 44 px tap area, like Save. */
+export const EXAM_TEXT_ACTION = cx(styles.SMALL_ACTION, "min-h-11 min-w-11 justify-end px-1");
 
 /**
  * The exam date on the dashboard (flag `examCountdown`).
@@ -200,7 +200,7 @@ function ExamDateForm({
           onChange={(event) => setDate(event.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={cx("h-9 min-w-0 rounded-full border border-fg-subtle bg-card px-4 text-body text-fg disabled:cursor-wait", styles.FOCUS_RING)}
+          className={cx("h-11 min-w-0 rounded-full border border-fg-subtle bg-card px-4 text-body text-fg disabled:cursor-wait", styles.FOCUS_RING)}
         />
         <button type="submit" disabled={busy || !ready} className={cx(styles.PILL_QUIET, "disabled:opacity-60")}>
           Saqlash

@@ -199,8 +199,8 @@ export async function demoAttempts(now: Date): Promise<HistoryAttempt[]> {
 export const DEMO_MEMBER_SINCE_DAYS = 30;
 
 /** The demo student's account, as Profile and Settings show it in mock mode (the same name and email as the Account menu). */
-export function demoAccount(now: Date): { kind: "registered"; name: string; email: string; memberSince: string } {
-  return { kind: "registered", ...DEMO_ACCOUNT, memberSince: new Date(now.getTime() - DEMO_MEMBER_SINCE_DAYS * 86_400_000).toISOString() };
+export function demoAccount(now: Date): { kind: "registered"; name: string; email: string; telegram: null; hasPassword: true; memberSince: string } {
+  return { kind: "registered", ...DEMO_ACCOUNT, telegram: null, hasPassword: true, memberSince: new Date(now.getTime() - DEMO_MEMBER_SINCE_DAYS * 86_400_000).toISOString() };
 }
 
 export function demoExamDate(now: Date): { examDate: string; examDateSkippedAt: null } {

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Card, CardHeader, PillButton, cx, styles } from "@/components/ds";
+import { Card, CardHeader, PillButton, ProgressBar, cx, styles } from "@/components/ds";
 import { mockLink } from "@/features/demo/demo-mode";
-import { ChangePassword } from "@/features/settings/ChangePassword";
+import { ACCOUNT_COPY } from "@/content/copy/account";
+import type { DeleteProof } from "@/domain/account";
 import { DeleteAccount } from "@/features/settings/DeleteAccount";
 import { SignOut } from "@/features/settings/SignOut";
 import { consentLines, type ConsentRecord } from "@/domain/consent";
@@ -10,41 +11,62 @@ import { ProfileName } from "./ProfileName";
 import { attemptCountText, memberSinceText, type ProfileLevel } from "./view-model";
 
 /**
- * (a) Name (editable), email (shown only), current level, member since and the number of practice attempts. A visitor
- * without an account: "Hisobsiz mashq qilyapsiz" instead of name and email.
+ * (a) Who this is and where they stand: name (editable), how they sign in (email, or Telegram), level, exam date, lessons
+ * finished, member since and practice attempts. A visitor without an account gets "Hisobsiz mashq qilyapsiz" with the two
+ * ways in right there: opening an account is the one thing this page wants from them, so it is their one black button.
  */
 export function AccountCard({
   account,
   attempts,
   level,
+  lessons,
+  exam,
   mock,
   showLevel = true,
 }: {
   account: AccountInfo;
   attempts: number;
   level: ProfileLevel;
+  lessons: { done: number; total: number };
+  /** The exam date's own editor. */
+  exam: React.ReactNode;
   mock: boolean;
   /** False for a teacher: their Account is their account, not a student's level and practice count. */
   showLevel?: boolean;
 }) {
   return (
-    <Card aria-labelledby="account-you">
-      <CardHeader title="Hisobingiz" id="account-you" />
-      <div className="flex flex-col gap-5">
+    <Card aria-label="Hisobingiz">
+      <div className="flex flex-col gap-4">
         {account.kind === "registered" ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             <ProfileName name={account.name} demo={mock} />
-            <div>
-              <p className="text-caption text-fg-muted">Email</p>
-              <p className="mt-0.5 break-all text-body text-fg" data-testid="profile-email">
-                {account.email}
-              </p>
-            </div>
+            {account.email && (
+              <div>
+                <p className="text-caption text-fg-muted">Email</p>
+                <p className="mt-0.5 break-all text-body text-fg" data-testid="profile-email">
+                  {account.email}
+                </p>
+              </div>
+            )}
+            {account.telegram && (
+              <div>
+                <p className="text-caption text-fg-muted">{ACCOUNT_COPY.telegram}</p>
+                <p className="mt-0.5 break-all text-body text-fg" data-testid="profile-telegram">
+                  {account.telegram.username ? `@${account.telegram.username}` : ACCOUNT_COPY.telegramLinked}
+                </p>
+              </div>
+            )}
           </div>
         ) : (
           <div>
-            <p className="text-body font-semibold text-fg">Hisobsiz mashq qilyapsiz</p>
-            <p className="mt-0.5 text-body text-fg-muted">Javoblaringiz shu brauzerda saqlanadi. Istalgan qurilmada saqlash uchun hisob oching.</p>
+            <p className="text-title font-medium tracking-[-0.01em] text-fg">Hisobsiz mashq qilyapsiz</p>
+            <p className="mt-1 text-body text-fg-muted">Javoblaringiz shu brauzerda saqlanadi. Istalgan qurilmada saqlash uchun hisob oching.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <PillButton href="/register?next=/profile">Hisob ochish</PillButton>
+              <PillButton href="/login?next=/profile" variant="quiet">
+                Kirish
+              </PillButton>
+            </div>
           </div>
         )}
         {showLevel && (
@@ -52,7 +74,21 @@ export function AccountCard({
             <LevelBlock level={level} mock={mock} />
           </div>
         )}
-        <dl className="flex flex-col gap-1 border-t border-line pt-4 text-label text-fg-muted">
+        <section aria-label="Imtihon sanangiz" className="border-t border-line pt-4">
+          {exam}
+        </section>
+        {showLevel && (
+          <div className="border-t border-line pt-4" data-testid="profile-lessons">
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="text-caption text-fg-muted">{ACCOUNT_COPY.lessonsDone}</p>
+              <p className="text-label font-semibold tabular-nums text-fg">
+                {lessons.done}/{lessons.total}
+              </p>
+            </div>
+            <ProgressBar value={lessons.done / lessons.total} label={ACCOUNT_COPY.lessonsDone} className="mt-2" />
+          </div>
+        )}
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-4 text-label text-fg-muted">
           {account.kind === "registered" && (
             <div>
               <dt className="sr-only">A’zo bo’lgan sana</dt>
@@ -123,45 +159,24 @@ export function ConsentCard({ record }: { record: ConsentRecord }) {
   );
 }
 
-/** (c) Change password, then Sign out. Without an account: Sign in / Create account instead. */
-export function SignInCard({ signedIn, mock }: { signedIn: boolean; mock: boolean }) {
+/** (c) What is changed rarely, one line each; a tap opens one. */
+export function SettingsCard({ children }: { children: React.ReactNode }) {
   return (
-    <Card aria-labelledby="account-sign-in">
-      <CardHeader title={signedIn ? "Parol va kirish" : "Kirish"} id="account-sign-in" />
-      {signedIn ? (
-        <div className="flex flex-col gap-5">
-          <div>
-            <h3 className="mb-3 text-body font-semibold text-fg">Parolni o’zgartirish</h3>
-            <ChangePassword demo={mock} />
-          </div>
-          <div className="border-t border-line pt-4">
-            <h3 className="mb-3 text-body font-semibold text-fg">Chiqish</h3>
-            <SignOut demo={mock} />
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <p className="text-body text-fg-muted">Mashqlaringizni istalgan qurilmada saqlash, parolni o’zgartirish yoki hisobni o’chirish uchun kiring.</p>
-          <div className="flex flex-wrap gap-2">
-            <PillButton href="/login?next=/profile" variant="quiet">
-              Kirish
-            </PillButton>
-            <PillButton href="/register?next=/profile" variant="quiet">
-              Hisob ochish
-            </PillButton>
-          </div>
-        </div>
-      )}
+    <Card aria-labelledby="account-settings" className="pb-2! sm:pb-3!">
+      <CardHeader title={ACCOUNT_COPY.settingsTitle} id="account-settings" className="mb-0!" />
+      {children}
     </Card>
   );
 }
 
-/** (d) Delete my account: last, in its own section. Accounts only. */
-export function DeleteCard({ mock, items }: { mock: boolean; items: readonly string[] }) {
+/** (d) Sign out, then Delete my account, last and small. Accounts only. */
+export function LeaveCard({ mock, items, proof, bot, openDelete }: { mock: boolean; items: readonly string[]; proof: DeleteProof; bot: string | null; openDelete: boolean }) {
   return (
-    <Card aria-labelledby="account-delete">
-      <CardHeader title="Hisobimni o’chirish" id="account-delete" />
-      <DeleteAccount demo={mock} items={items} />
+    <Card aria-label="Chiqish">
+      <SignOut demo={mock} />
+      <div className="mt-4 border-t border-line pt-3">
+        <DeleteAccount demo={mock} items={items} proof={proof} bot={bot} defaultOpen={openDelete} />
+      </div>
     </Card>
   );
 }

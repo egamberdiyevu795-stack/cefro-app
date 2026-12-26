@@ -8,3 +8,7 @@ export function isAccountDeletedQuery(query: Record<string, string | string[] | 
   const value = query.deleted;
   return (Array.isArray(value) ? value[0] : value) === "1";
 }
+
+/** The Account page with the delete step open: where a Telegram account comes back to after signing in once more. */
+export const DELETE_STEP_PARAM = "ochirish";
+export const DELETE_STEP_HREF = `/profile?${DELETE_STEP_PARAM}=1`;

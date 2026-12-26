@@ -105,6 +105,9 @@ async function register(page: Page, email: string) {
   await expect(page.getByTestId("account-status")).toHaveAttribute("data-state", "authenticated");
 }
 
+/** The password form is one line of the settings until it is tapped. */
+const openPassword = (page: Page) => page.getByTestId("setting-password").locator("summary").click();
+
 async function practise(page: Page) {
   await page.goto(TASK_URL);
   await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
@@ -128,9 +131,9 @@ test.describe("mock mode (?mock=1)", () => {
     await expect(page.getByTestId("profile-member-since")).toHaveText(/^A’zo bo’lgan sana: \d\d\.\d\d\.\d\d$/);
     await expect(page.getByTestId("profile-attempts")).toHaveText("6 ta mashq urinishi");
     await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi");
-    // Section order: account, exam date, password and sign-out, delete last.
+    // Section order: account with its exam date, settings (password), sign-out, delete last.
     const tops = await Promise.all(
-      [page.getByTestId("profile-name"), page.getByTestId("exam-countdown"), page.getByRole("heading", { name: "Parolni o’zgartirish" }), page.getByRole("heading", { name: "Chiqish" }), page.getByRole("heading", { name: "Hisobimni o’chirish" })].map(
+      [page.getByTestId("profile-name"), page.getByTestId("exam-countdown"), page.getByRole("heading", { name: "Parolni o’zgartirish" }), page.getByRole("button", { name: "Chiqish" }), page.getByRole("button", { name: "Hisobimni o’chirish" })].map(
         async (l) => (await l.boundingBox())!.y,
       ),
     );
@@ -161,6 +164,7 @@ test.describe("mock mode (?mock=1)", () => {
   test("Parolni o’zgartirish, Chiqish and Hisobimni o’chirish show their screens but change nothing; nothing is sent", async ({ page }) => {
     const api = watchApi(page);
     await page.goto("/profile?mock=1");
+    await openPassword(page);
     await page.getByLabel("Hozirgi parol").fill("anything at all");
     await page.getByLabel("Yangi parol").fill("a new password");
     await page.getByRole("button", { name: "Parolni o’zgartirish" }).click();
@@ -188,6 +192,20 @@ test.describe("mock mode (?mock=1)", () => {
     await expect(confirm).toBeEnabled();
     await auditPhone(page, "Hisob"); // the confirmation screen too
     await confirm.click();
+    await expect(page.getByTestId("delete-done")).toHaveText("Namuna rejimi. Hech narsa o’chirilmadi.");
+    expect(api).toEqual([]);
+  });
+
+  test("a Telegram account: @username, no password line; delete asks only for DELETE", async ({ page }) => {
+    const api = watchApi(page);
+    await page.goto("/profile?mock=1&telegram=1");
+    await expect(page.getByTestId("profile-telegram")).toHaveText("@aziza_k");
+    await expect(page.getByTestId("setting-password")).toHaveCount(0);
+    await auditPhone(page, "Hisob");
+    await page.getByRole("button", { name: "Hisobimni o’chirish" }).click();
+    await expect(page.getByLabel("Parolingiz")).toHaveCount(0);
+    await page.getByLabel("Tasdiqlash uchun DELETE deb yozing").fill("DELETE");
+    await page.getByRole("button", { name: "Hammasini o’chirish" }).click();
     await expect(page.getByTestId("delete-done")).toHaveText("Namuna rejimi. Hech narsa o’chirilmadi.");
     expect(api).toEqual([]);
   });
@@ -283,6 +301,7 @@ test.describe("real account", () => {
     await auditPhone(page, "Hisob");
 
     // Parolni o’zgartirish: the current one is needed.
+    await openPassword(page);
     await page.getByLabel("Hozirgi parol").fill("not my password");
     await page.getByLabel("Yangi parol").fill("another good password");
     await page.getByRole("button", { name: "Parolni o’zgartirish" }).click();
@@ -356,6 +375,8 @@ test.describe("real account", () => {
     // "commit", not "domcontentloaded": the delayed stylesheet holds that event back until about 0.15 s before the scripts
     // run, too short for the checks below on a busy CI runner. The HTML itself is there at once.
     await page.goto("/profile", { waitUntil: "commit" });
+    // Opened directly: a click would first wait for the page to paint, which the delayed stylesheet holds back.
+    await page.getByTestId("setting-password").evaluate((el) => ((el as HTMLDetailsElement).open = true));
     await expect(page.getByRole("button", { name: "Parolni o’zgartirish" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Hisobimni o’chirish" })).toBeDisabled();
     // Enter in a password field before the scripts run sends nothing (the only submit button is disabled).

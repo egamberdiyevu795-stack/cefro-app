@@ -23,22 +23,22 @@ describe("exam date", () => {
     expect(markup).toContain("Imtihoningiz");
     expect(markup).toContain("Kiritilmagan");
     expect(markup).toContain("Imtihon sanasini qo’shish");
-    expect(classOf(markup, "Imtihon sanasini qo’shish")).toContain("min-h-9");
+    expect(classOf(markup, "Imtihon sanasini qo’shish")).toContain("min-h-11");
     expect(classOf(markup, "Imtihon sanasini qo’shish")).not.toContain("bg-primary");
     expect(markup).not.toContain('type="date"'); // the picker opens on tap
   });
 
-  it("countdown: Edit has a 36 px tap area, like Save and Cancel", () => {
+  it("countdown: Edit has a 44 px tap area, like Save and Cancel", () => {
     const markup = exam({ kind: "countdown", date: "2026-11-30", days: 23, label: "23 kun qoldi" });
     expect(markup).toContain("23 kun qoldi");
-    expect(classOf(markup, "O’zgartirish")).toContain("min-h-9");
+    expect(classOf(markup, "O’zgartirish")).toContain("min-h-11");
   });
 
-  it("the question: Save, and Skip with a 36 px tap area; no Sanani o’chirish when there is nothing to remove", () => {
+  it("the question: Save, and Skip with a 44 px tap area; no Sanani o’chirish when there is nothing to remove", () => {
     for (const state of [{ kind: "ask" }, { kind: "ask_again", passed: "2026-11-01" }] as ExamDateState[]) {
       const markup = exam(state);
       expect(markup).toContain('type="date"');
-      expect(classOf(markup, "O’tkazib yuborish")).toContain("min-h-9");
+      expect(classOf(markup, "O’tkazib yuborish")).toContain("min-h-11");
       expect(markup).not.toContain("Sanani o’chirish");
       expect(blacks(markup)).toBe(0);
       expect(markup).not.toMatch(TOO_SMALL);

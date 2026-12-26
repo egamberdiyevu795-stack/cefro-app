@@ -166,6 +166,12 @@ Account tab is a plain link (`AccountTab`), no menu, always shown; it carries `d
 page (approved by Asadbek, 2026-11-07), and `/settings` redirects to `/profile`, keeping `?mock=1`. The current tab is
 the grey square. In mock mode every tab keeps `?mock=1`.
 
+**Account page (25 Dec):** one card for who the student is and where they stand (name, email or Telegram, level, exam date,
+lessons finished), one for lessons, mocks and the user code, then `SettingRow`: one line per setting that opens on a tap.
+Sign out and Delete come last. No black button for an account; a visitor without one gets a single black "Hisob ochish". A
+Telegram account has no password, so deleting it needs a Telegram sign-in from the last 10 minutes
+(`server/account/fresh-sign-in.ts`). Fields and small text actions are 44 px high.
+
 ## Feature flags
 
 **No control that does nothing** (launch cleanup, 2026-11-08). The designed-but-unbuilt "Coming soon" controls are

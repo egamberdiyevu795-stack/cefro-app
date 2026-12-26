@@ -90,6 +90,7 @@ test("create → join → share → attempt → Agree → Leave, all in mock mod
   const student = await context.newPage();
   const studentSeen = watch(student);
   await student.goto("/profile?mock=1");
+  await student.getByTestId("setting-classes").locator("summary").click();
   await expect(student.getByTestId("my-classes")).toBeVisible();
   await audit(student, 0); // Account is settings: no black button
   await student.getByRole("link", { name: "Sinfga qo’shilish" }).click();

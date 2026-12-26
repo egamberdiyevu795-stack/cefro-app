@@ -166,6 +166,7 @@ test("invites: a personal link, where a friend came from, the counter, the hones
   await expect(a.page.getByRole("navigation", { name: "Asosiy" }).first()).toBeVisible();
   await a.page.goto("/profile");
   await expect(a.page.getByTestId("invite-counter")).toHaveText("0/5 do’st");
+  await a.page.getByTestId("setting-invite").locator("summary").click();
   await expect(a.page.getByTestId("nega-bepul-link")).toHaveAttribute("href", "/nega-bepul");
   await expect(a.page.getByTestId("feedback-link")).toHaveAttribute("href", "https://t.me/Cefrobot");
   shared.inviteUrl = await a.page.getByTestId("invite-url").inputValue();

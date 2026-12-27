@@ -7,6 +7,7 @@ import { PART11_STEPS } from "@/content/lesson-flow/part1-1-pieces";
 import { PART12_STEPS } from "@/content/lesson-flow/part1-2-pieces";
 import { LESSON_4, splitLesson4 } from "./lesson-4-halves";
 import { mergeOwn, parseOwn, type OwnWords } from "./own-words";
+import { parsePlan } from "@/domain/speaking/score-plan";
 import { isExamWhen, isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
 
 /** Where an unfinished lesson was left: the screen and everything the student did on the way to it. */
@@ -32,6 +33,12 @@ export interface StartChoice {
   exam?: ExamWhen;
 }
 
+/** The points aimed for in each part ("5-4-3-3", score-plan.ts), picked in "Speakingga tanishtiruv". The newer plan wins. */
+export interface PlanChoice {
+  points: string;
+  at: number;
+}
+
 export interface LessonProgress {
   /** Finished lesson steps, with when they were first finished (ms). */
   done: Record<string, number>;
@@ -39,6 +46,8 @@ export interface LessonProgress {
   resume: Record<string, Resume>;
   /** Speakingga tanishtiruv: the part the student chose to start with (absent until they choose). */
   start?: StartChoice;
+  /** The student's score plan (absent until they set one). */
+  plan?: PlanChoice;
   /** Part 1.1: what the student typed into their own answers. */
   own?: OwnWords;
 }
@@ -189,6 +198,13 @@ export function parseStart(v: unknown): StartChoice | null {
   return isExamWhen(r.exam) ? { part: r.part, at: r.at, exam: r.exam } : { part: r.part, at: r.at };
 }
 
+/** A score plan, checked; null when it is not one. */
+export function parsePlanChoice(v: unknown): PlanChoice | null {
+  if (typeof v !== "object" || v === null) return null;
+  const r = v as Record<string, unknown>;
+  return typeof r.points === "string" && parsePlan(r.points) && isTime(r.at) ? { points: r.points, at: r.at } : null;
+}
+
 /** Stored progress, read leniently: anything unknown or damaged is dropped, never an error. */
 export function parseProgress(raw: unknown): LessonProgress {
   let v: unknown = raw;
@@ -200,12 +216,13 @@ export function parseProgress(raw: unknown): LessonProgress {
     }
   }
   if (typeof v !== "object" || v === null) return { done: {}, resume: {} };
-  const p = v as { done?: unknown; resume?: unknown; start?: unknown; own?: unknown };
+  const p = v as { done?: unknown; resume?: unknown; start?: unknown; plan?: unknown; own?: unknown };
   const done = Object.fromEntries(Object.entries(record(p.done, (x) => (isTime(x) ? x : null))).filter(([k]) => isProgressStep(k)));
   const resume = Object.fromEntries(Object.entries(record(p.resume, parseResume)).filter(([k]) => isProgressStep(k)));
   const start = parseStart(p.start);
+  const plan = parsePlanChoice(p.plan);
   const own = parseOwn(p.own);
-  return splitLesson4({ done, resume, ...(start && { start }), ...(own && { own }) });
+  return splitLesson4({ done, resume, ...(start && { start }), ...(plan && { plan }), ...(own && { own }) });
 }
 
 /**
@@ -225,6 +242,7 @@ export function mergeProgress(a: LessonProgress, b: LessonProgress): LessonProgr
     if (newer && newer.at > finishedAt) resume[step] = newer;
   }
   const start = !a.start ? b.start : !b.start ? a.start : b.start.at > a.start.at ? b.start : a.start;
+  const plan = !a.plan ? b.plan : !b.plan ? a.plan : b.plan.at > a.plan.at ? b.plan : a.plan;
   const own = mergeOwn(a.own, b.own);
-  return { done, resume, ...(start && { start }), ...(own && { own }) };
+  return { done, resume, ...(start && { start }), ...(plan && { plan }), ...(own && { own }) };
 }

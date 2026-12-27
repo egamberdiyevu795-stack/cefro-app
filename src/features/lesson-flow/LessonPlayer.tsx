@@ -39,9 +39,11 @@ import { growthEvent } from "@/features/growth/events";
 import { LessonRating } from "@/features/growth/LessonRating";
 import { LessonInvite } from "@/features/growth/LessonInvite";
 import { invitesAfter } from "@/features/growth/lesson-invite";
-import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveStartPart, saveTyped, seedFromServer, setWordsOwner, watchPending } from "./progress";
+import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveScorePlan, saveStartPart, saveTyped, seedFromServer, setWordsOwner, watchPending } from "./progress";
 import { isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import { ExamDatePick } from "./ExamDatePick";
+import { ScorePlan } from "./ScorePlan";
+import { DEFAULT_PLAN, planText } from "@/domain/speaking/score-plan";
 import { coverageText } from "./coverage";
 import { MUTE_KEY, playSound } from "./sounds";
 import { PART11_MAP_PARTS, Part11View } from "./Part11Pieces";
@@ -848,6 +850,7 @@ function ScreenView({
   // never holds the student back: it waits for the network on its own, and the details are kept in this browser too.
   const goNext = () => {
     if (recordDetails && !demo && (screen.saveDetails || screen.saveExtras)) saveToServer(screen.saveDetails ? { details: ctx.details } : { extras: ctx.extras });
+    if (screen.savePlan) saveScorePlan(owner, ctx.answers[screen.savePlan] ?? planText(DEFAULT_PLAN));
     // A failed task that sends the student back to an earlier screen of the lesson (Part 1.2, 2.6 → 2.4c).
     if (screen.nextBack?.when(ctx)) return onRetry(screen.nextBack.screenId);
     onNext();
@@ -1439,6 +1442,8 @@ function ItemView({
       );
     case "exam-date":
       return <ExamDatePick id={item.id} rangeId={item.rangeId} value={typeof ctx.answers[item.id] === "string" ? (ctx.answers[item.id] as string) : undefined} hydrated={hydrated} revisit={revisit} onSet={onSet} />;
+    case "score-plan":
+      return <ScorePlan value={ctx.answers[item.id]} disabled={!hydrated} onChange={(value) => onSet(item.id, value)} />;
     case "card":
       return (
         <Card className="lesson-pop max-w-[90%] !p-4 sm:!p-4">

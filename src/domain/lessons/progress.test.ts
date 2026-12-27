@@ -43,3 +43,16 @@ describe("lesson progress", () => {
     });
   });
 });
+
+describe("score plan", () => {
+  const with_ = (points: string, at: number) => ({ done: {}, resume: {}, plan: { points, at } });
+  it("is kept through reading and merging; the newer plan wins and a save without one never drops it", () => {
+    expect(parseProgress(JSON.stringify(with_("5-4-3-3", 5))).plan).toEqual({ points: "5-4-3-3", at: 5 });
+    expect(mergeProgress(with_("5-4-3-3", 5), with_("5-5-3-3", 9)).plan?.points).toBe("5-5-3-3");
+    expect(mergeProgress(with_("5-4-3-3", 9), with_("5-5-3-3", 5)).plan?.points).toBe("5-4-3-3");
+    expect(mergeProgress(with_("5-4-3-3", 9), { done: {}, resume: {} }).plan?.points).toBe("5-4-3-3");
+  });
+  it("drops a plan that is not one", () => {
+    expect(parseProgress({ done: {}, resume: {}, plan: { points: "9-9-9-9", at: 5 } }).plan).toBeUndefined();
+  });
+});

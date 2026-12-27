@@ -188,6 +188,8 @@ export type Item =
    * also fills `rangeId` with how far away it is, so everything that reads the range keeps working.
    */
   | { kind: "exam-date"; id: string; rangeId: string }
+  /** Speakingga tanishtiruv, "Aqlli reja" (owner, 27 Dec): the points aimed for in each part, kept as "5-4-3-3" (score-plan.ts). */
+  | { kind: "score-plan"; id: string }
   | {
       kind: "choice";
       id: string;
@@ -260,6 +262,8 @@ export interface Screen {
   saveDetails?: boolean;
   /** Leaving this screen saves the grade, hours and university (lessons 3a and 4). */
   saveExtras?: boolean;
+  /** Leaving this screen saves the score plan (Speakingga tanishtiruv): the id of its `score-plan` answer. */
+  savePlan?: string;
   /** The answer tracker's BOSHI: "progress" while lesson 2 builds it, "done" at the milestone. */
   boshi?: "progress" | "done";
   /** The tracker's O’RTASI, OXIRI and 3-SAVOL (lessons 3–5): "progress" while it is built, "done" at its milestone. */

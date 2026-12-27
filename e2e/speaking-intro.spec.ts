@@ -55,6 +55,23 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-7");
 
+  // "Aqlli reja" (27 Dec): 54 with one point to spare; each step changes the score at once, and the plan is kept.
+  await expect(page.getByTestId("plan-score")).toHaveText("54");
+  await expect(page.getByTestId("plan-spare")).toHaveText("zaxira 1 ball");
+  await expect(page.getByRole("button", { name: "Part 1.1: 1 ball ko’p" })).toBeDisabled();
+  await page.getByRole("button", { name: "Part 3: 1 ball kam" }).click();
+  await expect(page.getByTestId("plan-score")).toHaveText("51");
+  await expect(page.getByTestId("plan-spare")).toHaveText("B2 chegarasida");
+  await page.getByRole("button", { name: "Part 3: 1 ball kam" }).click();
+  await expect(page.getByTestId("plan-total")).toContainText("49/ 75 · B1");
+  await expect(page.getByTestId("plan-spare")).toHaveText("B2 ga yana 1 ball");
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Part 3: 1 ball ko’p" }).click();
+  await expect(page.getByTestId("plan-total")).toContainText("jami 16 / 21 ball");
+  await expect(page.getByTestId("lesson-next")).toHaveText("Shu rejani tanlayman");
+  await next(page);
+  await expect.poll(async () => (await (await page.request.get("/api/account/lesson-progress")).json()).plan?.points).toBe("5-4-3-4");
+  await page.getByTestId("lesson-back").click();
+  await expect(page.getByTestId("plan-points-3")).toHaveText("4");
   await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-8");
   await expect(page.getByText(/Har bir partning oxirgi darsida/)).toBeVisible();

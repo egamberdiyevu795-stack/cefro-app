@@ -26,6 +26,9 @@ export const START_HREF: Record<StartPart, string> = {
 /** The id of the last screen's pick (kept in the lesson's answers). */
 export const START_CHOICE_ID = "si-9-part";
 
+/** The points the student aims for in each part, on "Aqlli reja" (kept in the lesson's answers, then with their progress). */
+export const SCORE_PLAN_ID = "si-7-plan";
+
 /** How long until the exam, asked on the last screen (Umid, 13 Dec). "gt3m" (more than 3 months) gets a note and, about 8 weeks later, one Telegram reminder. */
 export type ExamWhen = "lt2w" | "lt1m" | "1to3m" | "gt3m" | "unknown";
 export const EXAM_WHENS: readonly ExamWhen[] = ["lt2w", "lt1m", "1to3m", "gt3m", "unknown"];
@@ -166,13 +169,13 @@ export const SPEAKING_INTRO: LessonFlow = {
     {
       id: "si-7",
       title: "Aqlli reja",
-      button: () => "Davom etish",
-      items: () =>
-        msgs(
-          "Writingda ham shunaqa-ku, to‘g‘rimi? Part 1.1 va 1.2 dan ball oson olinadi, part 2 dan zo‘rg‘a. (writing darslar yaqinda ilovaga qo’shiladi)",
-          "Shuning uchun aqlli odam oson partlarni zo‘r qiladi: 1.1 va 1.2 ni, kerak bo‘lsa Part 2 ni ham. Chunki B2 darajada gapirish oson, C1 da gapirish qiyin. Part 3 dan 6 dan 4 ball olsak ham zo‘r.",
-          "Biz ham shunday reja qilamiz.",
-        ),
+      // Owner, 27 Dec (screen 5C): the student makes the plan instead of reading about it.
+      button: () => "Shu rejani tanlayman",
+      savePlan: SCORE_PLAN_ID,
+      items: () => [
+        ...msgs("Aqlli odam oson partlarni zo‘r qiladi. Keling, birga maqsad qo‘yamiz: qaysi partdan necha ball olasiz?"),
+        { kind: "score-plan", id: SCORE_PLAN_ID },
+      ],
     },
     {
       id: "si-8",

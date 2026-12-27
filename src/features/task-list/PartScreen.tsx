@@ -107,7 +107,7 @@ export function PartScreen({ p, top, pricingHref, lessonsHref, mockHref, mocksLe
         <Card aria-label="Mavzular">
           <ul className="-my-2 lg:grid lg:grid-cols-2 lg:gap-x-10">
             {p.tasks.map((task) => (
-              <li key={task.id} className="border-b border-line last:border-b-0 lg:nth-last-[2]:odd:border-b-0">
+              <li key={task.id} className="border-b border-line last:border-b-0">
                 <Link href={task.href} className={cx("group flex min-h-14 items-center gap-3 py-2 hover:text-fg", styles.FOCUS_RING)} data-testid="task-link">
                   <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-well text-fg" aria-hidden="true">
                     <Icon name={task.detail ? "check" : paid ? "lock" : "mic"} size={paid && !task.detail ? 14 : 16} />

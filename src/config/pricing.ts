@@ -20,9 +20,16 @@ export interface PricingPlan {
   days: number;
   /** Full mocks added to the account when the payment is approved. */
   mocks: number;
+  /** AI checks of one part (the student picks which), used within `days`; 0 for a mock-only product. */
+  checks: number;
 }
 
-export const PLAN: PricingPlan = { id: "oylik", name: "CEFRO 30 kun", price: 19_000, days: 30, mocks: 2 };
+/**
+ * Owner, 27 Dec: 30 days, 10 AI checks of any part + 2 full mocks. Lessons are free for everyone (LESSONS_FREE), so the plan no longer
+ * sells them. Ten in all, not one a day: a student corrects a mistake and answers again at once, and someone three days before the exam
+ * uses them in three days. If all are used the AI costs about half of the price (estimate, 27 Dec).
+ */
+export const PLAN: PricingPlan = { id: "oylik", name: "CEFRO 30 kun", price: 19_000, days: 30, mocks: 2, checks: 10 };
 
 /**
  * Owner, 14 Dec: one full mock on its own, for a student who wants a mock without the plan (the plan stays the only way to
@@ -37,6 +44,7 @@ export const MOCK_PACKS: readonly PricingPlan[] = Array.from({ length: MOCK_MAX 
   price: MOCK_PRICE * (i + 1),
   days: 0,
   mocks: i + 1,
+  checks: 0,
 }));
 export const MOCK_PACK: PricingPlan = MOCK_PACKS[0];
 export const isMockPack = (id: string | null | undefined): boolean => MOCK_PACKS.some((p) => p.id === id);
@@ -47,8 +55,7 @@ export const productById = (id: string | null | undefined): PricingPlan | undefi
 
 /**
  * Owner, 23 Dec: every lesson stays open for everyone until 25% of the students who start each part reach its AI test. While
- * this is true no lesson locks, the 30-day plan is not sold (it sells the lessons), and the bot's "your free days end"
- * messages stop. AI scores and mocks keep their own limits. Set to false to bring back TRIAL and the plan as they were.
+ * this is true no lesson locks and the bot's "your free days end" messages stop. (The plan is sold again since 27 Dec, for its AI checks.) AI scores and mocks keep their own limits. Set to false to bring back TRIAL: the plan then opens the lessons too.
  */
 export const LESSONS_FREE: boolean = true;
 

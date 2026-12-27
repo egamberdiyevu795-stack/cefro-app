@@ -78,6 +78,10 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
   await next(page);
   await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
 
+  // The day's goal (27 Dec): this is the first of today's 3 lessons.
+  await expect(page.getByTestId("daily-goal")).toHaveAttribute("data-count", "1");
+  await expect(page.getByTestId("daily-goal")).toContainText("Yana 2 ta dars qoldi.");
+
   // Screen 9 (14 Dec): only the part; the button waits for it, a pick can be changed, and it opens Home.
   await expect(page.getByTestId("lesson-next")).toBeDisabled();
   await expect(page.getByTestId("exam-date-input")).toHaveCount(0);

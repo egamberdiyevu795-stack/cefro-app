@@ -28,8 +28,8 @@ export const DAY_PLAN: Record<ExamPartId, readonly PlanDay[]> = {
   ],
   "2": [
     { title: "Uchta savol va javob boshi", steps: ["part-2-lesson-0", "part-2-lesson-1", "part-2-lesson-2"] },
-    { title: "Javob o‘rtasi va oxiri", steps: ["part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4"] },
-    { title: "Ko‘prik, mashq va yakuniy sinov", steps: ["part-2-lesson-5", "part-2-lesson-bridge", "part-2-lesson-6", "part-2-lesson-7", "part-2-lesson-8"] },
+    { title: "Javob o‘rtasi, oxiri va bepul AI tekshiruv", steps: ["part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5", "part-2-lesson-8"] },
+    { title: "Ko‘prik, mashq va imtihon kuni", steps: ["part-2-lesson-bridge", "part-2-lesson-6", "part-2-lesson-7"] },
   ],
   "3": [
     { title: "Ikki sir va skelet", steps: ["part-3-lesson-0", "part-3-lesson-1", "part-3-lesson-2a", "part-3-lesson-2b"] },

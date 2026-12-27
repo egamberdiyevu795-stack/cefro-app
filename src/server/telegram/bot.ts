@@ -45,8 +45,9 @@ export const TELEGRAM_COPY = {
   receiptReceived: "✅ Chek qabul qilindi. Tasdiqlangach, shu yerda xabar beramiz.",
   // DRAFT (Claude, 14 Dec): a mock bought on its own was approved.
   mockApproved: (mocks: number) => `✅ To‘lovingiz tasdiqlandi! Hisobingizga ${mocks} ta mock qo‘shildi. CEFRO sahifasiga qaytib, mockni boshlang.`,
-  planApproved: (until: string, mocks: number) =>
-    `✅ To‘lovingiz tasdiqlandi! Barcha darslar ${until}gacha ochiq va hisobingizga ${mocks} ta mock qo‘shildi. CEFRO sahifasiga qayting.`,
+  // DRAFT (Claude, 27 Dec): the plan gives AI checks now, not lessons.
+  planApproved: (until: string, mocks: number, checks: number) =>
+    `✅ To‘lovingiz tasdiqlandi! Hisobingizga ${checks} ta AI tekshiruv (${until}gacha) va ${mocks} ta mock qo‘shildi. CEFRO’da «Mashq»ni ochib, istalgan partni tanlang.`,
   messageForwarded: "Xabaringiz adminga yuborildi.",
   adminNobody: "Hisob kodi topilmadi. Ilovadagi tugma orqali qayta urinib ko’ring.",
   // DRAFT (Claude, 9 Dec), waiting for Umid's approval: the bot's answers to "Telegram orqali kirish".
@@ -59,7 +60,7 @@ export const TELEGRAM_COPY = {
 export const ADMIN_COPY = {
   approveButton: "✅ To‘lovni tasdiqlash",
   replyHint: "Talabaga yozish uchun shu xabarga javob (Reply) qiling.",
-  approved: (until: string, mocks: number) => `✅ Tasdiqlandi: darslar ${until}gacha, +${mocks} mock.`,
+  approved: (until: string, mocks: number, checks: number) => `✅ Tasdiqlandi: obuna ${until}gacha, +${checks} tekshiruv, +${mocks} mock.`,
   approvedMock: (mocks: number) => `✅ Tasdiqlandi: +${mocks} mock.`,
   alreadyDone: "Bu so‘rov allaqachon tasdiqlangan.",
   noAccount: "Hisob topilmadi (ro‘yxatdan o‘tmagan bo‘lishi mumkin). Talabadan emailini so‘rang va /admin da bering.",
@@ -239,14 +240,14 @@ async function handleApprove(token: string, adminChat: string | undefined, query
   });
   await closeOpenRequest(result.userId, "telegram-bot").catch(() => undefined);
   const until = opensLessons && result.until ? PRICING_COPY.dayMonth(tashkentDay(result.until)) : null;
-  const done = until ? ADMIN_COPY.approved(until, result.mocks) : ADMIN_COPY.approvedMock(result.mocks);
+  const done = until ? ADMIN_COPY.approved(until, result.mocks, result.product.checks) : ADMIN_COPY.approvedMock(result.mocks);
   await answer(done);
   await call(token, "editMessageText", {
     chat_id: message.chat.id,
     message_id: message.message_id,
     text: `${message.text ?? ""}\n\n${done}`.slice(0, 4000),
   });
-  await call(token, "sendMessage", { chat_id: request.chatId, text: until ? TELEGRAM_COPY.planApproved(until, result.mocks) : TELEGRAM_COPY.mockApproved(result.mocks) });
+  await call(token, "sendMessage", { chat_id: request.chatId, text: until ? TELEGRAM_COPY.planApproved(until, result.mocks, result.product.checks) : TELEGRAM_COPY.mockApproved(result.mocks) });
 }
 
 /** The admin replied to the bot's message about a student: send the reply to that student. */
@@ -387,7 +388,7 @@ async function handleUpdateFor(token: string, env: ReturnType<typeof getEnv>, up
 export async function tellStudentPlanApproved(chatId: string, until: Date | null, mocks: number): Promise<boolean> {
   const token = getEnv().TELEGRAM_BOT_TOKEN;
   if (!token) return false;
-  const text = until ? TELEGRAM_COPY.planApproved(PRICING_COPY.dayMonth(tashkentDay(until)), mocks) : TELEGRAM_COPY.mockApproved(mocks);
+  const text = until ? TELEGRAM_COPY.planApproved(PRICING_COPY.dayMonth(tashkentDay(until)), mocks, PLAN.checks) : TELEGRAM_COPY.mockApproved(mocks);
   return call(token, "sendMessage", { chat_id: chatId, text });
 }
 

@@ -17,6 +17,7 @@ import { adminRoleOf, type AdminRole } from "@/server/access/admin";
 import { accessSummary } from "@/server/access/access-store";
 import type { Left } from "@/domain/access";
 import { userCode } from "@/domain/pricing/offer";
+import { formatDate } from "@/features/history/view-model";
 import { CreditsCard } from "@/features/profile/CreditsCard";
 import { deletedItems, type DeleteProof } from "@/domain/account";
 import { FEATURE_FLAGS } from "@/config/features";
@@ -92,7 +93,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
   // The admin panel's link, for the owner and the access managers (server/access/admin.ts).
   let adminRole: AdminRole | null = null;
   // Credits (domain/credits.ts): the user code and the balances, for a signed-in account (mock mode: the demo's).
-  let credits: { userCode: string; mocksLeft: Left | null; retriesLeft: Left | null } | null = null;
+  let credits: { userCode: string; mocksLeft: Left | null; retriesLeft: Left | null; plan?: { checksLeft: number; until: string } | null } | null = null;
   // The signed-in account whose invite card is shown (never in mock mode).
   let invite: Awaited<ReturnType<typeof readInviteCard>> = null;
   const demoTeacher = mock && isDemoTeacherQuery(query);
@@ -133,7 +134,7 @@ export default async function AccountPage(props: PageProps<"/profile">) {
     if (userId && account.kind === "registered") {
       const summary = await accessSummary(userId, now);
       credits = summary.limited
-        ? { userCode: userCode(userId), mocksLeft: summary.mocksLeft, retriesLeft: summary.retriesLeft }
+        ? { userCode: userCode(userId), mocksLeft: summary.mocksLeft, retriesLeft: summary.retriesLeft, plan: summary.planUntil ? { checksLeft: summary.planChecksLeft, until: formatDate(summary.planUntil.toISOString()) } : null }
         : { userCode: userCode(userId), mocksLeft: null, retriesLeft: null };
     }
     if (userId && account.kind === "registered" && teacherLive()) {

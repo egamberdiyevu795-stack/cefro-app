@@ -4,12 +4,13 @@
  * needs to change. Prices and package names are NOT here: they are only in src/config/pricing.ts. Strings in
  * [square brackets] are blanks he must fill with real facts. The full placeholder list is at the end of this file.
  */
-import { LESSONS_FREE, MOCK_PRICE } from "@/config/pricing";
+import { LESSONS_FREE, MOCK_PRICE, PLAN } from "@/config/pricing";
 
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"] as const;
 
 /** "5 000 so‘m": the price of one full mock, from the one price file. */
 const MOCK_PRICE_TEXT = `${String(MOCK_PRICE).replace(/\B(?=(\d{3})+$)/g, " ")} so‘m`;
+const PLAN_PRICE_TEXT = `${String(PLAN.price).replace(/\B(?=(\d{3})+$)/g, " ")} so‘m`;
 
 /**
  * The plan screen (`/pricing`, owner decisions 11 Dec 2026). Numbers come from src/config/pricing.ts.
@@ -18,16 +19,19 @@ const MOCK_PRICE_TEXT = `${String(MOCK_PRICE).replace(/\B(?=(\d{3})+$)/g, " ")} 
  */
 export const PRICING_COPY = {
   title: "CEFRO obunasi",
-  subtitle: "Barcha darslar va to‘liq mock imtihonlar bitta obunada.",
+  subtitle: "Javoblaringizni AI tekshiradi. Istalgan partni o‘zingiz tanlaysiz.",
   /** "19 000 so’m" and "30 kun" next to it. */
   somAmount: (amount: string) => `${amount} so‘m`,
   forDays: (days: number) => `${days} kun`,
   includesTitle: "Obunada nima bor",
-  includes: (plan: { days: number; mocks: number }) => [
-    `Barcha darslar ${plan.days} kun ochiq: Part 1.1, 1.2, 2 va 3`,
+  includes: (plan: { days: number; mocks: number; checks: number }) => [
+    `${plan.checks} ta AI tekshiruv: Part 1.1, 1.2, 2 yoki 3, o‘zingiz tanlaysiz`,
+    ...(LESSONS_FREE ? [] : [`Barcha darslar ${plan.days} kun ochiq: Part 1.1, 1.2, 2 va 3`]),
     `${plan.mocks} ta to‘liq mock imtihon: imtihondagidek 4 qism, AI ball va xatolarni ko‘rsatadi`,
     "Har mockdan keyin qaysi darsni takrorlash kerakligi ko‘rsatiladi",
   ],
+  /** Said before the buy button: what is not used ends with the 30 days, and nothing is charged again by itself. */
+  planEnds: (days: number) => `Tekshiruvlarni ${days} kun ichida ishlating, keyin ular yonadi. Mocklar yonmaydi. Pul o‘zi qayta yechilmaydi.`,
   /** Why the student is here (`?sabab=`): the 10 free days ended, no mock left, or no single answer left. */
   reasons: {
     darslar: {
@@ -38,11 +42,11 @@ export const PRICING_COPY = {
       title: "Mock qolmadi",
       /** A student who never had a mock: nothing "ran out". approved by Umid 26 Dec. */
       firstTitle: "To’liq mock pullik",
-      text: "Yangi mock uchun obunani oling.",
+      text: "Bitta mock oling yoki obunani tanlang: unda 2 ta mock va AI tekshiruvlar bor.",
     },
     balans: {
-      title: "Hozir bepul AI tekshiruvi yo’q", // approved by Umid 26 Dec
-      text: "Javobingizni AI tekshirishi uchun obunani oling: unda to‘liq mock imtihonlar bor, har biri hamma partni tekshiradi.",
+      title: "Bu partda AI tekshiruv pullik",
+      text: "Obuna bilan istalgan partni AI tekshiradi.",
     },
   },
   /** The grey line under the title: where the student stands now. */
@@ -91,14 +95,14 @@ export const PRICING_COPY = {
   // Owner approved, 14 Dec: the founder's own result as a fact, not a promise (to be replaced by students' real results).
   mockFounderNote: "Asoschimizning tajribasi: mock — 62, imtihon — 65",
   mockBuy: (n: number) => `${n} ta mockni sotib olish`,
-  mockNote: (n: number) => `Darslar ochilmaydi, hisobingizga faqat ${n} ta mock qo‘shiladi.`,
+  mockNote: (n: number) => `${LESSONS_FREE ? "Hisobingizga" : "Darslar ochilmaydi, hisobingizga"} faqat ${n} ta mock qo‘shiladi.`,
   // 15 Dec (owner): how many mocks, with − and +.
   mockCount: "Nechta mock?",
   mockCountLess: "Bitta kamroq",
   mockCountMore: "Bitta ko‘proq",
   /** From 4 mocks the plan costs less (and opens the lessons): said, not hidden. */
-  mockPlanHint: (n: number, price: string, planPrice: string, planMocks: number, planDays: number) =>
-    `${n} ta mock ${price} so‘m. Obuna ${planPrice} so‘m: ${planMocks} ta mock va hamma darslar ${planDays} kun.`,
+  mockPlanHint: (n: number, price: string, planPrice: string, planMocks: number, planChecks: number) =>
+    `${n} ta mock ${price} so‘m. Obuna ${planPrice} so‘m: ${planMocks} ta mock va ${planChecks} ta AI tekshiruv.`,
   /** Not signed in: the plan is given to an account, so sign-up comes first. */
   signUp: "Hisob ochish",
   signUpNote: "Obuna hisobingizga beriladi. Avval hisob oching, keyin shu sahifaga qaytasiz.",
@@ -158,7 +162,7 @@ export const CREDITS_COPY = {
   adviceTag: "Tavsiya",
   adviceOwned: (left: string | null, part: string) => `Sizda ${left ? `${left} ` : ""}mock bor. Unda 4 qism ham AI bilan tekshiriladi, ${part} ham.`,
   adviceButton: "Mock haqida",
-  practicePaid: `To’liq mock olsangiz, AI 4 qismning hammasini tekshiradi va ballingizni aytadi. Narxi: ${MOCK_PRICE_TEXT}.`,
+  practicePaid: `Obunada ${PLAN.checks} ta AI tekshiruv bor, istalgan partga. Narxi: ${PLAN_PRICE_TEXT}, ${PLAN.days} kun.`,
   mockPaid: `Narxi: ${MOCK_PRICE_TEXT}. AI ballingizni aytadi va xatolaringizni ko’rsatadi.`,
   /** The free mock, before it is used (owner, 27 Dec: a gift, one time only, the next one costs money). DRAFT wording. */
   freeMockOnce: `Sizga sovg’a: 1 ta to’liq mock bepul. Bu imkoniyat faqat bir marta beriladi, keyingi mock narxi: ${MOCK_PRICE_TEXT}.`,
@@ -182,6 +186,9 @@ export const CREDITS_COPY = {
   profileTitle: "Hisobingiz",
   userCodeLabel: "Foydalanuvchi kodingiz",
   userCodeHelp: "To’lov yoki yordam uchun Telegramda shu kodni yuboring.",
+  /** Account: the running subscription's checks. */
+  checksLabel: "AI tekshiruvlar",
+  planLabel: "Obuna tugaydi",
   mocksLabel: "Mocklar",
   retriesLabel: "Qayta urinishlar",
 } as const;

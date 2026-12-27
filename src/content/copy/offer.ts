@@ -36,9 +36,13 @@ export const OFFER_COPY = {
   badgeFree: (left: number) => `Bepul · bugun ${left} ta`,
   badgeUsed: "Bugun ishlatildi",
   badgeTelegram: "Bepul · Telegram orqali",
+  /** 27 Dec: checks the student has. Umid approved the shape ("Obuna · 7 ta qoldi"). */
+  badgePlan: (left: number) => `Obuna · ${left} ta qoldi`,
+  badgeOwn: (left: number) => `${left} ta tekshiruv`,
   badgePaid: "Pullik",
   tileFreeLine: (left: number) => `Bugun ${left} ta bepul urinish`,
   // 15 Dec (owner): students read "Pullik paketda ochiladi" as "the lessons are paid". It is the AI check that is paid.
+  tilePlanLine: "Obuna bilan ochiq",
   tilePaidLine: "AI tekshiruv pullik",
   tileLessonsLink: "Bu qismning darslari →",
 

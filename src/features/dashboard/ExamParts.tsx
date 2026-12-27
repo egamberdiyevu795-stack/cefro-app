@@ -83,6 +83,7 @@ function Content({ p }: { p: ExamPartTileView }) {
 function offerLine(offer: PartOffer | undefined): string | null {
   if (offer?.kind === "free") return OFFER_COPY.tileFreeLine(offer.left);
   if (offer?.kind === "paid") return OFFER_COPY.tilePaidLine;
+  if (offer?.kind === "has") return offer.plan ? OFFER_COPY.tilePlanLine : OFFER_COPY.badgeOwn(offer.left);
   if (offer?.kind === "used") return OFFER_COPY.badgeUsed;
   if (offer?.kind === "telegram") return OFFER_COPY.badgeTelegram;
   return null;

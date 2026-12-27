@@ -4,6 +4,7 @@ import {
   mocksLeft,
   NO_EXTRA_ACCESS,
   partTestsLeft,
+  planChecksLeft,
   perPart,
   practiceLeftForPart,
   practiceLeftToday,
@@ -78,7 +79,7 @@ export async function saveAccessSettings(byUserId: string, settings: AccessSetti
 
 export async function readUserAccess(
   userId: string,
-): Promise<UserAccess & { kind: "anonymous" | "registered"; mocksConverted: number; lesson8FreeUsedAt: string | null; telegramId: string | null; createdAt: Date | null }> {
+): Promise<UserAccess & { kind: "anonymous" | "registered"; mocksConverted: number; lesson8FreeUsedAt: string | null; telegramId: string | null; createdAt: Date | null; plan: { until: Date | null; checks: number; from: string | null } }> {
   const row = await (await getDb())
     .select({
       kind: users.kind,
@@ -96,13 +97,17 @@ export async function readUserAccess(
       lesson8FreeUsedAt: users.lesson8FreeUsedAt,
       telegramId: users.telegramId,
       createdAt: users.createdAt,
+      planUntil: users.planUntil,
+      planChecks: users.planChecks,
+      planChecksFrom: users.planChecksFrom,
     })
     .from(users)
     .where(eq(users.id, userId))
     .get();
-  if (!row) return { kind: "anonymous", ...NO_EXTRA_ACCESS, mocksConverted: 0, lesson8FreeUsedAt: null, telegramId: null, createdAt: null };
-  const { partTests11, partTests12, partTests2, partTests3, ...rest } = row;
-  return { ...rest, partTestsGranted: { "1.1": partTests11, "1.2": partTests12, "2": partTests2, "3": partTests3 } };
+  if (!row) return { kind: "anonymous", ...NO_EXTRA_ACCESS, mocksConverted: 0, lesson8FreeUsedAt: null, telegramId: null, createdAt: null, plan: { until: null, checks: 0, from: null } };
+  const { partTests11, partTests12, partTests2, partTests3, planUntil, planChecks, planChecksFrom, ...rest } = row;
+  const until = planUntil ? new Date(planUntil) : null;
+  return { ...rest, plan: { until: until && !Number.isNaN(until.getTime()) ? until : null, checks: planChecks, from: planChecksFrom }, partTestsGranted: { "1.1": partTests11, "1.2": partTests12, "2": partTests2, "3": partTests3 } };
 }
 
 /**
@@ -144,6 +149,17 @@ export async function countPartTestsUsed(userId: string): Promise<PerPart<number
     if (part) used[part] += 1;
   }
   return used;
+}
+
+/** The running subscription's AI checks this account used. A failed scoring gives the check back. */
+export async function countPlanChecksUsed(userId: string, from: string | null): Promise<number> {
+  if (!from) return 0;
+  const row = await (await getDb())
+    .select({ n: count() })
+    .from(speakingAttempts)
+    .where(and(eq(speakingAttempts.userId, userId), eq(speakingAttempts.paidWith, "plan"), gte(speakingAttempts.createdAt, from), ne(speakingAttempts.status, "failed")))
+    .get();
+  return row?.n ?? 0;
 }
 
 /**
@@ -188,6 +204,9 @@ export interface AccessSummary {
   practiceLeftByPart: PerPart<Left>;
   /** Single-part tests given on /admin and not used yet, for each part (used after the daily ones). */
   partTestsLeft: PerPart<number>;
+  /** The subscription (owner, 27 Dec): until when it runs (null: none running), and its AI checks left for any part. */
+  planUntil: Date | null;
+  planChecksLeft: number;
   /** Retries left for "Shu maqsad bilan qayta urinish" on a mock answer (domain/credits.ts). */
   retriesLeft: Left;
   /** Scorings paid with a retry, ever. */
@@ -221,16 +240,17 @@ const NO_FREE = { freeMocks: 0, freePracticeByPart: perPart(() => 0), freeRetrie
 
 export async function accessSummary(userId: string, now = new Date(), settings?: AccessSettings): Promise<AccessSummary> {
   const base = settings ?? (await readAccessSettings());
-  const { kind, mocksConverted, lesson8FreeUsedAt, telegramId, createdAt, ...access } = await readUserAccess(userId);
+  const { kind, mocksConverted, lesson8FreeUsedAt, telegramId, createdAt, plan, ...access } = await readUserAccess(userId);
   const telegramNeeded = kind === "registered" && needsTelegram({ telegramId, createdAt });
   const s: AccessSettings = telegramNeeded ? { ...base, ...NO_FREE } : base;
-  const [mocksStarted, allMocks, retriesUsed, practiceToday, progress, partTestsUsed] = await Promise.all([
+  const [mocksStarted, allMocks, retriesUsed, practiceToday, progress, partTestsUsed, planUsed] = await Promise.all([
     countStartedMocks(userId, "own"),
     countStartedMocks(userId, "all"),
     countRetriesUsed(userId),
     countPracticeToday(userId, now),
     readLessonProgress(userId),
     countPartTestsUsed(userId),
+    countPlanChecksUsed(userId, plan.checks > 0 ? plan.from : null),
   ]);
   // The free mock for finishing every lesson of one part (owner, 11 Dec): a free allowance, so like the others it needs
   // the Telegram sign-in while that rule is on, and only a registered account gets it.
@@ -249,6 +269,9 @@ export async function accessSummary(userId: string, now = new Date(), settings?:
     practiceLeftByPart: perPart((part) => practiceLeftForPart(s, access, practiceToday, part)),
     // Given by the owner to this account, so not a free allowance: the Telegram rule does not take them away.
     partTestsLeft: partTestsLeft(access, partTestsUsed),
+    // Paid for, so the Telegram rule does not take them away either.
+    planUntil: plan.until && plan.until.getTime() > now.getTime() ? plan.until : null,
+    planChecksLeft: planChecksLeft(plan, planUsed, now),
     retriesLeft: retriesLeft(
       { mocksStarted: allMocks, mocksConverted, retriesUsed, retriesGranted: access.retriesGranted + s.freeRetries },
       access.mocksUnlimited || access.retriesUnlimited,
@@ -290,7 +313,7 @@ export async function accessLockFor(userId: string | null, what: "mock" | { prac
     return summary.telegramNeeded ? "telegram_needed" : "no_mocks";
   }
   if (summary.practiceLeftByPart[what.practice] !== 0) return null;
-  if (summary.partTestsLeft[what.practice] > 0) return null;
+  if (summary.partTestsLeft[what.practice] > 0 || summary.planChecksLeft > 0) return null;
   return summary.telegramNeeded ? "telegram_needed" : "practice_limit";
 }
 
@@ -341,6 +364,7 @@ function secondsToTomorrow(now: Date): number {
  *   - the lesson 8 Part 2 retest, the first time: "lesson8" (free once per account);
  *   - the Part 1.2 lesson 7 test, the first time, once the Part 1.2 lessons are finished: "lesson7" (free once per account);
  *   - no daily answer of that part left, but a single-part test given on /admin for it: "part_test";
+ *   - neither, but the subscription has AI checks left: "plan" (owner, 27 Dec);
  *   - anything else: "practice" (the daily allowance, 429 `practice_allowance_reached`).
  *
  * Credits off (ACCESS_LIMITS): the same answer, nothing refused, and no mock credit converted.
@@ -373,6 +397,7 @@ export async function chargeForScoring(
   if (accessLimitsOn()) {
     const summary = await accessSummary(input.userId, now);
     if (summary.practiceLeftByPart[input.part] === 0 && summary.partTestsLeft[input.part] > 0) return { paidWith: "part_test", retryPlan: null };
+    if (summary.practiceLeftByPart[input.part] === 0 && summary.planChecksLeft > 0) return { paidWith: "plan", retryPlan: null };
   }
   await assertPracticeAllowance(input.userId, input.part, now);
   return { paidWith: "practice", retryPlan: null };

@@ -24,9 +24,8 @@ import { gzipSync } from "node:zlib";
 /** KB, gzip. 13 Dec: 154 KB after making PostHog lazy (was 287 KB). */
 const JS_BUDGET_KB = 175;
 /** KB, gzip. 15 Dec: about 43 KB for the home page with the stylesheet inlined (faster first paint on Android than a separate file, measured).
- * 27 Dec: 55 -> 57. Home was already at 55.0; the part screens and the floating talk button on Mashq add about 0.8 KB to
- * most pages (Home 55.8; the stylesheet is inlined in each), while Mashq itself became 3.8 KB lighter. */
-const HTML_BUDGET_KB = 57;
+ * 27 Dec: 57 for a few hours, back to 55: developer-only styles no longer go out with every page (globals.css), Home is 53.1. */
+const HTML_BUDGET_KB = 55;
 const PAGES = ["/", "/nega-bepul"];
 /**
  * KB, gzip. The signed-in app pages, measured in demo mode (`?mock=1`: same components, no database or secrets). 16 Dec:

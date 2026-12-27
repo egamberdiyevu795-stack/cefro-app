@@ -59,7 +59,7 @@ describe("Speakingga tanishtiruv", () => {
     expect(SPEAKING_INTRO.screens).toHaveLength(8);
     const kinds = new Set(SPEAKING_INTRO.screens.flatMap((s) => s.items(ctx())).map((i) => i.kind));
     // 14 Dec: no speaking date here any more (Home asks it on the countdown card).
-    expect([...kinds].sort()).toEqual(["card", "choice", "msg"]);
+    expect([...kinds].sort()).toEqual(["card", "choice", "msg", "score-plan"]);
   });
 
   it("screen 6: three options in the spec's order, Part 1.1 is right", () => {

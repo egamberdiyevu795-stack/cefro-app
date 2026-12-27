@@ -1,5 +1,5 @@
 import { growthEvent } from "@/features/growth/events";
-import { mergeProgress, parseProgress, type LessonProgress, type Resume, type StartChoice } from "@/domain/lessons/progress";
+import { mergeProgress, parseProgress, type LessonProgress, type PlanChoice, type Resume, type StartChoice } from "@/domain/lessons/progress";
 import { LESSON_4, LESSON_4A, LESSON_4B, splitLesson4 } from "@/domain/lessons/lesson-4-halves";
 import { mergeOwn, type OwnWords } from "@/domain/lessons/own-words";
 import type { ExamWhen, StartPart } from "@/content/lesson-flow/speaking-intro";
@@ -28,6 +28,8 @@ interface Store {
   resume: Record<string, Resume>;
   /** The part chosen at the end of "Speakingga tanishtiruv" (where Home starts). */
   start?: StartChoice;
+  /** The score plan set in "Speakingga tanishtiruv". */
+  plan?: PlanChoice;
   /** Part 1.1: what the student typed into their own answers. */
   own?: OwnWords;
   details?: StartDetails;
@@ -70,7 +72,7 @@ export function readStore(owner: string): Store {
     const v = JSON.parse(raw) as Partial<Store>;
     const results = v.finishedResults ?? {};
     const old4 = results[LESSON_4];
-    return splitLesson4({ done: v.done ?? {}, resume: v.resume ?? {}, start: v.start, own: v.own, details: v.details, extras: v.extras, lesson6: v.lesson6, finishedAnswers: v.finishedAnswers ?? {}, finishedResults: old4 ? { [LESSON_4A]: old4, [LESSON_4B]: old4, ...results } : results });
+    return splitLesson4({ done: v.done ?? {}, resume: v.resume ?? {}, start: v.start, plan: v.plan, own: v.own, details: v.details, extras: v.extras, lesson6: v.lesson6, finishedAnswers: v.finishedAnswers ?? {}, finishedResults: old4 ? { [LESSON_4A]: old4, [LESSON_4B]: old4, ...results } : results });
   } catch {
     return { ...EMPTY, done: {}, resume: {} };
   }
@@ -91,7 +93,7 @@ export const PROGRESS_EVENT = "cefro-lesson-progress";
 /** The server's copy (passed by the page) merged into this browser's: done lessons from both, the newer place wins. */
 export function seedFromServer(owner: string, server: LessonProgress | undefined): void {
   if (!server) return;
-  writeStore(owner, (s) => ({ ...s, ...mergeProgress(parseProgress({ done: s.done, resume: s.resume, start: s.start, own: s.own }), server) }));
+  writeStore(owner, (s) => ({ ...s, ...mergeProgress(parseProgress({ done: s.done, resume: s.resume, start: s.start, plan: s.plan, own: s.own }), server) }));
 }
 
 /** "Speakingga tanishtiruv", last screen: the part the student starts with. Kept in this browser and for the student on the server. */
@@ -99,6 +101,12 @@ export function saveStartPart(owner: string, part: StartPart, exam?: ExamWhen): 
   writeStore(owner, (s) => ({ ...s, start: exam ? { part, at: Date.now(), exam } : { part, at: Date.now() } }));
   if (!syncs(owner)) return Promise.resolve(true);
   return saveReliably(PROGRESS_URL, exam ? { start: part, exam } : { start: part });
+}
+
+/** "Aqlli reja": the points the student aims for in each part. Kept in this browser and for the student on the server. */
+export function saveScorePlan(owner: string, points: string): void {
+  writeStore(owner, (s) => ({ ...s, plan: { points, at: Date.now() } }));
+  if (syncs(owner)) void saveReliably(PROGRESS_URL, { plan: points });
 }
 
 const PROGRESS_URL = "/api/account/lesson-progress";

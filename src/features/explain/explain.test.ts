@@ -1,4 +1,5 @@
-import { LEVEL_UP_COPY } from "./level-up";
+import { LEVEL_UP_COPY, levelStep } from "./level-up";
+import { teacherReportOf } from "./teacher-report";
 import { describe, expect, it } from "vitest";
 import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
 import type { Q8Result } from "@/domain/evaluation/q8/result";
@@ -336,5 +337,35 @@ describe("quick wins (docs/quick-wins.md)", () => {
   it("detectQuickWins is pure over its input (same input, same answer)", () => {
     const e = explainMultilevel(missed(), "2");
     expect(detectQuickWins({ part: "2", analysis: e.analysis, ml: missed() })).toEqual(detectQuickWins({ part: "2", analysis: e.analysis, ml: missed() }));
+  });
+});
+
+describe("one level at a time (Umid, 27 Dec)", () => {
+  const part3 = async (level: string, languageCap: number, quickWins: StoredQuickWins["quickWins"] = []) => {
+    const r = await q8({ languageCap });
+    (r.scoring as { language_level: string }).language_level = level;
+    return teacherReportOf(explainQ8(r, [], { quickWins: { quickWins, weaknesses: [] } }))!;
+  };
+
+  it("Part 3: a B1 answer aims at 4 with B2 sentences, a B2 answer at 5 with C1 ones", async () => {
+    const b1 = await part3("B1", 2);
+    expect(b1.score).toMatchObject({ band: 2, next: 4 });
+    expect(b1.main.say).toEqual(levelStep("3", "B1")!.say);
+    expect(b1.missing!.text).toContain("B2 darajadagi");
+    const b2 = await part3("B2", 4);
+    expect(b2.score.next).toBe(5);
+    expect(b2.main.say).toEqual(levelStep("3", "B2")!.say);
+  });
+
+  it("a B1 answer with no opinion gets the simple closing sentence, a B2 one the C1 sentence", async () => {
+    const noOpinion = [{ id: "QW-3-NOOPINION" as const, quote: "phones" }];
+    expect((await part3("B1", 2, noOpinion)).main.say[0].pattern).toBe("In my opinion, …, because …");
+    expect((await part3("B2", 4, noOpinion)).main.say[0].pattern).toMatch(/^Taking everything into account/);
+  });
+
+  it("Part 2: a B1 answer never gets the C1 sentences", () => {
+    const report = teacherReportOf(explainMultilevel(ml({ languageCap: 2, level: "B1", target: 3 }), "2"))!;
+    expect(report.score.next).toBeLessThanOrEqual(4);
+    expect(report.main.say).toEqual(levelStep("2", "B1")!.say);
   });
 });

@@ -47,7 +47,9 @@ const clip = (text: string, max = 140): string => {
 /** The band asked about and the one above it: the target when below it, else the next band; null at the top. */
 function titleOf(a: PartAnalysis): Explanation["title"] {
   if (a.band >= a.bandMax) return null;
-  return { band: a.band, above: a.band < a.target ? a.target : Math.min(a.band + 1, a.bandMax) };
+  // One level at a time (Umid, 27 Dec): Part 3's target, 5, is C1. A student at B1 or below aims at 4, which is B2.
+  const target = a.part === "3" && ["below_B1", "B1"].includes(a.facts.languageLevel ?? "") ? Math.min(a.target, 4) : a.target;
+  return { band: a.band, above: a.band < target ? target : Math.min(a.band + 1, a.bandMax) };
 }
 
 function ladderOf(a: PartAnalysis): Ladder | null {

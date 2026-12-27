@@ -1,7 +1,7 @@
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { focusLessonHref } from "./href";
 import { lessonForSignal, type LessonPick } from "./lesson-rule";
-import { answerSay, LEVEL_UP_COPY, QUICK_WIN_SAY, levelStep, part12Spots, type SayLine } from "./level-up";
+import { answerSay, LEVEL_UP_COPY, levelStep, part12Spots, quickWinSay, type SayLine } from "./level-up";
 import type { QuickWin } from "./quick-wins";
 import type { Explanation } from "./types";
 
@@ -115,7 +115,7 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   if (e.quickWins.length > 0) {
     const q = e.quickWins[0];
     main = itemOfQuickWin(e, q, demo);
-    const words = QUICK_WIN_SAY[q.id] ?? (q.id === "QW-2-MISSQ" ? answerSay("2", q.question ?? null) : null);
+    const words = quickWinSay(q.id, e.analysis.facts.languageLevel) ?? (q.id === "QW-2-MISSQ" ? answerSay("2", q.question ?? null) : null);
     say = words ? [words] : [];
     better = betterOf(stored?.better, q.quote, reasonFor(q.cap)?.modelAnswer ?? null);
   } else if (e.reasons.some((x) => usable(x, e.analysis.band))) {

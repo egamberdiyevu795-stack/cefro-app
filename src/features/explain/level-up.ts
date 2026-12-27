@@ -206,3 +206,9 @@ export const QUICK_WIN_SAY: Record<QuickWinId, SayLine | null> = {
   "QW-3-NOLINKERS": { pattern: "On the one hand, … What’s more, … On the other hand, …", example: "On the one hand, phones are useful. What’s more, they keep children safe. On the other hand, they distract students.", where: "fikrlar orasida", gaps: ["1-fikr", "2-fikr", "qarshi fikr"], uz: "Bir tomondan, … Bundan tashqari, … Boshqa tomondan, …", exampleUz: "Bir tomondan, telefon foydali. Bundan tashqari, u bolalarni xavfsiz saqlaydi. Boshqa tomondan, u o’quvchilarni chalg’itadi." },
   "QW-3-NOOPINION": { pattern: "Taking everything into account, I believe that …, because …", example: "Taking everything into account, I believe that the advantages are more important, because safety comes first.", where: "oxirida", gaps: ["fikringiz", "sabab"], uz: "Hammasini hisobga olsak, menimcha, …, chunki …", exampleUz: "Hammasini hisobga olsak, menimcha, foydali tomonlari muhimroq, chunki xavfsizlik birinchi o’rinda." },
 };
+
+/** Below B2 the closing sentence is the approved line's own simple one (quick-win-copy.ts): "Taking everything into account" is C1 and too hard to memorise (Umid, 27 Dec). */
+const SIMPLE_OPINION: SayLine = { pattern: "In my opinion, …, because …", example: "In my opinion, the advantages are more important, because safety comes first.", where: "oxirida", gaps: ["fikringiz", "sabab"], uz: "Menimcha, …, chunki …", exampleUz: "Menimcha, foydali tomonlari muhimroq, chunki xavfsizlik birinchi o’rinda." };
+
+/** The sentence for a quick win, never more than one level above the student's own. */
+export const quickWinSay = (id: QuickWinId, level: string | undefined): SayLine | null => (id === "QW-3-NOOPINION" && (level === "below_B1" || level === "B1") ? SIMPLE_OPINION : QUICK_WIN_SAY[id]);

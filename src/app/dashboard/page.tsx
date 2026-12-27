@@ -24,6 +24,7 @@ import { PRICING_COPY } from "@/content/copy/uz";
 import { formatSom, tashkentDay } from "@/domain/pricing/offer";
 import { ContinueMockCard } from "@/features/full-mock/screens";
 import { LessonsCard } from "@/features/lesson-flow/LessonsCard";
+import { TodayCard } from "@/features/lesson-flow/TodayCard";
 import { homeLesson } from "@/features/lesson-flow/home-lesson";
 import { FeedbackCard } from "@/features/growth/FeedbackCard";
 import { GrowthLinks } from "@/features/growth/GrowthLinks";
@@ -68,7 +69,7 @@ import { asDemoTeacher, isDemoTeacherQuery, teacherLinks } from "@/features/teac
 import { YourClassesCard } from "@/features/teacher/sections";
 import { classSummary, type ClassSummary } from "@/features/teacher/view-model";
 import { DEMO_CLASS, demoClassStudents } from "@/server/demo/demo-teacher";
-import { accessLimitsOn, accessSummary } from "@/server/access/access-store";
+import { accessLimitsOn, accessSummary, dayPlanInMock, dayPlanOn } from "@/server/access/access-store";
 import { teacherLive } from "@/server/teacher/release";
 import { classWithStudents } from "@/server/teacher/teacher-service";
 import { listOwnClasses, userRole } from "@/server/teacher/teacher-store";
@@ -130,7 +131,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // Signed out (an anonymous browser, or nobody yet): the guest card on top. Mock mode is the demo account.
   // The reads below do not depend on each other, only on who is asking: start them together, not one after another
   // (each is a round trip to the database, and they used to add up before the page could show anything).
-  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven, access, lessonAccess, talk] = await Promise.all([
+  const [signedIn, role, inProgress, realAttempts, realExamDate, realMocks, lessonProgress, part2FeedbackGiven, access, lessonAccess, talk, dayPlan] = await Promise.all([
     mock ? true : isSignedIn(),
     userId && teacherLive() ? userRole(userId) : null,
     userId && fullMockLive() ? findInProgressMock(userId) : null,
@@ -144,6 +145,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     userId && !mock ? lessonAccessFor(userId, now) : null,
     // Cefro bilan suhbat: only who may use it sees the card (server/voice-chat/access.ts).
     !mock && canTalkToCefro(userId),
+    // The daily plan (Admin → New users, 27 Dec). Mock mode: `?reja=1` / `?reja=0` (dayPlanInMock).
+    mock ? dayPlanInMock(query.reja) : dayPlanOn(),
   ]);
   // The one free full mock is this student's free scoring (no free practice answer left): the first button opens it.
   const freeMock = access !== null && access.practiceLeft === 0 && access.mocksLeft !== 0;
@@ -245,7 +248,16 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const afterIntro = nextStep !== null && view === "first_visit"; // nothing answered yet: like a brand-new student, no empty reports
   const topRow = columns || newcomer || nextStep !== null;
   const place = columns ? "lg:order-none" : "lg:col-span-2";
-  const lessonsCard = !isTeacher && <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} main={lessonMain} className={cx("order-first", topRow ? "lg:order-none" : place)} />;
+  // The daily plan (27 Dec): Home's main lesson card is the "Bugun" card (it shows the lessons card itself until the
+  // introduction is done).
+  const todayCard = dayPlan && lessonMain;
+  const lessonsCard =
+    !isTeacher &&
+    (todayCard ? (
+      <TodayCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className={cx("order-first", topRow ? "lg:order-none" : place)} />
+    ) : (
+      <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} main={lessonMain} className={cx("order-first", topRow ? "lg:order-none" : place)} />
+    ));
   // The full mock (owner, 26 Dec). Black only when no lesson is left to lead with.
   const homeMock = !isTeacher && mockInProgress === null && (mock || fullMockLive()) && (
     <HomeMockCard left={access ? access.mocksLeft : null} primary={!lessonMain && !quietFirst} mock={mock} className={newcomer || nextStep ? "order-3 lg:order-none" : "order-1 lg:order-none"} />

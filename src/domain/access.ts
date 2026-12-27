@@ -39,6 +39,11 @@ export interface AccessSettings {
    * accounts never get it, so switching it on costs nothing for the students already here.
    */
   newStudentFreeMockFrom: string | null;
+  /**
+   * The daily plan (Umid, 27 Dec): the Darslar tab as part cards with the lessons grouped into days, Home's "Bugun" card and
+   * the day-end card after a day's last lesson. On by default; the owner switches it off to go back to the old pages.
+   */
+  dayPlan: boolean;
 }
 
 /** Owner, 9 Dec 2026: every account gets ONE free full mock, one time only, and no free practice answers a day (migration 0024 stores the same). */
@@ -50,6 +55,7 @@ export const DEFAULT_ACCESS_SETTINGS: AccessSettings = {
   inviteEvery: DEFAULT_INVITE_EVERY,
   supportTelegram: "eu_o5",
   newStudentFreeMockFrom: null,
+  dayPlan: true,
 };
 
 /** The keys of `app_settings` rows. */
@@ -63,6 +69,8 @@ export const SETTING_KEYS = {
   supportTelegram: "support_telegram",
   /** An ISO time, or "" for off. */
   newStudentFreeMockFrom: "new_student_free_mock_from",
+  /** "1" on, "0" off; missing: the default. */
+  dayPlan: "day_plan",
 } as const;
 
 /** The highest number the admin panel accepts for an amount. */
@@ -193,6 +201,7 @@ export function settingsFromRows(rows: readonly { key: string; value: string }[]
     inviteEvery: parseInviteEvery(get(SETTING_KEYS.inviteEvery)) ?? DEFAULT_ACCESS_SETTINGS.inviteEvery,
     supportTelegram: normaliseTelegram(get(SETTING_KEYS.supportTelegram)) ?? DEFAULT_ACCESS_SETTINGS.supportTelegram,
     newStudentFreeMockFrom: parseInstant(get(SETTING_KEYS.newStudentFreeMockFrom)),
+    dayPlan: get(SETTING_KEYS.dayPlan) === "0" ? false : get(SETTING_KEYS.dayPlan) === "1" ? true : DEFAULT_ACCESS_SETTINGS.dayPlan,
   };
 }
 

@@ -53,6 +53,8 @@ export default defineConfig({
       CEFRO_TEST_TEACHER_LIVE: "1",
       CEFRO_TEST_FULL_MOCK_LIVE: "1",
       CEFRO_TEST_CLIENT_IP: "1",
+      // The daily plan (27 Dec): these suites check the pages without it.
+      DAY_PLAN: "off",
       TRANSCRIPTION_PROVIDER: "mock",
       EVALUATION_PROVIDER: "mock",
       DATABASE_PATH: `./data/e2e/${runId}.db`,

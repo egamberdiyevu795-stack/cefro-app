@@ -1,0 +1,79 @@
+import type { ExamPartId } from "@/domain/speaking/exam-part";
+
+/**
+ * The daily plan (Umid, 27 Dec): each part's existing lessons grouped into days of about 10–20 minutes, 13 days in all
+ * (Part 1.1: 4, Part 1.2: 3, Part 2: 3, Part 3: 3). No lesson changes: a day is only a group of the lessons the maps
+ * already list (content/lesson-flow/map.ts), in their order. Every lesson is in exactly one day (day-plan.test.ts checks).
+ *
+ * DRAFT: every Uzbek title here waits for Umid's approval.
+ */
+export interface PlanDay {
+  /** The day's name on the cards: what the student learns that day. */
+  title: string;
+  /** The lesson steps of that day, in order. */
+  steps: readonly string[];
+}
+
+export const DAY_PLAN: Record<ExamPartId, readonly PlanDay[]> = {
+  "1.1": [
+    { title: "Ikki sir va javob formulasi", steps: ["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2"] },
+    { title: "5 ta kuchli tuzilma", steps: ["part-1-1-lesson-3"] },
+    { title: "O‘z javoblaringiz", steps: ["part-1-1-lesson-4a", "part-1-1-lesson-4b"] },
+    { title: "Imtihon kuni va yakuniy sinov", steps: ["part-1-1-lesson-5", "part-1-1-lesson-6", "part-1-1-lesson-7"] },
+  ],
+  "1.2": [
+    { title: "Ikki sir va rasm skeleti", steps: ["part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2"] },
+    { title: "Uchta savol turi", steps: ["part-1-2-lesson-3", "part-1-2-lesson-4"] },
+    { title: "Imtihon kuni va yakuniy sinov", steps: ["part-1-2-lesson-5", "part-1-2-lesson-6", "part-1-2-lesson-7"] },
+  ],
+  "2": [
+    { title: "Uchta savol va javob boshi", steps: ["part-2-lesson-0", "part-2-lesson-1", "part-2-lesson-2"] },
+    { title: "Javob o‘rtasi va oxiri", steps: ["part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4"] },
+    { title: "Ko‘prik, mashq va yakuniy sinov", steps: ["part-2-lesson-5", "part-2-lesson-bridge", "part-2-lesson-6", "part-2-lesson-7", "part-2-lesson-8"] },
+  ],
+  "3": [
+    { title: "Ikki sir va skelet", steps: ["part-3-lesson-0", "part-3-lesson-1", "part-3-lesson-2a", "part-3-lesson-2b"] },
+    { title: "Fikrni kengaytirish va to‘liq javob", steps: ["part-3-lesson-3", "part-3-lesson-4"] },
+    { title: "Imtihon kuni va yakuniy sinov", steps: ["part-3-lesson-5", "part-3-lesson-6"] },
+  ],
+};
+
+/** The parts in the order the cards show them. */
+export const PLAN_PART_ORDER: readonly ExamPartId[] = ["1.1", "1.2", "2", "3"];
+
+/**
+ * DRAFT (Umid writes the final words): the daily plan's lines. One place, so he can edit them all at once.
+ */
+export const DAY_PLAN_COPY = {
+  pageTitle: "Darslar",
+  order: "Tartib",
+  total: (doneDays: number, totalDays: number) => `Jami ${doneDays} / ${totalDays} kun`,
+  goal: (points: number) => `Maqsad: ${points} ball`,
+  daysDone: (done: number, total: number) => `${done} / ${total} kun o‘tildi`,
+  recommended: "Tavsiya",
+  dayLabel: (n: number) => `${n}-kun`,
+  lessons: (count: number) => `${count} ta dars`,
+  minutes: (m: number) => `${m} daq`,
+  start: "Boshlash",
+  continue: "Davom etish",
+  introTitle: "Avval: Speakingga tanishtiruv",
+  introLine: "Imtihon qanday baholanishi va rejangiz · 5 daq",
+  pickerTitle: "Qaysi partdan boshlaysiz?",
+  pickerLine: "Istalgan vaqtda o‘zgartirsa bo‘ladi.",
+  pickerWhy: { "1.1": "Shaxsiy savollar", "1.2": "Qayerdan boshlashni bilmasangiz", "2": "Uzun javob", "3": "Fikr bildirish" } as Record<ExamPartId, string>,
+  pickerDays: (n: number) => `${n} kun`,
+  save: "Saqlash",
+  aboutMinutes: (m: number) => `~${m} daqiqa`,
+  weekDone: ", dars qilingan",
+  // Home
+  todayOf: (n: number, total: number) => `Bugun · ${n}-kun / ${total}`,
+  weekTitle: "Bu hafta",
+  streak: (days: number) => `${days} kun ketma-ket`,
+  tomorrow: "Ertaga",
+  allLessons: "Barcha darslar",
+  doneToday: "Bugungi kun tugadi",
+  startTomorrowNow: "Ertangi darsni hozir boshlash",
+  // Day end (after a lesson)
+  dayFinished: (n: number) => `${n}-kun tugadi`,
+  tomorrowCard: (n: number) => `Ertaga · ${n}-kun`,
+} as const;

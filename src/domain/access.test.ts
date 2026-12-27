@@ -19,7 +19,7 @@ import {
   uzDayStart,
 } from "./access";
 
-const S = { freeMocks: 1, freePracticeByPart: perPart(() => 3), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null };
+const S = { freeMocks: 1, freePracticeByPart: perPart(() => 3), freeRetries: 0, inviteEvery: 5, supportTelegram: "eu_o5", newStudentFreeMockFrom: null, dayPlan: true };
 /** `total` answers today, all of them Part 2. */
 const used = (total: number) => ({ total, byPart: { ...NO_PRACTICE_USED.byPart, "2": total } });
 
@@ -71,7 +71,14 @@ describe("settings", () => {
       inviteEvery: DEFAULT_ACCESS_SETTINGS.inviteEvery,
       supportTelegram: "cefro_help",
       newStudentFreeMockFrom: null,
+      dayPlan: true,
     });
+  });
+
+  it("the daily plan is on unless the owner saved it off", () => {
+    expect(settingsFromRows([{ key: "day_plan", value: "0" }]).dayPlan).toBe(false);
+    expect(settingsFromRows([{ key: "day_plan", value: "1" }]).dayPlan).toBe(true);
+    expect(settingsFromRows([{ key: "day_plan", value: "x" }]).dayPlan).toBe(true);
   });
 
   it("amounts are whole numbers 0–1000; Telegram usernames in any usual form", () => {

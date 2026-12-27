@@ -20,5 +20,12 @@ export const GROWTH_EVENTS = [
   "lesson_screen",
   // The day's goal of 3 finished lessons reached (DailyGoal.tsx, 13 Dec). Properties: lessons, step.
   "daily_goal_reached",
+  // The daily plan (27 Dec). day_completed: a day's last lesson finished (DayEnd.tsx; part, day). day_plan_swiped: the part
+  // cards on Darslar swiped, once a visit (to_part). day_plan_start_tapped: a day's start button (part, day, from: home |
+  // darslar). day_plan_order_changed: "Tartib" saved another first part (from_part, to_part).
+  "day_completed",
+  "day_plan_swiped",
+  "day_plan_start_tapped",
+  "day_plan_order_changed",
 ] as const;
 export type GrowthEvent = (typeof GROWTH_EVENTS)[number];

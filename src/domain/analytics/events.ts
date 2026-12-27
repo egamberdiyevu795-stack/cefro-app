@@ -27,6 +27,8 @@ export const CLIENT_EVENT_NAMES = [
   "part2_lesson_done",
   /** The free speech check stopped because the connection dropped (twice) or the phone was offline: how often it happens. */
   "speech_network_stop",
+  "speak_retry",
+  "speak_failed",
   /** A timed lesson take ended: checked by the free speech check, or a self-check and why (15 Dec, Android reports). */
   "speech_check_outcome",
   /** Part 2 lesson 6: the student tapped "Ko’rish" to see the MIDDLE cue of a hard card. */

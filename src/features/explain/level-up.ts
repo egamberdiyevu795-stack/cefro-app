@@ -10,7 +10,7 @@ import type { QuickWinId } from "./quick-win-copy";
  * the like) has no shortcut: the general lines stay.
  *
  * DRAFT Uzbek and DRAFT sentences until Umid approves them. The problem and action lines are built from his own words of
- * 26 Dec: "5 ball olish uchun buning o‘zi yetarli emas … gaplaringiz ichida bitta-ikkita C1 darajadagi gaplarni ishlating".
+ * 26 Dec: "5 ball olish uchun buning o’zi yetarli emas … gaplaringiz ichida bitta-ikkita C1 darajadagi gaplarni ishlating".
  */
 
 export interface SayLine {
@@ -91,7 +91,7 @@ const STEPS: Record<ExamPartId, Readonly<Record<string, LevelStep>>> = {
       from: "A2",
       to: "A2 dan yuqori",
       say: [
-        { pattern: "I have been … for … years.", example: "I have been living in Tashkent for ten years.", where: "o‘zingiz haqingizdagi savolda", gaps: ["nima qilyapsiz", "nechta"], uz: "Men … yildan beri … kelaman.", exampleUz: "Men o’n yildan beri Toshkentda yashab kelaman." },
+        { pattern: "I have been … for … years.", example: "I have been living in Tashkent for ten years.", where: "o’zingiz haqingizdagi savolda", gaps: ["nima qilyapsiz", "nechta"], uz: "Men … yildan beri … kelaman.", exampleUz: "Men o’n yildan beri Toshkentda yashab kelaman." },
         { pattern: "…, which is …", example: "It’s a historic city, which is famous for the Registan.", where: "biror joy yoki narsani aytganda", gaps: ["joy yoki narsa", "u qanday"], uz: "…, u …", exampleUz: "Bu tarixiy shahar, u Registon bilan mashhur." },
       ],
     },
@@ -119,8 +119,8 @@ const STEPS: Record<ExamPartId, Readonly<Record<string, LevelStep>>> = {
       from: "B1",
       to: "B2",
       say: [
-        { pattern: "If … had not …, I would never have …", example: "If my teacher had not given me this advice, I would never have started learning English.", where: "hikoyaning o‘rtasida", gaps: ["kim", "nima qilgan", "nima bo’lardi"], uz: "Agar … bo’lmaganida, men hech qachon … qilmagan bo’lardim.", exampleUz: "Agar ustozim menga bu maslahatni bermaganida, men hech qachon ingliz tilini o’rganishni boshlamagan bo’lardim." },
-        { pattern: "Although it was not easy, I …", example: "Although it was not easy, I studied for three hours every day.", where: "hikoyaning o‘rtasida", gaps: ["nima qildingiz"], uz: "Oson bo’lmasa ham, men …", exampleUz: "Oson bo’lmasa ham, men har kuni uch soat o’qidim." },
+        { pattern: "If … had not …, I would never have …", example: "If my teacher had not given me this advice, I would never have started learning English.", where: "hikoyaning o’rtasida", gaps: ["kim", "nima qilgan", "nima bo’lardi"], uz: "Agar … bo’lmaganida, men hech qachon … qilmagan bo’lardim.", exampleUz: "Agar ustozim menga bu maslahatni bermaganida, men hech qachon ingliz tilini o’rganishni boshlamagan bo’lardim." },
+        { pattern: "Although it was not easy, I …", example: "Although it was not easy, I studied for three hours every day.", where: "hikoyaning o’rtasida", gaps: ["nima qildingiz"], uz: "Oson bo’lmasa ham, men …", exampleUz: "Oson bo’lmasa ham, men har kuni uch soat o’qidim." },
       ],
     },
     B2: {
@@ -146,7 +146,7 @@ const STEPS: Record<ExamPartId, Readonly<Record<string, LevelStep>>> = {
       from: "B2",
       to: "C1",
       say: [
-        { pattern: "While it is true that …, it cannot be denied that …", example: "While it is true that phones are useful, it cannot be denied that they distract students.", where: "AGAINST ga o‘tishda", gaps: ["1-tomon", "2-tomon"], uz: "… to’g’ri bo’lsa ham, …ni inkor qilib bo’lmaydi.", exampleUz: "Telefon foydali ekani to’g’ri bo’lsa ham, u o’quvchilarni chalg’itishini inkor qilib bo’lmaydi." },
+        { pattern: "While it is true that …, it cannot be denied that …", example: "While it is true that phones are useful, it cannot be denied that they distract students.", where: "AGAINST ga o’tishda", gaps: ["1-tomon", "2-tomon"], uz: "… to’g’ri bo’lsa ham, …ni inkor qilib bo’lmaydi.", exampleUz: "Telefon foydali ekani to’g’ri bo’lsa ham, u o’quvchilarni chalg’itishini inkor qilib bo’lmaydi." },
         { pattern: "Taking everything into account, I believe that …, because …", example: "Taking everything into account, I believe that the advantages are more important, because safety comes first.", where: "xulosada", gaps: ["fikringiz", "sabab"], uz: "Hammasini hisobga olsak, menimcha, …, chunki …", exampleUz: "Hammasini hisobga olsak, menimcha, foydali tomonlari muhimroq, chunki xavfsizlik birinchi o’rinda." },
       ],
     },
@@ -158,7 +158,7 @@ export const levelStep = (part: ExamPartId, level: string | undefined): LevelSte
 /** Why this score, and what to do: from Umid's words. */
 export const LEVEL_UP_COPY = {
   title: (next: number) => `${next} ball uchun nima kerak?`,
-  problem: (from: string, next: number) => `Siz ${from} darajada gapirdingiz, ${next} ball uchun esa buning o‘zi yetarli emas.`,
+  problem: (from: string, next: number) => `Siz ${from} darajada gapirdingiz, ${next} ball uchun esa buning o’zi yetarli emas.`,
   action: (to: string) => `Gaplaringiz ichida bitta-ikkita ${to} darajadagi gapni ishlating.`,
   sayTitle: "Mana shu gaplar:",
   /** The result page's own lines (Umid's text, 26 Dec). `answered`: every question got an answer. */

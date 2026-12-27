@@ -6,7 +6,7 @@ import { MOCK_PARTS } from "@/domain/speaking/full-mock";
 import { demoMockOptions, demoMockResult, type DemoMockOptions } from "@/server/demo/demo-mock";
 import { MockResult } from "./MockResult";
 import { NOT_DONE_PART, teacherRatingOf, type MockPartSource, type MockResultSource } from "./part-source";
-import { bandsOf, buildMockResultView, teacherEstimate, weakestPart } from "./view-model";
+import { bandsOf, buildMockResultView, teacherEstimate, mockQuickWinsOf, partToRaise, weakestPart } from "./view-model";
 
 const LABELS = ["Below", "Lower A", "Higher A", "Lower B", "Higher B", "Above"].map((label, band) => ({ band, label }));
 
@@ -328,5 +328,35 @@ describe("a full mock whose Part 3 reads the prompts (Umid approved p3_reads_pro
     const { isApproved } = await import("@/features/shortcuts/approval");
     for (const id of ["p11_first_sentence", "p12_one_picture", "p12_better_words", "p12_wrong_template", "p3_no_intro_conclusion"] as const) expect(isApproved(id), id).toBe(false);
     for (const id of ["p11_unanswered", "p11_language_a2", "q2_missing", "story_off_card", "language_b1", "p3_one_side", "p3_reads_prompts", "p3_against_late"] as const) expect(isApproved(id), id).toBe(true);
+  });
+});
+
+describe("which part the mock's advice leads with (27 Dec)", () => {
+  /** The demo mock with other bands; every quick win gains `gain` points (0: fixing it does not change the score). */
+  const withBands = async (bands: [number, number, number, number], gains: [number, number, number, number] = [0, 0, 0, 0]) => {
+    const demo = await demoMockResult();
+    return MOCK_PARTS.map((id, i): MockPartSource => {
+      const p = demo.parts.find((x) => x.part === id)!;
+      const e = p.explanation!;
+      return { ...p, explanation: { ...e, analysis: { ...e.analysis, band: bands[i], bandMax: id === "3" ? 6 : 5 }, quickWins: e.quickWins.map((q) => ({ ...q, gain: gains[i] })) } };
+    });
+  };
+  const lead = (parts: MockPartSource[]) => mockQuickWinsOf(parts).report?.part;
+
+  it("a mistake that gains nothing in a full part never leads over a part that can go up", async () => {
+    const parts = await withBands([5, 4, 2, 3]);
+    expect(parts.every((p) => p.explanation!.quickWins.length > 0)).toBe(true);
+    expect(lead(parts)).toBe("2");
+    expect(mockQuickWinsOf(parts).quickWin?.part).toBe("2");
+  });
+  it("Part 2 and Part 3 both one point short: Part 2, the easier one", async () => {
+    expect(lead(await withBands([5, 4, 2, 2]))).toBe("2");
+  });
+  it("a quick win that gains a point still leads", async () => {
+    expect(lead(await withBands([5, 4, 2, 3], [0, 0, 0, 1]))).toBe("3");
+  });
+  it("everything on the plan: the easiest part that is not full yet, and nothing when all are full", async () => {
+    expect(partToRaise(await withBands([5, 4, 3, 3]))).toBe("1.2");
+    expect(partToRaise(await withBands([5, 5, 5, 6]))).toBeNull();
   });
 });

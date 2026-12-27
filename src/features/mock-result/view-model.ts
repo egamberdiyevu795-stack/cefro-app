@@ -23,7 +23,8 @@ import { lessonLine, type LessonPick } from "@/features/explain/lesson-rule";
 import { buildPlan, type Plan } from "@/features/explain/plan";
 import { QUICK_WIN_UI } from "@/features/explain/quick-win-copy";
 import { pickMockQuickWin, type QuickWin } from "@/features/explain/quick-wins";
-import { mockTeacherReportOf, type TeacherReport } from "@/features/explain/teacher-report";
+import { DEFAULT_PLAN, PLAN_PARTS } from "@/domain/speaking/score-plan";
+import { mockTeacherReportOf, teacherReportOf, type TeacherReport } from "@/features/explain/teacher-report";
 import type { ShortcutView } from "@/features/shortcuts";
 import type { MockPartSource, MockResultSource, NotScoredReason, PartFix } from "./part-source";
 
@@ -206,14 +207,30 @@ function furthestBelowTarget(parts: readonly MockPartSource[]): MockPartSource |
   return best;
 }
 
+/**
+ * The part the mock's advice leads with when no quick win gains a point: the one furthest below the score plan every student
+ * starts from (5-4-3-3), then any part that can still go up. A tie goes to the earlier part, which is easier to score in.
+ * Only parts with something to advise. Null when every part is full or has nothing to say.
+ */
+export function partToRaise(parts: readonly MockPartSource[]): ExamPartId | null {
+  const open = parts.flatMap((p) => {
+    if (!p.explanation || !teacherReportOf(p.explanation)) return [];
+    const { band, bandMax } = p.explanation.analysis;
+    const goal = DEFAULT_PLAN[PLAN_PARTS.findIndex((x) => x.part === p.part)];
+    return band < bandMax ? [{ part: p.part, gap: Math.max(0, goal - band) }] : [];
+  });
+  return open.reduce<(typeof open)[number] | null>((best, p) => (!best || p.gap > best.gap ? p : best), null)?.part ?? null;
+}
+
 export function mockQuickWinsOf(parts: readonly MockPartSource[]): MockQuickWinsView {
   const withQuickWins = parts.filter((p) => p.explanation).map((p) => ({ part: p.part, quickWins: p.explanation!.quickWins }));
-  const picked = pickMockQuickWin(withQuickWins);
+  const gains = pickMockQuickWin(withQuickWins);
+  const mainPart = gains?.part ?? partToRaise(parts);
+  const picked = gains ?? withQuickWins.find((p) => p.part === mainPart)?.quickWins[0] ?? null;
   const total = withQuickWins.reduce((n, p) => n + p.quickWins.length, 0);
   const moreCount = Math.max(0, total - (picked ? 1 : 0));
   const lessonPart = furthestBelowTarget(parts);
   const lesson = lessonPart?.explanation?.lessons[0] ?? null;
-  const mainPart = picked?.part ?? lessonPart?.part ?? null;
   const report = mockTeacherReportOf(parts.map((p) => ({ part: p.part, explanation: p.explanation ?? null })), mainPart, { partLabel: examPartLabel });
   return {
     report,

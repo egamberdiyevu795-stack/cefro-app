@@ -190,10 +190,10 @@ export function weaknessesOf(stored: StoredQuickWins | null | undefined): Weakne
 
 /**
  * The one quick win of a full mock: the biggest point gain from any part. Tie: structure before language, then exam order.
- * Null when no part has one.
+ * Null when none of them gains a point (27 Dec): a mistake in a part already at 5 of 5 must not lead the mock's advice.
  */
 export function pickMockQuickWin(parts: readonly { part: ExamPartId; quickWins: readonly QuickWin[] }[]): QuickWin | null {
-  const all = parts.flatMap((p) => p.quickWins);
+  const all = parts.flatMap((p) => p.quickWins).filter((q) => q.gain > 0);
   if (all.length === 0) return null;
   return [...all].sort((a, b) => b.gain - a.gain || structureFirst(a.cap) - structureFirst(b.cap) || EXAM_PART_IDS.indexOf(a.part) - EXAM_PART_IDS.indexOf(b.part) || ORDER(a.id) - ORDER(b.id))[0];
 }

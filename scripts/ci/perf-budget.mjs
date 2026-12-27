@@ -23,8 +23,12 @@ import { gzipSync } from "node:zlib";
 
 /** KB, gzip. 13 Dec: 154 KB after making PostHog lazy (was 287 KB). */
 const JS_BUDGET_KB = 175;
-/** KB, gzip. 15 Dec: about 43 KB for the home page with the stylesheet inlined (faster first paint on Android than a separate file, measured). */
-const HTML_BUDGET_KB = 55;
+/**
+ * KB, gzip. 15 Dec: about 43 KB for the home page with the stylesheet inlined (faster first paint on Android than a separate file, measured).
+ * 27 Dec: 56. Home (demo mode) was at exactly 55.0 KB; the daily plan's "Bugun" card adds about 0.1 KB to it (its own styles
+ * are written into the Darslar page only, so the other pages did not grow).
+ */
+const HTML_BUDGET_KB = 56;
 const PAGES = ["/", "/nega-bepul"];
 /**
  * KB, gzip. The signed-in app pages, measured in demo mode (`?mock=1`: same components, no database or secrets). 16 Dec:

@@ -50,7 +50,7 @@ export function TodayCard({ owner, demo, server, className }: { owner: string; d
           <span className="text-label text-fg-muted">{COPY.weekTitle}</span>
           {inRow > 0 && <span className="text-label font-semibold text-accent-strong">{COPY.streak(inRow)}</span>}
         </div>
-        <ol className="mt-2 grid grid-cols-7 gap-1.5 text-center" aria-label={COPY.weekTitle}>
+        <ol className="mt-2 grid gap-1.5 text-center" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }} aria-label={COPY.weekTitle}>
           {week.map((d) => (
             <li key={d.label} className="flex flex-col items-center gap-1.5">
               <span className="text-caption text-fg-muted">{d.label}</span>
@@ -75,7 +75,7 @@ export function TodayCard({ owner, demo, server, className }: { owner: string; d
             <span key={i} className={cx("h-1.5 flex-1 rounded-full", i < view.doneDays ? "bg-accent" : i === view.doneDays && !doneToday ? "bg-fg" : "bg-well")} />
           ))}
         </span>
-        <p className="mt-4 text-caption font-semibold tracking-[0.04em] text-fg-muted">
+        <p className="mt-4 text-caption font-semibold text-fg-muted">
           {doneToday ? `${COPY.tomorrow.toUpperCase()} · ` : ""}
           {examPartLabel(day.part).toUpperCase()}
         </p>
@@ -89,7 +89,7 @@ export function TodayCard({ owner, demo, server, className }: { owner: string; d
               const done = Boolean(progress.done[l.step]);
               return (
                 <li key={l.step} className={cx("flex items-center gap-3 py-2.5", i < day.lessons.length - 1 && "border-b border-line")}>
-                  <span className={cx("flex size-6 shrink-0 items-center justify-center rounded-full", done ? "bg-accent text-white" : "border-2 border-selected")}>
+                  <span className={cx("flex size-6 shrink-0 items-center justify-center rounded-full", done ? "bg-accent text-white" : "border-2")} style={done ? undefined : { borderColor: "var(--color-selected)" }}>
                     {done && <Icon name="check" size={12} />}
                   </span>
                   <span className={cx("flex-1 text-body", done ? "text-fg-muted" : "text-fg")}>{l.title}</span>
@@ -102,7 +102,7 @@ export function TodayCard({ owner, demo, server, className }: { owner: string; d
         <StartButton day={day} href={link(day.href)} label={doneToday ? COPY.startTomorrowNow : day.started || day.doneLessons > 0 ? COPY.continue : COPY.start} />
       </div>
 
-      <div className="-mb-1 border-t border-line">
+      <div className="border-t border-line">
         {tomorrow && (
           <p className="flex items-center gap-3 border-b border-line py-3">
             <span className="w-14 text-label text-fg-muted">{COPY.tomorrow}</span>

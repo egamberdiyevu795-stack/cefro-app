@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DAY_PLAN, PLAN_PART_ORDER } from "@/content/lesson-flow/day-plan";
+import { DAY_PLAN, INTRO_STEP, PLAN_PART_NAMES, PLAN_PART_ORDER } from "@/content/lesson-flow/day-plan";
+import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
+import { PART_NAMES } from "@/features/dashboard/progress";
 import { chosenPart, dayEndView, PART_MAPS, partPlan, partsInOrder, streak, todayView, TOTAL_DAYS, weekStrip } from "./day-plan";
 
 // Sunday 27 Dec 2026, 12:00 in Tashkent (07:00 UTC).
@@ -14,6 +16,10 @@ describe("the day plan's content", () => {
     }
   });
   it("has 13 days", () => expect(TOTAL_DAYS).toBe(13));
+  it("keeps its copies of the intro step and the part names in step with the originals", () => {
+    expect(INTRO_STEP).toBe(SPEAKING_INTRO_STEP);
+    expect(PLAN_PART_NAMES).toEqual(PART_NAMES);
+  });
 });
 
 describe("partPlan", () => {

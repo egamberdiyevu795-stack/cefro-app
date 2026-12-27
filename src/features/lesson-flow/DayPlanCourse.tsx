@@ -3,14 +3,12 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Card, Icon, PageTitle, PillButton, cx } from "@/components/ds";
-import { DAY_PLAN_COPY as COPY, PLAN_PART_ORDER } from "@/content/lesson-flow/day-plan";
-import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
+import { DAY_PLAN_COPY as COPY, INTRO_STEP, PLAN_PART_NAMES as PART_NAMES, PLAN_PART_ORDER } from "@/content/lesson-flow/day-plan";
 import type { LessonProgress } from "@/domain/lessons/progress";
 import { parsePlan, PLAN_PARTS } from "@/domain/speaking/score-plan";
 import { examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
-import { PART_NAMES } from "@/features/dashboard/progress";
 import { mockLink } from "@/features/demo/demo-mode";
-import { growthEvent } from "@/features/growth/events";
+import { onPostHog } from "@/features/growth/posthog-client";
 import { useLessonProgress } from "./LessonsMap";
 import { chosenPart, DEFAULT_PART, doneDaysTotal, partPlan, partsInOrder, TOTAL_DAYS, type DayView } from "./day-plan";
 import { readStore, saveStartPart } from "./progress";
@@ -29,11 +27,25 @@ const NUDGE_KEY = "cefro.dayPlan.nudged.v1";
 const CARD_STEP = 312; // card width 300 + gap 12
 
 /**
+ * This page's own styles, written into the page (not globals.css, which every page inlines): the row of cards snaps and has
+ * no scrollbar; the chosen card settles back to full size on the one curve; the sheet's backdrop. Reduce motion: none of it moves.
+ */
+const STYLES = `.day-plan-strip{scrollbar-width:none;scroll-behavior:smooth}
+.day-plan-strip::-webkit-scrollbar{display:none}
+.day-plan-card,.day-plan-dot{transition:transform .3s var(--ease-settle),opacity .3s,width .3s var(--ease-settle)}
+.day-plan-sheet::backdrop{background:rgb(21 21 23/.4)}
+@media (prefers-reduced-motion:reduce){.day-plan-card,.day-plan-dot{transition:none}.day-plan-strip{scroll-behavior:auto}}`;
+
+/**
  * The Darslar tab with the daily plan on (Umid, 27 Dec; design 5C): one card per part that the student swipes, which snaps
  * to the nearest card, and below it the chosen part's days, today's with "Boshlash". "Tartib" sets the part that comes
  * first (the same choice as the last screen of "Speakingga tanishtiruv"). Nothing is locked: every day opens.
  */
 export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: boolean; server?: LessonProgress }) {
+  // PostHog directly (not features/growth/events, which brings more code to this page); the demo sends nothing.
+  const growthEvent = (name: string, properties: Record<string, string | number>) => {
+    if (!demo) onPostHog((posthog) => posthog.capture(name, properties));
+  };
   const progress = useLessonProgress(owner, server);
   const input = { done: progress?.done ?? {}, resumeAt: progress?.resumeAt ?? {} };
   const first = chosenPart(progress?.start, input);
@@ -92,10 +104,11 @@ export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: bo
   const part = parts[active] ?? first;
   const plan = partPlan(part, input);
   const doneDays = doneDaysTotal(input);
-  const introDone = Boolean(progress?.done[SPEAKING_INTRO_STEP]);
+  const introDone = Boolean(progress?.done[INTRO_STEP]);
 
   return (
     <div className="grid grid-cols-1 gap-4" data-testid="day-plan" lang="uz">
+      <style>{STYLES}</style>
       <div className="flex items-center justify-between gap-3">
         <div>
           <PageTitle>{COPY.pageTitle}</PageTitle>
@@ -109,7 +122,7 @@ export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: bo
       </div>
 
       {progress && !introDone && (
-        <Link href={link(`/learn/${SPEAKING_INTRO_STEP}`)} className="flex min-h-16 items-center gap-3 rounded-card bg-card p-4 shadow-card" data-testid="day-plan-intro">
+        <Link href={link(`/learn/${INTRO_STEP}`)} className="flex min-h-16 items-center gap-3 rounded-card bg-card p-4 shadow-card" data-testid="day-plan-intro">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
             <Icon name="book" size={18} />
           </span>
@@ -121,12 +134,12 @@ export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: bo
         </Link>
       )}
 
-      <div className="-mx-4 md:mx-0">
+      <div style={{ marginInline: -16 }}>
         <div
           ref={strip}
           onScroll={onScroll}
-          className="day-plan-strip flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-2 pl-4 pr-[calc(100%-316px)] md:pl-0"
-          style={{ scrollPaddingLeft: 16 }}
+          className="day-plan-strip flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 pl-4"
+          style={{ scrollPaddingLeft: 16, paddingRight: "calc(100% - 316px)" }}
           data-testid="day-plan-cards"
         >
           {parts.map((p, i) => {
@@ -141,11 +154,11 @@ export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: bo
                 aria-pressed={on}
                 aria-label={`${examPartLabel(p)}, ${PART_NAMES[p]}`}
                 className={cx(
-                  "day-plan-card flex h-44 w-[300px] shrink-0 snap-start flex-col justify-between rounded-card p-5 text-left",
+                  "day-plan-card flex h-44 shrink-0 flex-col justify-between rounded-card p-5 text-left",
                   CARD_TONE[p],
-                  on ? "scale-100 opacity-100" : "scale-[0.94] opacity-70",
+                  !on && "scale-[0.94] opacity-70",
                 )}
-                style={{ scrollSnapStop: "always" }}
+                style={{ width: 300, scrollSnapAlign: "start", scrollSnapStop: "always" }}
                 data-testid={`day-plan-card-${p.replace(".", "-")}`}
               >
                 <span className="flex w-full items-start justify-between gap-2">
@@ -153,7 +166,7 @@ export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: bo
                     <span className="block text-label opacity-80">{PART_NAMES[p]}</span>
                     <span className="block text-heading font-bold tracking-[-0.02em]">{examPartLabel(p)}</span>
                   </span>
-                  {p === RECOMMENDED && <span className="rounded-full bg-fg/10 px-2.5 py-1 text-caption font-semibold">{COPY.recommended}</span>}
+                  {p === RECOMMENDED && <span className="rounded-full px-2.5 py-1 text-caption font-semibold" style={{ background: "rgb(21 21 23 / 0.08)" }}>{COPY.recommended}</span>}
                 </span>
                 <span className="flex w-full items-center justify-between gap-2">
                   <span className="text-body font-semibold">{goal !== undefined ? COPY.goal(goal) : COPY.daysDone(pp.doneDays, pp.days.length)}</span>
@@ -165,7 +178,7 @@ export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: bo
         </div>
         <div className="mt-1 flex justify-center gap-1.5" aria-hidden="true">
           {parts.map((p, i) => (
-            <span key={p} className={cx("day-plan-dot h-1.5 rounded-full", i === active ? "w-[18px] bg-fg" : "w-1.5 bg-selected")} />
+            <span key={p} className={cx("day-plan-dot h-1.5 rounded-full", i === active ? "bg-fg" : "bg-selected")} style={{ width: i === active ? 18 : 6 }} />
           ))}
         </div>
       </div>
@@ -173,7 +186,7 @@ export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: bo
       <Card className="px-4 py-1.5" aria-label={`${examPartLabel(part)}: kunlar`} data-testid="day-plan-days">
         <ul>
           {plan.days.map((day, i) => (
-            <DayRow key={day.n} day={day} last={i === plan.days.length - 1} href={link(day.href)} />
+            <DayRow key={day.n} day={day} last={i === plan.days.length - 1} href={link(day.href)} onStart={() => growthEvent("day_plan_start_tapped", { part: day.part, day: day.n, from: "darslar" })} />
           ))}
         </ul>
       </Card>
@@ -198,7 +211,7 @@ export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: bo
   );
 }
 
-function DayRow({ day, last, href }: { day: DayView; last: boolean; href: string }) {
+function DayRow({ day, last, href, onStart }: { day: DayView; last: boolean; href: string; onStart: () => void }) {
   const today = day.state === "today";
   const done = day.state === "done";
   const meta = [COPY.dayLabel(day.n), day.lessons.length > 1 && COPY.lessons(day.lessons.length), COPY.minutes(day.minutes)].filter(Boolean).join(" · ");
@@ -222,7 +235,7 @@ function DayRow({ day, last, href }: { day: DayView; last: boolean; href: string
           <PillButton
             href={href}
             size="sm"
-            onClick={() => growthEvent("day_plan_start_tapped", { part: day.part, day: day.n, from: "darslar" })}
+            onClick={onStart}
           >
             {day.started || day.doneLessons > 0 ? COPY.continue : COPY.start}
           </PillButton>
@@ -251,11 +264,12 @@ function PartPicker({ current, onClose, onSave }: { current: ExamPartId; onClose
       aria-labelledby={`${id}-title`}
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && onClose()}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-md rounded-t-[1.75rem] bg-card p-0 text-fg backdrop:bg-fg/40"
+      className="day-plan-sheet fixed inset-x-0 bottom-0 m-0 mx-auto w-full max-w-md bg-card p-0 text-fg"
+      style={{ top: "auto", borderRadius: "28px 28px 0 0" }}
       data-testid="day-plan-picker"
     >
-      <div className="grid gap-4 px-5 pb-7 pt-3">
-        <span className="mx-auto h-1 w-10 rounded-full bg-selected" aria-hidden="true" />
+      <div className="grid gap-4 px-5 pb-6 pt-3">
+        <span className="mx-auto h-1 rounded-full bg-selected" style={{ width: 40 }} aria-hidden="true" />
         <div>
           <h2 id={`${id}-title`} className="text-title font-bold">
             {COPY.pickerTitle}
@@ -273,10 +287,10 @@ function PartPicker({ current, onClose, onSave }: { current: ExamPartId; onClose
                 role="radio"
                 aria-checked={on}
                 onClick={() => setPicked(p)}
-                className={cx("flex min-h-16 items-center gap-3.5 rounded-tile px-4 py-3 text-left", on ? "bg-card ring-2 ring-fg" : "bg-shell")}
+                className={cx("flex min-h-16 items-center gap-3 rounded-tile px-4 py-3 text-left", on ? "bg-card ring-2 ring-fg" : "bg-shell")}
                 data-testid={`day-plan-pick-${p.replace(".", "-")}`}
               >
-                <span className={cx("flex size-[22px] shrink-0 items-center justify-center rounded-full border-2", on ? "border-fg" : "border-selected")}>
+                <span className={cx("flex size-6 shrink-0 items-center justify-center rounded-full border-2", on && "border-fg")} style={on ? undefined : { borderColor: "var(--color-selected)" }}>
                   {on && <span className="size-2.5 rounded-full bg-fg" />}
                 </span>
                 <span className="flex-1">
@@ -291,7 +305,7 @@ function PartPicker({ current, onClose, onSave }: { current: ExamPartId; onClose
             );
           })}
         </div>
-        <button type="button" onClick={() => onSave(picked)} className="h-[52px] rounded-full bg-primary text-body font-semibold text-on-primary hover:bg-primary-hover" data-testid="day-plan-save">
+        <button type="button" onClick={() => onSave(picked)} className="h-12 rounded-full bg-primary text-body font-semibold text-on-primary hover:bg-primary-hover" data-testid="day-plan-save">
           {COPY.save}
         </button>
       </div>

@@ -38,6 +38,17 @@ export const DAY_PLAN: Record<ExamPartId, readonly PlanDay[]> = {
   ],
 };
 
+/** The parts' names, as on Home (features/dashboard/progress.ts PART_NAMES; kept here so Darslar's browser code stays small). */
+export const PLAN_PART_NAMES: Record<ExamPartId, string> = {
+  "1.1": "Shaxsiy savollar",
+  "1.2": "Rasmlarni solishtirish",
+  "2": "Uzun javob",
+  "3": "Fikr bildirish",
+};
+
+/** Speakingga tanishtiruv's step (content/lesson-flow/speaking-intro.ts), without loading that lesson's content. */
+export const INTRO_STEP = "speaking-intro";
+
 /** The parts in the order the cards show them. */
 export const PLAN_PART_ORDER: readonly ExamPartId[] = ["1.1", "1.2", "2", "3"];
 

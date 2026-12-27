@@ -202,26 +202,3 @@ a[data-pending] {
 .lesson-shake {
   animation: lesson-shake 0.35s ease-in-out;
 }
-
-/* The daily plan's part cards (Darslar, 27 Dec): a row that snaps to the nearest card, with no scrollbar; the chosen card
-   grows back to full size on the one curve. Reduce motion: no growing and no smooth scroll. */
-.day-plan-strip {
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.day-plan-strip::-webkit-scrollbar {
-  display: none;
-}
-.day-plan-card,
-.day-plan-dot {
-  transition: transform 300ms var(--ease-settle), opacity 300ms ease, width 300ms var(--ease-settle);
-}
-@media (prefers-reduced-motion: reduce) {
-  .day-plan-card,
-  .day-plan-dot {
-    transition: none;
-  }
-  .day-plan-strip {
-    scroll-behavior: auto;
-  }
-}

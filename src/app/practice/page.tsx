@@ -24,6 +24,7 @@ import { assertServerConfigured } from "@/server/config/boot-check";
 import { demoAttempts } from "@/server/demo/demo-data";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { findInProgressMock } from "@/server/sessions/mock-service";
+import { isOnlyFreeMock } from "@/domain/access";
 import { partOffers } from "@/domain/part-offer";
 import { PartScreen } from "@/features/task-list/PartScreen";
 import { PracticeParts } from "@/features/task-list/PracticeParts";
@@ -180,7 +181,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
         ? { kind: "continue", href: "/practice/mock", done: inProgress.parts.filter((p) => p.attemptId).map((p) => p.part) }
         : mockLock
           ? { kind: "locked", lock: mockLock }
-          : { kind: "start", href: "/practice/mock", left: access ? access.mocksLeft : undefined };
+          : { kind: "start", href: "/practice/mock", left: access ? access.mocksLeft : undefined, ...(access && isOnlyFreeMock(access.mocksLeft, access.access) ? { free: true as const } : {}) };
 
   // One part (`?part=2`): a random topic, or one from its list. Part 1.1 is random by itself, so it opens its questions at once.
   const wanted = parts.find((p) => p.part === query.part && p.status !== "soon");

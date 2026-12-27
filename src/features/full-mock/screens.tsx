@@ -198,7 +198,7 @@ export function MockSendingCard({
 
 export type MockCardState =
   /** `left`: how many mocks this account has left (shown when access limits are on). */
-  | { kind: "start"; href: string; left?: Left }
+  | { kind: "start"; href: string; left?: Left; /** The one mock left is the free gift (domain/access.ts, isOnlyFreeMock). */ free?: true }
   /** Access (domain/access.ts): no mock left, or a visitor without an account. Asks for access instead of a Start button. */
   | { kind: "locked"; lock: "no_mocks" | "mock_needs_account" }
   | { kind: "continue"; href: string; done: readonly ExamPartId[] }
@@ -234,7 +234,13 @@ export function MockExamCard({ state }: { state: MockCardState }) {
           <span className="font-medium text-fg">Tez kunda.</span> Namunani sinab ko’rishingiz mumkin, u baholanmaydi.
         </p>
       )}
-      {state.kind === "start" && state.left !== undefined && (
+      {state.kind === "start" && state.free && (
+        <p className="mt-3 text-label font-medium text-fg" data-testid="free-mock-once">
+          <span aria-hidden="true">🎁 </span>
+          {CREDITS_COPY.freeMockOnce}
+        </p>
+      )}
+      {state.kind === "start" && !state.free && state.left !== undefined && (
         <p className="mt-2 text-label text-fg-muted" data-testid="mocks-left">
           Qolgan mocklar: <span className="font-medium text-fg">{leftLabel(state.left)}</span>
         </p>

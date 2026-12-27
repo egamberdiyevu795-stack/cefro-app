@@ -38,31 +38,24 @@ async function practise(page: Page, key: string) {
   await next(page);
 }
 
-test("lesson 6 (1-day plan): no warm-up, 3 levels, prep with and without help, bridge cards, summary", async ({ page }) => {
+test("lesson 6: no warm-up, 2 levels, prep with and without help, bridge cards, summary", async ({ page }) => {
   await open(page, "/learn/part-2-lesson-6?mock=1&days=1");
   await expect(page.getByTestId("warmup")).toHaveCount(0);
   // More than one card: counted in topics, one progress segment per card.
-  await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 1/3");
-  await expect(page.getByTestId("card-progress").locator("> span")).toHaveCount(3);
-  await expect(page.getByTestId("lesson-chat")).toContainText("Qiyin · Team, Tradition");
-  await expect(page.getByText("Sizda 1 kun bor")).toBeVisible();
+  await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 1/2");
+  await expect(page.getByTestId("card-progress").locator("> span")).toHaveCount(2);
+  await expect(page.getByTestId("lesson-chat")).toContainText("Qiyin · Team");
   await next(page);
 
   // Easy card: help with the changing words, the pinned card, the emergency exit text on the speaking screen.
-  await expect(page.getByTestId("pinned-card")).toContainText("A happy day");
-  await expect(page.getByTestId("help-card")).toContainText("many happy days");
+  await expect(page.getByTestId("pinned-card")).toContainText("Trying and failing");
+  await expect(page.getByTestId("help-card")).toContainText("many failures");
   await expect(page.getByTestId("help-card")).toContainText("O’rtasida"); // item 40: the MIDDLE cue, here its key phrases
   await expect(page.getByTestId("help-card")).not.toContainText("teacher · realise");
-  await practise(page, "happy");
+  await practise(page, "failing");
   // The first whole answer's free checks are kept in this browser for lesson 8.
   const kept = async () => (JSON.parse((await page.evaluate(() => window.localStorage.getItem("cefro-lessons:demo"))) ?? "{}") as { lesson6?: { practised: string[]; first?: { card: string; q1: boolean } } }).lesson6;
-  await expect.poll(async () => (await kept())?.first).toMatchObject({ card: "happy", q1: true });
-
-  // Normal card (Advice): help adds the Q1 sentence.
-  await expect(page.getByTestId("pinned-card")).toContainText("Advice from someone");
-  await expect(page.getByTestId("help-card")).toContainText("1-savol:");
-  await expect(page.getByTestId("help-card")).toContainText("teacher · realise · if"); // normal: one cue word per sentence
-  await practise(page, "advice");
+  await expect.poll(async () => (await kept())?.first).toMatchObject({ card: "failing", q1: true });
 
   // Hard card (Team): the student prepares and speaks before the ready-made bridge is shown.
   await expect(page.getByTestId("pinned-card")).toContainText("team");
@@ -85,30 +78,13 @@ test("lesson 6 (1-day plan): no warm-up, 3 levels, prep with and without help, b
   await expect(page.getByTestId("ladder-example")).toContainText("All three of us got the score we needed");
   await next(page);
 
-  expect((await kept())?.practised).toEqual(["happy", "advice", "team"]);
-  expect((await kept())?.first?.card).toBe("happy");
+  expect((await kept())?.practised).toEqual(["failing", "team"]);
+  expect((await kept())?.first?.card).toBe("failing");
 
   // Summary: each card with its level and time, and the way on.
-  await expect(page.getByTestId("lesson-chat")).toContainText("Happy day · Oson");
+  await expect(page.getByTestId("lesson-chat")).toContainText("Trying and failing · Oson");
   await expect(page.getByTestId("lesson-chat")).toContainText("Team · Qiyin");
   await expect(page.getByRole("link", { name: "Darhol bilib olish" })).toHaveAttribute("href", /part-2-lesson-7/);
-});
-
-test("lesson 6 (longer plan) has all seven cards", async ({ page }) => {
-  await open(page, "/learn/part-2-lesson-6?mock=1&days=7");
-  await next(page);
-  const titles: string[] = [];
-  for (let n = 0; n < 5; n += 1) {
-    titles.push((await page.getByTestId("pinned-card").innerText()).split("\n")[0]);
-    await page.getByTestId("prep-start").click();
-    await page.getByTestId("prep-ready").click();
-    await next(page);
-    await page.getByTestId("practice-start").click();
-    await page.waitForTimeout(300);
-    await page.getByTestId("practice-stop").click();
-    await next(page);
-  }
-  expect(titles).toEqual(["A happy day", "Trying and failing", "Advice from someone", "A goal you set", "An important decision"]);
 });
 
 test("lesson 7: eight rule cards, a rule sheet with words and consequence, and the cheat sheet", async ({ page }) => {
@@ -132,11 +108,11 @@ test("lesson 7: eight rule cards, a rule sheet with words and consequence, and t
   await page.getByTestId("lesson-cheat-sheet").click();
   await expect(page.getByTestId("cheat-sheet")).toContainText("1:30 va hali hikoyadasiz");
   await page.keyboard.press("Escape");
-  // The only screen is the last: its button is the link to lesson 8.
-  await expect(page.getByRole("link", { name: "Hammasini o’qib chiqdim" })).toHaveAttribute("href", /part-2-lesson-8/);
+  // The only screen is the last one of Part 2: its button goes home.
+  await expect(page.getByRole("link", { name: "Hammasini o’qib chiqdim" })).toHaveAttribute("href", /dashboard/);
 });
 
-test("lesson 8 “Yakuniy sinov”: prep on tap, one exam-style answer, free checks only, home and the mock link", async ({ page }) => {
+test("lesson 8 “Yakuniy sinov”: prep on tap, one exam-style answer, free checks only, then the bridge lesson", async ({ page }) => {
   // Nothing in the lesson may reach a scoring page or the AI.
   const scoring: string[] = [];
   page.on("request", (r) => {
@@ -147,7 +123,7 @@ test("lesson 8 “Yakuniy sinov”: prep on tap, one exam-style answer, free che
   // The card stays hidden until the tap; the preparation minute starts then.
   await expect(page.getByTestId("pinned-card")).toHaveCount(0);
   await next(page);
-  await expect(page.getByTestId("pinned-card")).toContainText("A goal you set");
+  await expect(page.getByTestId("pinned-card")).toContainText("A happy day");
   await expect(page.getByTestId("prep")).toBeVisible();
   await expect(page.getByTestId("help-card")).toHaveCount(0);
   await page.getByTestId("prep-start").click();
@@ -174,8 +150,8 @@ test("lesson 8 “Yakuniy sinov”: prep on tap, one exam-style answer, free che
   await expect(page.getByTestId("compare-now-q1")).toHaveAttribute("data-ok", "yes");
   await expect(page.getByTestId("compare-now-q2")).toHaveAttribute("data-ok", "no");
   await expect(page.getByText("Bu tekshiruv javobingiz strukturasini ko’radi. Grammatika va lug’atingizni baholamaydi.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Bosh sahifaga" })).toHaveAttribute("href", /^\/dashboard/);
-  await expect(page.getByRole("link", { name: "To’liq baho olish: Part 2 mock" })).toHaveAttribute("href", /^\/practice\/mock/);
+  await expect(page.getByRole("link", { name: "7-darsga o’tish" })).toHaveAttribute("href", /part-2-lesson-bridge/);
+  await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toHaveAttribute("href", /^\/dashboard/);
   expect(scoring).toEqual([]);
 });
 
@@ -194,7 +170,7 @@ test("lesson 8 picks a card not practised in lesson 6 and shows the first lesson
   await page.waitForTimeout(800);
   await page.getByTestId("practice-stop").click();
   await next(page);
-  await expect(page.getByTestId("compare-before")).toContainText("6-dars");
+  await expect(page.getByTestId("compare-before")).toContainText("Mashq");
   await expect(page.getByTestId("compare-before")).toContainText("Happy day");
   await expect(page.getByTestId("compare-now")).toContainText("Decision");
   await expect(page.getByTestId("compare-before-time")).toHaveText("1:35");

@@ -1,3 +1,4 @@
+import { isOnlyFreeMock } from "@/domain/access";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 
@@ -276,5 +277,12 @@ describe("Telegram login (TELEGRAM_LOGIN on)", () => {
     expect(await accessLockFor(fresh, { practice: "2" }, NOW)).toBeNull();
     // An account made before the switch-over is not touched.
     expect(await accessLockFor(STUDENT, { practice: "2" }, NOW)).toBeNull();
+  });
+});
+
+describe("is trying again paid? (owner, 27 Dec)", () => {
+  it("one free mock: yes; two left, none left, unlimited, or a mock given or bought: no", () => {
+    expect(isOnlyFreeMock(1, { mocksGranted: 0 })).toBe(true);
+    for (const [left, mocksGranted] of [[2, 0], [0, 0], ["unlimited", 0], [1, 1]] as const) expect(isOnlyFreeMock(left, { mocksGranted })).toBe(false);
   });
 });

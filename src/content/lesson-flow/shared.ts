@@ -14,7 +14,10 @@ export const ROUND_1_MSG =
   "Endi uni ovoz chiqarib o’qing. Diqqat: keyingi bosqichda ba’zi so’zlar yashiriladi, shuning uchun eslab qolishga harakat qiling.";
 
 /** Round 2's message, the same in every Part 2 chunk lesson (lessons 2, 3a, 3b, 4). Approved copy U-1. */
-export const ROUND_2_MSG = "Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirin. 3 marta aytasiz, har safar har xil so’zlar yashiriladi.";
+export const ROUND_2_MSG = "Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirildi. Xotiradan ayting.";
+
+/** Round 3's message: Umid's approved line from Part 1.2 lesson 2 (one try, 23 Dec). */
+export const ROUND_3_MSG = "Oxirgi bosqich: faqat bosh harflar qoldi. Xotiradan ayting.";
 
 /** The notebook message at the end of lessons 2–4 ("keep earlier parts from being forgotten"): write the part by hand, at home. */
 export const NOTEBOOK = (part: string): Item => ({

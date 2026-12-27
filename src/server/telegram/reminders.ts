@@ -27,7 +27,9 @@ export const REMINDERS_STOPPED = "telegram_reminders_stopped";
 export const REMINDER_COMEBACK_SENT = "telegram_comeback_sent";
 /** "Your free trial ends" (server/telegram/trial-reminders.ts): server bookkeeping too. */
 export const TRIAL_REMINDER_SENT = "telegram_trial_reminder_sent";
-export const REMINDER_EVENTS = [REMINDER_SENT, REMINDERS_STOPPED, REMINDER_COMEBACK_SENT, TRIAL_REMINDER_SENT] as const;
+/** The next-day messages to students who already finish lessons (server/telegram/next-day-reminders.ts). */
+export const NEXT_DAY_SENT = "telegram_next_day_sent";
+export const REMINDER_EVENTS = [REMINDER_SENT, REMINDERS_STOPPED, REMINDER_COMEBACK_SENT, TRIAL_REMINDER_SENT, NEXT_DAY_SENT] as const;
 export { REMINDER_SOURCE };
 
 /**
@@ -179,6 +181,7 @@ export async function stopReminders(db: Db, telegramId: string, now = new Date()
   const user = await db.select({ id: users.id }).from(users).where(and(eq(users.telegramId, telegramId), isNull(users.mergedIntoUserId))).get();
   if (!user) return false;
   await db.insert(analyticsEvents).values({ id: newId(), name: REMINDERS_STOPPED, source: "server", userId: user.id, occurredAt: now.toISOString() }).run();
+  await capturePostHogEvent(user.id, REMINDERS_STOPPED);
   return true;
 }
 

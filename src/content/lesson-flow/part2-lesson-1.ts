@@ -1,7 +1,6 @@
 import type { LessonFlow, LessonContext } from "./types";
 
 const HAPPY_DAY = "b2-part2-happy-day";
-const ADVICE = "b2-part2-advice-from-someone";
 
 const RETRY = "Qayta urinib ko’ring";
 
@@ -168,41 +167,6 @@ export const PART2_LESSON_1: LessonFlow = {
       ],
     },
     {
-      id: "l1-7",
-      pinned: { taskId: ADVICE, highlight: 3 },
-      button: () => "Keyingisi",
-      items: () => [
-        { kind: "msg", text: "Yangi savol. Qaysi biri 3-savolga javob?" },
-        {
-          kind: "choice",
-          id: "l1-7",
-          layout: "stack",
-          retry: true,
-          options: [
-            {
-              id: "a",
-              english: true,
-              label: "My teacher gave me great advice, and I followed it.",
-              wrong: ["Bu o’z hikoyangiz: ‘my teacher… I followed’. 3-savol umuman yoshlar haqida so’raydi.", RETRY],
-            },
-            {
-              id: "b",
-              english: true,
-              correct: true,
-              label: "I think young people should listen to older people, but not always, because times change.",
-              right: ["Zo’r! Siz qoidani tushundingiz: 3-savol odamlar haqida."],
-            },
-            {
-              id: "c",
-              english: true,
-              label: "My father is very old.",
-              wrong: ["Bu savolga javob emas: otangiz haqida, maslahat haqida emas.", RETRY],
-            },
-          ],
-        },
-      ],
-    },
-    {
       id: "l1-done",
       finish: true,
       button: () => "2-darsga o’tish",
@@ -231,9 +195,9 @@ export const PART2_LESSON_1: LessonFlow = {
 };
 
 /**
- * The end-of-lesson line (approved copy U-21): all four tasks are done. The card's own tick is its mark, so the text has
+ * The end-of-lesson line (approved copy U-21): all three tasks are done. The card's own tick is its mark, so the text has
  * no second ✓. Retries inside the lesson are not counted against the student here.
  */
 export function resultLine(_ctx: LessonContext): string {
-  return "4 ta topshiriqning hammasi bajarildi.";
+  return "3 ta topshiriqning hammasi bajarildi.";
 }

@@ -1,5 +1,5 @@
 import { extrasReady } from "@/domain/part2/chunk-rounds";
-import { FAILURE, HAPPY_DAY, milestoneMessage, NOTEBOOK, ROUND_1_MSG, ROUND_2_MSG, msgs } from "./shared";
+import { FAILURE, HAPPY_DAY, milestoneMessage, NOTEBOOK, ROUND_1_MSG, ROUND_2_MSG, ROUND_3_MSG, msgs } from "./shared";
 import type { LessonFlow, Screen } from "./types";
 
 /** Lesson 4: BOSHI and O’RTASI are done, OXIRI in progress; the timer is at 1:10. */
@@ -61,7 +61,7 @@ export const PART2_LESSON_4: LessonFlow = {
       button: () => "Keyingisi",
       items: () => [
         { kind: "msg", text: "✓ 2-bosqich tayyor!" },
-        { kind: "msg", text: "Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi." },
+        { kind: "msg", text: ROUND_3_MSG },
         { kind: "round", id: "l4-r3", round: 3, chunk: "end" },
       ],
     },

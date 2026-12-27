@@ -42,7 +42,10 @@ export function MockStartCard({
   ready,
   onStart,
   greeting,
+  freeOnce = false,
 }: {
+  /** This is the student's one free mock. */
+  freeOnce?: boolean;
   /** Exam laptop: "Hi Aziza, this mock is saved to your account". Replaces the heading; nothing else changes. */
   greeting?: string;
   /** Parts already saved (continuing); empty for a new mock. */
@@ -98,6 +101,12 @@ export function MockStartCard({
       <div className="mt-6 border-t border-line pt-5">
         {lock ?? (
           <>
+            {freeOnce && !resuming && (
+              <p className="mb-5 rounded-tile bg-well px-4 py-3 text-body font-medium text-fg" data-testid="free-mock-once">
+                <span aria-hidden="true">🎁 </span>
+                {CREDITS_COPY.freeMockOnce}
+              </p>
+            )}
             {error && (
               <p role="alert" className="mb-4 text-body text-fg" data-testid="mock-start-error">
                 {error}

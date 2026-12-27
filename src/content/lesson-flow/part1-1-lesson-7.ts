@@ -2,7 +2,7 @@ import { PART11_BANK_ENTRY_ID } from "@/content/speaking/part1/part1-1-sets";
 import { piece } from "./part1-1-pieces";
 import { msgs } from "./shared";
 import type { LessonFlow } from "./types";
-import { LESSON7_UNAVAILABLE_TEXT, LESSON7_UNAVAILABLE_TITLE, lesson7StateOf } from "./part1-2-lesson-7";
+import { LESSON7_UNAVAILABLE_TEXT, LESSON7_UNAVAILABLE_TITLE, lesson7StateOf, paidNext } from "./part1-2-lesson-7";
 
 /**
  * Part 1.1, lesson 7 · Yakuniy sinov. The spec only has a “later” note for it (no screens), so the text below is CEFRO's own
@@ -43,7 +43,7 @@ export const PART11_LESSON_7: LessonFlow = {
       items: (ctx) => {
         switch (lesson7StateOf(ctx)) {
           case "ai":
-            return msgs("Endi sinovning o’zi: javobingizni AI baholaydi. Natijani birinchi baholangan javobingiz bilan solishtiramiz.");
+            return [...msgs("Endi sinovning o’zi: javobingizni AI baholaydi. Natijani birinchi baholangan javobingiz bilan solishtiramiz."), ...paidNext(ctx)];
           case "used":
             return msgs("Bepul AI baholash allaqachon ishlatilgan. Bu safar sinovni o’zingiz tekshirdingiz.");
           case "limit":

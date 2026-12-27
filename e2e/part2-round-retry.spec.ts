@@ -37,6 +37,12 @@ const tryOnce = async (page: Page, button: "round-say") => {
 
 const END =
   "When I saw my result, I could not believe my eyes, because it was the score I had dreamed of. I was so happy that I could not sleep that night. Thanks to this result, I was accepted to Westminster. That is why this was the happiest day of my life.";
+const S = [
+  "When I saw my result, I could not believe my eyes, because it was the score I had dreamed of.",
+  "I was so happy that I could not sleep that night.",
+  "Thanks to this result, I was accepted to Westminster.",
+  "That is why this was the happiest day of my life.",
+];
 async function openRound2(page: Page) {
   await page.goto("/learn/part-2-lesson-4?mock=1");
   await expect(page.getByTestId("lesson-player")).toBeVisible();
@@ -44,19 +50,16 @@ async function openRound2(page: Page) {
   await page.getByTestId("detail-university").fill("Westminster");
   await page.getByTestId("lesson-next").click();
   await hear(page, END);
-  for (let i = 0; i < 3; i++) await tryOnce(page, "round-say"); // round 1: the whole END read three times (item 37)
+  await tryOnce(page, "round-say"); // round 1: the whole END read once (23 Dec)
   await expect(page.getByTestId("round-2")).toBeVisible();
 }
 
-test("lesson 4, round 2: exactly three tries, each hiding the same number of different words, all closed at the start (item 27)", async ({ page }) => {
+test("lesson 4, round 2: said once; a said sentence is marked and opens in place (23 Dec)", async ({ page }) => {
   await openRound2(page);
+  await expect(page.getByTestId("round-tries")).toHaveCount(0);
   const text = page.getByTestId("round-text");
-  const sets: string[][] = [];
-  await expect(page.getByTestId("round-tries")).toContainText("Urinish 1/3");
-  sets.push(await hiddenWords(page, 2));
-  // Try 1 says only the first sentence: it is marked (✓ after it, no fill), its hidden words come back in place,
-  // the header counts it, and the other sentences stay closed. The try still counts.
-  await hear(page, "When I saw my result, I could not believe my eyes, because it was the score I had dreamed of.");
+  expect((await hiddenWords(page, 2)).length).toBeGreaterThan(0);
+  await hear(page, S[0]);
   await tryOnce(page, "round-say");
   await expect(page.getByTestId("key-count")).toHaveText("1/4 gap aytildi");
   const said = text.locator("[data-passed]");
@@ -64,25 +67,6 @@ test("lesson 4, round 2: exactly three tries, each hiding the same number of dif
   expect(await said.first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   expect(await said.first().evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("sentence-said");
   await expect(said.first().locator("span.text-transparent")).toHaveCount(0);
-  await expect(page.getByTestId("round-say")).toHaveCount(0); // the next try comes first
-  // Try 2: every word closes again (nothing stays marked or open) and other words are hidden, as many as before.
-  await page.getByTestId("round-next-try").click();
-  await expect(page.getByTestId("round-tries")).toContainText("Urinish 2/3");
-  await expect(text.locator("[data-passed]")).toHaveCount(0);
-  sets.push(await hiddenWords(page, 2));
-  await hear(page, END);
-  await tryOnce(page, "round-say");
-  await expect(page.getByTestId("key-count")).toHaveText("4/4 gap aytildi");
-  await page.getByTestId("round-next-try").click();
-  await expect(page.getByTestId("round-tries")).toContainText("Urinish 3/3");
-  sets.push(await hiddenWords(page, 2));
-  expect(sets[0].length).toBeGreaterThan(0);
-  expect(sets.map((x) => x.length)).toEqual([sets[0].length, sets[0].length, sets[0].length]);
-  expect(new Set(sets.map((x) => x.join("|"))).size).toBe(3);
-  // The third try ends the round: round 3 follows (after its message), never a fourth try.
-  await tryOnce(page, "round-say");
-  await expect(page.getByTestId("round-next-try")).toHaveCount(0);
-  await expect(page.getByTestId("lesson-next")).toBeVisible();
 });
 
 test("the speech check counts the key phrases said and shows a missed word in neutral grey, never red (item 29)", async ({ page }) => {
@@ -110,91 +94,50 @@ test("the speech check counts the key phrases said and shows a missed word in ne
   }
 });
 
-test("round 3: exactly three tries with the first letters of every word (own details too), all closed at the start of each", async ({ page }) => {
+test("round 3: said once, with the first letters of every word (own details too)", async ({ page }) => {
   await openRound2(page);
-  for (let i = 0; i < 3; i++) {
-    await hear(page, END);
-    await tryOnce(page, "round-say");
-    if (i < 2) await page.getByTestId("round-next-try").click();
-  }
+  await tryOnce(page, "round-say");
   await page.getByTestId("lesson-next").click();
   await expect(page.getByTestId("round-3")).toBeVisible();
-  const text = page.getByTestId("round-text");
-  const firstLetters = async () => (await text.locator("span.text-transparent").allTextContents()).join("|");
-  await expect(page.getByTestId("round-tries")).toContainText("Urinish 1/3");
   // "Westminster" is the student's own word: first letter shown, the rest invisible. Short words stay in full.
-  const hidden = await text.locator("span.text-transparent").allTextContents();
+  const hidden = await page.getByTestId("round-text").locator("span.text-transparent").allTextContents();
   expect(hidden).toContain("estminster");
   expect(hidden).toContain("en"); // "When": the digraph "Wh" shows, "en" is hidden
   expect(hidden.some((h) => h === "was" || h === "my" || h === "I")).toBe(false); // 1–3 letter words are not hidden
-  const first = await firstLetters();
-  for (let i = 0; i < 3; i++) {
-    await expect(page.getByTestId("round-tries")).toContainText(`Urinish ${i + 1}/3`);
-    expect(await firstLetters()).toBe(first); // round 3 hides the same letters on every try
-    await hear(page, END);
-    await tryOnce(page, "round-say");
-    if (i < 2) {
-      await expect(text.locator("[data-passed]")).toHaveCount(4);
-      await page.getByTestId("round-next-try").click();
-      await expect(text.locator("[data-passed]")).toHaveCount(0); // closed again
-    }
-  }
+  await tryOnce(page, "round-say");
   await expect(page.getByTestId("round-next-try")).toHaveCount(0);
+  await expect(page.getByTestId("lesson-next")).toBeVisible();
 });
 
-const S = [
-  "When I saw my result, I could not believe my eyes, because it was the score I had dreamed of.",
-  "I was so happy that I could not sleep that night.",
-  "Thanks to this result, I was accepted to Westminster.",
-  "That is why this was the happiest day of my life.",
-];
 
-test("after try 3 of round 2: 3 of 4 sentences open the next round; fewer give 'one more try' + 'Davom etish' (item 16)", async ({ page }) => {
+test("3 of 4 sentences open the next round; fewer give 'one more try' (other words hidden) + 'Davom etish' (item 16)", async ({ page }) => {
   await openRound2(page);
-  // Tries 1 and 2 always count and move on, however little was said.
-  for (let i = 0; i < 2; i++) {
-    await hear(page, S[0]);
-    await tryOnce(page, "round-say");
-    await expect(page.getByTestId("round-next-try")).toBeVisible();
-    await expect(page.getByTestId("round-one-more")).toHaveCount(0);
-    await page.getByTestId("round-next-try").click();
-  }
-  // Try 3 with 2 of 4 said: the round does not move on by itself.
+  const before = await hiddenWords(page, 2);
   await hear(page, `${S[0]} ${S[1]}`);
   await tryOnce(page, "round-say");
   await expect(page.getByTestId("key-count")).toHaveText("2/4 gap aytildi");
   await expect(page.getByTestId("round-one-more")).toBeVisible(); // primary
   await expect(page.getByTestId("round-continue")).toBeVisible(); // secondary
   await expect(page.getByTestId("lesson-next")).toHaveCount(0);
-  await expect(page.getByTestId("round-next-try")).toHaveCount(0);
-  // One more try: a fourth try, all closed again; with 3 of 4 said the next round opens.
   await page.getByTestId("round-one-more").click();
-  await expect(page.getByTestId("round-tries")).toContainText("Urinish 4");
+  await expect(page.getByTestId("round-tries")).toContainText("Urinish 2");
   await expect(page.getByTestId("round-text").locator("[data-passed]")).toHaveCount(0);
+  const after = await hiddenWords(page, 2);
+  expect(after.length).toBe(before.length);
+  expect(after.join("|")).not.toBe(before.join("|"));
   await hear(page, `${S[0]} ${S[1]} ${S[2]}`);
   await tryOnce(page, "round-say");
   await expect(page.getByTestId("round-one-more")).toHaveCount(0);
   await expect(page.getByTestId("lesson-next")).toBeVisible();
 });
 
-test("after try 3 'Davom etish' moves on without a pass; the round-3 rule is the same", async ({ page }) => {
+test("'Davom etish' moves on without a pass; the round-3 rule is the same", async ({ page }) => {
   await openRound2(page);
-  for (let i = 0; i < 2; i++) {
-    await hear(page, END);
-    await tryOnce(page, "round-say");
-    await page.getByTestId("round-next-try").click();
-  }
   await hear(page, S[0]);
   await tryOnce(page, "round-say");
   await page.getByTestId("round-continue").click();
-  await expect(page.getByTestId("lesson-next")).toBeVisible();
   await page.getByTestId("lesson-next").click();
   await expect(page.getByTestId("round-3")).toBeVisible();
-  for (let i = 0; i < 2; i++) {
-    await hear(page, END);
-    await tryOnce(page, "round-say");
-    await page.getByTestId("round-next-try").click();
-  }
   await hear(page, `${S[0]} ${S[1]} ${S[2]}`); // 3 of 4: opens the next screen
   await tryOnce(page, "round-say");
   await expect(page.getByTestId("round-one-more")).toHaveCount(0);

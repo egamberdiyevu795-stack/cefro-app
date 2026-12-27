@@ -74,6 +74,13 @@ describe("the full mock on Home", () => {
     expect(blacks(markup)).toBe(0);
     expect(blacks(html(createElement(HomeMockCard, { left: 2, primary: true })))).toBe(1);
   });
+  it("the one free mock says it is a one-time gift and what the next one costs (27 Dec)", () => {
+    const markup = html(createElement(HomeMockCard, { left: 1, free: true }));
+    expect(markup).toContain("faqat bir marta");
+    expect(markup).toContain("5 000 so‘m");
+    expect(markup).not.toContain("Qolgan mocklar");
+    expect(html(createElement(HomeMockCard, { left: 1 }))).not.toContain("faqat bir marta");
+  });
   it("none left: the price, and the button opens the prices, not a lock", () => {
     const markup = html(createElement(HomeMockCard, { left: 0 }));
     expect(markup).toContain("5 000 so‘m");

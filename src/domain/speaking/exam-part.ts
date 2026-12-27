@@ -28,9 +28,9 @@ export function examPartAnchor(part: ExamPartId): string {
   return `part-${part.replace(".", "-")}`;
 }
 
-/** A part's tasks on the task list. */
+/** The part's own screen on Mashq: a random topic, or one from its list. */
 export function examPartListHref(part: ExamPartId): string {
-  return `/practice#${examPartAnchor(part)}`;
+  return `/practice?part=${part}`;
 }
 
 /** What a stored result's rubric says about where it belongs (results carry `part` 1 for both halves of Part 1). */

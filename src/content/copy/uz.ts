@@ -152,6 +152,12 @@ export const CREDITS_COPY = {
   noMocksTitle: "Mock qolmadi",
   /** Approved by Umid 26 Dec: one honest message everywhere a free AI check is missing, instead of "balans", "paket" and "ruxsat". */
   practiceTitle: "Hozir bepul AI tekshiruvi yo’q",
+  /** Umid, 27 Dec, his words: a paid part names itself. `practiceTitle` stays where today's free try is used up. */
+  partPaid: (part: string) => `${part} uchun AI tekshiruv pullik`,
+  /** The full mock recommended on a paid part's screen, in a card of its own. DRAFT (27 Dec), except the title. */
+  adviceTag: "Tavsiya",
+  adviceOwned: (left: string | null, part: string) => `Sizda ${left ? `${left} ` : ""}mock bor. Unda 4 qism ham AI bilan tekshiriladi, ${part} ham.`,
+  adviceButton: "Mock haqida",
   practicePaid: `To’liq mock olsangiz, AI 4 qismning hammasini tekshiradi va ballingizni aytadi. Narxi: ${MOCK_PRICE_TEXT}.`,
   mockPaid: `Narxi: ${MOCK_PRICE_TEXT}. AI ballingizni aytadi va xatolaringizni ko’rsatadi.`,
   /** The free mock, before it is used (owner, 27 Dec: a gift, one time only, the next one costs money). DRAFT wording. */

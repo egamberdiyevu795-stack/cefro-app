@@ -14,7 +14,7 @@ import { toQuestionSequenceTask } from "@/content/speaking/part1";
 import { isTaskLive } from "@/config/part-live";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { parseLockPreview } from "@/domain/consent";
-import { practiceLockFor } from "@/server/access/practice-lock";
+import { paidPartOf, practiceLockFor } from "@/server/access/practice-lock";
 import { lesson7AiOn } from "@/server/access/access-store";
 import { isLesson7Part, lesson7State } from "@/server/access/lesson7";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
@@ -100,6 +100,8 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
         lesson7: one(query.lesson) === "7" && isLesson7Part(examPartOf(speakingTask)),
       });
 
+  const paidPart = mock ? null : await paidPartOf(lock, examPartOf(speakingTask) ?? "2");
+
   // `?lesson=7` counts for Part 1.2 when its free scored test is open to this student (lesson 7 says so on the server:
   // lessons finished, one free test, then the free single-part allowance), and for Part 1.1 where the owner switched
   // "AI baholi 7-dars" on. Never in mock mode.
@@ -116,6 +118,7 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
           initialRetryOf={demoRetry}
           retryAttemptId={!mock && retry ? retry : null}
           lock={lock}
+          paidPart={paidPart}
           timeScale={mock && scale > 0 && scale <= 1 ? scale : 1}
           lesson={lesson7}
         />
@@ -133,6 +136,7 @@ export default async function SpeakingPracticePage(props: PageProps<"/practice/s
         initialRetryOf={mockRetry ? mockRetryAttempt(mockRetry, task) : demoRetry}
         retryAttemptId={!mock && retry ? retry : null}
         lock={lock}
+        paidPart={paidPart}
       />
     </AppShell>
   );

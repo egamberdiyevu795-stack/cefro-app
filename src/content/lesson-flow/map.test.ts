@@ -24,7 +24,7 @@ describe("the Darslar map", () => {
   it("lesson times (23 Dec, shorter); the free AI test is 6-dars, right after the answer is built", () => {
     expect(PART2_MAP.map((l) => l.minutes)).toEqual([1, 3, 4, 4, 3, 4, 3, 4, 8, 8, 3]);
     expect(PART2_MAP.slice(-4).map(({ step, label, title }) => ({ step, label, title }))).toEqual([
-      { step: "part-2-lesson-8", label: "6-dars", title: "Bepul AI sinov" },
+      { step: "part-2-lesson-8", label: "6-dars", title: "Bepul AI tekshiruv" },
       { step: "part-2-lesson-bridge", label: "7-dars", title: "Ko’prik topish" },
       { step: "part-2-lesson-6", label: "8-dars", title: "Mashq" },
       { step: "part-2-lesson-7", label: "9-dars", title: "Imtihon kuni qoidalari" },

@@ -57,7 +57,7 @@ export const PART2_LESSON_0: LessonFlow = {
         { kind: "msg", text: "3-dars (2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi." },
         { kind: "msg", text: "4-dars — **Javob oxiri**. Bitta javobni har xil savolga moslashtirasiz." },
         { kind: "msg", text: "5-dars — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz." },
-        { kind: "msg", text: "6-dars — **Bepul AI sinov**. Hammasini imtihondagidek bir marta sinab ko’rasiz." }, // DRAFT title (Umid to approve)
+        { kind: "msg", text: "6-dars — **Bepul AI tekshiruv**. Hammasini imtihondagidek bir marta sinab ko’rasiz." }, // Approved by Umid, 27 Dec
         { kind: "msg", text: "7-dars — **Ko’prik topish**. Hikoyangizni qiyin mavzularga ham moslashtirasiz." },
         { kind: "msg", text: "8-dars — **Mashq**. Osondan qiyinga." },
         { kind: "msg", text: "9-dars — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz." },

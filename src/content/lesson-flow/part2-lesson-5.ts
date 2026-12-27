@@ -74,7 +74,7 @@ export const PART2_LESSON_5: LessonFlow = {
       retry: { label: "Yana urinish", screenId: "l5-3", when: ({ answers }) => answers["q3-speak"] !== "passed" },
       items: (ctx) => [
         milestoneMessage(ctx.answers["q3-speak"] === "passed", "Tabriklayman! Javobingiz to’liq: 2 daqiqa."),
-        { kind: "msg", text: "Endi uni haqiqiy savolda sinab ko’ramiz: javobingizni AI baholaydi." }, // DRAFT (Umid to approve)
+        { kind: "msg", text: "Endi uni haqiqiy savolda sinab ko’ramiz: javobingizni AI baholaydi." }, // Approved by Umid, 27 Dec
       ],
     },
   ],

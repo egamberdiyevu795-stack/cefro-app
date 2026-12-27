@@ -102,7 +102,7 @@ describe("lessons 6, 7 and 8", () => {
     const { PART2_LESSON_0 } = await import("./part2-lesson-0");
     const text = PART2_LESSON_0.screens.flatMap((sc) => sc.items(ctx())).map((i) => (i.kind === "msg" ? i.text : "")).join("\n");
     expect(text).not.toMatch(/daqiqa\)|~1 soat/);
-    expect(text).toContain("6-dars — **Bepul AI sinov**");
+    expect(text).toContain("6-dars — **Bepul AI tekshiruv**");
   });
 
   it("item 40: the MIDDLE cue fades with the ladder (key phrases, one cue word per sentence, then a peek)", () => {

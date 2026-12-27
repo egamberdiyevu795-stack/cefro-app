@@ -138,7 +138,7 @@ describe("lesson flows", () => {
       "3-dars (2 qism) — **Javob o’rtasi**. Ballni aynan shu ko’taradi.",
       "4-dars — **Javob oxiri**. Bitta javobni har xil savolga moslashtirasiz.",
       "5-dars — **3-savol formulasi**. Fikringizni 3 qadamda aytasiz.",
-      "6-dars — **Bepul AI sinov**. Hammasini imtihondagidek bir marta sinab ko’rasiz.",
+      "6-dars — **Bepul AI tekshiruv**. Hammasini imtihondagidek bir marta sinab ko’rasiz.",
       "7-dars — **Ko’prik topish**. Hikoyangizni qiyin mavzularga ham moslashtirasiz.",
       "8-dars — **Mashq**. Osondan qiyinga.",
       "9-dars — **Imtihon kuni qoidalari**. Nima bo’lsa ham, nima qilishni bilasiz.",

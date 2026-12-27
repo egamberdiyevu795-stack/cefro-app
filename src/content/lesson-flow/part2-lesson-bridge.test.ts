@@ -16,7 +16,7 @@ describe("Part 2 lesson 6: Ko’prik topish", () => {
     expect(getLessonFlow("part-2-lesson-8")!.next.href).toBe("/learn/part-2-lesson-bridge");
     expect(flow.next.href).toBe("/learn/part-2-lesson-6");
     expect(PART2_MAP.slice(-4).map((lesson) => [lesson.step, lesson.label, lesson.title])).toEqual([
-      ["part-2-lesson-8", "6-dars", "Bepul AI sinov"],
+      ["part-2-lesson-8", "6-dars", "Bepul AI tekshiruv"],
       ["part-2-lesson-bridge", "7-dars", "Ko’prik topish"],
       ["part-2-lesson-6", "8-dars", "Mashq"],
       ["part-2-lesson-7", "9-dars", "Imtihon kuni qoidalari"],

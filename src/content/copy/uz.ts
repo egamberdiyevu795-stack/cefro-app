@@ -154,6 +154,8 @@ export const CREDITS_COPY = {
   practiceTitle: "Hozir bepul AI tekshiruvi yo’q",
   practicePaid: `To’liq mock olsangiz, AI 4 qismning hammasini tekshiradi va ballingizni aytadi. Narxi: ${MOCK_PRICE_TEXT}.`,
   mockPaid: `Narxi: ${MOCK_PRICE_TEXT}. AI ballingizni aytadi va xatolaringizni ko’rsatadi.`,
+  /** The free mock, before it is used (owner, 27 Dec: a gift, one time only, the next one costs money). DRAFT wording. */
+  freeMockOnce: `Sizga sovg’a: 1 ta to’liq mock bepul. Bu imkoniyat faqat bir marta beriladi, keyingi mock narxi: ${MOCK_PRICE_TEXT}.`,
   mockBuy: "Mock sotib olish",
   mockNeedsAccount: "Mock uchun hisob kerak. Hisob ochish bepul.",
   noRetriesTitle: "Qayta urinish qolmadi",

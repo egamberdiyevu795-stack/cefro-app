@@ -1,3 +1,4 @@
+import { LESSONS_FREE } from "@/config/pricing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -64,15 +65,15 @@ describe("planNextDay", () => {
     expect(planNextDay(student(), none, at("2026-12-23", "23:10"))).toBeNull();
     expect(planNextDay(student(), none, late, false)).toBeNull(); // backed off
   });
-  it("never more than 2 a day, nothing on a trial-end day, after /stop, or with the lessons locked", () => {
+  it("never more than 2 a day, nothing on a trial-end day, or after /stop", () => {
     const now = at("2026-12-23", "21:35");
     expect(planNextDay(student(), { ...none, sent: [sentAt(at("2026-12-23", "09:10")), sentAt(at("2026-12-23", "18:10"))] }, now)).toBeNull();
     expect(planNextDay(student(), { ...none, sent: [sentAt(at("2026-12-23", "08:05"), "two-days", TRIAL_REMINDER_SENT)] }, now)).toBeNull();
     expect(planNextDay(student(), { sent: [], stopped: true }, at("2026-12-23"))).toBeNull();
     const trial = (created: string) => student({ planUntil: null, createdAt: at(created, "20:00") });
     expect(planNextDay(trial("2026-12-22"), none, at("2026-12-23"))?.kind).toBe("yesterday");
-    expect(planNextDay(trial("2026-12-22"), none, at("2026-12-25"))).toBeNull(); // the 3-day trial's last day
-    expect(planNextDay(trial("2026-12-21"), none, at("2026-12-25"))).toBeNull(); // locked
+    expect(planNextDay(trial("2026-12-22"), none, at("2026-12-25"))?.kind ?? null).toBe(LESSONS_FREE ? "three-days" : null); // the 3-day trial's last day
+    expect(planNextDay(trial("2026-12-21"), none, at("2026-12-25"))?.kind ?? null).toBe(LESSONS_FREE ? "three-days" : null); // locked once lessons are sold again
   });
   it("stops for a student who blocked the bot, until they study again", () => {
     const blocked = { ...sentAt(at("2026-12-23")), blocked: true };

@@ -1,4 +1,4 @@
-import { LESSON7_UNAVAILABLE_TEXT, LESSON7_UNAVAILABLE_TITLE, lesson7StateOf } from "./part1-2-lesson-7";
+import { LESSON7_UNAVAILABLE_TEXT, LESSON7_UNAVAILABLE_TITLE, lesson7StateOf, paidNext } from "./part1-2-lesson-7";
 import type { Item, LessonContext } from "./types";
 
 /**
@@ -12,10 +12,10 @@ export const LESSON7_AI_LINE = {
   "3": "Endi yangi mavzu: javobingizni AI baholaydi. Bu sinov bir marta bepul.",
 } as const;
 
-export function lesson7Items(ctx: Pick<LessonContext, "lesson7Ai" | "lesson7State">, part: "2" | "3"): Item[] {
+export function lesson7Items(ctx: Pick<LessonContext, "lesson7Ai" | "lesson7State" | "lesson7PaidNext">, part: "2" | "3"): Item[] {
   switch (lesson7StateOf(ctx)) {
     case "ai":
-      return [{ kind: "msg", text: LESSON7_AI_LINE[part] }];
+      return [{ kind: "msg", text: LESSON7_AI_LINE[part] }, ...paidNext(ctx)];
     case "used":
       return [{ kind: "msg", text: "Bepul AI baholash allaqachon ishlatilgan. Bu safar sinovni o’zingiz tekshirdingiz." }];
     case "limit":

@@ -101,5 +101,14 @@ export async function lesson7State(part: Lesson7Part, userId: string | null, pro
   return (await accessLockFor(userId, { practice: part })) ? "used" : "ai";
 }
 
+/**
+ * Is the free scored test this part's only free AI check for this student, so trying again costs money? False while the
+ * admin settings give free answers of the part every day, or the account has its own allowance or tests given on /admin.
+ */
+export async function lesson7IsOnlyFree(userId: string, part: Lesson7Part): Promise<boolean> {
+  const s = await accessSummary(userId);
+  return s.limited && s.freePracticeByPart[part] === 0 && s.access.practicePerDay === null && !s.access.practiceUnlimited && s.partTestsLeft[part] === 0;
+}
+
 /** Part 1.2's lesson 7 state (kept for the callers written before Part 1.1 had its free test). */
 export const part12Lesson7State = (userId: string | null, progress: LessonProgress | undefined) => lesson7State("1.2", userId, progress);

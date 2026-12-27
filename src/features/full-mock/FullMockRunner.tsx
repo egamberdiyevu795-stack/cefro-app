@@ -48,7 +48,10 @@ export function FullMockRunner({
   mock,
   timeScale = 1,
   laptop,
+  freeOnce = false,
 }: {
+  /** This mock is the student's one free mock: said before the start. */
+  freeOnce?: boolean;
   /** The four planned parts (a continued mock plays only the ones that are not saved yet). */
   plans: readonly MockPartPlan[];
   /** Parts already saved on the server (continuing after a break). */
@@ -186,6 +189,7 @@ export function FullMockRunner({
         ready={ready}
         onStart={start}
         greeting={laptop?.greeting}
+        freeOnce={freeOnce}
       />
     );
   } else if (state.phase === "playing" && plan && embedded && part) {

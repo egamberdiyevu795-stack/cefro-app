@@ -59,11 +59,10 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByTestId("development-evaluator")).toContainText("Development evaluator");
   await expect(page.getByTestId("demo-label")).toHaveCount(0); // a real result is never labelled as a demo
   // The new page's cards, and nothing from the old report.
-  await expect(page.getByTestId("report-problem")).toBeVisible();
-  for (const name of [/^(Savollar|3 ta savolning hammasiga javob berdingiz)$/, /^Ko’nikmalar$/, /^Javobingiz$/]) await expect(page.getByRole("heading", { name })).toBeVisible();
+  // This run has EXPLAIN_V2 off (playwright.config.ts): the old main fix. The new advice is checked in mock-plan.spec.ts.
+  for (const name of [/^Asosiy tuzatish$/, /^(Savollar|3 ta savolning hammasiga javob berdingiz)$/, /^Ko’nikmalar$/, /^Javobingiz$/]) await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.getByText("The biggest thing to fix")).toHaveCount(0);
   await expect(page.getByText(/estimated level|\/10\b|Scores by criterion/)).toHaveCount(0);
-  await expect(page.getByTestId("report-say").getByTestId("phrase").first()).toBeVisible();
   await expect(page.getByText("Bu urinishda talaffuz tekshirilmadi.").first()).toBeVisible();
   await expectPlayableAudio(page, 2500); // the stored recording, from the API
   await expect(page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ })).toHaveClass(/bg-primary/);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Card, Icon, PillAction, PillButton, cx } from "@/components/ds";
 import { SpeakIconButton } from "@/features/lesson-flow/LessonHelp";
 import { LEVEL_UP_COPY, type SayLine } from "./level-up";
@@ -56,17 +56,11 @@ export function Diagnosis({ report, className }: { report: TeacherReport; classN
 /** The sentences to memorise: one per card, the next one peeking in from the right. */
 export function PhraseDeck({ say }: { say: readonly SayLine[] }) {
   const [at, setAt] = useState(0);
-  const track = useRef<HTMLUListElement>(null);
   if (say.length === 0) return null;
   const many = say.length > 1;
-  const show = (i: number) => {
-    const el = track.current?.children[i] as HTMLElement | undefined;
-    if (el && track.current) track.current.scrollTo({ left: el.offsetLeft - track.current.offsetLeft, behavior: "smooth" });
-  };
   return (
     <section aria-label="Yodlanadigan gaplar" data-testid="report-say">
       <ul
-        ref={track}
         onScroll={(e) => {
           const el = e.currentTarget;
           const step = (el.scrollWidth - el.clientWidth) / Math.max(1, say.length - 1);
@@ -95,11 +89,10 @@ export function PhraseDeck({ say }: { say: readonly SayLine[] }) {
         ))}
       </ul>
       {many && (
-        <div className="mt-1 flex justify-center lg:hidden">
+        // Only where you are: the cards are swiped, and an 8 px dot is too small to tap.
+        <div aria-hidden="true" className="mt-1 flex h-8 items-center justify-center gap-2 lg:hidden">
           {say.map((line, i) => (
-            <button key={line.pattern} type="button" aria-label={`${i + 1}-gap`} aria-current={i === at ? "true" : undefined} onClick={() => show(i)} className="flex h-8 items-center px-1 focus-visible:outline-2 focus-visible:outline-accent">
-              <span className={cx("h-1.5 rounded-full transition-[width,background-color] duration-200", i === at ? "w-6 bg-fg" : "w-1.5 bg-fg-subtle")} />
-            </button>
+            <span key={line.pattern} className={cx("h-1.5 rounded-full transition-[width,background-color] duration-200", i === at ? "w-6 bg-fg" : "w-1.5 bg-fg-subtle")} />
           ))}
         </div>
       )}

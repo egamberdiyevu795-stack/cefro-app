@@ -321,7 +321,7 @@ describe("quick wins (docs/quick-wins.md)", () => {
     expect(mockQuickWinsOf(parts(explainMultilevel(ml({}), "2"))).quickWin).toBeNull();
   });
 
-  it("the part page: the main problem open, at most 2 more collapsed; with no quick win the approved 'none' line", () => {
+  it("the part page: the main problem open, at most 2 more collapsed; with no quick win, what is missing for the next score", () => {
     const many = explainMultilevel(missed(), "2", [], finished("2"));
     const five = Array.from({ length: 5 }, (_, i) => ({ ...many.quickWins[0], question: i + 1, quote: `quote ${i + 1}` }));
     const html = renderToStaticMarkup(createElement(ExplanationCard, { explanation: { ...many, quickWins: five }, quickWins: true }));
@@ -329,7 +329,8 @@ describe("quick wins (docs/quick-wins.md)", () => {
     expect(html.match(/data-report-item=/g)).toHaveLength(2);
     const lang = explainMultilevel(ml({ topicCap: 5, languageCap: 3 }), "2", [], finished("2"));
     const empty = renderToStaticMarkup(createElement(ExplanationCard, { explanation: { ...lang, quickWins: [] }, quickWins: true }));
-    expect(empty).toContain(QUICK_WIN_UI.none);
+    expect(empty).toContain("ballgacha bitta narsa yetishmayapti");
+    expect(empty).not.toContain(QUICK_WIN_UI.none); // "you did everything" above "one thing is missing" (Umid, 26 Dec)
   });
 
   it("detectQuickWins is pure over its input (same input, same answer)", () => {

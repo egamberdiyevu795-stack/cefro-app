@@ -1,4 +1,6 @@
 import type { AttemptStatus, AttemptView } from "@/domain/speaking/attempt";
+import type { SayLine } from "@/features/explain/level-up";
+import { retrySayOf } from "@/features/explain/retry-say";
 
 /**
  * Pure helpers for the practice screens (brief → preparation → recording → scoring). No React, no browser APIs.
@@ -26,11 +28,15 @@ export function isEvaluated(attempt: AttemptView): attempt is EvaluatedAttempt {
 export interface RetryGoal {
   objective: string;
   check: string | null;
+  /** The sentences the result page gave to memorise (level-up.ts): shown before speaking, hidden while recording. */
+  say?: readonly SayLine[];
+  /** The sentences are the whole goal: `objective` is not shown beside them. */
+  sayIsGoal?: boolean;
 }
 
 export function retryGoalOf(attempt: AttemptView | null): RetryGoal | null {
   const first = attempt?.evaluation?.result.retry_focus[0];
-  return first ? { objective: first.objective, check: first.success_check || null } : null;
+  return first ? { objective: first.objective, check: first.success_check || null, ...retrySayOf(attempt) } : null;
 }
 
 /** Which step of the scoring screen an attempt is on (the same steps as the result page's "Baholanmoqda…"). */

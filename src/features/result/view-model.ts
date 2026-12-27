@@ -163,6 +163,15 @@ export interface PatternRow {
   quote: string;
 }
 
+/** One mistake with its correction. `title`: its kind from the fixed Uzbek list, when the evaluator named one. */
+export interface MistakeRow {
+  title: string | null;
+  youSaid: string;
+  better: TranscriptFixesView["items"][number]["better"];
+  why: string;
+}
+export const MAX_MISTAKES = 3;
+
 /** At most this many patterns are shown. */
 export const MAX_PATTERNS = 3;
 
@@ -219,6 +228,8 @@ export interface ResultView {
   skills: SkillRow[];
   pronunciationNote: string | null;
   transcript: string;
+  /** "Eng ko'zga tashlangan xatolar" (27 Dec): the most important mistakes, wrong and right; null for a result with no list. */
+  mistakes: MistakeRow[] | null;
   /** The transcript with the student's mistakes marked; null for a result scored before evaluator 3.6.0 (no list). */
   transcriptFixes: TranscriptFixesView | null;
   durationMs: number;
@@ -262,6 +273,7 @@ export function buildResultView(
   const partLabel = examPart ? examPartLabel(examPart) : `Part ${result.part}`;
   const first = firstQuestionNumberOfResult(result);
 
+  const transcriptFixes = buildTranscriptFixes(ctx.transcript, result.assessment.sentence_fixes, [], result.assessment.strengths.map((s) => s.quote));
   const shortcuts = detectFixCards(result, ctx.transcript, ctx.durationMs, q3KindOfPrompt(ctx.task.prompts[2]), ctx.task.prompts);
 
   return {
@@ -296,13 +308,14 @@ export function buildResultView(
     fix: biggestFix(result, ctx.task.prompts, ctx.transcript),
     fixCard: shortcuts[0] ?? null,
     shortcuts,
-    explanation: examPart ? explainMultilevel(result, examPart, shortcuts, ctx.explain) : null,
+    explanation: examPart ? explainMultilevel(result, examPart, shortcuts, { ...ctx.explain, transcript: ctx.transcript }) : null,
     patterns: patternRows(result),
     // Only the part's own skills (Part 1.1 has no cohesion).
     skills: FEATURES.filter((feature) => result.assessment.features[feature]).map((feature) => skillRow(result, feature, prev)),
     pronunciationNote: result.audio.status === "not_assessed" ? AUDIO_REASON[result.audio.reason ?? "disabled"] : null,
     transcript: ctx.transcript,
-    transcriptFixes: buildTranscriptFixes(ctx.transcript, result.assessment.sentence_fixes, [], result.assessment.strengths.map((s) => s.quote)),
+    mistakes: transcriptFixes && mistakeRows(result, transcriptFixes),
+    transcriptFixes,
     durationMs: ctx.durationMs,
     retry: prev ? compareWithPrevious(prev, result) : null,
     developmentEvaluator: ctx.isDevelopmentProvider ?? false,
@@ -363,6 +376,18 @@ function patternRows(result: MultilevelResult): PatternRow[] {
     })
     .filter((row): row is PatternRow => row !== null)
     .slice(0, MAX_PATTERNS);
+}
+
+/** The first mistakes of the checked list (its order is by importance), each with the kind the evaluator gave the same words. */
+function mistakeRows(result: MultilevelResult, fixes: TranscriptFixesView): MistakeRow[] {
+  const { errors } = result.assessment;
+  return [...fixes.items]
+    .sort((a, b) => a.id - b.id)
+    .slice(0, MAX_MISTAKES)
+    .map((f) => {
+      const error = errors.find((e) => sameWords(e.quote, f.youSaid));
+      return { title: error?.pattern ? mistakeTitle(error.pattern, error.type) : null, youSaid: f.youSaid, better: f.better, why: f.why };
+    });
 }
 
 function skillRow(result: MultilevelResult, feature: Feature, prev: MultilevelResult | null): SkillRow {

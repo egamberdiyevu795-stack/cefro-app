@@ -136,7 +136,7 @@ function assemble(
       modelAnswer: built.modelAnswer,
     };
   });
-  return { analysis: a, title: titleOf(a), strengths, reasons, ladder, quickWins, lessons, storedQuickWins };
+  return { analysis: a, title: titleOf(a), strengths, reasons, ladder, quickWins, lessons, storedQuickWins, transcript: ctx.transcript ?? null };
 }
 
 /** Parts 1.1, 1.2 and 2. */

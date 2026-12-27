@@ -1,3 +1,4 @@
+import { retrySayOf } from "@/features/explain/retry-say";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -74,7 +75,7 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
           lock={lock}
           retryOf={null}
           retryAttemptId={result && previous ? previous.id : null}
-          goal={focus ? { objective: focus.objective, check: focus.success_check || null } : null}
+          goal={focus ? { objective: focus.objective, check: focus.success_check || null, ...retrySayOf(previous) } : null}
           initialChosen={result?.chosen_points ?? []}
           intro={PART3_INTRO}
           lesson={lesson7 ? 7 : null}

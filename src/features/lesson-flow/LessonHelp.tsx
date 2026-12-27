@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Notice, PillAction, cx } from "@/components/ds";
+import { Icon, Notice, PillAction, cx } from "@/components/ds";
 import { LogoMark } from "@/components/ds/LogoLockup";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import type { SpeechError } from "@/features/part2/speech";
@@ -146,6 +146,31 @@ export function SpeakButton({
       {state === "failed" && (
         <span role="status" className="text-caption text-fg-muted" data-testid="speak-failed">
           Ovoz yuklanmadi. Internetni tekshirib, qayta bosing.
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The voice as one round button with only its icon (result page cards, 27 Dec). `label` says what it reads. */
+export function SpeakIconButton({ text, rate, label, testId }: { text: string; rate?: number; label: string; testId?: string }) {
+  const { state, say, stop } = useSpeak();
+  const playing = state === "speaking" || state === "loading";
+  return (
+    <span className="inline-flex shrink-0 flex-col items-end gap-1">
+      <button
+        type="button"
+        data-testid={testId}
+        aria-label={playing ? "To’xtatish" : label}
+        aria-busy={state === "loading" || undefined}
+        onClick={() => (playing ? stop() : say(text, rate))}
+        className="inline-flex size-11 items-center justify-center rounded-full bg-well text-fg transition-[scale,background-color] duration-150 hover:bg-line active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <Icon name={playing ? "stop" : "sound"} size={20} />
+      </button>
+      {state === "failed" && (
+        <span role="status" className="max-w-40 text-right text-caption text-fg-muted">
+          Ovoz yuklanmadi. Qayta bosing.
         </span>
       )}
     </span>

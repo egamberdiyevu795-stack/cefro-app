@@ -59,17 +59,18 @@ test("full loop on real attempts: record, upload, evaluate (mock providers), new
   await expect(page.getByTestId("development-evaluator")).toContainText("Development evaluator");
   await expect(page.getByTestId("demo-label")).toHaveCount(0); // a real result is never labelled as a demo
   // The new page's cards, and nothing from the old report.
-  for (const title of ["Savollar", /^(Asosiy tuzatish|Sizga tavsiya)$/, "Ko’nikmalar", "Javobingiz"]) await expect(page.getByRole("heading", typeof title === "string" ? { name: title, exact: true } : { name: title })).toBeVisible();
+  await expect(page.getByTestId("report-problem")).toBeVisible();
+  for (const name of [/^(Savollar|3 ta savolning hammasiga javob berdingiz)$/, /^Ko’nikmalar$/, /^Javobingiz$/]) await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.getByText("The biggest thing to fix")).toHaveCount(0);
   await expect(page.getByText(/estimated level|\/10\b|Scores by criterion/)).toHaveCount(0);
-  await expect(page.getByText(/^[123]-savol$/)).toHaveCount(3);
+  await expect(page.getByTestId("report-say").getByTestId("phrase").first()).toBeVisible();
   await expect(page.getByText("Bu urinishda talaffuz tekshirilmadi.").first()).toBeVisible();
   await expectPlayableAudio(page, 2500); // the stored recording, from the API
   await expect(page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ })).toHaveClass(/bg-primary/);
 
   // Attempt 2: the retry carries the goal through every screen, and its result says whether it was met.
   await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ }).click();
-  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
+  await expect(page.getByTestId("goal-say").getByTestId("phrase").first()).toBeVisible(); // the sentences to memorise are the goal (27 Dec)
   await recordAndSubmit(page, 3000);
   await expect(page.getByTestId("goal-card")).toBeVisible(); // on Scoring…
   await expect(resultHeading(page)).toBeVisible({ timeout: 60_000 });
@@ -584,7 +585,7 @@ test("a retry opened by its link offers Tayyorlanishni boshlash only once its go
   await expect(page.getByTestId("retry-goal-loading")).toHaveText("Maqsadingiz yuklanmoqda…");
   await expect(page.getByRole("button", { name: "Tayyorlanishni boshlash" })).toHaveCount(0);
 
-  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
+  await expect(page.getByTestId("goal-say").getByTestId("phrase").first()).toBeVisible(); // the sentences to memorise are the goal (27 Dec)
   await page.getByRole("button", { name: "Tayyorlanishni boshlash" }).click();
   await expect(page.getByText("tayyorlanish", { exact: true })).toBeVisible();
   await page.waitForTimeout(1000); // nothing may reset the screen after preparation has started
@@ -621,7 +622,7 @@ test("retry goal fails to load: a message with Qayta urinish (which can load it)
   // Qayta urinish, this time it loads: the retry brief with its goal.
   failNext = false;
   await unavailable.getByRole("button", { name: "Qayta urinish" }).click();
-  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
+  await expect(page.getByTestId("goal-say").getByTestId("phrase").first()).toBeVisible(); // the sentences to memorise are the goal (27 Dec)
   await expect(unavailable).toHaveCount(0);
 
   // Fails again → Maqsadsiz boshlash: preparation starts at once, without a goal.
@@ -659,7 +660,7 @@ test("retry goal loads slowly: after 10 s a message; a late answer is still used
   };
   await expect.poll(() => held.length).toBeGreaterThan(0);
   await releaseAll();
-  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
+  await expect(page.getByTestId("goal-say").getByTestId("phrase").first()).toBeVisible(); // the sentences to memorise are the goal (27 Dec)
   await expect(unavailable).toHaveCount(0);
 
   // Slow again → Maqsadsiz boshlash; the late answer is then ignored.

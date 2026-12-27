@@ -8,7 +8,7 @@ import { ScoringResult } from "@/features/result/sections";
 import { GOAL_LABEL, resultPageState } from "@/features/result/view-model";
 import { getSpeakingRubric } from "@/server/evaluation/rubrics";
 import { isEarlyFinish, mockScoringHref, practiceHref, retryGoalOf } from "../lib/practice-flow";
-import { BriefCard, MicrophoneState, PracticeLayout, PreparationCard, RecordingCard, TaskCard, type MicrophoneStateKind } from "./screens";
+import { GoalCard, BriefCard, MicrophoneState, PracticeLayout, PreparationCard, RecordingCard, TaskCard, type MicrophoneStateKind } from "./screens";
 
 const speakingTask = getSpeakingTask("b2-part2-advice-from-someone")!;
 const task = toPublicTask(speakingTask);
@@ -51,9 +51,21 @@ describe("practice screens", () => {
     expect(markup).not.toContain("Maqsadingiz:");
   });
 
-  it("a retry shows 'Maqsadingiz: …' on brief, preparation and recording", () => {
-    expect(goal?.objective).toBeTruthy();
-    for (const [, step] of SCREENS.slice(1, 5)) expect(html(step)).toContain("Maqsadingiz:</span> " + goal!.objective.replace(/'/g, "&#x27;"));
+  it("a retry held only by the language level: its sentences on the brief and the preparation, gone while recording (27 Dec)", () => {
+    expect(goal?.sayIsGoal).toBe(true);
+    const first = goal!.say![0].gaps![0];
+    const shown = SCREENS.slice(1, 5).map(([name, step]) => [name, html(step).includes(`>${first}<`)] as const);
+    for (const [name, has] of shown) expect([name, has]).toEqual([name, !/record|early/i.test(name)]);
+  });
+
+  it("a retry with a task to do shows 'Maqsadingiz: …' on every screen, the sentences only before speaking", () => {
+    const task2 = { objective: "3-savolga javob bering", check: null, say: goal!.say, sayIsGoal: false };
+    const first = goal!.say![0].gaps![0];
+    const before = html(createElement(GoalCard, { goal: task2 }));
+    const speaking = html(createElement(GoalCard, { goal: task2, speaking: true }));
+    for (const m of [before, speaking]) expect(m).toContain("Maqsadingiz:</span> 3-savolga javob bering");
+    expect(before).toContain(`>${first}<`);
+    expect(speaking).not.toContain(`>${first}<`);
   });
 
   it("the microphone states: asking has no button; denied says how to fix it on each device", () => {

@@ -80,7 +80,7 @@ test("Part 2 Ko’prik topish teaches the bridge, checks speech with self-check 
   await next(page);
   await expect(page.getByText("Ko’prik topish usulini o’rgandingiz. Hali to’liq chiqmadi", { exact: false })).toBeVisible();
   await expect(page.getByTestId("lesson-retry")).toHaveText("Yana urinish");
-  await expect(page.getByRole("link", { name: "7-darsga o’tish" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "8-darsga o’tish" })).toBeVisible();
 
   expect(errors).toEqual([]);
   await page.getByTestId("lesson-retry").click();

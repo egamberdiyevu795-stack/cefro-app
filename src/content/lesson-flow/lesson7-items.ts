@@ -8,7 +8,7 @@ import type { Item, LessonContext } from "./types";
  * result page does not show. Part 2 scores the same card again; Part 3 a new topic.
  */
 export const LESSON7_AI_LINE = {
-  "2": "Endi shu savolga yana bir marta javob bering: bu safar javobingizni AI baholaydi. Bu sinov bir marta bepul.",
+  "2": "Tayyormisiz? Javobingizni AI baholaydi. Bu sinov bir marta bepul.",
   "3": "Endi yangi mavzu: javobingizni AI baholaydi. Bu sinov bir marta bepul.",
 } as const;
 

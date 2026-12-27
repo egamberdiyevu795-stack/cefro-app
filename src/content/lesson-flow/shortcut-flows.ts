@@ -27,7 +27,7 @@ export const SHORTCUT_PRACTICE: Record<string, readonly PracticeRef[]> = {
   p12_one_picture: ref(`${P12}2`, "p12-2-2", "p12-2-3", "p12-2-6"),
   p12_better_words: ref(`${P12}2`, "p12-2-1", "p12-2-6"),
   p12_wrong_template: [...ref(`${P12}3`, "p12-3-1", "p12-3-3-sabab", "p12-3-5-1")],
-  q3_time: [...ref(`${P2}7`, "l7-1"), ...ref(`${P2}6`, "l6-happy-speak")],
+  q3_time: [...ref(`${P2}7`, "l7-1"), ...ref(`${P2}6`, "l6-failing-speak")],
   q3_story: [...ref(`${P2}1`, "l1-6"), ...ref(`${P2}5`, "l5-1", "l5-2", "l5-3")],
   q1_details: ref(`${P2}2`, "l2-2", "l2-4", "l2-5"),
   q2_missing: ref(`${P2}4`, "l4-1", "l4-2", "l4-3"),

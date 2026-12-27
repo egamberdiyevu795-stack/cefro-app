@@ -19,12 +19,9 @@ const open = async (page: Page, step: string) => {
 };
 const next = (page: Page) => page.getByTestId("lesson-next").click();
 const say = (page: Page) => page.getByTestId("round-tap").first().click();
-/** Round 2 or 3: exactly three tries ("Hammasini aytdim", then "Keyingi urinish"); the third one ends the round. */
+/** Round 2 or 3: said once ("Hammasini aytdim") since 23 Dec. */
 const sayRound = async (page: Page) => {
-  for (let i = 0; i < 3; i++) {
-    await say(page);
-    if (i < 2) await page.getByTestId("round-next-try").click();
-  }
+  await say(page);
 };
 /** What the answer covers (the header's second line). */
 const timer = (page: Page) => page.getByTestId("timer-covered");
@@ -53,43 +50,25 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await expect(page.getByTestId("chunk-card-middle1")).toHaveCount(0);
   await page.getByTestId("key-phrase").first().click();
   await expect(page.getByTestId("score-reason")).toBeVisible();
-  // Round 1 of the MIDDLE is read three times (1/3 · 2/3 · 3/3).
-  await expect(page.getByTestId("round-reads")).toContainText("O’qish 1/3");
-  await say(page);
-  await expect(page.getByTestId("round-reads")).toContainText("O’qish 2/3");
-  await say(page);
+  // Every round is said once (23 Dec): no "1/3" counters.
+  await expect(page.getByTestId("round-reads")).toHaveCount(0);
   await say(page); // round 1 done: round 2 opens
-  // Round 2: exactly three tries; each hides about a third of the words, a different set each time, all closed at the start.
-  await expect(page.getByText("Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirin. 3 marta aytasiz, har safar har xil so’zlar yashiriladi.")).toBeVisible();
-  await expect(page.getByTestId("round-tries")).toContainText("Urinish 1/3");
-  const tries: string[][] = [];
-  for (let i = 0; i < 3; i++) {
-    await expect(page.getByTestId("round-tries")).toContainText(`Urinish ${i + 1}/3`);
-    tries.push(await hiddenWords(page, 2));
-    if (i === 2) await page.getByTestId("round-peek").click(); // a peek no longer forces a repeat of the round
-    await say(page);
-    if (i < 2) {
-      // The try is marked, then the next one starts with every word closed again.
-      await expect(page.getByTestId("round-text").getByTestId("sentence-said")).toHaveCount(4);
-      await page.getByTestId("round-next-try").click();
-      await expect(page.getByTestId("round-text").getByTestId("sentence-said")).toHaveCount(0);
-    }
-  }
-  expect(tries[0].length).toBeGreaterThan(0);
-  expect(tries[1].length).toBe(tries[0].length); // the same number of words every try
-  expect(tries[2].length).toBe(tries[0].length);
-  expect(new Set(tries.map((t) => t.join("|"))).size).toBe(3); // a different set every try
+  await expect(page.getByText("Zo’r, 1-bosqich tayyor! Endi ba’zi so’zlar yashirildi. Xotiradan ayting.")).toBeVisible();
+  await expect(page.getByTestId("round-tries")).toHaveCount(0);
+  expect((await hiddenWords(page, 2)).length).toBeGreaterThan(0);
+  await page.getByTestId("round-peek").click(); // a peek does not force a repeat of the round
+  await say(page);
   await expect(page.getByTestId("round-repeat")).toHaveCount(0);
   await expect(page.getByText("Ajoyib! Oxirgi bosqich qoldi: so’zlarning faqat bosh harflari qoladi.")).toBeVisible();
   await next(page);
   // Round 3: the first letters of every word, the student's own words too ("teacher" → "t" + hidden "eacher"); the
   // grade "9th" is a number and, like every number, stays in full.
-  await expect(page.getByText("Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi.")).toBeVisible();
+  await expect(page.getByText("Oxirgi bosqich: faqat bosh harflar qoldi. Xotiradan ayting.")).toBeVisible();
   await expect(hiddenPart(page, 3, "eacher")).toHaveCount(2);
   await expect(hiddenPart(page, 3, "teacher")).toHaveCount(0);
   await expect(hiddenPart(page, 3, "9th")).toHaveCount(0);
   await expect(page.getByTestId("round-3").getByText("9th", { exact: false }).first()).toBeVisible();
-  await sayRound(page); // round 3: three tries
+  await sayRound(page); // round 3
   await next(page);
   await expect(timer(page)).toContainText("40 soniya tayyor");
   await expect(page.getByTestId("notebook-middle1")).toContainText("studied for 2 hours every day");
@@ -97,7 +76,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   // 3b: its own text, three rounds, then straight to the milestone (no join round).
   await open(page, "part-2-lesson-3b");
   await next(page);
-  for (let i = 0; i < 3; i++) await say(page); // round 1, three reads
+  await say(page); // round 1, one read
   await sayRound(page); // round 2
   await next(page);
   await sayRound(page); // round 3
@@ -115,7 +94,7 @@ test("lessons 3a → 3b → 4 → 5: no warm-ups, details, rounds harder each ti
   await page.getByTestId("detail-university").fill("Westminster");
   await next(page);
   await expect(page.getByTestId("round-text")).toContainText("accepted to Westminster");
-  for (let i = 0; i < 3; i++) await say(page); // round 1, three reads (item 37)
+  await say(page); // round 1, one read
   await sayRound(page); // round 2
   await next(page);
   await sayRound(page); // round 3

@@ -85,6 +85,8 @@ export interface ExplainContext {
   done?: Readonly<Record<string, unknown>>;
   /** What the extra quick-wins call stored for this attempt (AttemptView.quickWins, validated here). */
   quickWins?: unknown;
+  /** The student's own words: a sentence they already say is praised, not taught again (Part 1.2, level-up.ts). */
+  transcript?: string | null;
 }
 
 export interface Explanation {
@@ -100,4 +102,6 @@ export interface Explanation {
   lessons: LessonPick[];
   /** What the extra call stored, as checked; null when it did not run. For the review export and the golden test. */
   storedQuickWins: StoredQuickWins | null;
+  /** The transcript the result was read with; absent where the caller had none. */
+  transcript?: string | null;
 }

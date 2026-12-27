@@ -10,8 +10,8 @@ import { lessonLine } from "./lesson-rule";
 import { QUICK_WIN_UI } from "./quick-win-copy";
 import type { Explanation, Reason } from "./types";
 import { WrongFlag } from "./WrongFlag";
-import { TeacherReportCard } from "./TeacherReportCard";
-import { teacherReportOf } from "./teacher-report";
+import { BetterCard, Diagnosis, MoreCard, PhraseDeck } from "./NextStep";
+import { sayOf, teacherReportOf } from "./teacher-report";
 
 /**
  * "Nega X, Y emas?" (Umid, 6 Dec): replaces the generic biggest fix on a part's own result page. Strengths first (the
@@ -29,8 +29,14 @@ export function ExplanationCard({
   taskId = null,
   quickWins = false,
   retry = null,
+  retryNote = null,
+  diagnosisAbove = false,
   aiText = true,
 }: {
+  /** Under the retry button: how many checks are left. */
+  retryNote?: string | null;
+  /** The score card above already holds the diagnosis (the result pages): it is not said twice. */
+  diagnosisAbove?: boolean;
   explanation: Explanation;
   attemptId?: string | null;
   demo?: boolean;
@@ -50,13 +56,15 @@ export function ExplanationCard({
   // What it had and the report does not is the short practice of a fix ("Mashq qilish"): that stays.
   const practice = explanation.reasons.find((r) => r.shortcut);
   return (
-    <div className="grid gap-4">
-      <TeacherReportCard report={report} retry={retry} />
-      {practice && (
+    <div className="grid grid-cols-1 gap-4">
+      {!diagnosisAbove && (
         <Card>
-          <LessonAction reason={practice} demo={demo} taskId={taskId} lessonButton={false} />
+          <Diagnosis report={report} />
         </Card>
       )}
+      <PhraseDeck say={sayOf(report)} />
+      <BetterCard report={report} retry={retry} retryNote={retryNote} />
+      <MoreCard report={report} practice={practice && <LessonAction reason={practice} demo={demo} taskId={taskId} lessonButton={false} />} />
     </div>
   );
 }

@@ -50,11 +50,11 @@ test("a weak part's own page: the teacher report alone says why and what to do, 
   // "Nega X, Y emas?" repeated it in other words, sometimes with untrue advice (removed 26 Dec, Umid).
   await expect(page.getByTestId("explanation")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Asosiy tuzatish" })).toHaveCount(0);
-  const below = page.getByRole("heading", { name: /^(Savollar|Fikrlaringiz)$/ }).first();
+  const below = page.getByRole("heading", { name: /^(Savollar|Fikrlaringiz|3 ta savolning hammasiga javob berdingiz)$/ }).first();
   expect((await report.boundingBox())!.y).toBeLessThan((await below.boundingBox())!.y);
   // At most 2 more problems, collapsed; the lesson button opens the part's course page at the lesson; point codes never show.
-  expect(await report.locator("[data-report-item]").count()).toBeLessThanOrEqual(2);
-  await expect(report.getByRole("link", { name: /^\d+-dars: / }).first()).toHaveAttribute("href", /dars=part-/);
+  expect(await page.locator("[data-report-item]").count()).toBeLessThanOrEqual(2);
+  await expect(page.getByRole("link", { name: /^\d+-dars: / }).first()).toHaveAttribute("href", /dars=part-/);
   expect(await report.innerText()).not.toMatch(/\b[FA][1-3]\b/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

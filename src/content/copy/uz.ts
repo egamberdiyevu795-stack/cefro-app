@@ -176,6 +176,8 @@ export const CREDITS_COPY = {
   noRetries: "Qayta urinishlar tugadi. Yangi mock olsangiz, 1 mock o’rniga 4 ta qayta urinish olasiz.",
   /** Next to "Shu maqsad bilan qayta urinish": the retries left. */
   retriesLeft: (n: number) => `${n} ta qayta urinish qoldi`,
+  /** Under the retry button of a practice answer (approved with the drawing, 27 Dec). */
+  checksLeftToday: (n: number) => `Bugun ${n} ta bepul tekshiruv qoldi`,
   /** Next to the button when no retry is left but a mock credit will be turned into 4. */
   retryConverts: "1 mock → 4 ta qayta urinish",
   /** Next to the button when nothing is left. */

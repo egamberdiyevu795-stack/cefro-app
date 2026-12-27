@@ -150,11 +150,13 @@ describe("quote labels come only from the evaluator's lists", () => {
     expect(html).toContain(notes[2].note.replace(/'/g, "&#x27;"));
   });
 
-  it("above the target: lime 'Maqsadingizdan yuqori' and the next band, no 'band above'", () => {
+  it("the score card: '4 / 5 ball' and 5 segments, 4 of them filled; no target nobody chose (27 Dec)", () => {
+    const view = scored({ anchor: "A4-b2-all-three" });
     const html = render(stateFor({ anchor: "A4-b2-all-three" }));
-    expect(html).toContain("Maqsadingizdan yuqori");
-    expect(html).toContain("Keyingisi: Ball 5 · Above B2");
-    expect(html).not.toMatch(/band above/);
+    expect(html).toContain(`/ ${view.bandMax} ball`);
+    expect(html).toContain(`aria-label="${view.bandMax} balldan ${view.band} ball"`);
+    expect(html.match(/bar-fill/g)).toHaveLength(view.band);
+    expect(html).not.toMatch(/Maqsad\b|Maqsadingizdan|Keyingisi: Ball/);
     expect(scored({ anchor: "A5-above-b2" }).target.above).toEqual({ next: null });
   });
 });

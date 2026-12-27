@@ -157,7 +157,7 @@ export function speakingPartSource(
           lesson: lesson ? { href: links.lesson(lesson), title: lesson.title } : null,
           shortcuts: view.shortcuts,
         },
-        explanation: result ? explainMultilevel(result, part, view.shortcuts, { done: ctx.lessonsDone, quickWins: attempt.quickWins ?? null }) : null,
+        explanation: result ? explainMultilevel(result, part, view.shortcuts, { done: ctx.lessonsDone, quickWins: attempt.quickWins ?? null, transcript: attempt.transcript?.text ?? null }) : null,
       };
     }
   }

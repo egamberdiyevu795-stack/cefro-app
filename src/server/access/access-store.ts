@@ -431,6 +431,13 @@ export async function retryNoteFor(userId: string, now = new Date()): Promise<st
   return null;
 }
 
+/** Under "Qayta topshirish" on a practice answer: today's free checks of that part; null when none is left or nothing is counted. */
+export async function practiceNoteFor(userId: string, part: ExamPartId, now = new Date()): Promise<string | null> {
+  if (!accessLimitsOn()) return null;
+  const left = (await accessSummary(userId, now)).practiceLeftByPart[part];
+  return typeof left === "number" && left > 0 ? CREDITS_COPY.checksLeftToday(left) : null;
+}
+
 /** Is "AI-scored lesson 7" on for this account (the owner's switch on /admin)? Off for visitors and when unsure. */
 export async function lesson7AiOn(userId: string | null): Promise<boolean> {
   if (!userId) return false;

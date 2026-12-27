@@ -118,12 +118,13 @@ export function offerBadge(offer: PartOffer | undefined): { text: string; locked
 export function OfferBadge({ offer, onWell = false }: { offer: PartOffer | undefined; onWell?: boolean }) {
   const badge = offerBadge(offer);
   if (!badge) return null;
+  // Free right now: the app's one positive green, so it stands out from the grey level and "Pullik" labels (owner, 27 Dec).
+  const free = offer!.kind === "free" || offer!.kind === "telegram";
   return (
     <span
       className={cx(
-        "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-label font-medium",
-        badge.locked ? "text-fg-muted" : "text-fg",
-        onWell ? "bg-card" : "bg-well",
+        "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-label",
+        free ? "bg-lime font-semibold text-on-lime" : cx("font-medium text-fg-muted", onWell ? "bg-card" : "bg-well"),
       )}
       data-testid="offer-badge"
       data-kind={offer!.kind}

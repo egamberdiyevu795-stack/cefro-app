@@ -1,11 +1,11 @@
 /**
  * The three memorising rounds of a Part 2 chunk (plan: "Lesson plan fixes" 27 and 34, final 6 Dec):
  *   1 = the full text, read aloud 2–3 times
- *   2 = exactly `ROUND_TRIES` (3) tries, each hiding a different set of words so the student cannot learn the gap
+ *   2 = `ROUND_TRIES` (1) try; an extra try hides a different set of words so the student cannot learn the gap
  *       positions, and each hiding about the same number (`GAP_SHARE` = a third of the text, a constant):
  *       try 1 plain words (outside key phrases), try 2 key-phrase words (plain words added if there are too few),
  *       try 3 a mix (`keyRoundTokens`)
- *   3 = exactly 3 tries, the first letters of every word, the student's own details too: `firstLetterToken`'s rules, so
+ *   3 = one try, the first letters of every word, the student's own details too: `firstLetterToken`'s rules, so
  *       words of 1–3 letters and numbers stay in full, th/sh/ch/wh/ph keep two letters, the rest of each word is hidden
  * Every try starts with all hidden words closed again. First letters were too hard as round 2, so they are round 3.
  * Pure and deterministic.
@@ -87,8 +87,10 @@ export const FILLER_WORDS: ReadonlySet<string> = new Set(
   "a an the my your his her its our their i me we you he she it they of to in on at for by with from and or but is am are was were be been that this so as".split(" "),
 );
 
-/** Round 2 and round 3 each have exactly this many tries. */
-export const ROUND_TRIES = 3;
+/** Rounds 2 and 3 are said once each (23 Dec: were 3 tries; most students left Part 2 inside a memorising lesson). */
+export const ROUND_TRIES = 1;
+/** Extra tries ("Yana bir urinish") go through this many different sets of hidden words. */
+export const GAP_SETS = 3;
 /** After the last try of round 2 or 3, the next round opens when at least this share of the sentences was said. */
 export const ROUND_PASS_SHARE = 3 / 4;
 /**
@@ -133,14 +135,14 @@ function gapWords(words: readonly KeyWord[], attempt: number): Set<KeyWord> {
   };
   const none = new Set<KeyWord>();
   let picked: KeyWord[] = [];
-  for (let t = 0; t <= attempt % ROUND_TRIES; t++) {
+  for (let t = 0; t <= attempt % GAP_SETS; t++) {
     if (t === 0) picked = take(n, [plain, key], none);
     else if (t === 1) picked = take(n, [key, plain], none);
     else {
       const half = take(Math.ceil(n / 2), [key, plain], none);
       picked = [...half, ...take(n - half.length, [plain, key], new Set(half))];
     }
-    if (t < attempt % ROUND_TRIES) picked.forEach((w) => used.add(w));
+    if (t < attempt % GAP_SETS) picked.forEach((w) => used.add(w));
   }
   return new Set(picked);
 }

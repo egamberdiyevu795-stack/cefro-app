@@ -1,5 +1,5 @@
 import { extrasReady } from "@/domain/part2/chunk-rounds";
-import { NOTEBOOK, ROUND_1_MSG, ROUND_2_MSG, msgs } from "./shared";
+import { NOTEBOOK, ROUND_1_MSG, ROUND_2_MSG, ROUND_3_MSG, msgs } from "./shared";
 import type { LessonFlow, Screen } from "./types";
 
 /** The tracker while lesson 3 builds the MIDDLE: BOSHI is done, O’RTASI in progress; the timer starts at 0:15. */
@@ -61,7 +61,7 @@ export const PART2_LESSON_3A: LessonFlow = {
       button: () => "Keyingisi",
       items: () => [
         { kind: "msg", text: "✓ 2-bosqich tayyor!" },
-        { kind: "msg", text: "Oxirgi bosqich: faqat bosh harflar qoladi. Yana 3 marta bu bosqichni ham qilsangiz, struktura sizniki bo’ladi." },
+        { kind: "msg", text: ROUND_3_MSG },
         { kind: "round", id: "l3a-r3", round: 3, chunk: "middle1" },
       ],
     },

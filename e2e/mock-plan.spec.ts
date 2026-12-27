@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { audit } from "./audit";
 
 /*
- * "Sizning rejangiz" on the mock result, and "Nega X, Y emas?" on a part's own result page, at 360 px (Umid, 6 Dec).
+ * "Sizning rejangiz" on the mock result, and the teacher report on a part's own result page, at 360 px (Umid, 6 Dec).
  * Demo mode: nothing is sent to the server. Screenshots go to test-results/mock-plan/.
  */
 const RESULT = "/practice/mock/demo-mock?mock=1";
@@ -39,33 +39,22 @@ test("the plan card sits at the top: good parts ticked, weak parts in order, raw
   await page.screenshot({ path: "test-results/mock-plan/plan-360.png", fullPage: true });
 });
 
-test("a weak part's own page: 'Nega X, Y emas?' with the lesson button, 'Bu noto’g’ri' and the ladder line", async ({ page }) => {
+test("a weak part's own page: the teacher report alone says why and what to do, above the questions", async ({ page }) => {
   await page.goto(RESULT);
   const label = (await page.getByTestId("teacher-report").getByRole("heading").innerText())!;
   const part = label.match(/^Part ([\d.]+)/)![1];
   await page.getByTestId("part-details").nth(["1.1", "1.2", "2", "3"].indexOf(part)).click();
-  const card = page.getByTestId("explanation");
-  await expect(card.getByRole("heading", { name: /^Nega \d, \d emas\?$/ })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "Asosiy tuzatish" })).toHaveCount(0);
-  // Right under the score, above the questions / points and the answer details.
-  const cardBox = await card.boundingBox();
-  const below = page.getByRole("heading", { name: /^(Savollar|Fikrlaringiz)$/ }).first();
-  expect(cardBox!.y).toBeLessThan((await below.boundingBox())!.y);
-  // The teacher report sits above it: the main problem open, at most 2 more collapsed; the lesson button names the lesson
-  // ("1-dars: Ikki sir") and opens the part's course page at it; point codes never show.
+  await expect(page).not.toHaveURL(new RegExp(RESULT.split("?")[0].replaceAll("/", "\\/")), { timeout: 20_000 }); // the mock page has a report too
   const report = page.getByTestId("teacher-report");
-  await expect(report).toBeVisible();
-  expect((await report.boundingBox())!.y).toBeLessThan(cardBox!.y);
+  await expect(report).toBeVisible({ timeout: 20_000 });
+  // "Nega X, Y emas?" repeated it in other words, sometimes with untrue advice (removed 26 Dec, Umid).
+  await expect(page.getByTestId("explanation")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Asosiy tuzatish" })).toHaveCount(0);
+  const below = page.getByRole("heading", { name: /^(Savollar|Fikrlaringiz)$/ }).first();
+  expect((await report.boundingBox())!.y).toBeLessThan((await below.boundingBox())!.y);
+  // At most 2 more problems, collapsed; the lesson button opens the part's course page at the lesson; point codes never show.
   expect(await report.locator("[data-report-item]").count()).toBeLessThanOrEqual(2);
-  const lesson = report.getByRole("link", { name: /^\d+-dars: / }).first();
-  await expect(lesson).toHaveAttribute("href", /dars=part-/);
+  await expect(report.getByRole("link", { name: /^\d+-dars: / }).first()).toHaveAttribute("href", /dars=part-/);
   expect(await report.innerText()).not.toMatch(/\b[FA][1-3]\b/);
-  expect(await card.innerText()).not.toMatch(/\b[FA][1-3]\b/);
-  expect(await card.getByTestId("explanation-reasons").locator("[data-reason]").count()).toBeLessThanOrEqual(2);
-  await expect(card.getByTestId("explanation-ladder")).toBeVisible();
-  // "Bu noto’g’ri" is stored (demo: only the thank-you shows, nothing is sent).
-  await card.getByTestId("reason-flag").first().click();
-  await expect(card.getByTestId("reason-flag-thanks")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: "test-results/mock-plan/part-explanation-360.png", fullPage: true });
 });

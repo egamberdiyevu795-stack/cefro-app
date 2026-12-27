@@ -13,6 +13,7 @@ import { LessonPlayer, type PinnedTasks } from "@/features/lesson-flow/LessonPla
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
 import { findCurrentUserId, isSignedIn } from "@/server/identity/current-user";
+import { FROM_RESULT_PARAM, partLessonsHref, partOfStep } from "@/features/explain/href";
 import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
 import { LESSON_4, LESSON_4A, LESSON_4B } from "@/domain/lessons/lesson-4-halves";
 import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
@@ -69,6 +70,16 @@ function introNext(query: Query): string {
   return step && step !== "intro" && getLessonFlow(step) && !step.startsWith("shortcut:") ? `/learn/${step}` : (getLessonFlow("intro")?.next.href ?? "/learn/part-2-lesson-0");
 }
 
+/**
+ * Where a lesson's ✕ goes when there is no page to step back to: the lesson list of the lesson's own part. The one-time intro
+ * has no part of its own, so it uses the lesson that sent the student to it (26 Dec: it always opened Part 2's list).
+ */
+function exitHrefOf(step: string, query: Query, signedIn: boolean): string {
+  if (step === SPEAKING_INTRO_STEP) return signedIn ? "/dashboard" : "/";
+  const part = partOfStep(step === "intro" ? (one(query.next) ?? "").replace("/learn/", "") : step);
+  return part ? partLessonsHref(part) : "/lessons";
+}
+
 /** Mock mode keeps a made-up exam date (`?days=`) on the way to another lesson. */
 function withDays(href: string, query: Query, mock: boolean): string {
   const days = one(query.days);
@@ -112,7 +123,8 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
     // page itself stays open: "How CEFRO works"). Mock mode shows every page directly.
     // "Speakingga tanishtiruv" (how the exam is scored) is the first lesson and needs nothing before it. The intro comes
     // back to the lesson that was opened (`?next=`), not always to Part 2.
-    if (flow.step !== "intro" && flow.step !== SPEAKING_INTRO_STEP) {
+    // A student sent here by a result (`?natija=1`, LessonsMap) goes straight to the lesson: they already know CEFRO (Umid, 26 Dec).
+    if (flow.step !== "intro" && flow.step !== SPEAKING_INTRO_STEP && one(query[FROM_RESULT_PARAM]) !== "1") {
       if (!userId || !(await hasSeenIntro(userId))) redirect(`/learn/intro?next=${encodeURIComponent(`/learn/${flow.step}`)}`);
     }
     // Telegram first (owner, 13 Dec): after the open intro lessons, a visitor signs in and an email account links Telegram.
@@ -180,7 +192,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       lesson7State={lesson7Ai ? "ai" : lesson7State === "off" ? undefined : lesson7State}
       startRecommended={startRecommended ?? undefined}
       signedIn={signedIn}
-      exitHref={mockLink(flow.step === SPEAKING_INTRO_STEP ? (signedIn ? "/dashboard" : "/") : part12 ? "/learn?part=1.2" : flow.step.startsWith("part-1-1-") ? "/learn?part=1.1" : "/learn", mock)}
+      exitHref={mockLink(exitHrefOf(flow.step, query, signedIn), mock)}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}
       recordDetails={!mock && PART2_SAVING.has(flow.step)}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrive, backTarget, placeName, type Trail } from "./nav-trail";
+import { arrive, backTarget, placeName, type Trail, lastVisitTo } from "./nav-trail";
 
 const start: Trail = { urls: [], at: -1 };
 const push = (trail: Trail, url: string) => arrive(trail, url, { stamp: null, popped: false, replacing: false });
@@ -55,5 +55,17 @@ describe("where back goes", () => {
     expect(placeName("/practice/mock/123")).toBe("Mock imtihon");
     expect(placeName("/practice/mock")).toBeNull();
     expect(placeName("/learn/part-2-lesson-1")).toBeNull();
+  });
+});
+
+describe("lastVisitTo", () => {
+  const trail = ["/learn?dars=part-2-lesson-4", "/learn?part=1.2&dars=part-1-2-lesson-3", "/learn/part-1-2-lesson-0"];
+  it("the student's last visit to the same list, with its highlighted lesson", () => {
+    expect(lastVisitTo("/learn?part=1.2", trail)).toBe("/learn?part=1.2&dars=part-1-2-lesson-3");
+    expect(lastVisitTo("/learn", trail)).toBe("/learn?dars=part-2-lesson-4");
+  });
+  it("never another part's list: the address itself when that list was not visited", () => {
+    expect(lastVisitTo("/learn?part=1.1", trail)).toBe("/learn?part=1.1");
+    expect(lastVisitTo("/learn/part-3", trail)).toBe("/learn/part-3");
   });
 });

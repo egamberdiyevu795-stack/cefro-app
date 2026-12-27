@@ -114,7 +114,11 @@ function assemble(
   // A weak part always gets a reason, so a lesson: when no cap equals the band, the lowest cap (structure before language) stands for it.
   const fallback = [...a.caps].sort((x, y) => x.cap - y.cap)[0];
   const binding: BindingCap[] = a.binding.length > 0 || a.meetsTarget || !fallback ? a.binding : [{ kind: fallback.kind, cap: fallback.cap, ifLifted: null }];
-  const reasons: Reason[] = binding.slice(0, MAX_REASONS).map((cap) => {
+  // Every question answered, yet the questions cap equals the band: it is not why points were lost (it lifts with the language),
+  // so it is never a reason of its own. Until 26 Dec it told such students "Har bir savolga javob bering".
+  const honest = binding.filter((cap) => !(cap.kind === "questions" && ruleOf(a, cap) === null && binding.length > 1));
+  const ladder = honest.length === 1 && binding.length > 1 && a.ifAllLifted !== null ? { text: EXPLAIN_COPY.ladder.one(a.ifAllLifted), without: a.ifAllLifted } : ladderOf(a);
+  const reasons: Reason[] = honest.slice(0, MAX_REASONS).map((cap) => {
     // Only the level holds the score: the same line as the card above and Cefro. A repeated mistake is not what the next level asks for.
     const step = cap.kind === "language" ? levelStep(a.part, a.facts.languageLevel) : null;
     const built = step ? { quote: null, fix: LEVEL_UP_COPY.action(step.to), modelAnswer: null } : build(cap);
@@ -132,7 +136,7 @@ function assemble(
       modelAnswer: built.modelAnswer,
     };
   });
-  return { analysis: a, title: titleOf(a), strengths, reasons, ladder: ladderOf(a), quickWins, lessons, storedQuickWins };
+  return { analysis: a, title: titleOf(a), strengths, reasons, ladder, quickWins, lessons, storedQuickWins };
 }
 
 /** Parts 1.1, 1.2 and 2. */

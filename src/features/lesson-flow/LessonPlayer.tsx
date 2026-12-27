@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { LeaveDialog } from "@/features/shell/LeaveGuard";
-import { backTarget, openInPlace, previousUrl } from "@/features/shell/nav-trail";
+import { backTarget, lastVisitTo, openInPlace, previousUrl } from "@/features/shell/nav-trail";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Card, DemoLabel, Icon, PillAction, PillButton, cx } from "@/components/ds";
@@ -447,7 +447,7 @@ export function LessonPlayer({
     if (target.visited && mark?.step === step && (!atLast || target.href === exitHref)) {
       window.addEventListener("popstate", () => window.setTimeout(() => router.refresh(), 300), { once: true });
       window.history.go(-((mark.depth ?? 0) + 1));
-    } else openInPlace(router, exitHref);
+    } else openInPlace(router, atLast ? exitHref : lastVisitTo(exitHref));
   };
   // ✕: straight out on the first screen and on a finished lesson; otherwise asked first (where they are is kept anyway).
   const onExit = () => {

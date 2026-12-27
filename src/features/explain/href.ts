@@ -10,6 +10,9 @@ export function partLessonsHref(part: ExamPartId, demo = false): string {
 /** The query key of the lesson a course page highlights ("Sizga shu dars kerak"). */
 export const FOCUS_PARAM = "dars";
 
+/** On a lesson opened from a course page that a result sent the student to: the one-time intro is skipped. */
+export const FROM_RESULT_PARAM = "natija";
+
 /**
  * A lesson button from a result (21 Dec, Umid): the part's course page with this lesson highlighted, never the lesson alone,
  * so the student sees the whole course and where the lesson sits in it.

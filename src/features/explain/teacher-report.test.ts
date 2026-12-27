@@ -96,7 +96,16 @@ describe("teacher report (task C)", () => {
     expect(html).toContain(TEACHER_REPORT_COPY.mainTitle);
     expect(html).toContain(TEACHER_REPORT_COPY.retry);
     expect(html).toContain("/learn?dars=part-2-lesson-4");
-    expect(html).toContain('data-testid="explanation"'); // "Nega X, Y emas?" stays below
+    expect(html).not.toContain('data-testid="explanation"'); // "Nega X, Y emas?" no longer repeats it below (26 Dec)
+  });
+
+  it("every question answered: 'answer every question' is never a reason, and the ladder speaks of one reason (Umid, 26 Dec)", () => {
+    const r = ml({ topicCap: 4, languageCap: 4, onTopic: 3 });
+    const e = explainMultilevel(r, "1.2");
+    expect(e.reasons.map((x) => x.kind)).toEqual(["language"]);
+    expect(e.ladder?.text ?? "").not.toContain("Ikkala");
+    // A question really missed is still a reason.
+    expect(explainMultilevel(missed(), "2").reasons[0].kind).toBe("questions");
   });
 });
 

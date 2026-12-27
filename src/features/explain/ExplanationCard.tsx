@@ -46,16 +46,23 @@ export function ExplanationCard({
   if (!title) return null;
   const report = quickWins ? teacherReportOf(explanation, { demo, aiText }) : null;
   if (!report) return <ExplanationBody explanation={explanation} attemptId={attemptId} demo={demo} taskId={taskId} quickWins={quickWins} />;
+  // The report says why and what to do; "Nega X, Y emas?" under it said it again, in other words (removed 26 Dec, Umid).
+  // What it had and the report does not is the short practice of a fix ("Mashq qilish"): that stays.
+  const practice = explanation.reasons.find((r) => r.shortcut);
   return (
     <div className="grid gap-4">
       <TeacherReportCard report={report} retry={retry} />
-      <ExplanationBody explanation={explanation} attemptId={attemptId} demo={demo} taskId={taskId} quickWins={false} lessonButton={false} />
+      {practice && (
+        <Card>
+          <LessonAction reason={practice} demo={demo} taskId={taskId} lessonButton={false} />
+        </Card>
+      )}
     </div>
   );
 }
 
 /** "Nega X, Y emas?": strengths, the reasons that cost points, the ladder (and, without a teacher report, the quick wins and lessons). */
-function ExplanationBody({ explanation, attemptId, demo, taskId, quickWins, lessonButton = !quickWins }: { explanation: Explanation; attemptId: string | null; demo: boolean; taskId: string | null; quickWins: boolean; lessonButton?: boolean }) {
+function ExplanationBody({ explanation, attemptId, demo, taskId, quickWins }: { explanation: Explanation; attemptId: string | null; demo: boolean; taskId: string | null; quickWins: boolean }) {
   const { title, strengths, reasons, ladder, analysis } = explanation;
   if (!title) return null;
   return (
@@ -76,7 +83,7 @@ function ExplanationBody({ explanation, attemptId, demo, taskId, quickWins, less
       {reasons.length > 0 && <p className="text-caption font-semibold text-fg-muted">{EXPLAIN_COPY.reasonsTitle}</p>}
       <ol className="mt-2 space-y-5" data-testid="explanation-reasons">
         {reasons.map((reason) => (
-          <ReasonItem key={reason.kind} reason={reason} part={analysis.part} band={analysis.band} attemptId={attemptId} demo={demo} taskId={taskId} lessonButton={lessonButton} />
+          <ReasonItem key={reason.kind} reason={reason} part={analysis.part} band={analysis.band} attemptId={attemptId} demo={demo} taskId={taskId} lessonButton={!quickWins} />
         ))}
       </ol>
       {quickWins && <QuickWinsBlock explanation={explanation} demo={demo} />}

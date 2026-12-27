@@ -30,7 +30,7 @@ export function PricingView({
   signUpHref,
 }: {
   plan: PricingPlan;
-  /** False while every lesson is free (config LESSONS_FREE): only the mocks are sold, and no text asks for the plan. */
+  /** False: only the mocks are sold, and no text asks for the plan. */
   sellPlan: boolean;
   /** Mocks on their own, 1 to 5 (config/pricing.ts MOCK_PACKS), and each one's Telegram link (null: bot not configured). */
   mockPacks: readonly PricingPlan[];
@@ -109,7 +109,7 @@ export function PricingView({
       </p>
       {planCheaper && (
         <p role="status" className="mt-2 rounded-tile bg-well px-3 py-2 text-label text-fg" data-testid="mock-plan-hint">
-          {copy.mockPlanHint(count, formatSom(mockPack.price), formatSom(plan.price), plan.mocks, plan.days)}
+          {copy.mockPlanHint(count, formatSom(mockPack.price), formatSom(plan.price), plan.mocks, plan.checks)}
         </p>
       )}
       <ul className="mt-3 grid gap-2">
@@ -182,7 +182,10 @@ export function PricingView({
           ))}
         </ul>
 
-        <div className="mt-6 flex flex-col gap-2">
+        <p className="mt-4 text-label text-fg-muted" data-testid="plan-ends">
+          {copy.planEnds(plan.days)}
+        </p>
+        <div className="mt-4 flex flex-col gap-2">
           {signUpHref ? (
             <>
               <PillButton href={signUpHref} size="lg" variant={mockFirst ? "quiet" : "primary"} className="w-full sm:w-auto sm:self-start">

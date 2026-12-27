@@ -97,6 +97,12 @@ export function partTestsLeft(access: Pick<UserAccess, "partTestsGranted">, used
   return perPart((part) => Math.max(0, access.partTestsGranted[part] - used[part]));
 }
 
+/** The subscription's AI checks not used yet: 0 once its days are over (owner, 27 Dec: unused ones end with it). */
+export function planChecksLeft(plan: { until: Date | null; checks: number }, used: number, now: Date): number {
+  if (!plan.until || plan.until.getTime() <= now.getTime()) return 0;
+  return Math.max(0, plan.checks - used);
+}
+
 /** "unlimited", or how many are left (never below zero). */
 export type Left = number | "unlimited";
 

@@ -34,7 +34,7 @@ test("no internet: the tap says so and the page stays", async ({ page, context }
 test("a missing free AI check says what opens it and the price; no 'balans', 'paket' or 'ruxsat'", async ({ page }) => {
   await page.goto("/practice/speaking/b2-part2-a-tradition?mock=1&consent=practice_limit");
   const lock = page.getByTestId("recording-locked");
-  await expect(lock).toContainText("5 000 so‘m");
+  await expect(lock).toContainText("19 000 so‘m");
   await expect(lock).not.toContainText(/balans|paket|ruxsat/i);
   await expect(lock.getByRole("link", { name: "Narxlar" })).toHaveAttribute("href", /^\/pricing/);
 });

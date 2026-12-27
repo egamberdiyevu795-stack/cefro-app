@@ -125,6 +125,8 @@ Owner, 27 Dec: "juda ko'p detal, adashib qolish mumkin". One question, four answ
   a title, then "Narxlar" (black) and the part's lessons (grey). A mock the student has is a recommendation in its own card, never the part's button.
   The topics' heading stands outside their card. A screen, not a dropdown: Part 3 has 20 topics and back must work.
 - Part 1.1 has no topics: its row opens its questions.
+- **Subscription** (27 Dec): 30 days, 10 AI checks of any part + 2 mocks (`PLAN`, config/pricing.ts). What is left is said once, beside the question
+  on Mashq, and on the opened part; today's free check of a part is used first. Unused checks end with the days, and the price page says so.
 - **"Part 2" is the title** on Mashq, Darslar and their lists; the Uzbek name never stands alone there.
 - **Cefro bilan suhbat:** `VoiceChatFab`, a round button at the bottom right of Home and Mashq, only for who may use it. Never on a lesson, a
   recording or a mock.

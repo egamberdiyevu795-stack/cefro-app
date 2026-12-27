@@ -25,7 +25,6 @@ const REASONS: readonly PricingReason[] = ["darslar", "mock", "balans"];
  * the owner approves the payment in the bot, which opens the plan (server/telegram/bot.ts).
  *
  * `?mock=1` (mock mode): no account or database, the demo label. To look at every state on a Preview: `&sabab=darslar|mock|balans`,
- * `&obuna=1` (the plan, not sold while LESSONS_FREE),
  * `&holat=trial|plan` (the grey status line) and `&mehmon=1` (not signed in: "Hisob ochish").
  */
 export default async function PricingPage(props: PageProps<"/pricing">) {
@@ -34,7 +33,8 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
   const mock = isMockQuery(query);
   const flags: FeatureFlags = one(query.flags) === "off" ? allFlags(false) : FEATURE_FLAGS;
   const rawReason = one(query.sabab);
-  const reason = REASONS.find((r) => r === rawReason) ?? null;
+  // An old link to "your free days are over" while every lesson is free: no reason is shown, it would be untrue.
+  const reason = REASONS.find((r) => r === rawReason && !(r === "darslar" && LESSONS_FREE)) ?? null;
   const manba = one(query.manba);
   const source = pricingSource(reason, manba);
   const backTo = reason === "darslar" ? "/lessons" : "/practice";
@@ -76,7 +76,7 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
       )}
       <PricingView
         plan={PLAN}
-        sellPlan={!LESSONS_FREE || one(query.obuna) === "1"}
+        sellPlan
         mockPacks={MOCK_PACKS}
         reason={reason}
         firstMock={firstMock}

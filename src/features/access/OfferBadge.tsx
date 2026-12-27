@@ -8,6 +8,8 @@ export function offerBadge(offer: PartOffer | undefined): { text: string; locked
   switch (offer.kind) {
     case "free":
       return { text: t.badgeFree(offer.left), locked: false };
+    case "has":
+      return { text: offer.plan ? t.badgePlan(offer.left) : t.badgeOwn(offer.left), locked: false };
     case "used":
       return { text: t.badgeUsed, locked: false };
     case "telegram":
@@ -22,8 +24,8 @@ export function offerBadge(offer: PartOffer | undefined): { text: string; locked
 export function OfferBadge({ offer, onWell = false }: { offer: PartOffer | undefined; onWell?: boolean }) {
   const badge = offerBadge(offer);
   if (!badge) return null;
-  // Free right now: the app's one positive green, so it stands out from the grey level and "Pullik" labels (owner, 27 Dec).
-  const free = offer!.kind === "free" || offer!.kind === "telegram";
+  // Open right now (free, or paid for): the app's one positive green, so it stands out from the grey level and "Pullik" labels (owner, 27 Dec).
+  const free = offer!.kind === "free" || offer!.kind === "telegram" || offer!.kind === "has";
   return (
     <span
       className={cx(

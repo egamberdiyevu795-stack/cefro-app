@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
-import { accessGrants, practiceSessions, users } from "@/server/db/schema";
-import { accessSummary, setAccessLimitsForTesting } from "./access-store";
+import { accessGrants, practiceSessions, speakingAttempts, speakingTasks, users } from "@/server/db/schema";
+import { accessLockFor, accessSummary, chargeForScoring, saveAccessSettings, setAccessLimitsForTesting } from "./access-store";
 import { grantPlanByUserCode, lessonAccessFor, lessonsLocked } from "./plan";
 import { getEnv } from "@/server/config/env";
 import { TELEGRAM_COPY, handleUpdate } from "@/server/telegram/bot";
 import { savePaymentCard } from "@/server/access/payment-card";
 import { PART_LESSONS } from "@/domain/plan";
+import { DEFAULT_ACCESS_SETTINGS } from "@/domain/access";
+import { partOffers } from "@/domain/part-offer";
 import { TRIAL } from "@/config/pricing";
 
 // The trial and the plan as they work when the owner turns LESSONS_FREE off again.
@@ -86,6 +88,78 @@ describe("grantPlanByUserCode (the bot's approve button)", () => {
   it("refuses an unknown code and a browser without an account", async () => {
     expect(await grantPlanByUserCode("99999999", "k", LAUNCH)).toEqual({ ok: false, reason: "no_account" });
     expect(await grantPlanByUserCode("bad", "k", LAUNCH)).toEqual({ ok: false, reason: "no_account" });
+  });
+});
+
+describe("the subscription's AI checks (owner, 27 Dec): 10 of any part in 30 days", () => {
+  const now = at(LAUNCH, 20);
+  const PART3 = "c1-part3-social-media-under-16";
+  const PART2 = "b2-part2-advice-from-someone";
+  let n = 0;
+  const pay = (part: "1.1" | "2" | "3", when = now) => chargeForScoring({ userId: STUDENT, part, mockSession: false, previousPaidWith: undefined, lesson8: false }, when);
+  async function answer(taskId: string, paidWith: "plan" | "practice", when = now, status: "completed" | "failed" = "completed") {
+    n += 1;
+    await db.insert(speakingAttempts).values({ id: `p${n}`, userId: STUDENT, taskId, taskVersion: 1, attemptNumber: n, status, paidWith, createdAt: when.toISOString(), updatedAt: when.toISOString() }).run();
+  }
+  beforeEach(async () => {
+    free.on = true;
+    await db.insert(speakingTasks).values([
+      { id: PART2, version: 1, level: "B2", part: 2, title: "T", content: {} },
+      { id: PART3, version: 1, level: "C1", part: 3, title: "T", content: {} },
+    ]).run();
+  });
+
+  it("opens every part, is paid one by one, a failed scoring gives the check back, and the eleventh is refused", async () => {
+    expect(await accessLockFor(STUDENT, { practice: "3" }, now)).toBe("practice_limit");
+    await grantPlanByUserCode("11111111", "chat:1", now);
+    expect((await accessSummary(STUDENT, now)).planChecksLeft).toBe(10);
+    for (const part of ["1.1", "1.2", "2", "3"] as const) expect(await accessLockFor(STUDENT, { practice: part }, now)).toBeNull();
+    expect(await pay("3")).toEqual({ paidWith: "plan", retryPlan: null });
+    await answer(PART3, "plan", now, "failed");
+    expect((await accessSummary(STUDENT, now)).planChecksLeft).toBe(10);
+    for (let i = 0; i < 10; i++) await answer(PART3, "plan");
+    expect((await accessSummary(STUDENT, now)).planChecksLeft).toBe(0);
+    await expect(pay("3")).rejects.toMatchObject({ status: 429 });
+  });
+
+  it("today's free answer of a part goes first, the subscription after it", async () => {
+    await saveAccessSettings(STUDENT, { ...DEFAULT_ACCESS_SETTINGS, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 1, "3": 0 } }, now);
+    await grantPlanByUserCode("11111111", "chat:1", now);
+    expect((await pay("2")).paidWith).toBe("practice");
+    await answer(PART2, "practice");
+    expect((await pay("2")).paidWith).toBe("plan");
+    expect(partOffers(await accessSummary(STUDENT, now))!["2"]).toEqual({ kind: "has", left: 10, plan: true });
+    // A check paid by the subscription does not use up the next day's free one either.
+    await answer(PART2, "plan");
+    expect((await pay("2", at(now, 1))).paidWith).toBe("practice");
+  });
+
+  it("unused checks end with the 30 days, the mocks stay; bought again after that, a new ten", async () => {
+    await grantPlanByUserCode("11111111", "chat:1", now);
+    await answer(PART3, "plan");
+    expect((await accessSummary(STUDENT, at(now, 29))).planChecksLeft).toBe(9);
+    const over = await accessSummary(STUDENT, at(now, 31));
+    expect([over.planChecksLeft, over.planUntil, over.mocksLeft]).toEqual([0, null, 2]);
+    expect(await accessLockFor(STUDENT, { practice: "3" }, at(now, 31))).toBe("practice_limit");
+    await grantPlanByUserCode("11111111", "chat:2", at(now, 40));
+    expect((await accessSummary(STUDENT, at(now, 40))).planChecksLeft).toBe(10);
+  });
+
+  it("bought again while it runs: ten more join those left, and the days are added", async () => {
+    await grantPlanByUserCode("11111111", "chat:1", now);
+    await answer(PART3, "plan", at(now, 1));
+    await grantPlanByUserCode("11111111", "chat:2", at(now, 10));
+    const summary = await accessSummary(STUDENT, at(now, 45));
+    expect([summary.planChecksLeft, summary.planUntil]).toEqual([19, at(now, 60)]);
+  });
+
+  it("a plan bought before the checks existed has none, and buying again starts them; a mock pack gives none", async () => {
+    await db.update(users).set({ planUntil: at(now, 5).toISOString() }).where(eq(users.id, STUDENT)).run();
+    expect((await accessSummary(STUDENT, now)).planChecksLeft).toBe(0);
+    await grantPlanByUserCode("11111111", "chat:m", now, (await import("@/config/pricing")).MOCK_PACK);
+    expect((await accessSummary(STUDENT, now)).planChecksLeft).toBe(0);
+    await grantPlanByUserCode("11111111", "chat:1", now);
+    expect((await accessSummary(STUDENT, now)).planChecksLeft).toBe(10);
   });
 });
 

@@ -14,11 +14,14 @@ export function CreditsCard({
   userCode,
   mocksLeft,
   retriesLeft,
+  plan = null,
   pricingHref,
 }: {
   userCode: string;
   mocksLeft: Left | null;
   retriesLeft: Left | null;
+  /** The running subscription: its AI checks left, and the day it ends ("26.01.27"). */
+  plan?: { checksLeft: number; until: string } | null;
   pricingHref: string;
 }) {
   return (
@@ -35,6 +38,8 @@ export function CreditsCard({
       {(LESSONS_FREE || (mocksLeft !== null && retriesLeft !== null)) && (
         <dl className="mb-4 border-b border-line pb-4">
           {LESSONS_FREE && <StatRow label={ACCOUNT_COPY.lessons} value={ACCOUNT_COPY.lessonsFree} />}
+          {plan && <StatRow label={copy.planLabel} value={plan.until} />}
+          {plan && <StatRow label={copy.checksLabel} value={leftLabel(plan.checksLeft)} />}
           {mocksLeft !== null && <StatRow label={copy.mocksLabel} value={leftLabel(mocksLeft)} />}
           {retriesLeft !== null && <StatRow label={copy.retriesLabel} value={leftLabel(retriesLeft)} />}
         </dl>

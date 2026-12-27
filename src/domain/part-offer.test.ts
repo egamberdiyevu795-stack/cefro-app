@@ -6,6 +6,8 @@ const base: OfferInput = {
   telegramNeeded: false,
   freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 1, "3": 0 },
   practiceLeftByPart: { "1.1": 0, "1.2": 0, "2": 1, "3": 0 },
+  partTestsLeft: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 },
+  planChecksLeft: 0,
   access: { practicePerDay: null, practiceUnlimited: false },
 };
 
@@ -42,5 +44,15 @@ describe("partOffers", () => {
     const offers = partOffers({ ...base, freePracticeByPart: { "1.1": 0, "1.2": 0, "2": 0, "3": 0 } })!;
     expect(freeParts(offers)).toEqual([]);
     expect(paidParts(offers)).toHaveLength(4);
+  });
+
+  it("the subscription's checks open every part, after today's free ones; the owner's gift opens its own part", () => {
+    const plan = partOffers({ ...base, planChecksLeft: 7 })!;
+    expect(plan["3"]).toEqual({ kind: "has", left: 7, plan: true });
+    expect(plan["2"].kind).toBe("free"); // today's free one goes first
+    expect(partOffers({ ...base, planChecksLeft: 7, practiceLeftByPart: { ...base.practiceLeftByPart, "2": 0 } })!["2"]).toEqual({ kind: "has", left: 7, plan: true });
+    const gift = partOffers({ ...base, partTestsLeft: { "1.1": 0, "1.2": 0, "2": 0, "3": 2 } })!;
+    expect(gift["3"]).toEqual({ kind: "has", left: 2, plan: false });
+    expect(gift["1.1"]).toEqual({ kind: "paid" });
   });
 });

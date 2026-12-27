@@ -54,5 +54,9 @@ describe("partOffers", () => {
     const gift = partOffers({ ...base, partTestsLeft: { "1.1": 0, "1.2": 0, "2": 0, "3": 2 } })!;
     expect(gift["3"]).toEqual({ kind: "has", left: 2, plan: false });
     expect(gift["1.1"]).toEqual({ kind: "paid" });
+    // Both: the subscription's number is one for all parts, so a gift for one part does not raise it.
+    const both = partOffers({ ...base, planChecksLeft: 7, partTestsLeft: { "1.1": 2, "1.2": 0, "2": 0, "3": 0 } })!;
+    expect(both["1.1"]).toEqual({ kind: "has", left: 7, plan: true });
+    expect(both["3"]).toEqual({ kind: "has", left: 7, plan: true });
   });
 });

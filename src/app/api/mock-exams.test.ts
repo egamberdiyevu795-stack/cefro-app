@@ -246,8 +246,8 @@ describe("resume", () => {
     expect(page.props.children.props.plans.map((p) => p.part)).toEqual(["2", "3"]);
     expect(page.props.children.props.mock).toBe(false);
 
-    const practice = (await PracticePage({ searchParams: Promise.resolve({}) } as never)) as React.ReactElement<{ children: React.ReactElement<{ mockCard: React.ReactElement<{ state: { kind: string; done: string[] } }> }> }>;
-    expect(practice.props.children.props.mockCard.props.state).toMatchObject({ kind: "continue", done: ["1.1", "1.2"] });
+    const practice = (await PracticePage({ searchParams: Promise.resolve({}) } as never)) as React.ReactElement<{ children: [React.ReactElement<{ mockCard: React.ReactElement<{ state: { kind: string; done: string[] } }> }>, unknown] }>;
+    expect(practice.props.children[0].props.mockCard.props.state).toMatchObject({ kind: "continue", done: ["1.1", "1.2"] });
   });
 
   it("a new mock does not repeat tasks the student just did", async () => {
@@ -434,7 +434,7 @@ describe("cross-user access", () => {
 
 describe("the Practice card", () => {
   const stateOf = async (query: Record<string, string> = {}) =>
-    ((await PracticePage({ searchParams: Promise.resolve(query) } as never)) as React.ReactElement<{ children: React.ReactElement<{ mockCard: React.ReactElement<{ state: { kind: string; href?: string; soon?: boolean } }> }> }>).props.children.props.mockCard.props.state;
+    ((await PracticePage({ searchParams: Promise.resolve(query) } as never)) as React.ReactElement<{ children: [React.ReactElement<{ mockCard: React.ReactElement<{ state: { kind: string; href?: string; soon?: boolean } }> }>, unknown] }>).props.children[0].props.mockCard.props.state;
 
   it("is Start when all four parts are live, Tez kunda (no button) when not, and the demo in mock mode either way", async () => {
     as(browsers.alice);

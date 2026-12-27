@@ -155,7 +155,15 @@ const PLACES: readonly [RegExp, string][] = [
   [/^\/result(\/[^/]+)?$/, "Natija"],
 ];
 
+/** A part's own screen on Mashq (`/practice?part=2`) goes by the part's name. */
+function partScreenName(url: string): string | null {
+  const part = url.match(/^\/practice\?(?:[^#]*&)?part=([\d.]+)/)?.[1];
+  return part ? `Part ${part}` : null;
+}
+
 export function placeName(url: string): string | null {
+  const part = partScreenName(url);
+  if (part) return part;
   const path = url.split(/[?#]/)[0];
   return PLACES.find(([pattern]) => pattern.test(path))?.[1] ?? null;
 }
@@ -167,7 +175,7 @@ export function placeName(url: string): string | null {
 export function backTarget(here: string, previous: string | null, parent: { href: string; label: string }): { href: string; label: string; visited: boolean } {
   const path = (url: string) => url.split(/[?#]/)[0];
   if (previous && path(previous) !== path(here)) {
-    if (path(previous) === path(parent.href) && (path(parent.href) !== "/learn" || previous === parent.href)) return { href: previous, label: parent.label, visited: true };
+    if (path(previous) === path(parent.href) && (path(parent.href) !== "/learn" || previous === parent.href)) return { href: previous, label: partScreenName(previous) ?? parent.label, visited: true };
     const label = placeName(previous);
     if (label) return { href: previous, label, visited: true };
   }

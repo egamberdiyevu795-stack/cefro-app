@@ -18,7 +18,7 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { TrialPill } from "@/features/dashboard/TrialPill";
 import { lessonAccessFor } from "@/server/access/plan";
-import { VoiceChatCard } from "@/features/voice-chat/VoiceChatCard";
+import { VoiceChatFab } from "@/features/voice-chat/VoiceChatFab";
 import { canTalkToCefro } from "@/server/voice-chat/access";
 import { PLAN } from "@/config/pricing";
 import { PRICING_COPY } from "@/content/copy/uz";
@@ -251,7 +251,6 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const homeMock = !isTeacher && mockInProgress === null && (mock || fullMockLive()) && (
     <HomeMockCard left={access ? access.mocksLeft : null} free={access !== null && isOnlyFreeMock(access.mocksLeft, access.access)} primary={!lessonMain && !quietFirst} mock={mock} className={newcomer || nextStep ? "order-3 lg:order-none" : "order-1 lg:order-none"} />
   );
-  const talkCard = talk && !isTeacher && <VoiceChatCard className={cx("order-first", place)} />;
   const inviteCard = invite && !newcomer && <InviteCard invite={invite} where="dashboard" className={cx(lessonsDone > 0 ? "order-2" : "order-last", columns ? "lg:order-none" : "lg:order-last lg:col-span-2")} />;
 
   return (
@@ -335,7 +334,6 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             ) : (
               lessonsCard
             )}
-            {!columns && talkCard}
             {view === "returning" && summary && fix && next ? (
               // Two columns that each keep their own height (26 Dec, owner: "ekran juda odd, space ko'p"): cards used to stand in
               // shared rows, so a short card was stretched to its tall neighbour and showed as an empty white field. On phones the
@@ -348,7 +346,6 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                 </div>
                 <div className={COLUMN}>
                   <BiggestFixCard fix={fix} className="order-5 lg:order-none" />
-                  {talkCard}
                   {inviteCard}
                 </div>
               </>
@@ -384,6 +381,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             {!columns && inviteCard}
             {!mock && <GrowthLinks className="order-last lg:col-span-2" />}
           </main>
+          {/* Cefro bilan suhbat floats over the page, in reach of the thumb, not one more card (owner, 27 Dec). */}
+          {((talk && !isTeacher) || (mock && query.suhbat === "1")) && <VoiceChatFab />}
         </div>
       </div>
     </div>

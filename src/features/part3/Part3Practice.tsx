@@ -68,6 +68,7 @@ export function Part3Practice({
   timeScale = 1,
   mode = "mock",
   lock = null,
+  paidPart = null,
   retryAttemptId = null,
   embedded = null,
   lesson = null,
@@ -81,6 +82,8 @@ export function Part3Practice({
   mode?: "mock" | "real";
   /** Real mode: why this caller may not record (the brief shows it instead of Start). */
   lock?: RecordingLock | null;
+  /** "Part 3" when the lock is that part's price. */
+  paidPart?: string | null;
   /** Real mode: the attempt this practice retries (its goal and points were loaded by the page). */
   retryAttemptId?: string | null;
   /** The spoken introduction (text and pre-generated audio). */
@@ -271,7 +274,7 @@ export function Part3Practice({
     content = <PracticeLayout task={<StatementCard task={task} chosen={chosen} />} step={<MicrophoneCard kind={micError} onRetry={retryMicrophone} />} />;
   } else if (phase.kind === "brief") {
     const microphone = lock ? (
-      <RecordingLockedState lock={lock} lessonsHref="/learn/part-3" mock={!isReal} signInNext={part3RealPracticeHref(task.id)} />
+      <RecordingLockedState lock={lock} paidPart={paidPart} lessonsHref="/learn/part-3" mock={!isReal} signInNext={part3RealPracticeHref(task.id)} />
     ) : recorder.status === "requesting" ? (
         <MicrophoneState kind="asking" onRetry={retryMicrophone} />
       ) : micError ? (

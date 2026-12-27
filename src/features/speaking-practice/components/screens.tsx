@@ -252,7 +252,7 @@ export const LOCKED_DEMO_HREF = "/result?demo=demo-5&mock=1";
  * `lessonsHref`: where "Dars o’qish" goes. The task's own part map when the caller knows the part (lessonsMapHref),
  * otherwise the Darslar tab.
  */
-export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHref = "/lessons" }: { lock: RecordingLock; signInNext: string; mock?: boolean; lessonsHref?: string }) {
+export function RecordingLockedState({ lock, paidPart = null, signInNext, mock = false, lessonsHref = "/lessons" }: { lock: RecordingLock; /** "Part 3": the lock is that part's price (server/access/practice-lock.ts). */ paidPart?: string | null; signInNext: string; mock?: boolean; lessonsHref?: string }) {
   const next = encodeURIComponent(signInNext);
   const keep = (href: string) => (mock ? `${href}${href.includes("?") ? "&" : "?"}mock=1` : href);
   return (
@@ -261,7 +261,7 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
         <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-well text-fg">
           <Icon name={ACCESS_LOCKS.includes(lock) || lock === "no_mocks" || lock === "no_retries" ? "lock" : "micOff"} size={16} />
         </span>
-        {LOCK_TITLE[lock]}
+        {paidPart ? CREDITS_COPY.partPaid(paidPart) : LOCK_TITLE[lock]}
       </p>
       <p className="mt-3 text-body text-fg">{RECORDING_LOCKED_MESSAGE[lock]}</p>
       <p className="mt-2 text-label text-fg-muted">

@@ -29,7 +29,7 @@ test("a visitor and a student: no card, no page, no answers", async ({ page }) =
   for (const path of ["/dashboard", "/practice"]) {
     await page.goto(path);
     await expect(page.getByRole("navigation", { name: "Asosiy" }).first()).toBeVisible();
-    await expect(page.getByTestId("voice-chat-card")).toHaveCount(0);
+    await expect(page.getByTestId("voice-chat-fab")).toHaveCount(0);
   }
   expect((await page.goto("/practice/talk"))?.status()).toBe(404);
   expect((await page.goto("/practice/talk?mock=demo-mock"))?.status()).toBe(404);
@@ -41,11 +41,10 @@ test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
   test.setTimeout(240_000);
   await register(page, `voice-owner-${run}@example.com`);
   await page.goto("/dashboard");
-  await expect(page.getByTestId("voice-chat-card")).toBeVisible();
+  await expect(page.getByTestId("voice-chat-fab")).toBeVisible();
   await page.goto("/practice");
-  await page.getByTestId("voice-chat-card").scrollIntoViewIfNeeded();
   await shot(page, "1-mashq");
-  await page.getByTestId("voice-chat-card").getByRole("link").click();
+  await page.getByTestId("voice-chat-fab").click();
   await expect(page).toHaveURL(/\/practice\/talk$/);
   const chat = page.getByTestId("voice-chat");
   const mic = page.getByTestId("voice-mic");

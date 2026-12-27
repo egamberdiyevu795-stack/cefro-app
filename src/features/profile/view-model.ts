@@ -7,7 +7,7 @@ import { progress } from "@/features/dashboard/progress";
 import { formatDate } from "@/features/history/view-model";
 
 /** Where "Hali daraja yo’q" and the level card's button go: the Part 2 tasks on the task list. */
-export const PART2_HREF = "/practice#part-2";
+export const PART2_HREF = "/practice?part=2";
 
 export type ProfileLevel =
   | { kind: "none" }

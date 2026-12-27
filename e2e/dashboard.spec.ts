@@ -43,7 +43,7 @@ async function expectComingSoonTiles(page: Page) {
     await expect(tiles.nth(i).getByRole("link")).toHaveCount(0);
     await expect(tiles.nth(i)).not.toContainText("Boshlash");
   }
-  await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice#part-2");
+  await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice?part=2");
 }
 
 /** A tap area at least 36 px high (like Save). */
@@ -110,8 +110,8 @@ test("new student: the first visit, with the exam date question; saving a date s
   await auditPhone(page);
 
   // The Mashq tab has the Part 2 task list with all its tasks.
-  await page.goto("/practice#part-2");
-  const part2 = page.getByRole("region", { name: "Part 2 · Uzun javob" });
+  await page.goto("/practice?part=2");
+  const part2 = page.getByTestId("part-screen");
   await expect(part2).toBeVisible();
   // Since the task-list restyle every task is one row linked by its title, in the task list's order.
   const part2Tasks = ["Advice from someone", "An important decision", "A goal you set", "Working in a team", "Trying and failing", "A tradition", "A happy day"];
@@ -283,7 +283,7 @@ test("after answers: real level, skills, full mock, exam parts, biggest fix and 
   await expect(tiles.nth(2)).toContainText(/Ball [0-5]/);
   await expect(tiles.nth(2).getByRole("link")).toHaveCount(1);
   // The Part 2 tile opens the Part 2 task list, where the student picks a task.
-  await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice#part-2");
+  await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice?part=2");
   await expectComingSoonTiles(page);
 
   // Asosiy tuzatish from that answer; with one answer there is nothing to compare ("Still in" hidden).

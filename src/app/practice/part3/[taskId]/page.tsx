@@ -13,7 +13,7 @@ import { Part3Practice } from "@/features/part3/Part3Practice";
 import { parsePart3Key } from "@/features/part3/links";
 import { AppShell } from "@/features/shell/AppShell";
 import { assertServerConfigured } from "@/server/config/boot-check";
-import { practiceLockFor } from "@/server/access/practice-lock";
+import { paidPartOf, practiceLockFor } from "@/server/access/practice-lock";
 import { part3DemoEvaluation } from "@/server/demo/part3-demo";
 import { HttpError } from "@/server/errors";
 import { findCurrentUserId } from "@/server/identity/current-user";
@@ -73,6 +73,7 @@ export default async function Part3PracticePage(props: PageProps<"/practice/part
           mode="real"
           task={toPublicArgumentTask(task)}
           lock={lock}
+          paidPart={await paidPartOf(lock, "3")}
           retryOf={null}
           retryAttemptId={result && previous ? previous.id : null}
           goal={focus ? { objective: focus.objective, check: focus.success_check || null, ...retrySayOf(previous) } : null}

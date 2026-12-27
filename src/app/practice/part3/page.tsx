@@ -19,7 +19,7 @@ export default async function Part3ListPage(props: PageProps<"/practice/part3">)
   const query = await props.searchParams;
   if (!isMockQuery(query)) {
     // Real: the topics are Part 3's card on the task list, once Part 3 is live; otherwise there is no page.
-    if (PART_LIVE["3"]) redirect("/practice#part-3");
+    if (PART_LIVE["3"]) redirect("/practice?part=3");
     notFound();
   }
   const flags: FeatureFlags = query.flags === "off" ? allFlags(false) : FEATURE_FLAGS;

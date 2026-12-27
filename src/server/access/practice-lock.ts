@@ -1,4 +1,5 @@
 import "server-only";
+import { examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
 import type { RecordingLock } from "@/domain/consent";
 import { isMockRetry } from "@/domain/credits";
 import { accessLimitsOn, readAccessSettings, accessLockFor, accessSummary, costLockFor } from "@/server/access/access-store";
@@ -7,7 +8,6 @@ import { consentRequired, recordingLockFor } from "@/server/consent/consent";
 import { isFullMockSession } from "@/server/sessions/mock-service";
 import { planRetry } from "@/domain/credits";
 import { isLesson7Part, lesson7FreeAvailable } from "@/server/access/lesson7";
-import type { ExamPartId } from "@/domain/speaking/exam-part";
 
 /**
  * The locked screen before a student starts (the brief): pilot consent first (CONSENT_REQUIRED), then cost control (an
@@ -48,4 +48,10 @@ export async function practiceLockFor(
     if ((await readAccessSettings()).freePracticeByPart[what.practice] <= 0) return "practice_limit";
   }
   return lock;
+}
+
+/** "Part 3" when this lock is there because the part's AI check is paid (not because today's free try is used up), for the lock's title. */
+export async function paidPartOf(lock: RecordingLock | null, part: ExamPartId): Promise<string | null> {
+  if (lock !== "practice_limit") return null;
+  return (await readAccessSettings()).freePracticeByPart[part] <= 0 ? examPartLabel(part) : null;
 }

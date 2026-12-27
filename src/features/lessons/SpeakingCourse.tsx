@@ -1,6 +1,5 @@
 import { Card, PageTitle, cx } from "@/components/ds";
 import type { LessonProgress } from "@/domain/lessons/progress";
-import { PART_NAMES } from "@/features/dashboard/progress";
 import { COURSE_CARD, COURSE_LIST, CourseRow } from "./CourseRow";
 import { IntroProgress } from "./IntroProgress";
 import { Part1Progress } from "./Part1Progress";
@@ -21,13 +20,13 @@ export function SpeakingCourse({ introHref, part1Href, part2Href, part3Href, own
           <CourseRow wide icon="book" name="Speakingga tanishtiruv" href={introHref} testId="intro-lesson-link" itemTestId="course-intro">
             <IntroProgress owner={owner} server={server} />
           </CourseRow>
-          <CourseRow part="1" name={`${PART_NAMES["1.1"]} · ${PART_NAMES["1.2"]}`} href={part1Href} testId="part1-lessons-link" itemTestId="course-part1">
+          <CourseRow part="1" href={part1Href} testId="part1-lessons-link" itemTestId="course-part1">
             <Part1Progress owner={owner} server={server} half="1" />
           </CourseRow>
-          <CourseRow part="2" name={PART_NAMES["2"]} href={part2Href} testId="part2-lessons-link" itemTestId="course-part2">
+          <CourseRow part="2" href={part2Href} testId="part2-lessons-link" itemTestId="course-part2">
             <Part2Progress owner={owner} demo={demo} server={server} />
           </CourseRow>
-          <CourseRow part="3" name={PART_NAMES["3"]} href={part3Href} testId="part3-lessons-link" itemTestId="course-part3">
+          <CourseRow part="3" href={part3Href} testId="part3-lessons-link" itemTestId="course-part3">
             <Part3Progress owner={owner} demo={demo} server={server} />
           </CourseRow>
         </ul>

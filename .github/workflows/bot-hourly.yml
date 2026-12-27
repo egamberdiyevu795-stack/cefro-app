@@ -1,0 +1,29 @@
+# Asks production every hour to send the next-day bot messages that are due (src/server/telegram/next-day-reminders.ts).
+# Vercel Hobby crons run once a day; this one is free because the repository is public. No secret: GitHub signs a token for
+# the run and the app checks it (src/server/github-cron-auth.ts). The app decides who gets what, each message once, so a late,
+# missing or repeated run does no harm. GitHub turns schedules off after 60 days without a commit.
+name: Bot hourly
+
+on:
+  schedule:
+    - cron: "7 4-14 * * *" # 09:07–19:07 Tashkent: each student's usual lesson hour
+    - cron: "30 16 * * *" # 21:30 Tashkent: the late nudge
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: bot-hourly
+  cancel-in-progress: false
+
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main' && github.repository == 'egamberdiyevu795-stack/cefro-app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Send the messages that are due
+        run: |
+          token="$(curl -sSf --retry 3 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=cefro-bot-hourly" | jq -r .value)"
+          curl -sS --fail-with-body --max-time 310 -H "Authorization: Bearer $token" https://cefro-app.vercel.app/api/cron/next-day-reminders

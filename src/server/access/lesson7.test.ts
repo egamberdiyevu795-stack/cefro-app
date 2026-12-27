@@ -4,7 +4,8 @@ import { openDatabase, setDbForTesting, type Db } from "@/server/db/client";
 import { appSettings, speakingAttempts, speakingTasks, users } from "@/server/db/schema";
 import { KILL_SWITCH_KEY } from "@/server/cost/ai-cost";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
-import { lesson7FreeAvailable, lesson7PartOfStep, lesson7State } from "./lesson7";
+import { setAccessLimitsForTesting } from "./access-store";
+import { lesson7FreeAvailable, lesson7IsOnlyFree, lesson7PartOfStep, lesson7State } from "./lesson7";
 
 /*
  * Lesson 7's free scored test (spec 11 Dec): Part 1.1 and Part 1.2 each give one free attempt per account; a paused AI or
@@ -82,16 +83,27 @@ describe("lesson 7 free scored test", () => {
     expect(await state("1.2")).toBe("ai");
   });
 
-  it("Part 2 (9-dars) and Part 3 (6-dars) give one free scored test each, after the lesson before the last one (14 Dec)", async () => {
+  it("Part 2 (9-dars) and Part 3 (6-dars) give one free scored test each, after lesson 5 in both (Part 2 since 23 Dec: once the whole answer is built)", async () => {
     expect(await state("2")).toBe("off");
     expect(await state("3")).toBe("off");
-    const done = { "part-2-lesson-7": 1_700_000_000_000, "part-3-lesson-5": 1_700_000_000_000 };
+    const done = { "part-2-lesson-5": 1_700_000_000_000, "part-3-lesson-5": 1_700_000_000_000 };
     await db.update(users).set({ lessonProgress: JSON.stringify({ done, resume: {} }) }).where(eq(users.id, STUDENT)).run();
     expect(await state("2")).toBe("ai");
     expect(await state("3")).toBe("ai");
     await lesson7Attempt("3", "completed");
     expect(await lesson7FreeAvailable(STUDENT, "3")).toBe(false);
     expect(await lesson7FreeAvailable(STUDENT, "2")).toBe(true);
+  });
+
+  it("another try is paid unless the part has free answers every day", async () => {
+    setAccessLimitsForTesting(true);
+    try {
+      await db.insert(appSettings).values([{ key: "free_practice_2", value: "1", updatedAt: "2026-12-27T00:00:00Z" }, { key: "free_practice_3", value: "0", updatedAt: "2026-12-27T00:00:00Z" }] as never).run();
+      expect(await lesson7IsOnlyFree(STUDENT, "2")).toBe(false);
+      expect(await lesson7IsOnlyFree(STUDENT, "3")).toBe(true);
+    } finally {
+      setAccessLimitsForTesting(undefined);
+    }
   });
 
   it("knows each part's last lesson", () => {

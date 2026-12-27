@@ -1,6 +1,6 @@
 import { piece, LESSON7_SELF_ID } from "./part1-2-pieces";
 import { msgs } from "./shared";
-import type { LessonContext, LessonFlow } from "./types";
+import type { Item, LessonContext, LessonFlow } from "./types";
 
 /**
  * Part 1.2, lesson 7 · Yakuniy sinov (9 Dec rework). Both ways use pair F (car vs public transport, task
@@ -23,6 +23,10 @@ export const LESSON7_UNAVAILABLE_TEXT =
   "Ko‘p o‘quvchi bir vaqtda baholash so‘ragani uchun AI baholash vaqtincha to‘xtadi. Bepul urinishingiz saqlanib qoladi: keyinroq qaytib keling. Hozircha darsning qolgan qismini davom ettirishingiz mumkin.";
 
 /** The state this student is in (a Part 1.1 student, or where nothing was decided, has the plain on/off switch). */
+/** Said before the free scored test when trying again costs money (owner, 27 Dec). DRAFT wording. */
+export const LESSON7_PAID_NEXT = "Keyingi AI tekshiruvlar pullik.";
+export const paidNext = (ctx: Pick<LessonContext, "lesson7PaidNext">): Item[] => (ctx.lesson7PaidNext ? [{ kind: "msg", text: LESSON7_PAID_NEXT }] : []);
+
 export const lesson7StateOf = (ctx: Pick<LessonContext, "lesson7Ai" | "lesson7State">): Lesson7State | "off" => ctx.lesson7State ?? (ctx.lesson7Ai ? "ai" : "off");
 
 export const PART12_LESSON_7: LessonFlow = {
@@ -49,7 +53,7 @@ export const PART12_LESSON_7: LessonFlow = {
       items: (ctx) => {
         switch (lesson7StateOf(ctx)) {
           case "ai":
-            return msgs("Tayyormisiz? Javobingizni AI baholaydi va natijani oldingi natijangiz bilan solishtiraman. Bu sinov bir marta bepul.");
+            return [...msgs("Tayyormisiz? Javobingizni AI baholaydi va natijani oldingi natijangiz bilan solishtiraman. Bu sinov bir marta bepul."), ...paidNext(ctx)];
           case "used":
             return msgs("Bepul AI baholash allaqachon ishlatilgan. Bu safar sinovni o’zingiz tekshirdingiz.");
           case "limit":

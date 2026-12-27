@@ -116,7 +116,7 @@ describe("rounds of a chunk (items 27 and 34)", () => {
   });
 
   it("a try is deterministic, and the sets come round again after the third try", () => {
-    expect(ROUND_TRIES).toBe(3);
+    expect(ROUND_TRIES).toBe(1); // 23 Dec: said once; extra tries still go through three word sets
     for (const chunk of CHUNKS) {
       expect(hiddenAt(chunk, 1)).toEqual(hiddenAt(chunk, 1));
       expect(hiddenAt(chunk, 3)).toEqual(hiddenAt(chunk, 0));

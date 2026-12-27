@@ -9,12 +9,20 @@ const ctx = (state?: "ai" | "used" | "limit" | "unavailable") => ({ lesson7State
 const last = <T extends { screens: readonly { finish?: boolean }[] }>(flow: T) => flow.screens.find((s) => s.finish)!;
 
 describe("last lesson's free scored test, Part 2 and Part 3", () => {
+  it("says that trying again costs money only when it does (27 Dec)", () => {
+    const texts = (c: object, part: "2" | "3") => lesson7Items(c as never, part).map((i) => (i.kind === "msg" ? i.text : ""));
+    for (const part of ["2", "3"] as const) {
+      expect(texts({ lesson7State: "ai", lesson7PaidNext: true }, part)).toEqual([LESSON7_AI_LINE[part], "Keyingi AI tekshiruvlar pullik."]);
+      expect(texts({ lesson7State: "ai", lesson7PaidNext: false }, part)).toEqual([LESSON7_AI_LINE[part]]);
+      expect(texts({ lesson7State: "used", lesson7PaidNext: true }, part)).not.toContain("Keyingi AI tekshiruvlar pullik.");
+    }
+  });
   it("the last button starts the test only when it is open", () => {
-    for (const flow of [PART2_LESSON_8, PART3_LESSON_6]) {
+    for (const [flow, otherwise] of [[PART2_LESSON_8, "7-darsga o’tish"], [PART3_LESSON_6, "Bosh sahifaga"]] as const) {
       const screen = last(flow) as unknown as { button: (c: LessonContext) => string };
       expect(screen.button(ctx("ai"))).toBe("Sinovni boshlash");
-      expect(screen.button(ctx("used"))).toBe("Bosh sahifaga");
-      expect(screen.button(ctx())).toBe("Bosh sahifaga");
+      expect(screen.button(ctx("used"))).toBe(otherwise);
+      expect(screen.button(ctx())).toBe(otherwise);
     }
   });
 

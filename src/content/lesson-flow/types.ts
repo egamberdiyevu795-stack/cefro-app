@@ -54,6 +54,8 @@ export interface LessonContext {
    * AI scoring is paused / the whole app's daily budget is reached ("unavailable"); decided on the server.
    */
   lesson7State?: "ai" | "used" | "limit" | "unavailable";
+  /** The free scored test is the only free AI check of this part: later ones cost money (no daily free answer is set). */
+  lesson7PaidNext?: boolean;
   /** Part 3 lesson 6: what lesson 4 kept in this browser (its `p3-4-result`), for the side-by-side result. */
   lesson4?: string;
   /** Speakingga tanishtiruv: the part the student's latest mock result recommends (lesson rule), tagged on the last screen. */

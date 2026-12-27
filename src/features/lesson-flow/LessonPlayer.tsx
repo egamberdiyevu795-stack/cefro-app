@@ -155,6 +155,7 @@ export function LessonPlayer({
   demo = false,
   lesson7Ai = false,
   lesson7State,
+  lesson7PaidNext,
   startRecommended,
   signedIn = true,
   embedded,
@@ -172,6 +173,8 @@ export function LessonPlayer({
   lesson7Ai?: boolean;
   /** Part 1.2 lesson 7: the free scored test is open, used or over today's limit (decided on the server). */
   lesson7State?: "ai" | "used" | "limit" | "unavailable";
+  /** After this free scored test, another AI check of the part costs money. */
+  lesson7PaidNext?: boolean;
   /** Speakingga tanishtiruv: the part the student's latest mock recommends (tagged on the last screen). */
   startRecommended?: string;
   /** Speakingga tanishtiruv: false for a visitor with no account, who signs up (Telegram first) before the chosen lesson opens. */
@@ -253,8 +256,8 @@ export function LessonPlayer({
   };
 
   const ctx: LessonContext = useMemo(
-    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finished: finishedAnswers, lesson7Ai, lesson7State, startRecommended }),
-    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finishedAnswers, lesson7Ai, lesson7State, startRecommended],
+    () => ({ intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finished: finishedAnswers, lesson7Ai, lesson7State, lesson7PaidNext, startRecommended }),
+    [intro, details, extras, roundPeeks, answers, mistakes, practice, role, checks, lesson6, lesson4, finishedAnswers, lesson7Ai, lesson7State, lesson7PaidNext, startRecommended],
   );
   const screens = flow.screens;
   // Screens left out for this student (the 1-day plan practises fewer cards) are jumped over.
@@ -343,6 +346,9 @@ export function LessonPlayer({
       setCompleted(Object.fromEntries(screens.map((s) => [s.id, true] as const)));
     } else if (resume && resume.index > 0 && resume.index < screens.length) {
       at = resume.index;
+      // Part 2 practice lost five of its seven topics (23 Dec): a place saved before that opens at the first screen not done
+      // yet, so an old, larger index never lands on the summary and finishes the lesson by itself.
+      if (step === "part-2-lesson-6") at = visible.find((v) => !resume.completed.includes(screens[v].id)) ?? at;
       setCompleted(Object.fromEntries(resume.completed.map((id) => [id, true] as const)));
       setAnswers(resume.answers ?? {});
       setMistakes(resume.mistakes ?? {});

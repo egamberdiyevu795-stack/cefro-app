@@ -1,5 +1,6 @@
 import { ExamParts, type ExamPartTileView } from "@/features/dashboard/ExamParts";
 import { HomeMockCard } from "@/features/dashboard/HomeMockCard";
+import { isOnlyFreeMock } from "@/domain/access";
 import { partOffers } from "@/domain/part-offer";
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -260,7 +261,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     ));
   // The full mock (owner, 26 Dec). Black only when no lesson is left to lead with.
   const homeMock = !isTeacher && mockInProgress === null && (mock || fullMockLive()) && (
-    <HomeMockCard left={access ? access.mocksLeft : null} primary={!lessonMain && !quietFirst} mock={mock} className={newcomer || nextStep ? "order-3 lg:order-none" : "order-1 lg:order-none"} />
+    <HomeMockCard left={access ? access.mocksLeft : null} free={access !== null && isOnlyFreeMock(access.mocksLeft, access.access)} primary={!lessonMain && !quietFirst} mock={mock} className={newcomer || nextStep ? "order-3 lg:order-none" : "order-1 lg:order-none"} />
   );
   const talkCard = talk && !isTeacher && <VoiceChatCard className={cx("order-first", place)} />;
   const inviteCard = invite && !newcomer && <InviteCard invite={invite} where="dashboard" className={cx(lessonsDone > 0 ? "order-2" : "order-last", columns ? "lg:order-none" : "lg:order-last lg:col-span-2")} />;

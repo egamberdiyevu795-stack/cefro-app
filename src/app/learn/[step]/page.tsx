@@ -19,7 +19,7 @@ import { LESSON_4, LESSON_4A, LESSON_4B } from "@/domain/lessons/lesson-4-halves
 import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
 import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
 import { dayPlanInMock, dayPlanOn, lesson7AiOn } from "@/server/access/access-store";
-import { lesson7PartOfStep, lesson7State as lesson7StateFor } from "@/server/access/lesson7";
+import { lesson7IsOnlyFree, lesson7PartOfStep, lesson7State as lesson7StateFor } from "@/server/access/lesson7";
 import { PART3_LESSON7_START } from "@/content/lesson-flow/part3-lesson-6";
 import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
 import { startRecommendationFor } from "@/server/lesson-flow/start-recommendation";
@@ -163,6 +163,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   // 11 Dec (owner): Part 1.1 lesson 7 too gives every student one free scored test; the per-student switch still opens it.
   const lesson7State = lesson7Part && !mock ? await lesson7StateFor(lesson7Part, userId, serverProgress) : undefined;
   const lesson7Ai = lesson7State === "ai" || (flow.step === "part-1-1-lesson-7" && !mock && (await lesson7AiOn(userId)));
+  const lesson7PaidNext = lesson7State === "ai" && lesson7Part && userId ? await lesson7IsOnlyFree(userId, lesson7Part) : false;
   // Part 2's test card depends on the student's lesson 6 (in the browser): its lesson flow gives the link (`finishHref`).
   const LESSON7_START: Partial<Record<string, string>> = { "1.1": PART11_LESSON7_START, "1.2": PART12_LESSON7_START, "3": PART3_LESSON7_START };
   const lesson7Start = lesson7Part ? LESSON7_START[lesson7Part] : undefined;
@@ -192,6 +193,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       nextHref={mockLink(nextHref, mock)}
       lesson7Ai={lesson7Ai}
       lesson7State={lesson7Ai ? "ai" : lesson7State === "off" ? undefined : lesson7State}
+      lesson7PaidNext={lesson7PaidNext}
       startRecommended={startRecommended ?? undefined}
       signedIn={signedIn}
       exitHref={mockLink(exitHrefOf(flow.step, query, signedIn), mock)}

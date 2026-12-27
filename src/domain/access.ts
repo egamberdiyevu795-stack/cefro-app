@@ -117,6 +117,12 @@ export function mocksLeft(settings: AccessSettings, access: UserAccess, started:
   return Math.max(0, settings.freeMocks + access.mocksGranted + earned - started - converted);
 }
 
+/**
+ * The one mock left is a free one and nothing was bought or given by hand, so the next mock costs money: the app says so
+ * before the student uses it (owner, 27 Dec).
+ */
+export const isOnlyFreeMock = (left: Left, access: Pick<UserAccess, "mocksGranted">): boolean => left === 1 && access.mocksGranted === 0;
+
 /** Today's practice answers outside a mock: all of them, and those of each part (an unknown task counts in `total` only). */
 export interface PracticeUsed {
   total: number;

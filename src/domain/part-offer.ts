@@ -38,8 +38,10 @@ export function partOffers(input: OfferInput): PerPart<PartOffer> | null {
   if (input.access.practicePerDay !== null) return null;
   return perPartOf((part) => {
     const perDay = input.freePracticeByPart[part];
-    const own = input.partTestsLeft[part] + input.planChecksLeft;
-    const has: PartOffer | null = own > 0 ? { kind: "has", left: own, plan: input.planChecksLeft > 0 } : null;
+    // The subscription's number is shown once for all parts ("Obuna · 7 ta qoldi"), so checks given for one part are never added to it.
+    const plan = input.planChecksLeft > 0;
+    const own = plan ? input.planChecksLeft : input.partTestsLeft[part];
+    const has: PartOffer | null = own > 0 ? { kind: "has", left: own, plan } : null;
     if (perDay <= 0) return has ?? { kind: "paid" };
     if (has && input.practiceLeftByPart[part] === 0) return has;
     if (input.telegramNeeded) return { kind: "telegram", perDay };

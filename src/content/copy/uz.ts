@@ -71,14 +71,14 @@ export const PRICING_COPY = {
   freeMockButton: "Mockni boshlash",
   stepsTitle: "Qanday sotib olinadi",
   steps: [
-    "Pastdagi tugmani bosing: Telegram’da CEFRO boti ochiladi.",
+    "Sotib olish tugmasini bosing: Telegram’da CEFRO boti ochiladi.",
     // DRAFT (Claude, 14 Dec): the bot now shows the card at once (server/telegram/payment-card.ts).
     "Botda «Start» tugmasini bosing: bot karta raqamini darhol ko‘rsatadi.",
     "To‘lab, chek rasmini botga yuboring. Admin tasdiqlagach, obuna darhol ochiladi.",
   ],
   /** While only mocks are sold (LESSONS_FREE): the same steps without the word "obuna". */
   mockSteps: [
-    "Pastdagi tugmani bosing: Telegram’da CEFRO boti ochiladi.",
+    "Sotib olish tugmasini bosing: Telegram’da CEFRO boti ochiladi.",
     "Botda «Start» tugmasini bosing: bot karta raqamini darhol ko‘rsatadi.",
     "To‘lab, chek rasmini botga yuboring.",
   ],

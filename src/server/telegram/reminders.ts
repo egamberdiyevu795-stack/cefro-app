@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, gte, inArray, isNotNull, isNull, like, lte } from "drizzle-orm";
-import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
+import { SPEAKING_INTRO_STEP, UNKNOWN_START_PART } from "@/content/lesson-flow/speaking-intro";
 import { parseProgress } from "@/domain/lessons/progress";
 import { getEnv } from "@/server/config/env";
 import { getDb, type Db } from "@/server/db/client";
@@ -52,10 +52,10 @@ export const WEEKLY_GAP_MS = 164 * HOUR;
 export const WEEKLY_UNTIL_MS = 56 * 24 * HOUR;
 /** The speaking intro every new student starts with; its last screen asks which part to begin. */
 export const INTRO_STEP = SPEAKING_INTRO_STEP;
-/** Each part's first lesson. A student who picked no part goes to Part 1.2 (the new student's Home button, PR #87). */
+/** Each part's first lesson. A student who picked no part (or "Bilmayman") goes to the default start, Part 1.1 (Umid, 28 Dec). */
 export const PART_FIRST_LESSON = { "1.1": "part-1-1-lesson-0", "1.2": "part-1-2-lesson-0", "2": "part-2-lesson-0", "3": "part-3-lesson-0" } as const;
 export type ChosenPart = keyof typeof PART_FIRST_LESSON;
-export const DEFAULT_PART: ChosenPart = "1.2";
+export const DEFAULT_PART: ChosenPart = UNKNOWN_START_PART;
 
 // The owner's texts (11 Dec), word for word, except `intro` and `part` which are DRAFTS waiting for his approval.
 const HELLO = "Assalomu alaykum!";

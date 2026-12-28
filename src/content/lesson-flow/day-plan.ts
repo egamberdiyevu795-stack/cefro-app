@@ -24,8 +24,9 @@ export const DAY_PLAN: Record<ExamPartId, readonly PlanDay[]> = {
   ],
   "1.2": [
     { title: "Ikki sir va rasm skeleti", steps: ["part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2"] },
-    { title: "Uchta savol turi", steps: ["part-1-2-lesson-3", "part-1-2-lesson-4"] },
-    { title: "Imtihon kuni va yakuniy sinov", steps: ["part-1-2-lesson-5", "part-1-2-lesson-6", "part-1-2-lesson-7"] },
+    // v2: the free AI test (part-1-2-lesson-7) right after the full answer, so day 2 ends with a real score.
+    { title: "Uchta savol turi va bepul AI sinov", steps: ["part-1-2-lesson-3", "part-1-2-lesson-4", "part-1-2-lesson-7"] },
+    { title: "Imtihon kuni va mashq", steps: ["part-1-2-lesson-5", "part-1-2-lesson-6"] },
   ],
   "2": [
     { title: "Uchta savol va javob boshi", steps: ["part-2-lesson-0", "part-2-lesson-1", "part-2-lesson-2"] },

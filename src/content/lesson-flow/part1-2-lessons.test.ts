@@ -77,7 +77,7 @@ describe("Part 1.2 lessons 0–3 (E1)", () => {
 
   it("has the spec's screens in order, with the spec's buttons", () => {
     const ids = (s: string) => flow(s).screens.map((sc) => sc.id);
-    expect(ids("part-1-2-lesson-0")).toEqual(["p12-0-1", "p12-0-2", "p12-0-3"]);
+    expect(ids("part-1-2-lesson-0")).toEqual(["p12-0-1", "p12-0-2"]); // v2 (28 Dec): no roadmap screen
     expect(ids("part-1-2-lesson-1")).toEqual(["p12-1-1", "p12-1-2", "p12-1-3", "p12-1-4", "p12-1-5", "p12-1-6", "p12-1-done"]);
     expect(ids("part-1-2-lesson-2")).toEqual(["p12-2-1", "p12-2-2", "p12-2-3", "p12-2-4-r1", "p12-2-4-r2", "p12-2-4-r3", "p12-2-5", "p12-2-6", "p12-2-done"]);
     expect(ids("part-1-2-lesson-3")).toEqual([
@@ -88,7 +88,7 @@ describe("Part 1.2 lessons 0–3 (E1)", () => {
       "p12-3-done",
     ]);
     const buttons = (s: string) => flow(s).screens.map((sc) => sc.button?.(ctx()) ?? null);
-    expect(buttons("part-1-2-lesson-0")).toEqual(["Usul qanday?", "Davom etish", "Ketdik!"]);
+    expect(buttons("part-1-2-lesson-0")).toEqual(["Usul qanday?", "Davom etish"]);
     expect(buttons("part-1-2-lesson-1")).toEqual(["Boshladik!", "Davom etish", "2-sir", null, "Keyingisi", "Davom etish", "2-darsga o’tish"]);
     expect(buttons("part-1-2-lesson-2")).toEqual(["Skeletni ko’rish", "Misolni ko’rish", "Yodlashni boshlash", "Davom etish", "Davom etish", "Davom etish", "Davom etish", "Davom etish", "3-darsga o’tish"]);
     expect(buttons("part-1-2-lesson-3")).toEqual([

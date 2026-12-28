@@ -15,7 +15,7 @@ export const PART12_LESSON_4: LessonFlow = {
   step: "part-1-2-lesson-4",
   title: "Part 1.2 · 4-dars",
   number: 4,
-  next: { href: "/learn/part-1-2-lesson-5", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
+  next: { href: "/learn/part-1-2-lesson-7", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
       id: "p12-4-1",

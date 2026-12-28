@@ -17,16 +17,16 @@ export type Part12Step =
   | "part-1-2-lesson-4"
   | "part-1-2-lesson-5"
   | "part-1-2-lesson-6";
-/** The Part 1.2 lesson steps progress is kept for (lesson 7, the paid scored test, comes later). */
+/** The Part 1.2 lesson steps progress is kept for, in course order (v2, 28 Dec: part-1-2-lesson-7, the free AI test, comes after lesson 4). */
 export const PART12_STEPS: readonly string[] = [
   "part-1-2-lesson-0",
   "part-1-2-lesson-1",
   "part-1-2-lesson-2",
   "part-1-2-lesson-3",
   "part-1-2-lesson-4",
+  "part-1-2-lesson-7",
   "part-1-2-lesson-5",
   "part-1-2-lesson-6",
-  "part-1-2-lesson-7",
 ];
 
 /* ───────────────────────── pictures ───────────────────────── */

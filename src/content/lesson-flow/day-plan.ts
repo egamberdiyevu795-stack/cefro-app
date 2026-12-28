@@ -16,10 +16,11 @@ export interface PlanDay {
 
 export const DAY_PLAN: Record<ExamPartId, readonly PlanDay[]> = {
   "1.1": [
-    { title: "Ikki sir va javob formulasi", steps: ["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2"] },
+    // v2 (#190): the free AI test (part-1-1-lesson-7) right after the formula, so day 1 ends with a real score.
+    { title: "Javob formulasi va bepul AI sinov", steps: ["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-7"] },
     { title: "5 ta kuchli tuzilma", steps: ["part-1-1-lesson-3"] },
     { title: "O‘z javoblaringiz", steps: ["part-1-1-lesson-4a", "part-1-1-lesson-4b"] },
-    { title: "Imtihon kuni va yakuniy sinov", steps: ["part-1-1-lesson-5", "part-1-1-lesson-6", "part-1-1-lesson-7"] },
+    { title: "Imtihon kuni va mashq", steps: ["part-1-1-lesson-5", "part-1-1-lesson-6"] },
   ],
   "1.2": [
     { title: "Ikki sir va rasm skeleti", steps: ["part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2"] },

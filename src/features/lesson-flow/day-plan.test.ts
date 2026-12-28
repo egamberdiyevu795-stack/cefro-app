@@ -24,7 +24,7 @@ describe("the day plan's content", () => {
 
 describe("partPlan", () => {
   it("makes the first unfinished day today", () => {
-    const plan = partPlan("1.1", { done: { "part-1-1-lesson-0": NOW, "part-1-1-lesson-1": NOW, "part-1-1-lesson-2": NOW } });
+    const plan = partPlan("1.1", { done: { "part-1-1-lesson-0": NOW, "part-1-1-lesson-1": NOW, "part-1-1-lesson-2": NOW, "part-1-1-lesson-7": NOW } });
     expect(plan.days.map((d) => d.state)).toEqual(["done", "today", "next", "next"]);
     expect(plan.current?.href).toBe("/learn/part-1-1-lesson-3");
     expect(plan.doneDays).toBe(1);
@@ -51,7 +51,7 @@ describe("chosenPart and order", () => {
 });
 
 describe("todayView", () => {
-  const day1 = { "part-1-1-lesson-0": NOW - D, "part-1-1-lesson-1": NOW - D, "part-1-1-lesson-2": NOW - D };
+  const day1 = { "part-1-1-lesson-0": NOW - D, "part-1-1-lesson-1": NOW - D, "part-1-1-lesson-2": NOW - D, "part-1-1-lesson-7": NOW - D };
   it("shows the next day when yesterday's day is done", () => {
     const view = todayView("1.1", { done: day1 }, NOW);
     expect(view.kind).toBe("today");
@@ -59,13 +59,13 @@ describe("todayView", () => {
     expect(view.dayNumber).toBe(2);
   });
   it("says today is done when the day was finished today and tomorrow's not started", () => {
-    const view = todayView("1.1", { done: { ...day1, "part-1-1-lesson-2": NOW - H } }, NOW);
+    const view = todayView("1.1", { done: { ...day1, "part-1-1-lesson-7": NOW - H } }, NOW);
     expect(view.kind).toBe("done-today");
     expect(view.day?.n).toBe(2);
     expect(view.dayNumber).toBe(1);
   });
   it("goes back to today once the next day is started", () => {
-    const view = todayView("1.1", { done: { ...day1, "part-1-1-lesson-2": NOW - H }, resumeAt: { "part-1-1-lesson-3": NOW } }, NOW);
+    const view = todayView("1.1", { done: { ...day1, "part-1-1-lesson-7": NOW - H }, resumeAt: { "part-1-1-lesson-3": NOW } }, NOW);
     expect(view.kind).toBe("today");
   });
   it("is all-done when every day of the part is done", () => {
@@ -96,7 +96,7 @@ describe("dayEndView", () => {
     expect(view?.nextHref).toBe("/learn/part-1-1-lesson-2");
   });
   it("finishes the day with its last lesson and names tomorrow", () => {
-    const view = dayEndView("part-1-1-lesson-2", { "part-1-1-lesson-0": NOW, "part-1-1-lesson-1": NOW }, NOW);
+    const view = dayEndView("part-1-1-lesson-7", { "part-1-1-lesson-0": NOW, "part-1-1-lesson-1": NOW, "part-1-1-lesson-2": NOW }, NOW);
     expect(view?.finished).toBe(true);
     expect(view?.tomorrow?.n).toBe(2);
   });

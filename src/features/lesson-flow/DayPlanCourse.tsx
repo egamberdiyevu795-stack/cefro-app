@@ -10,16 +10,8 @@ import { examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
 import { mockLink } from "@/features/demo/demo-mode";
 import { onPostHog } from "@/features/growth/posthog-client";
 import { useLessonProgress } from "./LessonsMap";
-import { chosenPart, DEFAULT_PART, doneDaysTotal, partPlan, partsInOrder, TOTAL_DAYS, type DayView } from "./day-plan";
+import { chosenPart, DEFAULT_PART, doneDaysTotal, PART_TONE, partPlan, partsInOrder, TOTAL_DAYS, type DayView } from "./day-plan";
 import { readStore, saveStartPart } from "./progress";
-
-/** Each part's card colour: the design system's own soft fills (lime, blue, purple, green). */
-const CARD_TONE: Record<ExamPartId, string> = {
-  "1.1": "bg-lime text-on-lime",
-  "1.2": "bg-accent-soft text-fg",
-  "2": "bg-detail-soft text-fg",
-  "3": "bg-good text-fg",
-};
 
 /** The part a student who does not know where to start is pointed to (Umid, 9 Dec: "Part 1.2 dan boshlang"). */
 const RECOMMENDED: ExamPartId = DEFAULT_PART;
@@ -155,7 +147,7 @@ export function DayPlanCourse({ owner, demo, server }: { owner: string; demo: bo
                 aria-label={`${examPartLabel(p)}, ${PART_NAMES[p]}`}
                 className={cx(
                   "day-plan-card flex h-44 shrink-0 flex-col justify-between rounded-card p-5 text-left",
-                  CARD_TONE[p],
+                  PART_TONE[p],
                   !on && "scale-[0.94] opacity-70",
                 )}
                 style={{ width: 300, scrollSnapAlign: "start", scrollSnapStop: "always" }}

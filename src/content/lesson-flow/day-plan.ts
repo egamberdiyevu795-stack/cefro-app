@@ -75,11 +75,9 @@ export const DAY_PLAN_COPY = {
   pickerDays: (n: number) => `${n} kun`,
   save: "Saqlash",
   aboutMinutes: (m: number) => `~${m} daqiqa`,
-  weekDone: ", dars qilingan",
+  lessonsDone: (done: number, total: number) => `${total} tadan ${done} ta dars tugadi`,
   // Home
   todayOf: (n: number, total: number) => `Bugun · ${n}-kun / ${total}`,
-  weekTitle: "Bu hafta",
-  streak: (days: number) => `${days} kun ketma-ket`,
   tomorrow: "Ertaga",
   allLessons: "Barcha darslar",
   doneToday: "Bugungi kun tugadi",

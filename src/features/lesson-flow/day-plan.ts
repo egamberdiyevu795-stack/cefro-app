@@ -36,6 +36,14 @@ export interface PartPlan {
   current: DayView | null;
 }
 
+/** Each part's colour on its cards (Darslar and Home): the design system's own soft fills (lime, blue, purple, green). */
+export const PART_TONE: Record<ExamPartId, string> = {
+  "1.1": "bg-lime text-on-lime",
+  "1.2": "bg-accent-soft text-fg",
+  "2": "bg-detail-soft text-fg",
+  "3": "bg-good text-fg",
+};
+
 export const PART_MAPS: Record<ExamPartId, readonly MapLesson[]> = { "1.1": PART11_MAP, "1.2": PART12_MAP, "2": PART2_MAP, "3": PART3_MAP };
 
 export const TOTAL_DAYS = PLAN_PART_ORDER.reduce((sum, part) => sum + DAY_PLAN[part].length, 0);

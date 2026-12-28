@@ -45,7 +45,7 @@ export const TELEGRAM_COPY = {
   receiptReceived: "✅ Chek qabul qilindi. Tasdiqlangach, shu yerda xabar beramiz.",
   // DRAFT (Claude, 14 Dec): a mock bought on its own was approved.
   mockApproved: (mocks: number) => `✅ To‘lovingiz tasdiqlandi! Hisobingizga ${mocks} ta mock qo‘shildi. CEFRO sahifasiga qaytib, mockni boshlang.`,
-  // DRAFT (Claude, 27 Dec): the plan gives AI checks now, not lessons.
+  // Approved 28 Dec: the plan gives AI checks now, not lessons.
   planApproved: (until: string, mocks: number, checks: number) =>
     `✅ To‘lovingiz tasdiqlandi! Hisobingizga ${checks} ta AI tekshiruv (${until}gacha) va ${mocks} ta mock qo‘shildi. CEFRO’da «Mashq»ni ochib, istalgan partni tanlang.`,
   messageForwarded: "Xabaringiz adminga yuborildi.",

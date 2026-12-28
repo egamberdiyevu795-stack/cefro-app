@@ -111,12 +111,23 @@ describe("next lesson and usual hour", () => {
 });
 
 describe("the 5% guard", () => {
-  it("backs off over 5% of at least 20 messaged students", () => {
-    const sent = (n: number) => Array.from({ length: n }, (_, i) => ({ userId: `u${i}`, name: NEXT_DAY_SENT, blocked: false }));
-    const stop = (i: number) => ({ userId: `u${i}`, name: REMINDERS_STOPPED, blocked: false });
-    expect(lostShare([...sent(40), stop(1), stop(2)]).backOff).toBe(false); // exactly 5%
-    expect(lostShare([...sent(40), stop(1), stop(2), { userId: "u3", name: NEXT_DAY_SENT, blocked: true }]).backOff).toBe(true);
-    expect(lostShare([...sent(5), stop(1)]).backOff).toBe(false);
+  const NOW = at("2026-12-28").getTime();
+  const WEEK = NOW - 7 * 24 * 60 * 60 * 1000;
+  const reached = (n: number) => Array.from({ length: n }, (_, i) => ({ userId: `u${i}`, name: NEXT_DAY_SENT, at: at("2026-12-26").getTime(), ok: true, blocked: false }));
+  const stop = (i: number) => ({ userId: `u${i}`, name: REMINDERS_STOPPED, at: at("2026-12-27").getTime(), ok: false, blocked: false });
+  const block = (userId: string) => ({ userId, name: NEXT_DAY_SENT, at: at("2026-12-27").getTime(), ok: false, blocked: true });
+
+  it("backs off over 5% of at least 20 students reached", () => {
+    expect(lostShare([...reached(40), stop(1), stop(2)], WEEK).backOff).toBe(false); // exactly 5%
+    expect(lostShare([...reached(40), stop(1), stop(2), block("u3")], WEEK).backOff).toBe(true);
+    expect(lostShare([...reached(5), stop(1)], WEEK).backOff).toBe(false);
+  });
+
+  it("a student who had blocked the bot before our first message is not counted (Umid, 28 Dec)", () => {
+    expect(lostShare([...reached(40), stop(1), block("a"), block("b"), block("c")], WEEK)).toEqual({ messaged: 40, lost: 1, backOff: false });
+    // Reached by last week's message, blocked since: counted, though that delivery is older than the week.
+    const older = { userId: "a", name: NEXT_DAY_SENT, at: at("2026-12-18").getTime(), ok: true, blocked: false };
+    expect(lostShare([older, ...reached(40), stop(1), stop(2), block("a")], WEEK)).toEqual({ messaged: 41, lost: 3, backOff: true });
   });
 });
 

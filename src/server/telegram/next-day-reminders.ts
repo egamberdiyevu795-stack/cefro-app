@@ -10,11 +10,12 @@ import { getDb, type Db } from "@/server/db/client";
 import { analyticsEvents, users } from "@/server/db/schema";
 import { logger } from "@/server/logging/logger";
 import { createReminderLoginToken } from "./reminder-login";
+import { BROADCAST_SENT } from "./broadcast";
 import { INTRO_STEP, NEXT_DAY_SENT, REMINDERS_STOPPED, REMINDER_COPY, REMINDER_EVENTS, REMINDER_SENT, TRIAL_REMINDER_SENT, daysToExam, reminderUrl } from "./reminders";
 
 /*
  * "Come back tomorrow" messages (owner, 20 Dec) to a student who has finished at least one real lesson. The older job
- * (reminders.ts) writes only to students who have not, so nobody is in both. Called every hour by GitHub Actions
+ * (reminders.ts) writes only to students who have not, so nobody is in both. Called four times an hour by GitHub Actions
  * (.github/workflows/bot-hourly.yml; Vercel Hobby crons run once a day) and once a day by Vercel as a fallback:
  *   main message, at the hour the student usually finishes lessons (09:00–19:00 Tashkent), no lesson today and
  *     last lesson yesterday → text 1; 3 days ago → text 2; exam in 1–3 days → text 3 in their place;
@@ -22,7 +23,7 @@ import { INTRO_STEP, NEXT_DAY_SENT, REMINDERS_STOPPED, REMINDER_COPY, REMINDER_E
  *   late nudge (text 4), about 21:30: a lesson yesterday and none today.
  * Never more than 2 bot messages a day, and nothing on a day with a trial-end message, on the exam day or after it.
  * A row in analytics_events with a fixed id per student, day and message is written BEFORE sending, so two runs at the
- * same time cannot both send it. If over 5% of the week's messaged students stop or block the bot, the late nudge pauses.
+ * same time cannot both send it. If over 5% of the students reached this week stop or block the bot, the late nudge pauses.
  */
 
 const HOUR = 60 * 60 * 1000;
@@ -57,6 +58,8 @@ export const MAX_A_DAY = 2;
 export const BACK_OFF_SHARE = 0.05;
 /** Below this many messaged students one /stop would already be over 5%. */
 export const BACK_OFF_MIN = 20;
+/** How far back an earlier delivery is looked for: past the last weekly message (WEEKLY_UNTIL_DAYS). */
+const REACHED_DAYS = 60;
 
 const tashkent = (ms: number) => new Date(ms + 5 * HOUR);
 const dayOf = (ms: number) => tashkent(ms).toISOString().slice(0, 10);
@@ -193,10 +196,26 @@ export function nextDayText(plan: NextDayPlan): string {
   return `${body}\n\n${REMINDER_COPY.stopLine}`;
 }
 
-/** The week's share of messaged students who wrote /stop or blocked the bot. Pure. */
-export function lostShare(rows: readonly { userId: string | null; name: string; blocked: boolean }[]): { messaged: number; lost: number; backOff: boolean } {
-  const messaged = new Set(rows.filter((r) => r.name !== REMINDERS_STOPPED).map((r) => r.userId));
-  const lost = new Set(rows.filter((r) => r.blocked || r.name === REMINDERS_STOPPED).map((r) => r.userId));
+/** One bot message or /stop, for the week's share. `ok`: Telegram delivered it. */
+export interface LostRow {
+  userId: string | null;
+  name: string;
+  at: number;
+  ok: boolean;
+  blocked: boolean;
+}
+
+/**
+ * The share of the students we reached this week who wrote /stop or blocked the bot. A block counts only when an earlier
+ * message had reached that student (owner, 28 Dec): one who blocked the bot before our first message was not driven away
+ * by it. `rows` may go back further than the week, so that an older delivery is seen. Pure.
+ */
+export function lostShare(rows: readonly LostRow[], since: number): { messaged: number; lost: number; backOff: boolean } {
+  const firstReached = new Map<string | null, number>();
+  for (const r of rows) if (r.ok) firstReached.set(r.userId, Math.min(r.at, firstReached.get(r.userId) ?? Infinity));
+  const week = rows.filter((r) => r.at >= since);
+  const lost = new Set(week.filter((r) => r.name === REMINDERS_STOPPED || (r.blocked && (firstReached.get(r.userId) ?? Infinity) < r.at)).map((r) => r.userId));
+  const messaged = new Set([...lost, ...week.filter((r) => r.ok).map((r) => r.userId)]);
   return { messaged: messaged.size, lost: lost.size, backOff: messaged.size >= BACK_OFF_MIN && lost.size / messaged.size > BACK_OFF_SHARE };
 }
 
@@ -226,7 +245,7 @@ export interface NextDaySummary {
   skipped: "off" | "no-bot" | null;
 }
 
-type Props = { kind?: string; blocked?: boolean } | null;
+type Props = { kind?: string; ok?: boolean; blocked?: boolean } | null;
 
 /** The hourly job. Safe to call at any time and as often as wanted: each student gets each message once. */
 export async function sendNextDayReminders(now = new Date(), db?: Db): Promise<NextDaySummary> {
@@ -256,12 +275,15 @@ export async function sendNextDayReminders(now = new Date(), db?: Db): Promise<N
   summary.checked = candidates.length;
   if (candidates.length === 0) return summary;
 
-  const week = await database
-    .select({ userId: analyticsEvents.userId, name: analyticsEvents.name, properties: analyticsEvents.properties })
+  const recent = await database
+    .select({ userId: analyticsEvents.userId, name: analyticsEvents.name, properties: analyticsEvents.properties, occurredAt: analyticsEvents.occurredAt })
     .from(analyticsEvents)
-    .where(and(inArray(analyticsEvents.name, [...REMINDER_EVENTS]), gte(analyticsEvents.occurredAt, new Date(now.getTime() - 7 * DAY).toISOString())))
+    .where(and(inArray(analyticsEvents.name, [...REMINDER_EVENTS, BROADCAST_SENT]), gte(analyticsEvents.occurredAt, new Date(now.getTime() - REACHED_DAYS * DAY).toISOString())))
     .all();
-  const guard = lostShare(week.map((r) => ({ userId: r.userId, name: r.name, blocked: (r.properties as Props)?.blocked === true })));
+  const guard = lostShare(
+    recent.map((r) => ({ userId: r.userId, name: r.name, at: Date.parse(r.occurredAt), ok: (r.properties as Props)?.ok === true, blocked: (r.properties as Props)?.blocked === true })),
+    now.getTime() - 7 * DAY,
+  );
   summary.backOff = guard.backOff;
   if (guard.backOff) logger.warn("Telegram late nudge paused: too many students stopped or blocked the bot", { messaged: guard.messaged, lost: guard.lost });
 

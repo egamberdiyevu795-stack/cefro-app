@@ -6,7 +6,7 @@ export type VoiceTurn = { heard: string; said: string };
 /** The answer arrives as lines of JSON, so Cefro starts speaking before his whole voice is ready. */
 export type VoiceEvent =
   /** `heard`: what the student said; `text`: Cefro's words, without the voice's tags. */
-  | { type: "reply"; heard: string; text: string; /** The coach said goodbye: the session is over. */ last?: boolean }
+  | { type: "reply"; heard: string; text: string; /** The coach said goodbye: the session is over. */ last?: boolean; /** He laughs or praises: the dot jumps. */ happy?: boolean }
   /** Nobody spoke in the recording: nothing is answered. */
   | { type: "silent" }
   /** 16-bit mono sound at 24 kHz, base64. */
@@ -59,3 +59,7 @@ export function parseTurns(raw: string | null): VoiceTurn[] {
 
 /** The voice's tags (<laugh>, <short pause>) are heard, never read. */
 export const withoutTags = (text: string): string => text.replace(/<[^<>]{1,30}>/g, " ").replace(/\s+([.,!?…])/g, "$1").replace(/\s+/g, " ").trim();
+
+/** Is this an answer to jump for: he laughs in it, or it begins with praise. */
+export const isHappy = (say: string): boolean =>
+  /<(laugh|chuckle)>/i.test(say) || /^[^\p{L}]*(malades|qoyil|ajoyib|barakalla|zo[‘’'ʻ]?r\b|mana bu boshqa gap|gap yo[‘’'ʻ]?q)/iu.test(withoutTags(say));

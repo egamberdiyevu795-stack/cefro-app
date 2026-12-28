@@ -101,8 +101,8 @@ const envSchema = z.object({
   VOICE_SPEECH_MODEL: z.string().min(1).default("gemini-3.8-flash-lite-tts"),
   /** Speaks when the one above has used up its answers for the day. */
   VOICE_BACKUP_SPEECH_MODEL: z.string().min(1).default("gemini-3.8-flash-tts"),
-  /** One of Google's ready voices (Puck: upbeat; Fenrir: excitable; Sadachbia: lively; Zubenelgenubi: casual). */
-  VOICE_NAME: z.string().min(1).default("Puck"),
+  /** One of Google's ready voices. Achird: friendly, chosen by Umid out of seven, 28 Dec (Puck: upbeat; Fenrir: excitable; Sadachbia: lively; Zubenelgenubi: casual). */
+  VOICE_NAME: z.string().min(1).default("Achird"),
   /** Thinking models spend output tokens on reasoning, so keep this generous. */
   GEMINI_EVALUATION_MAX_TOKENS: z.coerce.number().int().min(4000).max(65_000).default(24_000),
   /**

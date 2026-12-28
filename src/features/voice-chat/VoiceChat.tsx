@@ -8,7 +8,8 @@ import { VOICE_COPY as say } from "@/content/copy/voice";
 import { attemptOfSession, VOICE_RATE, type CoachScreen, type VoiceEvent, type VoiceTurn } from "@/domain/voice-chat";
 import { VOICE_SECONDS } from "@/config/voice";
 import { VoiceRefused, prepare, samplesFrom, talk } from "./voice-client";
-import { WAVE_HEIGHT, WAVE_WIDTH, clock, freshEar, hear, loudness, smooth, toBars, turnOver, wavePath, wordsSaid } from "./voice-wave";
+import { DOT_HEIGHT, DOT_R, DOT_WIDTH, DOT_X, DOT_Y, RINGS, newDot, stepDot } from "./cefro-dot";
+import { clock, freshEar, hear, loudness, smooth, toBars, turnOver, wordsSaid } from "./voice-wave";
 
 const clockNow = () => performance.now();
 const LIMIT_MS = VOICE_SECONDS * 1000;
@@ -88,7 +89,10 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   const take = useRef<{ recorder: MediaRecorder; chunks: Blob[] } | null>(null);
   const mounted = useRef(true);
   const ids = useRef(0);
-  const lines = useRef<(SVGPathElement | null)[]>([]);
+  const cefro = useRef(newDot());
+  const dotEl = useRef<SVGCircleElement>(null);
+  const shadowEl = useRef<SVGEllipseElement>(null);
+  const ringEls = useRef<(SVGCircleElement | null)[]>([]);
   const sounds = useRef<AudioBuffer[]>([]);
   const nextSound = useRef(0);
   const halo = useRef<HTMLSpanElement>(null);
@@ -322,6 +326,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     } else if (event.type === "reply") {
       turns.current = [...turns.current, { heard: event.heard, said: event.text }];
       l.last = event.last === true;
+      if (event.happy) cefro.current.jumps = 2;
       l.words = event.text.split(/\s+/).filter(Boolean);
       l.letters = event.text.length;
       l.said = 0;
@@ -421,7 +426,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     else send();
   }
 
-  // One loop draws the wave straight into the page and watches the turn, so React does not re-render 60 times a second.
+  // One loop moves Cefro straight into the page and watches the turn, so React does not re-render 60 times a second.
   const handsRef = useRef(false);
   const endTurn = useRef(send);
   const giveUp = useRef(restart);
@@ -438,7 +443,8 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
     let frame = 0;
     let level = 0;
     let last = performance.now();
-    const at = [0, 1.8, 3.4];
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    cefro.current.jumps = 1; // he greets with a jump
     const samples = new Uint8Array(1024);
     const draw = (now: number) => {
       const ms = Math.min(100, now - last);
@@ -449,11 +455,15 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
         engine.current.analyser.getByteTimeDomainData(samples);
         heard = loudness(samples);
       }
-      if (l.phase === "thinking") heard = 0.1 + 0.08 * Math.sin(now / 180); // also under "hmm"
       level = smooth(level, heard);
-      [1.6, 1.1, 0.7].forEach((speed, i) => {
-        at[i] -= (ms / 1000) * speed * (1 + level * 2.5);
-        lines.current[i]?.setAttribute("d", wavePath(at[i], level * [1, 0.72, 0.45][i], [2, 1.5, 2.6][i]));
+      const pose = stepDot(cefro.current, { ms, phase: l.phase, heard, calm: calm.matches });
+      dotEl.current?.setAttribute("transform", pose.dot);
+      shadowEl.current?.setAttribute("cx", String(pose.shadow.cx));
+      shadowEl.current?.setAttribute("rx", String(pose.shadow.rx));
+      shadowEl.current?.setAttribute("opacity", String(pose.shadow.opacity));
+      pose.rings.forEach((ring, i) => {
+        ringEls.current[i]?.setAttribute("r", String(ring.r));
+        ringEls.current[i]?.setAttribute("opacity", String(ring.opacity));
       });
       if (halo.current) halo.current.style.transform = `scale(${l.phase === "listening" ? 1.12 + level * 0.5 : 1})`;
       if (l.phase === "listening") {
@@ -674,38 +684,24 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
           </div>
         </div>
 
-        <svg
-          viewBox={`0 0 ${WAVE_WIDTH} ${WAVE_HEIGHT}`}
-          className="h-24 w-full shrink-0 transition-colors duration-500"
-          style={{ color: phase === "speaking" || phase === "thinking" ? "#F26A21" : "#378ADD" }}
-          preserveAspectRatio="none"
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          data-testid="voice-wave"
-        >
-          <defs>
-            <linearGradient id="voice-line" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={WAVE_WIDTH} y2="0">
-              <stop offset="0" stopColor="currentColor" stopOpacity="0" />
-              <stop offset="0.22" stopColor="currentColor" />
-              <stop offset="0.78" stopColor="currentColor" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {[2, 1, 0].map((n) => (
-            <path
+        <svg viewBox={`0 0 ${DOT_WIDTH} ${DOT_HEIGHT}`} className="h-28 w-full shrink-0 overflow-visible text-fg" fill="none" aria-hidden="true" data-testid="cefro-dot">
+          <ellipse ref={shadowEl} cx={DOT_X} cy={DOT_Y + DOT_R + 3} rx={DOT_R * 0.8} ry={3} fill="currentColor" opacity={0.16} />
+          {Array.from({ length: RINGS }, (_, n) => (
+            <circle
               key={n}
               ref={(el) => {
-                lines.current[n] = el;
+                ringEls.current[n] = el;
               }}
-              stroke="url(#voice-line)"
-              strokeWidth={[4, 3, 2][n]}
-              opacity={[1, 0.5, 0.3][n]}
-              vectorEffect="non-scaling-stroke"
-              d={wavePath([0, 1.8, 3.4][n], 0, [2, 1.5, 2.6][n])}
+              cx={DOT_X}
+              cy={DOT_Y}
+              r={DOT_R}
+              stroke="currentColor"
+              strokeWidth={1.75}
+              opacity={0}
+              data-ring
             />
           ))}
+          <circle ref={dotEl} r={DOT_R} fill="currentColor" transform={`translate(${DOT_X} ${DOT_Y})`} data-dot />
         </svg>
 
         <p className="mt-1 min-h-6 text-center text-label tabular-nums text-fg-muted" role="status" data-testid="voice-line">
@@ -777,8 +773,9 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
                 release();
               }}
               className={cx(
-                "relative inline-flex size-20 touch-none select-none items-center justify-center rounded-full text-on-primary transition duration-200 active:scale-95 disabled:opacity-40 [-webkit-touch-callout:none]",
-                phase === "listening" ? "bg-[#1F6FC2]" : "bg-primary",
+                "relative inline-flex size-20 touch-none select-none items-center justify-center rounded-full transition duration-200 active:scale-95 disabled:opacity-40 [-webkit-touch-callout:none]",
+                // White, so the only black circle on the screen is Cefro himself.
+                phase === "listening" ? "bg-[#1F6FC2] text-on-primary" : "bg-card text-fg shadow-card",
                 styles.FOCUS_RING,
               )}
             >

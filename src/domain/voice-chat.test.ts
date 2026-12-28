@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TURNS_KEPT, parseTurns, withoutTags } from "./voice-chat";
+import { isHappy, MAX_TURNS_KEPT, parseTurns, withoutTags } from "./voice-chat";
 import { samplesFrom } from "@/features/voice-chat/voice-client";
 import { priceFor } from "@/server/evaluation/pricing";
 
@@ -27,5 +27,12 @@ describe("Cefro bilan suhbat", () => {
   it("prices the voice as a voice, not as the cheaper text model with the same first name", () => {
     expect(priceFor("gemini-3.8-flash-tts", {})?.outputPerMillion).toBe(18);
     expect(priceFor("gemini-3.8-flash", {})?.outputPerMillion).toBe(3.75);
+  });
+});
+
+describe("isHappy", () => {
+  it("a laugh or praise at the start, nothing else", () => {
+    for (const say of ["<laugh> Yo‘g‘-e!", "Qoyil, Part 2 da to‘rt ball!", "Malades! Ingliz tilingiz yaxshi.", "Zo‘r! Unda daftarga yozing."]) expect(isHappy(say)).toBe(true);
+    for (const say of ["Bu gapni miyangizdan chiqarib tashlang! <sigh>", "Zo‘riqmang, vaqt bor.", "Til zo‘r, lekin savol javobsiz."]) expect(isHappy(say)).toBe(false);
   });
 });

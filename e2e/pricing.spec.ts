@@ -17,14 +17,16 @@ async function noSmallText(page: Page) {
   });
 }
 
-test("390 px, trial ended: why, the one plan at 19 000 so‘m for 30 days, one black Telegram button", async ({ page }) => {
+test("390 px, a paid part: why, the one plan at 19 000 so‘m for 30 days, one black Telegram button", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto("/pricing?mock=1&obuna=1&sabab=darslar");
+  await page.goto("/pricing?mock=1&sabab=balans");
   await expect(page.getByTestId("demo-label")).toBeVisible();
-  await expect(page.getByTestId("pricing-reason")).toContainText("Bepul kirish tugadi");
+  await expect(page.getByTestId("pricing-reason")).toContainText("Bu partda AI tekshiruv pullik");
   await expect(page.getByTestId("plan-price")).toContainText("19 000 so‘m");
   await expect(page.getByTestId("plan-price")).toContainText("30 kun");
+  await expect(page.getByTestId("plan")).toContainText("10 ta AI tekshiruv");
   await expect(page.getByTestId("plan")).toContainText("2 ta to‘liq mock");
+  await expect(page.getByTestId("plan-ends")).toContainText("30 kun ichida ishlating");
   await expect(page.getByRole("radio")).toHaveCount(0);
   const buy = page.getByRole("link", { name: "Telegram orqali sotib olish" });
   await expect(buy).toHaveAttribute("href", "https://t.me/Cefrobot?start=oylik-demo");
@@ -33,32 +35,32 @@ test("390 px, trial ended: why, the one plan at 19 000 so‘m for 30 days, one b
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("lessons free for everyone: only the mock is sold, nothing asks for the plan", async ({ page }) => {
+test("lessons are free for everyone: the plan never sells them, and an old \"free days are over\" link says nothing untrue", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   for (const reason of ["", "&sabab=mock", "&sabab=balans", "&sabab=darslar"]) {
     await page.goto(`/pricing?mock=1${reason}`);
     await expect(page.getByTestId("mock-pack")).toBeVisible();
+    await expect(page.getByTestId("plan")).toBeVisible();
     await expect(page).toHaveTitle(/^Narxlar/);
-    await expect(page.getByTestId("plan")).toHaveCount(0);
-    await expect(page.locator("main")).not.toContainText(/obuna/i);
+    await expect(page.locator("main")).not.toContainText(/darslar 30 kun|Bepul kirish tugadi/i);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     expect(await blackControls(page)).toBe(1);
   }
 });
 
 test("the other reasons and the status line", async ({ page }) => {
-  await page.goto("/pricing?mock=1&obuna=1&sabab=mock");
+  await page.goto("/pricing?mock=1&sabab=mock");
   await expect(page.getByTestId("pricing-reason")).toContainText("Mock qolmadi");
-  await page.goto("/pricing?mock=1&obuna=1&sabab=balans&holat=trial");
-  await expect(page.getByTestId("pricing-reason")).toContainText("Hozir bepul AI tekshiruvi yo’q");
+  await page.goto("/pricing?mock=1&sabab=balans&holat=trial");
+  await expect(page.getByTestId("pricing-reason")).toContainText("Bu partda AI tekshiruv pullik");
   await expect(page.getByTestId("plan-status")).toContainText("Bepul kirish: yana 7 kun");
-  await page.goto("/pricing?mock=1&obuna=1&holat=plan");
+  await page.goto("/pricing?mock=1&holat=plan");
   await expect(page.getByTestId("pricing-reason")).toHaveCount(0);
   await expect(page.getByTestId("plan-status")).toContainText("10-yanvargacha faol");
 });
 
 test("not signed in: the black button is sign-up, no bot link", async ({ page }) => {
-  await page.goto("/pricing?mock=1&obuna=1&mehmon=1");
+  await page.goto("/pricing?mock=1&mehmon=1");
   await expect(page.getByRole("link", { name: "Hisob ochish" }).first()).toBeVisible();
   await expect(page.locator('main a[href^="https://t.me"]')).toHaveCount(0);
   expect(await blackControls(page)).toBe(1);
@@ -66,7 +68,7 @@ test("not signed in: the black button is sign-up, no bot link", async ({ page })
 
 test("1440 px: still one black button and no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/pricing?mock=1&obuna=1");
+  await page.goto("/pricing?mock=1");
   expect(await blackControls(page)).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

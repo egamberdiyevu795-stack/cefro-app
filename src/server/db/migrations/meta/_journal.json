@@ -225,6 +225,20 @@
       "when": 1798225862768,
       "tag": "0031_part_tests",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798367018664,
+      "tag": "0032_plan_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798428586298,
+      "tag": "0033_old_plan_checks",
+      "breakpoints": true
     }
   ]
 }

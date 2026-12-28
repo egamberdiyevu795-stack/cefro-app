@@ -197,113 +197,82 @@ describe("snapshots", () => {
 const homePage = async (query: Record<string, string> = {}) =>
   renderToStaticMarkup(await HomePage({ params: Promise.resolve({}), searchParams: Promise.resolve(query) } as never));
 
-const sectionOf = (html: string, id: string) => html.split(new RegExp(`<section [^>]*id="${id}"`))[1]?.split("</section>")[0];
+/** A part's row on Mashq. */
+const rowOf = (html: string, id: string) => html.split(new RegExp(`<li [^>]*id="${id}"`))[1]?.split("</li>")[0];
 
-describe("task list page (/practice)", () => {
+describe("Mashq (/practice) and a part's screen (/practice?part=2)", () => {
   afterEach(() => {
     caller.attempts = [];
   });
 
-  it("shows all 7 Part 2 tasks, each linking to its own practice page, in order", async () => {
+  it("all four parts, in exam order (1.1, 1.2, 2, 3); a live part opens its own screen", async () => {
     const html = await homePage();
-    const hrefs = [...html.matchAll(/href="\/practice\/speaking\/([^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(tasks.map((t) => t.id));
-    for (const task of tasks) expect(html).toContain(`>${task.title.replace(/'/g, "&#x27;")}<`);
+    expect([...html.matchAll(/<li [^>]*id="(part-[^"]+)"/g)].map((m) => m[1])).toEqual(["part-1-1", "part-1-2", "part-2", "part-3"]);
+    expect(rowOf(html, "part-2")).toContain("Part 2");
+    expect(rowOf(html, "part-2")).toContain('href="/practice?part=2"');
+    expect(html).not.toContain('data-testid="task-link"'); // the topics are one step in
   });
 
-  it("all four parts, in exam order (1.1, 1.2, 2, 3); the Part 2 section is the one the dashboard's Part 2 tile opens", async () => {
-    const html = await homePage();
-    const ids = [...html.matchAll(/<section [^>]*id="(part-[^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(["part-1-1", "part-1-2", "part-2", "part-3"]);
-    const section = sectionOf(html, "part-2");
-    expect(section!.replace(/<[^>]+>/g, "")).toContain("Part 2 · Uzun javob");
-    expect(section!.match(/href="\/practice\/speaking\//g)).toHaveLength(7);
-  });
-
-  it("the timing is said once per part, in its header, never on each row", async () => {
-    const html = await homePage();
-    expect(html.match(/1 daqiqa tayyorlanish · 2 daqiqa gapirish/g)).toHaveLength(2); // Part 2 and Part 3
-    expect(sectionOf(html, "part-1-1")).toContain("3 ta savol · har biriga 30 soniya");
-    expect(sectionOf(html, "part-1-2")).toContain("3 ta savol · birinchisiga 45 soniya, qolganlariga 30 soniya");
-    expect(html).not.toContain("preparation · ");
-  });
-
-  it("real page: parts that are not live say Coming soon and link to no task (their pages are a 404)", async () => {
+  it("real page: parts that are not live say Tez kunda and are no link; their address shows Mashq itself", async () => {
     const html = await homePage();
     for (const id of ["part-1-1", "part-1-2", "part-3"]) {
-      const section = sectionOf(html, id)!;
-      expect(section).toContain("Tez kunda.");
-      expect(section).not.toContain("<a ");
+      expect(rowOf(html, id)).toContain("Tez kunda");
+      expect(rowOf(html, id)).not.toContain("<a ");
     }
-    expect(sectionOf(html, "part-2")).not.toContain("Tez kunda");
+    expect(rowOf(html, "part-2")).not.toContain("Tez kunda");
+    expect(await homePage({ part: "3" })).not.toContain('data-testid="part-screen"');
+    expect(await homePage({ part: "9" })).toContain('data-testid="task-list"');
   });
 
-  it("mock mode: the parts that are not live list their tasks too, opening their mock pages, under Coming soon", async () => {
+  it("the Part 2 screen: all 7 tasks, each linking to its own practice page, in order; the timing said once", async () => {
+    const html = await homePage({ part: "2" });
+    expect([...html.matchAll(/href="\/practice\/speaking\/([^"]+)"/g)].map((m) => m[1])).toEqual(tasks.map((t) => t.id));
+    for (const task of tasks) expect(html).toContain(`>${task.title.replace(/'/g, "&#x27;")}<`);
+    expect(html.match(/1 daqiqa tayyorlanish · 2 daqiqa gapirish/g)).toHaveLength(1);
+    expect(html).not.toMatch(/frequent|common|popular|often/i); // nothing claims exam frequency
+  });
+
+  it("the part's screen leads with a random topic, as in the exam, then 'Yoki mavzu tanlang' with progress", async () => {
+    const html = await homePage({ part: "2" });
+    expect(html).toContain('href="/practice/random/2"');
+    expect(html.indexOf('href="/practice/random/2"')).toBeLessThan(html.indexOf('data-testid="task-link"'));
+    expect(html).toContain("Tasodifiy mavzu");
+    expect(html).toContain("Yoki mavzu tanlang");
+    expect(html).toContain("0 / 7");
+  });
+
+  it("mock mode: every part opens; 1.1 its questions at once, the others their screens with mock links and the demo note", async () => {
     const html = await homePage({ mock: "1" });
-    expect(sectionOf(html, "part-1-1")).toContain('href="/practice/speaking/a2-part1-1-questions?mock=1"');
-    expect(sectionOf(html, "part-1-2")).toContain('href="/practice/speaking/b1-part1-2-shopping?mock=1"');
-    expect(sectionOf(html, "part-3")).toMatch(/href="\/practice\/part3\/c1-part3-[^"?]+\?mock=1"/);
-    for (const id of ["part-1-1", "part-1-2", "part-3"]) expect(sectionOf(html, id)).toContain("Pastdagi namunani sinab ko’rishingiz mumkin; u baholanmaydi.");
+    expect(html).toContain('data-testid="demo-label"');
+    expect(rowOf(html, "part-1-1")).toContain('href="/practice/speaking/a2-part1-1-questions?mock=1"');
+    expect(rowOf(html, "part-3")).toContain('href="/practice?part=3&amp;mock=1"');
+    const part12 = await homePage({ mock: "1", part: "1.2" });
+    expect(part12).toContain('href="/practice/random/1.2?mock=1"');
+    expect(part12).toContain('href="/practice/speaking/b1-part1-2-shopping?mock=1"');
+    expect(part12).toContain("Pastdagi namunani sinab ko’rishingiz mumkin; u baholanmaydi.");
+    expect(part12).toContain("3 ta savol · birinchisiga 45 soniya, qolganlariga 30 soniya");
+    expect(await homePage({ mock: "1", part: "3" })).toMatch(/href="\/practice\/part3\/c1-part3-[^"?]+\?mock=1"/);
+    // The demo student has practised Part 2: practised topics say when, and the count how many.
+    const part2 = await homePage({ mock: "1", part: "2" });
+    expect(part2).toMatch(/Mashq qilingan: \d\d\.\d\d\.\d\d/);
+    expect(part2).toMatch(/[1-7] \/ 7/);
+    expect([...part2.matchAll(/href="\/practice\/speaking\/([^"]+)"/g)].map((m) => m[1])).toEqual(tasks.map((t) => `${t.id}?mock=1`));
   });
 
-  it("first visit: one tag, 'Start here', on the recommended first task; nothing claims exam frequency", async () => {
-    const html = await homePage();
-    expect(html.match(/data-testid="task-tag"/g)).toHaveLength(1);
-    expect(sectionOf(html, "part-2")!.split('data-testid="task-tag"')[0]).toContain("Advice from someone");
-    expect(html).toMatch(/data-testid="task-tag"[^>]*>Shu yerdan boshlang</);
-    expect(html).not.toMatch(/frequent|common|popular|often/i);
-  });
-
-  it("mock mode (the demo student has practised): 'Try next' on Practise next's task, and 'Practised dd.mm.yy' on practised tasks", async () => {
-    const html = await homePage({ mock: "1" });
-    expect(html.match(/data-testid="task-tag"[^>]*>Keyingisini sinang</g)).toHaveLength(1);
-    expect(html).not.toContain("Shu yerdan boshlang");
-    expect(html).toMatch(/Mashq qilingan: \d\d\.\d\d\.\d\d/);
+  it("no demo label on the real pages", async () => {
+    expect(await homePage()).not.toContain('data-testid="demo-label"');
+    expect(await homePage({ part: "2" })).not.toContain('data-testid="demo-label"');
   });
 
   it("SAMPLE frequency labels: only with ?mock=1&freq=1, marked as made up, sorted often → rarely; never on the real site", async () => {
-    for (const html of [await homePage(), await homePage({ freq: "1" }), await homePage({ mock: "1" })]) {
+    for (const html of [await homePage({ part: "2" }), await homePage({ part: "2", freq: "1" }), await homePage({ part: "2", mock: "1" })]) {
       expect(html).not.toMatch(/Ko’p so’raladi|Ba’zan so’raladi|Kam so’raladi|sample-frequency-note/);
     }
-    const html = await homePage({ mock: "1", freq: "1" });
-    expect(html.match(/data-testid="sample-frequency-note"/g)).toHaveLength(4);
+    const html = await homePage({ mock: "1", freq: "1", part: "2" });
     expect(html).toContain("G’oyani ko’rsatish uchun o’ylab topilgan, haqiqiy imtihon ma’lumoti emas.");
-    const labels = [...sectionOf(html, "part-2")!.matchAll(/(Ko’p|Ba’zan|Kam) so’raladi(?![a-z])/g)].map((m) => m[1]);
+    const labels = [...html.matchAll(/(Ko’p|Ba’zan|Kam) so’raladi(?![a-z])/g)].map((m) => m[1]);
     expect(labels).toHaveLength(7);
     expect(labels).toEqual([...labels].sort((a, b) => ["Ko’p", "Ba’zan", "Kam"].indexOf(a) - ["Ko’p", "Ba’zan", "Kam"].indexOf(b)));
-  });
-
-  it("each open part starts with a topic picked for the student, as in the exam, then 'Yoki mavzu tanlang' with progress", async () => {
-    const part2 = sectionOf(await homePage(), "part-2")!;
-    const random = part2.indexOf('data-testid="random-link"');
-    expect(random).toBeGreaterThan(-1);
-    expect(random).toBeLessThan(part2.indexOf('data-testid="task-link"')); // first, above the list
-    expect(part2).toContain('href="/practice/random/2"');
-    expect(part2).toContain(">Tasodifiy mavzu<");
-    expect(part2).toContain("Yoki mavzu tanlang");
-    expect(part2).toContain("7 tadan 0 tasi mashq qilindi");
-    // Exactly one random row per open part; none on a part that is Tez kunda.
-    expect(sectionOf(await homePage(), "part-3")).not.toContain("random-link");
-
-    const mock = await homePage({ mock: "1" });
-    // Part 1.1 is random by itself (a new question set each time): its one row, no list to choose from.
-    const part11 = sectionOf(mock, "part-1-1")!;
-    expect(part11).toContain(">Tasodifiy savollar<");
-    expect(part11).toContain('href="/practice/speaking/a2-part1-1-questions?mock=1"');
-    expect(part11).not.toContain('data-testid="task-link"');
-    expect(part11).not.toContain("Yoki mavzu tanlang");
-    expect(sectionOf(mock, "part-1-2")).toContain('href="/practice/random/1.2?mock=1"');
-    expect(sectionOf(mock, "part-3")).toContain('href="/practice/random/3?mock=1"');
-    // The demo student has practised Part 2: the count says how many of its topics.
-    expect(sectionOf(mock, "part-2")).toMatch(/7 tadan [1-7] tasi mashq qilindi/);
-  });
-
-  it("no demo label on the real list; in mock mode (?mock=1) the label, and every task opens its brief in mock mode", async () => {
-    expect(await homePage()).not.toContain('data-testid="demo-label"');
-    const html = await homePage({ mock: "1" });
-    expect(html).toContain('data-testid="demo-label"');
-    const hrefs = [...sectionOf(html, "part-2")!.matchAll(/href="\/practice\/speaking\/([^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(tasks.map((t) => `${t.id}?mock=1`));
   });
 });
 

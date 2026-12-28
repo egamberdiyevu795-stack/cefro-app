@@ -43,7 +43,7 @@ test("History: empty state, then the student's attempts newest first, retries, t
   const first = await recordAnswer(page);
   await page.getByRole("button", { name: /Shu maqsad bilan qayta urinish|Qayta topshirish|Qayta urinish/ }).click();
   // The retry brief is ready once its goal is shown (before that it offers no Tayyorlanishni boshlash).
-  await expect(page.getByTestId("goal-card")).toContainText("Maqsadingiz:");
+  await expect(page.getByTestId("goal-say").getByTestId("phrase").first()).toBeVisible(); // the sentences to memorise are the goal (27 Dec)
   const retry = await recordAnswer(page);
 
   await page.goto("/history");

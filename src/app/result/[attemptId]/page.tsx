@@ -14,7 +14,7 @@ import { answerSession } from "@/domain/voice-chat";
 import { VoiceChatCard } from "@/features/voice-chat/VoiceChatCard";
 import { canTalkToCefro } from "@/server/voice-chat/access";
 import { isMockRetry } from "@/domain/credits";
-import { lesson7AiOn, retryNoteFor } from "@/server/access/access-store";
+import { lesson7AiOn, practiceNoteFor, retryNoteFor } from "@/server/access/access-store";
 import { examPartOf } from "@/domain/speaking/exam-part";
 import { pickEarliestScored } from "@/features/result/lesson7";
 import { findAttempt } from "@/server/attempts/attempt-repository";
@@ -105,7 +105,7 @@ export default async function AttemptResultPage(props: PageProps<"/result/[attem
   const teacher = await teacherLevelOfOwnAttempt(attempt.id, labels);
   // A mock answer (or a retry of one) is retried with the retry balance: its note goes next to the retry button.
   const paidWith = (await findAttempt(attempt.id))?.paidWith ?? ((await fullMockSessionIdOfAttempt(userId, attempt.id)) ? "mock" : null);
-  const retryNote = isMockRetry(paidWith) ? await retryNoteFor(userId) : null;
+  const retryNote = isMockRetry(paidWith) ? await retryNoteFor(userId) : examPart ? await practiceNoteFor(userId, examPart) : null;
 
   return (
     <AppShell flags={FEATURE_FLAGS} account="real" back={back}>

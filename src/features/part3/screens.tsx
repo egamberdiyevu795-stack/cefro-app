@@ -194,7 +194,7 @@ export function Part3RecordingCard({
       <p className="mt-3 text-label text-fg-muted">
         Siz gapirdingiz: <span className="font-semibold tabular-nums text-fg">{formatClock(elapsedMs)}</span>. Ikkala tomonni asoslang: ikkita Pros va ikkita Cons.
       </p>
-      {goal && <GoalCard goal={goal} className="mt-4" />}
+      {goal && <GoalCard goal={goal} speaking className="mt-4" />}
       <div className="mt-5">
         {earlyWarning ? (
           <div role="alert" className="rounded-tile bg-well p-4">

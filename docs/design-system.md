@@ -116,46 +116,20 @@ both). The `(entry)` layout runs the configuration check (as the `(site)` one di
   `docs/design-system/entry-{home,sign-in,create-account}-{desktop,phone}.png`. Retake them with
   `node scripts/screenshots/entry.mjs` (under a minute; `--out`, `--port`; same safeguards as the dashboard script).
 
-## Task list (`/practice`)
+## Mashq (`/practice`)
 
-The Practice tab. Built only from `components/ds` and the tokens (`src/app/practice/page.tsx`,
-`src/features/task-list/TaskList.tsx`), in the app frame (`AppShell`: rail on desktop, bottom bar on phones, Practice
-as the current grey square, back link to the dashboard). One column, max 672 px, like Lessons.
-
-- **Top to bottom:** the demo label in mock mode; the heading "Practice" and one muted line ("Choose a task. Speak
-  under exam timing, see your own words quoted, fix one thing and try again."); then **one card per exam part, all
-  four, in exam order** (1.1, 1.2, 2, 3; `claude/project-thread-e59hcb`). Each card is the part's anchor (`id="part-1-1"`,
-  `part-1-2`, `part-2`, `part-3`; the dashboard's Part 2 tile and the Account page's "Go to Part 2" open `#part-2`):
-  title ("Part 2 · Long turn"), the target level in a grey pill on the right (A2, B1, B2, C1), one line on what the
-  part asks, then **the part's timing, once** (`clock` glyph, `text-label`): "3 questions · 30 s each" (1.1),
-  "3 questions · 45 s for the first, 30 s for the others" (1.2), "1 min to prepare · 2 min to speak" (2 and 3).
-- **Parts that are not live** (`PART_LIVE`): the line "**Coming soon.**" (`data-testid="part-status"`, text, never a
-  control). Real page: no task rows (their pages are a 404). Mock mode: "Coming soon. You can try the demo below; it is
-  not scored." and the tasks, opening their mock pages (Part 1: the question-by-question flow, which keeps the consent
-  lock; Part 3: the Part 3 demo).
-- **Each task** is one row and one link to its brief: a `mic` glyph in a `well` circle, the title (`text-body`,
-  semibold), "Practised dd.mm.yy" under it once the student has answered it (`text-caption`, muted; nothing before),
-  and a chevron. The timing is no longer repeated on every row. Rows are 56 px tall.
-- **One tag, from the student's own history:** a grey pill on the task the dashboard's Practise next picks
-  (`practiseNext`: an unmet goal first, then a task never practised, then the one practised least recently). "Start
-  here" before any attempt (the recommended first task, "Advice from someone"), "Try next" after. Live parts only.
-  No label or order claims how often a task comes up in the exam: there is no such data.
-- **The "Full mock exam" card** sits between the heading and the part cards and holds **the page's one black button**
-  (`MockExamCard`, `features/full-mock/screens.tsx`): "Start mock exam" (all four parts live), "Continue your mock" (one is in
-  progress), "Try the demo mock" (mock mode, keeps `?mock=1`), or, before the real mock is open, only the text "**Coming
-  soon.**" with no button. Choosing a single task stays plain rows (as on Lessons); the brief's "Start preparation" is the next
-  black control. No price, "free", rating or level claims.
-- **Unchanged behaviour:** same URL, same 7 Part 2 tasks in the same order, same links (`practiceHref`); the consent lock is
-  on the brief (a locked student still sees the list and opens the locked brief). The real page checks the server
-  configuration on every request (it used to come from the `(site)` layout). `?mock=1`: no check, the demo account,
-  the demo label ("Demo mode. Your answer won't be scored."), every link keeps `?mock=1`. `?flags=off`: the frame with
-  every flag off (no History tab).
-- **Checks:** `content/speaking/part2-tasks.test.ts` (7 tasks in order under `#part-2`, timing line, demo label only in
-  mock mode), `features/demo/mock-pages.test.ts` (mock mode: frame, Practice tab current, no black button, no text
-  under 11 px, mock links only; real: the configuration check), `e2e/mock-mode.spec.ts` (at 390 px: no horizontal
-  scroll, no text under 11 px, at most one black control, grey current tab), `e2e/no-dead-controls.spec.ts`,
-  `e2e/auth.spec.ts` (Journey A starts here and reads the Account tab).
-- Screenshots: `docs/design-system/task-list-{desktop,phone}.png` (mock mode).
+Owner, 27 Dec: "juda ko'p detal, adashib qolish mumkin". One question, four answers.
+- **Mashq:** `PracticeParts`: "Qaysi qismda gapirasiz?", four rows (cards led by their number on desktop), each "Part 2" with its Uzbek name
+  small and one label: free today (green) or "Pullik". Then the full mock, the page's one black button; a mock left halfway comes first.
+- **A part's screen** (`?part=2`): `PartScreen`: what the part asks, its timing, the black "Tasodifiy mavzu", then its topics. Paid or used up: said as large as
+  a title, then "Narxlar" (black) and the part's lessons (grey). A mock the student has is a recommendation in its own card, never the part's button.
+  The topics' heading stands outside their card. A screen, not a dropdown: Part 3 has 20 topics and back must work.
+- Part 1.1 has no topics: its row opens its questions.
+- **Subscription** (27 Dec): 30 days, 10 AI checks of any part + 2 mocks (`PLAN`, config/pricing.ts). What is left is said once, beside the question
+  on Mashq, and on the opened part; today's free check of a part is used first. Unused checks end with the days, and the price page says so.
+- **"Part 2" is the title** on Mashq, Darslar and their lists; the Uzbek name never stands alone there.
+- **Cefro bilan suhbat:** `VoiceChatFab`, a round button at the bottom right of Home and Mashq, only for who may use it. Never on a lesson, a
+  recording or a mock.
 
 ## Navigation: five tabs
 

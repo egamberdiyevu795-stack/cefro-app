@@ -1,0 +1,2 @@
+-- cefro:reviewed: owner decision 28 Dec 2026 (students who bought the 30-day plan before it had AI checks get the same 10): fills the two columns added by 0032, only for accounts whose plan is still running and has never had checks (plan_checks_from is null). The previous release reads the same columns the same way; the plan's end day, mocks and all other student data are untouched.
+UPDATE `users` SET `plan_checks` = 10, `plan_checks_from` = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE `plan_checks_from` IS NULL AND `plan_until` > strftime('%Y-%m-%dT%H:%M:%fZ', 'now');

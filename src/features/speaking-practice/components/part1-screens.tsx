@@ -181,7 +181,7 @@ export function Part1QuestionCard({
       ) : (
         <p className="mt-2 text-label text-fg-muted">Savol o’qilayotganda yozib olish to’xtatiladi. Signal chalinganda yana boshlanadi.</p>
       )}
-      {goal && <GoalCard goal={goal} className="mt-4" />}
+      {goal && <GoalCard goal={goal} speaking={!preparing} className="mt-4" />}
       <p className="mt-4 text-label text-fg-muted">Keyingi savol o’zi boshlanadi.</p>
     </Card>
   );

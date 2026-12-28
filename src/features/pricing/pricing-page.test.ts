@@ -51,13 +51,19 @@ describe("one mock on its own (owner, 14 Dec)", () => {
 });
 
 describe("while every lesson is free (LESSONS_FREE)", () => {
-  it("no locked-recording message points to the plan", () => {
+  it("the plan sells AI checks and mocks, never the free lessons, and says that unused checks end (owner, 27 Dec)", () => {
     expect(LESSONS_FREE).toBe(true);
-    expect(Object.values(RECORDING_LOCKED_MESSAGE).join(" ")).not.toMatch(/obuna/i);
+    const html = render({ reason: "balans" });
+    expect(html).toContain("10 ta AI tekshiruv");
+    expect(html).toContain("2 ta to‘liq mock");
+    expect(html).toContain(PRICING_COPY.planEnds(30));
+    expect(html).not.toMatch(/darslar (30 kun|ochilmaydi)/i);
+    // The page behind "Narxlar" on a locked part names the same price.
+    expect(RECORDING_LOCKED_MESSAGE.practice_limit).toMatch(/10 ta AI tekshiruv.*19 000 so‘m/);
     expect([COST_COPY.waitHint, CREDITS_COPY.seePrices].join(" ")).not.toMatch(/obuna/i);
   });
 
-  it("sells only the mock and never asks for the plan", () => {
+  it("with the plan off, sells only the mock and never asks for the plan", () => {
     for (const reason of [null, "darslar", "mock", "balans"] as const) {
       const html = render({ sellPlan: false, reason });
       expect(html).toContain('data-testid="mock-pack"');

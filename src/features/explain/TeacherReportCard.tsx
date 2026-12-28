@@ -113,7 +113,7 @@ export function TeacherReportCard({ report, retry = null, partLabel = null }: { 
   );
 }
 
-function LessonLink({ item, className }: { item: ReportItem; className?: string }) {
+export function LessonLink({ item, className }: { item: ReportItem; className?: string }) {
   return (
     <PillButton href={item.lessonHref} variant="quiet" icon="book" className={cx("w-full sm:w-auto", className)} label={item.lesson.title}>
       {item.lesson.title}
@@ -122,7 +122,7 @@ function LessonLink({ item, className }: { item: ReportItem; className?: string 
 }
 
 /** One more problem: its line only, until tapped; then its quote, action and lesson. */
-function OtherItem({ item }: { item: ReportItem }) {
+export function OtherItem({ item }: { item: ReportItem }) {
   const [open, setOpen] = useState(false);
   return (
     <li data-report-item={item.key} className="rounded-tile bg-well">

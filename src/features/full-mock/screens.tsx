@@ -198,7 +198,7 @@ export function MockSendingCard({
 
 export type MockCardState =
   /** `left`: how many mocks this account has left (shown when access limits are on). */
-  | { kind: "start"; href: string; left?: Left }
+  | { kind: "start"; href: string; left?: Left; /** The one mock left is the free gift (domain/access.ts, isOnlyFreeMock). */ free?: true }
   /** Access (domain/access.ts): no mock left, or a visitor without an account. Asks for access instead of a Start button. */
   | { kind: "locked"; lock: "no_mocks" | "mock_needs_account" }
   | { kind: "continue"; href: string; done: readonly ExamPartId[] }
@@ -211,7 +211,7 @@ export type MockCardState =
  * Continue (a mock is in progress), Try the demo (mock mode), or no button at all, just "Tez kunda.", until the real mock
  * is open. The dashboard's Continue card says the same thing in its own layout.
  */
-export function MockExamCard({ state, quietLock = false }: { state: MockCardState; /** The "Sizga bepul" card above holds the page's black button: the locked card's ask is grey. */ quietLock?: boolean }) {
+export function MockExamCard({ state }: { state: MockCardState }) {
   const next = state.kind === "continue" ? MOCK_PARTS.find((p) => !state.done.includes(p)) : undefined;
   return (
     <Card aria-labelledby="mock-card-title" data-testid="mock-card" data-state={state.kind}>
@@ -234,7 +234,13 @@ export function MockExamCard({ state, quietLock = false }: { state: MockCardStat
           <span className="font-medium text-fg">Tez kunda.</span> Namunani sinab ko’rishingiz mumkin, u baholanmaydi.
         </p>
       )}
-      {state.kind === "start" && state.left !== undefined && (
+      {state.kind === "start" && state.free && (
+        <p className="mt-3 text-label font-medium text-fg" data-testid="free-mock-once">
+          <span aria-hidden="true">🎁 </span>
+          {CREDITS_COPY.freeMockOnce}
+        </p>
+      )}
+      {state.kind === "start" && !state.free && state.left !== undefined && (
         <p className="mt-2 text-label text-fg-muted" data-testid="mocks-left">
           Qolgan mocklar: <span className="font-medium text-fg">{leftLabel(state.left)}</span>
         </p>
@@ -248,11 +254,11 @@ export function MockExamCard({ state, quietLock = false }: { state: MockCardStat
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             {state.lock === "no_mocks" ? (
-              <PillButton href="/pricing?sabab=mock" size="lg" variant={quietLock ? "quiet" : "primary"} className="w-full sm:w-auto">
+              <PillButton href="/pricing?sabab=mock" size="lg" className="w-full sm:w-auto">
                 {CREDITS_COPY.mockBuy}
               </PillButton>
             ) : (
-              <PillButton href="/register?next=%2Fpractice" size="lg" variant={quietLock ? "quiet" : "primary"} className="w-full sm:w-auto">
+              <PillButton href="/register?next=%2Fpractice" size="lg" className="w-full sm:w-auto">
                 Hisob ochish
               </PillButton>
             )}

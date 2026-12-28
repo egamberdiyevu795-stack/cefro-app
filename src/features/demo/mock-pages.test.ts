@@ -85,10 +85,15 @@ afterEach(() => {
 });
 
 describe("mock pages on a Preview with no configuration", () => {
-  it("task list (/practice): the app frame, demo label, every task opens its brief in mock mode, no black button", async () => {
+  it("task list (/practice): the app frame, demo label, every part opens its own screen, whose tasks open in mock mode; one black button each", async () => {
     const markup = await html(TaskListPage(props({ mock: "1" })));
     expect(markup).toContain(escaped(DEMO_MODE_TEXT));
-    expect(markup).toContain('href="/practice/speaking/b2-part2-advice-from-someone?mock=1"');
+    expect(markup).toContain('href="/practice?part=2&amp;mock=1"');
+    const part = await html(TaskListPage(props({ mock: "1", part: "2" })));
+    expect(part).toContain('href="/practice/speaking/b2-part2-advice-from-someone?mock=1"');
+    expect(mainOf(part).match(BLACK)).toHaveLength(1); // "Tasodifiy mavzu"
+    expect(part).not.toMatch(SMALL);
+    expectMockLinksOnly(part);
     expect(markup).toContain('aria-label="Asosiy"'); // the five tabs
     expect(markup).toMatch(/<a [^>]*href="\/practice\?mock=1"[^>]*aria-current="page"|<a [^>]*aria-current="page"[^>]*href="\/practice\?mock=1"/);
     expect(markup.match(BLACK) ?? []).toHaveLength(1); // the "To’liq mock imtihon" card is the page's one black button; choosing a single task is not

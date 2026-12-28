@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import { accessLimitsOn, accessSummary } from "@/server/access/access-store";
+import { accessLimitsOn, accessSummary, readAccessSettings } from "@/server/access/access-store";
 import { SUPPORT_HREF } from "@/domain/access";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { DemoLabel } from "@/components/ds";
 import { FEATURE_FLAGS, PART_LIVE, allFlags, fullMockLive, type FeatureFlags } from "@/config/features";
 import { listAllSpeakingTasks } from "@/content/speaking";
 import { listArgumentTasks } from "@/content/speaking/part3";
-import { EXAM_PART_IDS, examPartOf, type ExamPartId } from "@/domain/speaking/exam-part";
+import { EXAM_PART_IDS, examPartListHref, examPartOf, type ExamPartId } from "@/domain/speaking/exam-part";
 import type { HistoryAttempt } from "@/domain/speaking/history";
-import { PART_NAMES, practiseNext } from "@/features/dashboard/progress";
+import { PART_NAMES } from "@/features/dashboard/progress";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { MockExamCard, type MockCardState } from "@/features/full-mock/screens";
 import { formatDate } from "@/features/history/view-model";
@@ -17,15 +18,17 @@ import { AppShell } from "@/features/shell/AppShell";
 import { practiceHref } from "@/features/speaking-practice/lib/practice-flow";
 import { byFrequency, sampleFrequency, showSampleFrequency } from "@/features/task-list/sample-frequency";
 import { isTopicPart, randomTopicHref } from "@/features/task-list/random-task";
-import { TaskList, timingText, type TaskListPart, type TaskListRandom, type TaskListRow } from "@/features/task-list/TaskList";
+import { timingText, type TaskListPart, type TaskListRandom, type TaskListRow } from "@/features/task-list/TaskList";
 import { listAttemptHistory } from "@/server/attempts/attempt-service";
 import { assertServerConfigured } from "@/server/config/boot-check";
 import { demoAttempts } from "@/server/demo/demo-data";
 import { findCurrentUserId } from "@/server/identity/current-user";
 import { findInProgressMock } from "@/server/sessions/mock-service";
+import { isOnlyFreeMock } from "@/domain/access";
 import { partOffers } from "@/domain/part-offer";
-import { FreeOfferCard } from "@/features/access/FreeOfferCard";
-import { VoiceChatCard } from "@/features/voice-chat/VoiceChatCard";
+import { PartScreen } from "@/features/task-list/PartScreen";
+import { PracticeParts } from "@/features/task-list/PracticeParts";
+import { VoiceChatFab } from "@/features/voice-chat/VoiceChatFab";
 import { canTalkToCefro } from "@/server/voice-chat/access";
 
 export const metadata: Metadata = { title: "Mashq" };
@@ -38,27 +41,20 @@ const PART_NOTES: Record<ExamPartId, string> = {
   "3": "Bitta fikr, Pros va Cons ro’yxati bilan. Ikkala tomonni ham asoslang.",
 };
 
+/** Each part's lessons. */
+const PART_LESSONS: Record<ExamPartId, string> = { "1.1": "/learn?part=1.1", "1.2": "/learn?part=1.2", "2": "/learn", "3": "/learn/part-3" };
+
 /** Each part's target level (docs/part1-plan.md: 1.1 targets A2, 1.2 B1). */
 const PART_LEVELS: Record<ExamPartId, string> = { "1.1": "A2", "1.2": "B1", "2": "B2", "3": "C1" };
 
 /*
- * The task list (`/practice`, the Practice tab; it used to be the home page), on the design system: the app frame
- * (rail on desktop, bottom bar on phones, Practice as the current tab), a heading, and one card per exam part, all
- * four, in exam order (1.1, 1.2, 2, 3). Each part's timing is said once, under its title.
+ * Mashq (`/practice`; owner, 27 Dec: one question, four answers): "Qaysi qismda gapirasiz?" with the four parts in exam order, each saying
+ * whether it is free today, then the full mock with the page's one black button. `?part=1.2|2|3`: that part's own screen
+ * (features/task-list/PartScreen): what it asks, its timing, a random topic, and its topics. Part 1.1 is random by itself, so its row opens
+ * its questions at once. Home's part tiles open the same screens.
  *
- * A live part (`PART_LIVE`) lists its tasks, each a link to its brief, where the consent lock (pilot, Part 1 included)
- * and the black "Tayyorlanishni boshlash" are. A part that is not live says "Tez kunda": on the real page with no task
- * (its pages are a 404); in mock mode with its tasks, which open their mock pages (Part 1: the question-by-question
- * flow; Part 3: the Part 3 demo). No black button here.
- *
- * The "To’liq mock imtihon" card sits above the parts and holds the page's one black button (docs/v1-plan.md, step 2): "Start mock
- * exam" while all four parts are live (`fullMockLive`), "Mockingizni davom ettiring" when one is in progress, "Namuna mockni sinab ko’ring" in mock
- * mode, and only the text "Tez kunda." (no button) before the real mock is open.
- *
- * "Shu yerdan boshlang" / "Keyingisini sinang": one live task is tagged, the one the dashboard's Practise next picks (`practiseNext`, from
- * the student's own attempts: an unmet goal first, then a task never practised, then the one practised least
- * recently). "Shu yerdan boshlang" before any attempt, "Keyingisini sinang" after. A practised task says "Practised dd.mm.yy". No tag
- * or order claims how often a task comes up in the exam: we have no such data.
+ * A part that is not live says "Tez kunda": on the real page with no link (its pages are a 404); in mock mode it opens its demo.
+ * No order claims how often a task comes up in the exam: we have no such data.
  *
  * `?mock=1&freq=1`: SAMPLE "Often / Sometimes / Rarely asked" labels, tasks sorted often → rarely, each card saying
  * they are made up (features/task-list/sample-frequency.ts). For the owner to judge the idea; never on the real site.
@@ -86,8 +82,6 @@ export default async function PracticePage(props: PageProps<"/practice">) {
   });
   const liveIds = new Set(liveTasks.map((t) => t.id));
   const practised = attempts.filter((a) => liveIds.has(a.taskId));
-  const nextId = practiseNext(practised, liveTasks)?.taskId ?? null;
-  const tag = practised.length > 0 ? "Keyingisini sinang" : "Shu yerdan boshlang";
   const lastPractised = (taskId: string) => practised.find((a) => a.taskId === taskId)?.createdAt ?? null;
   const lastPractisedAny = (taskId: string) => attempts.find((a) => a.taskId === taskId)?.createdAt ?? null;
   // Every topic the student has answered (Part 3 included), for "2 of 7 practised".
@@ -108,7 +102,6 @@ export default async function PracticePage(props: PageProps<"/practice">) {
         href: entry.href,
         title: "Tasodifiy savollar",
         detail: last ? `Har safar yangi savollar · Mashq qilingan: ${formatDate(last)}` : "Har safar yangi savollar, imtihondagidek",
-        tag: entry.tag,
       };
     }
     if (!isTopicPart(part) || rows.length < 2) return undefined;
@@ -117,6 +110,8 @@ export default async function PracticePage(props: PageProps<"/practice">) {
 
   // What each part offers today, said before the student taps one (domain/part-offer.ts; owner, 12 Dec). Read first: every card shows it.
   const summary = !mock && accessLimitsOn() && userId ? await accessSummary(userId) : null;
+  // A visitor: what a new account gets. A part with no free check says "Pullik" here too, not only once a topic is open (27 Dec).
+  const visitorPaid = !mock && accessLimitsOn() && !summary?.registered ? (await readAccessSettings()).freePracticeByPart : null;
   const offers = summary && summary.registered ? partOffers(summary) : null;
 
   const parts: TaskListPart[] = EXAM_PART_IDS.map((part) => {
@@ -144,7 +139,6 @@ export default async function PracticePage(props: PageProps<"/practice">) {
                   id: t.id,
                   title: t.title,
                   href: practiceHref(t.id, { mock }),
-                  tag: live && t.id === nextId ? tag : undefined,
                   detail: last ? `Mashq qilingan: ${formatDate(last)}` : undefined,
                 };
               });
@@ -162,7 +156,7 @@ export default async function PracticePage(props: PageProps<"/practice">) {
       // Part 1.1 has no list: its one row is the random one.
       tasks: part === "1.1" ? [] : shown,
       practisedCount: live ? shown.filter((r) => practisedIds.has(r.id)).length : 0,
-      offer: offers?.[part],
+      offer: offers?.[part] ?? (visitorPaid && visitorPaid[part] <= 0 ? { kind: "paid" } : undefined),
     };
   });
   const live = fullMockLive();
@@ -187,12 +181,25 @@ export default async function PracticePage(props: PageProps<"/practice">) {
         ? { kind: "continue", href: "/practice/mock", done: inProgress.parts.filter((p) => p.attemptId).map((p) => p.part) }
         : mockLock
           ? { kind: "locked", lock: mockLock }
-          : { kind: "start", href: "/practice/mock", left: access ? access.mocksLeft : undefined };
+          : { kind: "start", href: "/practice/mock", left: access ? access.mocksLeft : undefined, ...(access && isOnlyFreeMock(access.mocksLeft, access.access) ? { free: true as const } : {}) };
+
+  // One part (`?part=2`): a random topic, or one from its list. Part 1.1 is random by itself, so it opens its questions at once.
+  const wanted = parts.find((p) => p.part === query.part && p.status !== "soon");
+  if (wanted) {
+    if (wanted.tasks.length === 0) redirect(wanted.random?.href ?? mockLink("/practice", mock));
+    return (
+      <AppShell flags={flags} account={mock ? "mock" : "real"} back={{ href: mockLink("/practice", mock), label: "Mashq" }} activeHref="/practice">
+        <PartScreen p={wanted} top={mock ? <DemoLabel variant="mode" className="justify-self-start bg-card" /> : undefined} pricingHref={mockLink("/pricing?sabab=balans", mock)} lessonsHref={mockLink(PART_LESSONS[wanted.part], mock)} mockHref={mockLink("/practice/mock", mock)} mocksLeft={live && summary ? summary.mocksLeft : 0} />
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell flags={flags} account={mock ? "mock" : "real"} back={false} activeHref="/practice">
-      <TaskList
+      <PracticeParts
         parts={parts}
+        partHref={(part) => (part === "1.1" ? (parts[0].random?.href ?? mockLink(examPartListHref(part), mock)) : mockLink(examPartListHref(part), mock))}
+        mockFirst={mockState.kind === "continue"}
         top={
           mock ? (
             <DemoLabel variant="mode" className="justify-self-start bg-card" />
@@ -210,19 +217,9 @@ export default async function PracticePage(props: PageProps<"/practice">) {
             </p>
           ) : undefined
         }
-        offerCard={
-          offers ? (
-            <FreeOfferCard
-              offers={offers}
-              startHref={(part) => parts.find((p) => p.part === part)?.random?.href ?? "/practice"}
-              timing={(part) => parts.find((p) => p.part === part)?.timing ?? ""}
-              primary={mockState.kind !== "start" && mockState.kind !== "continue"}
-            />
-          ) : undefined
-        }
-        mockCard={<MockExamCard state={mockState} quietLock={offers !== null && mockState.kind === "locked"} />}
-        talkCard={talk ? <VoiceChatCard /> : undefined}
+        mockCard={<MockExamCard state={mockState} />}
       />
+      {(talk || (mock && query.suhbat === "1")) && <VoiceChatFab />}
     </AppShell>
   );
 }

@@ -131,7 +131,7 @@ test("Part 1.1 mock: brief → three questions in one recording → Scoring… �
   await runPart(page, 1);
 
   await expect(page.getByRole("heading", { name: "Baholanmoqda…" })).toBeVisible();
-  await expect(page.getByText("Part 1.1 ·", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: /^Part 1\.1 · Ball / })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("3-savol", { exact: true })).toBeVisible();
   await expect(page.getByText("Cohesion")).toHaveCount(0);
   // The approved p11_unanswered shortcut (6 Dec) replaces the generic "biggest fix" card: Q3 was not answered.
@@ -166,7 +166,7 @@ test("Part 1.2 mock: pictures from Question 4, questions 4–6, 'talk about both
   await shortIntro(page);
   await page.goto(`/practice/speaking/b1-part1-2-shopping?mock=1&timeScale=${SCALE}`);
   await runPart(page, 4);
-  await expect(page.getByText("Part 1.2 ·", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: /^Part 1\.2 · Ball / })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("4-savol", { exact: true })).toBeVisible();
   await expect(page.getByText(/talk about both pictures/).first()).toBeVisible();
   await expect(page.getByText("Cohesion")).toBeVisible();

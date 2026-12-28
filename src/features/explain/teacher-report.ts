@@ -1,7 +1,7 @@
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { focusLessonHref } from "./href";
 import { lessonForSignal, type LessonPick } from "./lesson-rule";
-import { answerSay, LEVEL_UP_COPY, QUICK_WIN_SAY, levelStep, type SayLine } from "./level-up";
+import { answerSay, LEVEL_UP_COPY, levelStep, part12Spots, quickWinSay, type SayLine } from "./level-up";
 import type { QuickWin } from "./quick-wins";
 import type { Explanation } from "./types";
 
@@ -47,6 +47,10 @@ export interface TeacherReport {
   score: { band: number; next: number | null; max: number };
   /** Only the level holds the score and we know what the next one needs. */
   levelUp: boolean;
+  /** `levelUp` only: the result page's own two lines (what is missing, and what the sentences are for). */
+  missing: { title: string; text: string } | null;
+  /** What they already say at the next level (Part 1.2's four places): praised, never taught again. */
+  praise: readonly string[];
   /** False: no lesson teaches the sentences in `say`, so none is offered. */
   lessonFits: boolean;
   /** The other problems, collapsed: at most `MAX_OTHERS`. */
@@ -102,6 +106,8 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   let main: ReportItem;
   let say: readonly SayLine[] = [];
   let levelUp = false;
+  let missing: TeacherReport["missing"] = null;
+  let praise: readonly string[] = [];
   let lessonFits = true;
   const { band, bandMax } = e.analysis;
   const next = e.title?.above ?? null;
@@ -109,7 +115,7 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   if (e.quickWins.length > 0) {
     const q = e.quickWins[0];
     main = itemOfQuickWin(e, q, demo);
-    const words = QUICK_WIN_SAY[q.id] ?? (q.id === "QW-2-MISSQ" ? answerSay("2", q.question ?? null) : null);
+    const words = quickWinSay(q.id, e.analysis.facts.languageLevel) ?? (q.id === "QW-2-MISSQ" ? answerSay("2", q.question ?? null) : null);
     say = words ? [words] : [];
     better = betterOf(stored?.better, q.quote, reasonFor(q.cap)?.modelAnswer ?? null);
   } else if (e.reasons.some((x) => usable(x, e.analysis.band))) {
@@ -123,8 +129,16 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
     if (step && next !== null) {
       // A mistake they repeated is not what the next level asks for: the sentences are.
       main = { ...main, problem: LEVEL_UP_COPY.problem(step.from, next), quote: null, action: LEVEL_UP_COPY.action(step.to) };
-      say = step.say;
+      const spots = e.analysis.part === "1.2" && e.analysis.facts.languageLevel === "B1" ? part12Spots(e.transcript) : null;
+      say = spots?.say ?? step.say;
+      praise = spots?.praise ?? [];
       levelUp = true;
+      const { onTopic, questionCount } = e.analysis.facts;
+      const answered = Boolean(questionCount) && (onTopic ?? 0) >= (questionCount ?? 0);
+      missing = {
+        title: LEVEL_UP_COPY.missing(next),
+        text: spots && say.length === 0 ? LEVEL_UP_COPY.allSaid : LEVEL_UP_COPY.why({ answered, to: spots ? "B2" : step.to, say: say.length, part: e.analysis.part }),
+      };
       lessonFits = step.inLessons !== false;
     } else if (r.kind === "questions") {
       const words = answerSay(e.analysis.part, r.question ?? null);
@@ -138,8 +152,11 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   const others = e.quickWins.slice(1, 1 + MAX_OTHERS).map((q) => itemOfQuickWin(e, q, demo));
   // The approved "you did everything the exam asks" line only when the main problem is the language itself.
   const taskDone = e.quickWins.length === 0 && main.key === "reason:language";
-  return { part: e.analysis.part, main: { ...main, better: better?.text ?? null, betterKind: better?.kind ?? null, aiText, say }, score: { band, next, max: bandMax }, levelUp, lessonFits, others, taskDone };
+  return { part: e.analysis.part, main: { ...main, better: better?.text ?? null, betterKind: better?.kind ?? null, aiText, say }, score: { band, next, max: bandMax }, levelUp, missing, praise, lessonFits, others, taskDone };
 }
+
+/** A quick win's approved line often holds its English words already: then no sentence card repeats them. */
+export const sayOf = (report: TeacherReport) => (report.levelUp || !/['‘“]\p{L}/u.test(report.main.action ?? "") ? report.main.say : []);
 
 /**
  * The full mock's report: the main problem of the part with the biggest point gain (or, with no quick win anywhere, the part

@@ -90,9 +90,8 @@ test.describe("scored (mock evaluator) @scored", () => {
 
     // Part 3 is open on the task list; its topics are real links (no mock).
     await page.goto("/practice");
-    await expect(page.locator("#part-3").getByTestId("part-status")).toHaveCount(0);
     await openTopics(page, "3");
-    const topic = page.locator("#part-3").getByRole("link", { name: new RegExp(CARS_TITLE) });
+    const topic = page.getByRole("link", { name: new RegExp(CARS_TITLE) });
     expect(await topic.getAttribute("href")).toBe("/practice/part3/c1-part3-cars-in-city-centres");
     await topic.click();
     await expect(page.getByRole("heading", { name: CARS_TITLE })).toBeVisible();

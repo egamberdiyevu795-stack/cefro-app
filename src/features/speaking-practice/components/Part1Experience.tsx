@@ -44,6 +44,7 @@ export function Part1Experience({
   initialRetryOf = null,
   retryAttemptId = null,
   lock = null,
+  paidPart = null,
   timeScale = 1,
   embedded = null,
   lesson = null,
@@ -54,6 +55,8 @@ export function Part1Experience({
   embedded?: EmbeddedPart | null;
   /** Pilot consent: why this caller may not record (null: they may). Locked: the brief shows the lock, no Start. */
   lock?: RecordingLock | null;
+  /** "Part 1.1" when the lock is that part's price. */
+  paidPart?: string | null;
   task: PublicSpeakingTask;
   sequence: QuestionSequenceTask;
   mock?: { demoRetry: string | null } | null;
@@ -126,6 +129,7 @@ export function Part1Experience({
         onDropGoal={retryOf ? () => setRetryOf(null) : undefined}
         onRestart={() => setRun((n) => n + 1)}
         lock={lock}
+        paidPart={paidPart}
       />
     </div>
   );
@@ -142,6 +146,7 @@ const MIC_STATE: Record<SequenceFailure, MicrophoneStateKind> = {
 function Part1Run({
   task,
   lock,
+  paidPart,
   sequence,
   goal,
   goalLoading,
@@ -167,6 +172,7 @@ function Part1Run({
   onDropGoal?: () => void;
   onRestart: () => void;
   lock: RecordingLock | null;
+  paidPart: string | null;
 }) {
   const router = useRouter();
   const ready = useHydrated();
@@ -281,7 +287,7 @@ function Part1Run({
         ready={ready}
         microphone={
           lock ? (
-            <RecordingLockedState lock={lock} lessonsHref={lessonsMapHref(task)} mock={isMock} signInNext={`/practice/speaking/${encodeURIComponent(task.id)}`} />
+            <RecordingLockedState lock={lock} paidPart={paidPart} lessonsHref={lessonsMapHref(task)} mock={isMock} signInNext={`/practice/speaking/${encodeURIComponent(task.id)}`} />
           ) : goalLoading ? <RetryGoalLoading /> : failure ? <MicrophoneState kind={failure} onRetry={onRestart} /> : undefined
         }
       />

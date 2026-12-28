@@ -34,7 +34,7 @@ test("no internet: the tap says so and the page stays", async ({ page, context }
 test("a missing free AI check says what opens it and the price; no 'balans', 'paket' or 'ruxsat'", async ({ page }) => {
   await page.goto("/practice/speaking/b2-part2-a-tradition?mock=1&consent=practice_limit");
   const lock = page.getByTestId("recording-locked");
-  await expect(lock).toContainText("5 000 so‘m");
+  await expect(lock).toContainText("19 000 so‘m");
   await expect(lock).not.toContainText(/balans|paket|ruxsat/i);
   await expect(lock.getByRole("link", { name: "Narxlar" })).toHaveAttribute("href", /^\/pricing/);
 });
@@ -56,4 +56,20 @@ test("Home has one way to the full mock, and each part card does one thing", asy
   await expect(tiles).toHaveCount(4);
   for (const tile of await tiles.all()) expect(await tile.getByRole("link").count()).toBeLessThanOrEqual(1);
   await expect(page.getByText("Keyingi mashq")).toHaveCount(0);
+});
+
+test("Mashq: a part opens its own screen, a topic goes back to that part, and the part back to Mashq", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/practice?mock=1");
+  await expect(page.getByTestId("practice-part")).toHaveCount(4);
+  await page.locator("#part-2").getByTestId("part-link").click();
+  await expect(page.getByTestId("part-screen")).toHaveAttribute("data-part", "2");
+  await page.getByRole("link", { name: "A happy day" }).click();
+  await expect(page).toHaveURL(/b2-part2-happy-day/);
+  await expect(page.getByTestId("back-link")).toHaveText("Part 2");
+  await page.getByTestId("back-link").click();
+  await expect(page.getByTestId("part-screen")).toHaveAttribute("data-part", "2");
+  await expect(page.getByTestId("back-link")).toHaveText("Mashq");
+  await page.getByTestId("back-link").click();
+  await expect(page.getByTestId("practice-part")).toHaveCount(4);
 });

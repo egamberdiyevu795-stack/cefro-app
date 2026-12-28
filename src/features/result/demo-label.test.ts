@@ -58,7 +58,7 @@ describe("demo label on mock results (/result prototype)", () => {
     // First thing inside the result card: before "Natijangiz · …" and the heading.
     const card = html.slice(html.indexOf('aria-labelledby="result-title"'));
     expect(card.indexOf("demo-label")).toBeGreaterThan(-1);
-    expect(card.indexOf("demo-label")).toBeLessThan(card.indexOf("Natijangiz ·"));
+    expect(card.indexOf("demo-label")).toBeLessThan(card.search(/Natijangiz ·|Part 2 ·/));
     // A note, not a button: same number of black buttons as without it.
     expect((html.match(BLACK) ?? []).length).toBe((renderMock(state, false).match(BLACK) ?? []).length);
     expect(html).toMatch(/<p role="note" data-testid="demo-label" class="[^"]*\btext-label\b[^"]*\btext-fg\b[^"]*\bbg-well\b|<p role="note" data-testid="demo-label" class="[^"]*\bbg-well\b[^"]*\btext-label\b/);

@@ -5,6 +5,7 @@
  *  - "free": today's free scored answers of this part, with how many are left.
  *  - "used": the part is free, but today's answers are used up (they come back after midnight in Tashkent).
  *  - "telegram": the part is free, but this account must sign in with Telegram first (the Telegram rule, access-store.ts).
+ *  - "has": checks of their own cover it: the subscription's, or some given on /admin for this part.
  *  - "paid": nothing of this part is free: it opens with a package.
  *  - "open": no limit on this part for this account (given on /admin, or limits off).
  *
@@ -17,6 +18,8 @@ export type PartOffer =
   | { kind: "free"; left: number; perDay: number }
   | { kind: "used"; perDay: number }
   | { kind: "telegram"; perDay: number }
+  /** No free answer of this part, but AI checks the student has: from the subscription, or given by the owner for this part. */
+  | { kind: "has"; left: number; plan: boolean }
   | { kind: "paid" }
   | { kind: "open" };
 
@@ -25,6 +28,8 @@ export interface OfferInput {
   telegramNeeded: boolean;
   freePracticeByPart: PerPart<number>;
   practiceLeftByPart: PerPart<Left>;
+  partTestsLeft: PerPart<number>;
+  planChecksLeft: number;
   access: Pick<UserAccess, "practicePerDay" | "practiceUnlimited">;
 }
 
@@ -33,7 +38,12 @@ export function partOffers(input: OfferInput): PerPart<PartOffer> | null {
   if (input.access.practicePerDay !== null) return null;
   return perPartOf((part) => {
     const perDay = input.freePracticeByPart[part];
-    if (perDay <= 0) return { kind: "paid" };
+    // The subscription's number is shown once for all parts ("Obuna · 7 ta qoldi"), so checks given for one part are never added to it.
+    const plan = input.planChecksLeft > 0;
+    const own = plan ? input.planChecksLeft : input.partTestsLeft[part];
+    const has: PartOffer | null = own > 0 ? { kind: "has", left: own, plan } : null;
+    if (perDay <= 0) return has ?? { kind: "paid" };
+    if (has && input.practiceLeftByPart[part] === 0) return has;
     if (input.telegramNeeded) return { kind: "telegram", perDay };
     const left = input.practiceLeftByPart[part];
     if (left === "unlimited") return { kind: "open" };

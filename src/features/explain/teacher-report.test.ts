@@ -1,3 +1,5 @@
+import { PART12_SPOTS, levelStep } from "./level-up";
+import { betterBits } from "./phrases";
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -7,7 +9,7 @@ import { explainMultilevel } from "./explain";
 import { ExplanationCard } from "./ExplanationCard";
 import { focusLessonHref, partOfStep } from "./href";
 import { QUICK_WIN_TEXT } from "./quick-win-copy";
-import { mockTeacherReportOf, splitSentence, teacherReportOf } from "./teacher-report";
+import { mockTeacherReportOf, splitSentence, teacherReportOf, type TeacherReport } from "./teacher-report";
 import { TEACHER_REPORT_COPY } from "./teacher-report-copy";
 import { BoldMarked } from "./TeacherReportCard";
 import type { StoredQuickWins } from "./quick-wins";
@@ -134,9 +136,48 @@ describe("what the next score needs (Umid, 26 Dec)", () => {
     expect(report.main.quote).toBeNull();
     expect(report.main.say.map((s) => s.pattern)).toEqual(["Had it not been for …, I would never have …", "Not only does it …, but it also …"]);
     const html = renderToStaticMarkup(createElement(ExplanationCard, { explanation: explainMultilevel(strong(), "2"), quickWins: true }));
-    expect(html).toContain("5 ball uchun nima kerak?");
+    expect(html).toContain("5 ballgacha bitta narsa yetishmayapti");
+    expect(html).toContain("ammo C1 darajadagi gaplaringiz kam. Shu 2 ta gapni yodlang");
     expect(html).not.toContain(TEACHER_REPORT_COPY.mainTitle);
-    for (const s of report.main.say) expect(html).toContain(s.pattern);
+    for (const s of report.main.say) for (const t of [s.example.replace(/'/g, "&#x27;"), s.uz, s.exampleUz, ...s.gaps!]) expect(html).toContain(t);
+  });
+
+  it("Part 1.2's four places (approved 26 Dec): what is already said well is praised, at most two of the others are taught", () => {
+    const b1 = () => {
+      const r = ml({ topicCap: 5, languageCap: 4 });
+      Object.assign(r.scoring, { language_level: "B1" });
+      return r;
+    };
+    const of = (transcript: string | null) => teacherReportOf(explainMultilevel(b1(), "1.2", [], { transcript }))!;
+    const starts = (r: TeacherReport) => r.main.say.map((s) => s.pattern.slice(0, 24));
+    expect(starts(of(null))).toEqual(["The most striking differ", "I believe the main reaso"]);
+    const said = of("The main difference is that the first man eats salad, while the second one eats a burger. I like it.");
+    expect(starts(said)).toEqual(["I believe the main reaso", "The first picture depict"]);
+    expect(said.praise).toEqual(["Farqni zo’r aytdingiz."]);
+    expect(said.missing!.text).toContain("Shu 2 ta gapni yodlang va Part 1.2 da");
+    const all = of("The first picture depicts a market. They seem to be happy. The most striking difference is that one is outdoors, while the other is not. I believe the main reason is that it is cheap, which means that people save money.");
+    expect(all.main.say).toEqual([]);
+    expect(all.missing!.text).not.toContain("yodlang");
+  });
+
+  it("every sentence to memorise has a translation and a word for each gap", () => {
+    for (const part of ["1.1", "1.2", "2", "3"] as const)
+      for (const level of ["A2", "B1", "B2"])
+        for (const s of levelStep(part, level)?.say ?? []) {
+          expect(s.gaps, s.pattern).toHaveLength(s.pattern.split("…").length - 1);
+          expect(s.uz && s.exampleUz, s.pattern).toBeTruthy();
+        }
+    for (const { say: s } of PART12_SPOTS) expect(s.gaps).toHaveLength(s.pattern.split("…").length - 1);
+  });
+
+  it("the better answer: the memorised sentences are what is marked; without them, at most 4 of the AI's changes", () => {
+    const say = PART12_SPOTS.slice(0, 2).map((s) => s.say);
+    const { bits, known } = betterBits("**The most striking difference is that** he eats salad, while **she** eats **a** burger.", say);
+    expect(known).toBe(1);
+    expect(bits.filter((b) => b.mark).map((b) => b.text)).toEqual(["The most striking difference is that", "while"]);
+    const other = betterBits("I **a** b **cc** d **ddd** e **eeee** f **fffff** g", say);
+    expect(other.bits.filter((b) => b.mark)).toHaveLength(4);
+    expect(other.bits.map((b) => b.text).join("")).toBe("I a b cc d ddd e eeee f fffff g");
   });
 
   it("a mistake about the task stays the main problem, with its own words to say", () => {

@@ -71,6 +71,7 @@ export function PracticeExperience({
   initialRetryOf = null,
   retryAttemptId = null,
   lock = null,
+  paidPart = null,
   embedded = null,
   lesson = null,
 }: {
@@ -87,6 +88,8 @@ export function PracticeExperience({
    * lock, no Check microphone and no Start preparation.
    */
   lock?: RecordingLock | null;
+  /** "Part 3" when the lock is that part's price. */
+  paidPart?: string | null;
   task: PublicSpeakingTask;
   /** Mock mode; `retry` is the saved run a mock retry comes from, `demoRetry` the demo result (features/demo). */
   mock?: { retry: MockAttemptKey | null; demoRetry?: string | null } | null;
@@ -446,7 +449,7 @@ export function PracticeExperience({
     case "retryBrief": {
       const isRetry = phase.kind === "retryBrief" && state.retryOf !== null;
       const microphone = lock ? (
-        <RecordingLockedState lock={lock} lessonsHref={lessonsMapHref(task)} mock={isMock} signInNext={`/practice/speaking/${encodeURIComponent(task.id)}`} />
+        <RecordingLockedState lock={lock} paidPart={paidPart} lessonsHref={lessonsMapHref(task)} mock={isMock} signInNext={`/practice/speaking/${encodeURIComponent(task.id)}`} />
       ) : goalLoad.kind === "loading" ? (
           <RetryGoalLoading />
         ) : goalLoad.kind === "failed" || goalLoad.kind === "slow" ? (

@@ -8,6 +8,12 @@
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./design-system.css";
+/* The old components of the developers' own page (/dev/part1-player) are not styled for every student: their classes went out with every page. */
+@source not "../components/ui";
+@source not "./dev";
+@source not "../features/speaking-practice/components/QuestionSequencePlayer.tsx";
+@source not "../../docs";
+@source not "../../e2e";
 
 /*
  * CEFRO design tokens. Components use Tailwind utilities that reference

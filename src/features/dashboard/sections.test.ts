@@ -109,7 +109,7 @@ describe("exam part tiles", () => {
       createElement(ExamParts, {
         parts: [
           { part: "Part 1.1", name: "Shaxsiy savollar", band: null, bandLabel: null, href: null },
-          { part: "Part 2", name: "Uzun javob", band: null, bandLabel: null, href: "/practice#part-2" },
+          { part: "Part 2", name: "Uzun javob", band: null, bandLabel: null, href: "/practice?part=2" },
           { part: "Part 3", name: "Fikr bildirish", band: null, bandLabel: null, href: null },
         ],
       }),
@@ -121,17 +121,17 @@ describe("exam part tiles", () => {
       expect(tiles[i]).not.toContain("<a ");
       expect(tiles[i]).not.toContain("Boshlash");
     }
-    expect(tiles[1]).toContain('href="/practice#part-2"');
+    expect(tiles[1]).toContain('href="/practice?part=2"');
     expect(tiles[1].match(/<a /g)).toHaveLength(1); // one card, one job
     expect(markup).not.toMatch(TOO_SMALL);
     expect(blacks(markup)).toBe(0);
   });
 
   it("a paid part says so and still opens its own practice, never the lessons", () => {
-    const markup = html(createElement(ExamParts, { parts: [{ part: "Part 1.1", name: "Shaxsiy savollar", band: null, bandLabel: null, href: "/practice#part-1-1", offer: { kind: "paid" } }] }));
+    const markup = html(createElement(ExamParts, { parts: [{ part: "Part 1.1", name: "Shaxsiy savollar", band: null, bandLabel: null, href: "/practice?part=1.1", offer: { kind: "paid" } }] }));
     expect(markup).toContain("AI tekshiruv pullik");
     expect(markup.match(/<a /g)).toHaveLength(1);
-    expect(markup).toContain('href="/practice#part-1-1"');
+    expect(markup).toContain('href="/practice?part=1.1"');
   });
 });
 

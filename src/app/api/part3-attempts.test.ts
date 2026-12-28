@@ -299,8 +299,8 @@ describe("History, dashboard and the task list show Part 3 attempts like Part 2"
 
   it("the task list offers the real Part 3 topics when live (no mock links) and 'Tez kunda' when not", async () => {
     const hrefs = async () => {
-      const page = (await PracticePage({ searchParams: Promise.resolve({}) } as never)) as React.ReactElement<{ children: React.ReactElement<{ parts: { part: string; status: string; tasks: { href: string }[] }[] }> }>;
-      return page.props.children.props.parts.find((p) => p.part === "3")!;
+      const page = (await PracticePage({ searchParams: Promise.resolve({}) } as never)) as React.ReactElement<{ children: [React.ReactElement<{ parts: { part: string; status: string; tasks: { href: string }[] }[] }>, unknown] }>;
+      return page.props.children[0].props.parts.find((p) => p.part === "3")!;
     };
     as(browsers.alice);
     const open = await hrefs();

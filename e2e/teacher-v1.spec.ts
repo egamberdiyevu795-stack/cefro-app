@@ -229,7 +229,7 @@ test("demo: 'Ustozingiz' beside CEFRO's band on a single-part result (teacher=1)
     await page.goto(`${url}&teacher=1`);
     const line = page.getByTestId("your-teacher");
     await expect(line).toHaveText(/^CEFRO: .+ · Ustozingiz: (Below B1|B1|B2|C1|Above B2)$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Ball");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/\/\s*[56] ball/);
     await audit(page, 1);
     await page.goto(url);
     await expect(page.getByTestId("your-teacher")).toHaveCount(0);

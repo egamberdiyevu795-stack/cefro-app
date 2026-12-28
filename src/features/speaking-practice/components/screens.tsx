@@ -1,3 +1,5 @@
+import { LEVEL_UP_COPY } from "@/features/explain/level-up";
+import { PhraseText } from "@/features/explain/PhraseText";
 import Image from "next/image";
 import Link from "next/link";
 import { Card, CardHeader, Icon, PillAction, PillButton, ScoringLabel, TimeRing, PageTitle, cx, styles } from "@/components/ds";
@@ -100,14 +102,35 @@ export function QuestionsHiddenCard({ title, body }: { title: string; body: stri
   );
 }
 
-/** "Your goal: …" on every screen of a retry. `withCheck` adds how the student will know it worked (brief only). */
-export function GoalCard({ goal, withCheck = false, className }: { goal: RetryGoal; withCheck?: boolean; className?: string }) {
+/**
+ * What to do better, on every screen of a retry: "Maqsadingiz: …" (`withCheck`: how they will know it worked, brief only) and
+ * the sentences to memorise (27 Dec), which are gone while the student speaks: they are learnt, not read out. When only the
+ * language level held the score, the sentences are the whole goal.
+ */
+export function GoalCard({ goal, withCheck = false, speaking = false, className }: { goal: RetryGoal; withCheck?: boolean; /** Recording now. */ speaking?: boolean; className?: string }) {
+  const say = speaking ? [] : (goal.say ?? []);
+  if (goal.sayIsGoal && speaking) return null;
   return (
-    <div role="note" aria-label="Maqsadingiz" data-testid="goal-card" className={cx("rounded-tile bg-well p-3", className)}>
-      <p className="text-body text-fg">
-        <span className="font-semibold">Maqsadingiz:</span> {goal.objective}
-      </p>
-      {withCheck && goal.check && <p className="mt-1 text-label text-fg-muted">Natija berganini shundan bilasiz: {goal.check}</p>}
+    <div role="note" aria-label="Maqsadingiz" data-testid="goal-card" className={className}>
+      {!goal.sayIsGoal && (
+        <div className="rounded-tile bg-well p-3">
+          <p className="text-body text-fg">
+            <span className="font-semibold">Maqsadingiz:</span> {goal.objective}
+          </p>
+          {withCheck && goal.check && <p className="mt-1 text-label text-fg-muted">Natija berganini shundan bilasiz: {goal.check}</p>}
+        </div>
+      )}
+      {say.length > 0 && (
+        <ul className={cx("divide-y divide-line", goal.sayIsGoal && "border-t border-line")} data-testid="goal-say">
+          {say.map((line) => (
+            <li key={line.pattern} className="py-4">
+              <p className="text-label font-medium text-fg-muted first-letter:uppercase">{line.where}</p>
+              <PhraseText line={line} className="mt-1.5 text-title leading-[1.9rem]" />
+            </li>
+          ))}
+        </ul>
+      )}
+      {say.length > 0 && withCheck && <p className="text-label text-fg-muted">{LEVEL_UP_COPY.hiddenLater}</p>}
     </div>
   );
 }
@@ -229,7 +252,7 @@ export const LOCKED_DEMO_HREF = "/result?demo=demo-5&mock=1";
  * `lessonsHref`: where "Dars o’qish" goes. The task's own part map when the caller knows the part (lessonsMapHref),
  * otherwise the Darslar tab.
  */
-export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHref = "/lessons" }: { lock: RecordingLock; signInNext: string; mock?: boolean; lessonsHref?: string }) {
+export function RecordingLockedState({ lock, paidPart = null, signInNext, mock = false, lessonsHref = "/lessons" }: { lock: RecordingLock; /** "Part 3": the lock is that part's price (server/access/practice-lock.ts). */ paidPart?: string | null; signInNext: string; mock?: boolean; lessonsHref?: string }) {
   const next = encodeURIComponent(signInNext);
   const keep = (href: string) => (mock ? `${href}${href.includes("?") ? "&" : "?"}mock=1` : href);
   return (
@@ -238,7 +261,7 @@ export function RecordingLockedState({ lock, signInNext, mock = false, lessonsHr
         <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-well text-fg">
           <Icon name={ACCESS_LOCKS.includes(lock) || lock === "no_mocks" || lock === "no_retries" ? "lock" : "micOff"} size={16} />
         </span>
-        {LOCK_TITLE[lock]}
+        {paidPart ? CREDITS_COPY.partPaid(paidPart) : LOCK_TITLE[lock]}
       </p>
       <p className="mt-3 text-body text-fg">{RECORDING_LOCKED_MESSAGE[lock]}</p>
       <p className="mt-2 text-label text-fg-muted">
@@ -438,7 +461,7 @@ export function RecordingCard({
         Siz gapirdingiz: <span className="font-semibold text-fg tabular-nums">{formatClock(elapsedMs)}</span>. Barcha{" "} {task.prompts.length} ta savolga javob bering va vaqtning ko’p qismidan foydalaning.
         </p>
       </div>
-      {goal && <GoalCard goal={goal} className="mt-4" />}
+      {goal && <GoalCard goal={goal} speaking className="mt-4" />}
       <div className="mt-5">
         {earlyWarning ? (
           <div role="alert" className="rounded-tile bg-well p-4">

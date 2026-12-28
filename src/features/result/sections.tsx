@@ -8,8 +8,9 @@ import { audioRetentionNote } from "@/domain/audio-retention";
 import { mockLink } from "@/features/demo/demo-mode";
 import { practiceHref as practiceLink } from "@/features/speaking-practice/lib/practice-flow";
 import { ExplanationCard } from "@/features/explain/ExplanationCard";
+import { Diagnosis } from "@/features/explain/NextStep";
 import { teacherReportOf } from "@/features/explain/teacher-report";
-import { FixCardCard, LessonPhrasesCard, RetestCard } from "./lesson-cards";
+import { LessonPhrasesCard, RetestCard } from "./lesson-cards";
 import { usedLessonPhrases } from "./lesson-phrases";
 import { FeedbackHelpful, type FeedbackHelpfulTarget } from "./FeedbackHelpful";
 import { TranscriptWithFixes } from "./TranscriptWithFixes";
@@ -129,30 +130,36 @@ export function ScoredResult({
   onCompare?: ActionTarget | null;
   audio?: AnswerAudio | null;
 }) {
+  // The advice (27 Dec): its first lines sit in the score card, the rest right under it.
+  const report = explain && quickWins && view.explanation?.title && !teacher ? teacherReportOf(view.explanation, { demo, aiText: true }) : null;
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.62fr)] lg:items-start">
       <div className="contents lg:flex lg:flex-col lg:gap-4">
-        <ResultCard view={view} onCompare={teacher ? null : (onCompare ?? null)} demo={demo} teacher={teacher} yourTeacher={yourTeacher} className="order-1 lg:order-none" />
-        {children && <div className="order-1 lg:order-none">{children}</div>}
+        <ResultCard view={view} onCompare={teacher ? null : (onCompare ?? null)} demo={demo} teacher={teacher} yourTeacher={yourTeacher} diagnosis={report && <Diagnosis report={report} className="mt-5" />} className="order-1 lg:order-none" />
+        {children && <div className={cx(report ? "order-3" : "order-1", "lg:order-none")}>{children}</div>}
         {lesson7Card && !teacher && <div className="order-2 lg:order-none">{lesson7Card}</div>}
         {retest && !teacher && <RetestCard onCompareEntry={retest.onCompareEntry} homeHref={retest.homeHref} className="order-2 lg:order-none" />}
         {explain && view.explanation?.title && !teacher ? (
           <div className="order-2 lg:order-none" data-testid="explanation-slot">
-            <ExplanationCard explanation={view.explanation} demo={demo} quickWins={quickWins} retry={quickWins ? (retryHref ?? practiceHref(task)) : null} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              {!(quickWins && teacherReportOf(view.explanation)) && (
+            <ExplanationCard explanation={view.explanation} demo={demo} quickWins={quickWins} diagnosisAbove={report !== null} retryNote={retryNote} retry={quickWins ? (retryHref ?? practiceHref(task)) : null} attemptId={helpful && "attemptId" in helpful ? helpful.attemptId : null} />
+            {!report && (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Action target={retryHref ?? practiceHref(task)} icon="retry" className="w-full sm:w-auto">
                   Shu maqsad bilan qayta urinish
                 </Action>
-              )}
-              {retryNote && <span className="text-label text-fg-muted" data-testid="retry-note">{retryNote}</span>}
-            </div>
+                {retryNote && <span className="text-label text-fg-muted" data-testid="retry-note">{retryNote}</span>}
+              </div>
+            )}
           </div>
         ) : (
           <BiggestFixCard view={view} retryHref={teacher ? null : (retryHref ?? practiceHref(task))} lesson={teacher ? null : lesson} retryNote={teacher ? null : retryNote} className="order-3 lg:order-none" />
         )}
         {retest && !teacher && <LessonPhrasesCard phrases={usedLessonPhrases(view.transcript)} className="order-3 lg:order-none" />}
-        {view.patterns.length > 0 && <PatternsCard patterns={view.patterns} className="order-4 lg:order-none" />}
+        {view.mistakes ? (
+          view.mistakes.length > 0 && <MistakesCard mistakes={view.mistakes} className="order-3 lg:order-none" />
+        ) : (
+          view.patterns.length > 0 && <PatternsCard patterns={view.patterns} className="order-3 lg:order-none" />
+        )}
         {helpful && !teacher && <FeedbackHelpful target={helpful} className="order-4 lg:order-none" />}
         <AnswerCard
           title={teacher ? "Javob" : undefined}
@@ -166,7 +173,7 @@ export function ScoredResult({
         />
       </div>
       <div className="contents lg:flex lg:flex-col lg:gap-4">
-        <QuestionsCard view={view} className="order-2 lg:order-none" />
+        <QuestionsCard view={view} className={cx(view.questions.every((q) => q.verdict === "answered") ? "order-4" : "order-2", "lg:order-none")} />
         <SkillsCard view={view} className="order-5 lg:order-none" />
       </div>
     </div>
@@ -187,8 +194,11 @@ function ResultCard({
   demo,
   teacher = null,
   yourTeacher = null,
+  diagnosis = null,
   className,
 }: {
+  /** What is missing for the next score (features/explain/NextStep.tsx). */
+  diagnosis?: React.ReactNode;
   view: ResultView;
   onCompare: ActionTarget | null;
   demo: boolean;
@@ -202,7 +212,7 @@ function ResultCard({
     <Card aria-labelledby="result-title" className={className}>
       {demo && <DemoLabel className="mb-3" />}
       <p className="text-caption text-fg-muted">
-        {teacher ? teacher.studentName : "Natijangiz"} · {view.taskTitle}
+        {teacher ? `${teacher.studentName} · ` : ""}{view.partLabel} · {view.taskTitle}
       </p>
       {retry && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -221,9 +231,10 @@ function ResultCard({
         </div>
       )}
       <h1 id="result-title" className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1" aria-label={view.headline}>
-        <span className="text-lead font-medium text-fg-muted">{view.partLabel} ·</span>
-        <span className="text-stat font-semibold tracking-[-0.03em] text-fg">Ball <RollingNumber value={String(view.band)} /></span>
-        <span className="text-lead font-medium text-fg">· {view.bandLabel}</span>
+        <span className="text-stat font-semibold tracking-[-0.03em] text-fg">
+          <RollingNumber value={String(view.band)} />
+        </span>
+        <span className="text-lead text-fg-muted">/ {view.bandMax} ball</span>
       </h1>
       {yourTeacher && (
         <p className="mt-1 text-body text-fg" data-testid="your-teacher">
@@ -232,19 +243,8 @@ function ResultCard({
         </p>
       )}
 
-      <BandMeter band={view.band} bandMax={view.bandMax} target={view.target.band} className="mt-5" />
-      {view.target.above ? (
-        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-fg">
-          <DeltaLabel>Maqsadingizdan yuqori</DeltaLabel>
-          {view.target.above.next && (
-            <span>
-              <span aria-hidden="true" className="text-fg-muted">· </span>Keyingisi: {view.target.above.next}
-            </span>
-          )}
-        </p>
-      ) : (
-        <p className="mt-3 text-body text-fg">{view.target.text}</p>
-      )}
+      <BandMeter band={view.band} bandMax={view.bandMax} className="mt-4" />
+      {diagnosis}
       {view.zeroReason && ZERO_TEXT[view.zeroReason] && <p className="mt-1 text-label text-fg-muted">{ZERO_TEXT[view.zeroReason]}</p>}
       {view.provisional && <p className="mt-1 text-label text-fg-muted">Bu urinishda talaffuz tekshirilmadi.</p>}
       {retry?.goalText && (
@@ -267,27 +267,15 @@ function ResultCard({
   );
 }
 
-/** One segment per band (0…max, band 0 exists): filled up to the band; the target segment is named under it. Not colour alone: the words carry it. */
-export function BandMeter({ band, bandMax, target, className }: { band: number; bandMax: number; target: number; className?: string }) {
-  const segments = Array.from({ length: bandMax + 1 }, (_, i) => i);
-  const columns = { gridTemplateColumns: `repeat(${bandMax + 1}, minmax(0, 1fr))` };
+/** One segment per point, filled up to the score (27 Dec: it had one for 0 too, so 4 of 5 looked full, and a fixed "Maqsad" nobody chose). */
+export function BandMeter({ band, bandMax, className }: { band: number; bandMax: number; className?: string }) {
   return (
-    <div className={className} role="img" aria-label={`0 dan ${bandMax} gacha shkalada ${band} ball. Maqsad: ${target} ball.`}>
-      <div className="grid gap-1" style={columns}>
-        {segments.map((n) => (
-          <div key={n} className={cx("h-2 overflow-hidden rounded-full bg-well")}>
-            {n <= band && <div className="bar-fill h-full rounded-full bg-accent" style={{ animationDelay: `${n * 60}ms` }} />}
-          </div>
-        ))}
-      </div>
-      <div className="mt-1.5 grid gap-1" style={columns}>
-        {segments.map((n) => (
-          <span key={n} className={cx("text-caption", n === target ? "font-semibold text-fg" : "text-fg-muted")}>
-            {n}
-            {n === target && <span className="block">Maqsad</span>}
-          </span>
-        ))}
-      </div>
+    <div className={cx("grid gap-1.5", className)} style={{ gridTemplateColumns: `repeat(${bandMax}, minmax(0, 1fr))` }} role="img" aria-label={`${bandMax} balldan ${band} ball`}>
+      {Array.from({ length: bandMax }, (_, i) => (
+        <div key={i} className="h-2 overflow-hidden rounded-full bg-well">
+          {i < band && <div className="bar-fill h-full rounded-full bg-accent" style={{ animationDelay: `${i * 60}ms` }} />}
+        </div>
+      ))}
     </div>
   );
 }
@@ -296,6 +284,19 @@ const VERDICT_ICON: Record<QuestionVerdict, IconName> = { answered: "check", par
 
 function QuestionsCard({ view, className }: { view: ResultView; className?: string }) {
   const counted = view.questions.filter((q) => q.verdict !== "not_counted").length;
+  // Every question answered: one line says it (27 Dec); the list is only for what went wrong.
+  if (view.questions.length > 0 && view.questions.every((q) => q.verdict === "answered")) {
+    return (
+      <Card aria-labelledby="questions-title" className={className}>
+        <h2 id="questions-title" className="flex items-center gap-3 text-body font-semibold text-fg">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+            <Icon name="check" size={14} />
+          </span>
+          {view.questions.length} ta savolning hammasiga javob berdingiz
+        </h2>
+      </Card>
+    );
+  }
   return (
     <Card aria-labelledby="questions-title" className={className}>
       <CardHeader id="questions-title" title="Savollar" action={<span className="text-label text-fg-muted">{view.questions.length} tadan {counted} tasi hisoblandi</span>} />
@@ -382,6 +383,31 @@ function BiggestFixCard({
           )}
         </div>
       )}
+    </Card>
+  );
+}
+
+/** "Eng ko’zga tashlangan xatolar" (27 Dec): the kind, the right words with what changed in green, what was said, and why. */
+function MistakesCard({ mistakes, className }: { mistakes: NonNullable<ResultView["mistakes"]>; className?: string }) {
+  return (
+    <Card aria-labelledby="mistakes-title" className={cx("!pb-2", className)} data-testid="mistakes">
+      <h2 id="mistakes-title" className="pb-3 text-title font-semibold tracking-[-0.01em] text-fg">
+        Eng ko’zga tashlangan xatolar
+      </h2>
+      <ul className="divide-y divide-line border-t border-line">
+        {mistakes.map((m) => (
+          <li key={m.youSaid} className="py-3.5">
+            {m.title && <p className="text-label font-semibold text-mark">{m.title}</p>}
+            <p lang="en" className="mt-1 text-title font-semibold text-fg">
+              {m.better.map((part, i) => (part.changed && part.text.trim() ? <mark key={i} className="rounded bg-good px-0.5 text-fg">{part.text}</mark> : <span key={i}>{part.text}</span>))}
+            </p>
+            <p className="mt-1 text-label text-fg-muted">
+              Siz aytdingiz: <span lang="en">{m.youSaid}</span>
+            </p>
+            <p className="mt-1 text-label text-fg">{m.why}</p>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }

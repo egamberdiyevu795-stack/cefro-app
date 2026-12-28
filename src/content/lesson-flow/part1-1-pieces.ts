@@ -9,17 +9,17 @@ import type { IntroExam, Item, LessonContext } from "./types";
  * the existing lesson progress (no new tables). What the student says is never kept; the facts they type are kept with their progress.
  */
 
-/** The Part 1.1 lesson steps progress is kept for (lesson 7 is the final test: AI-scored only where the owner switched it on). */
+/** The Part 1.1 lesson steps progress is kept for, in course order (v2, 28 Dec: part-1-1-lesson-7, the free AI test, comes after the formula). */
 export const PART11_STEPS: readonly string[] = [
   "part-1-1-lesson-0",
   "part-1-1-lesson-1",
   "part-1-1-lesson-2",
+  "part-1-1-lesson-7",
   "part-1-1-lesson-3",
   "part-1-1-lesson-4a",
   "part-1-1-lesson-4b",
   "part-1-1-lesson-5",
   "part-1-1-lesson-6",
-  "part-1-1-lesson-7",
 ];
 
 /** 1-SAVOL · 2-SAVOL · 3-SAVOL (30 s each). Grey = not reached, blue = done or in progress. */

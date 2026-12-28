@@ -1,10 +1,12 @@
 import { BREAKFAST_ANSWER, BUILD_SENTENCES, FORMULA, Q_BREAKFAST, Q_FREE_TIME, decodeTake11, piece, question, take11Passed, type Part11MapState } from "./part1-1-pieces";
 import { msgs } from "./shared";
+import { newLine, PART11_V2_NEW } from "./part1-1-v2-copy";
 import type { LessonContext, LessonFlow } from "./types";
 
 /**
  * Part 1.1, lesson 2 · Javob formulasi (~6 min). The student speaks in the first 30 seconds (a cold answer, no judgment),
- * then learns the formula. The answer map shows 1-SAVOL in progress from here.
+ * then learns the formula. The answer map shows 1-SAVOL in progress from here. v2 (28 Dec): the free AI test (step
+ * part-1-1-lesson-7, shown as 3-dars) comes next.
  */
 
 const MAP: Part11MapState = ["progress", undefined, undefined];
@@ -16,7 +18,7 @@ export const PART11_LESSON_2: LessonFlow = {
   step: "part-1-1-lesson-2",
   title: "Part 1.1 · 2-dars",
   number: 2,
-  next: { href: "/learn/part-1-1-lesson-3", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
+  next: { href: "/learn/part-1-1-lesson-7", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
       id: "p11-2-1",
@@ -80,7 +82,9 @@ export const PART11_LESSON_2: LessonFlow = {
         lesson2Passed(ctx)
           ? { kind: "msg", tone: "good", text: "✓ Tabriklayman! Endi har qanday savolga 3 ta gapda javob bera olasiz." }
           : { kind: "msg", text: "Formulani o’rgandingiz. Hali to’liq chiqmadi, bu normal holat: yana bir marta urinib ko’ring yoki keyingi darslarda mashq qilamiz." },
-        ...msgs(`Formulani daftaringizga yozing: ${FORMULA.join(" → ")}.`, "Keyingi darsda javobingizni A2 dan yuqori qiladigan 5 ta tuzilmani o’rganamiz."),
+        ...msgs(`Formulani daftaringizga yozing: ${FORMULA.join(" → ")}.`),
+        // v2 (28 Dec): the next lesson is the free AI test, not the structures.
+        ...newLine(PART11_V2_NEW.lesson2Next),
       ],
     },
   ],

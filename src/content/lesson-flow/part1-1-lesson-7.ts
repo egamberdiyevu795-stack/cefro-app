@@ -1,6 +1,7 @@
 import { PART11_BANK_ENTRY_ID } from "@/content/speaking/part1/part1-1-sets";
 import { piece } from "./part1-1-pieces";
 import { msgs } from "./shared";
+import { newLine, PART11_V2_NEW } from "./part1-1-v2-copy";
 import type { LessonFlow } from "./types";
 import { LESSON7_UNAVAILABLE_TEXT, LESSON7_UNAVAILABLE_TITLE, lesson7StateOf, paidNext } from "./part1-2-lesson-7";
 
@@ -18,16 +19,17 @@ export const LESSON7_SELF_ID = "p11-7-final";
 
 export const PART11_LESSON_7: LessonFlow = {
   step: "part-1-1-lesson-7",
-  title: "Part 1.1 · 7-dars",
+  title: "Part 1.1 · 3-dars",
   number: 7,
-  next: { href: "/dashboard", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
+  next: { href: "/learn/part-1-1-lesson-3", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
       id: "p11-7-1",
       button: () => "Davom etish",
       items: () => [
-        ...msgs("7-dars: yakuniy sinov. Bitta to’plam, imtihondagidek 3 ta savol, ketma-ket."),
-        ...msgs("Yordam deyarli yo’q. Formulani eslang: javob → tafsilot → sabab yoki fikr."),
+        ...newLine(PART11_V2_NEW.testOpening),
+        ...msgs("Bitta to’plam, imtihondagidek 3 ta savol, ketma-ket."),
+        ...msgs("Formulani eslang: javob → tafsilot → sabab yoki fikr."),
       ],
     },
     {
@@ -39,11 +41,11 @@ export const PART11_LESSON_7: LessonFlow = {
     {
       id: "p11-7-done",
       finish: true,
-      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "Bosh sahifaga"),
+      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "4-darsga o’tish"),
       items: (ctx) => {
         switch (lesson7StateOf(ctx)) {
           case "ai":
-            return [...msgs("Endi sinovning o’zi: javobingizni AI baholaydi. Natijani birinchi baholangan javobingiz bilan solishtiramiz."), ...paidNext(ctx)];
+            return [...msgs("Endi sinovning o’zi: javobingizni AI baholaydi."), ...paidNext(ctx)];
           case "used":
             return msgs("Bepul AI baholash allaqachon ishlatilgan. Bu safar sinovni o’zingiz tekshirdingiz.");
           case "limit":

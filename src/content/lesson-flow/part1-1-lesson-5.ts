@@ -9,7 +9,7 @@ import type { LessonFlow } from "./types";
  */
 export const PART11_LESSON_5: LessonFlow = {
   step: "part-1-1-lesson-5",
-  title: "Part 1.1 · 5-dars",
+  title: "Part 1.1 · 6-dars",
   number: 5,
   next: { href: "/learn/part-1-1-lesson-6", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
@@ -22,7 +22,7 @@ export const PART11_LESSON_5: LessonFlow = {
     {
       id: "p11-5-done",
       finish: true,
-      button: () => "6-darsga o’tish",
+      button: () => "7-darsga o’tish",
       items: () => [{ kind: "msg", tone: "good", text: "✓ Endi har qanday holatda nima qilishni bilasiz. Oxirgi qadam: mashq va yakuniy sinov." }],
     },
   ],

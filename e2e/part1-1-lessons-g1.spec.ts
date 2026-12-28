@@ -44,10 +44,8 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await expect(page.getByText("2-savol — “What do you do in your free time?”")).toBeVisible();
   await expect(page.getByTestId("p12-answer-map")).toHaveCount(0);
   await noHorizontalOverflow(page);
-  await next(page);
-  await expect(page.getByText("Hammasi ~43 daqiqa.", { exact: false })).toBeVisible();
-  await expect(page.getByText("Mening javoblarim", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Ketdik!" }).click();
+  // v2 (28 Dec): no roadmap screen; the first button finishes lesson 0.
+  await page.getByRole("link", { name: "Usul qanday?" }).click();
 
   // Lesson 1 · Ikki sir
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-1-lesson-1");
@@ -176,7 +174,8 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await next(page);
   await expect(page.getByText("✓ Tabriklayman! Endi har qanday savolga 3 ta gapda javob bera olasiz.")).toBeVisible();
   await expect(page.getByTestId("lesson-retry")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "3-darsga o’tish" })).toHaveAttribute("href", /^\/learn\/part-1-1-lesson-3(\?|$)/);
+  // v2 (28 Dec): the free AI test (part-1-1-lesson-7) comes next.
+  await expect(page.getByRole("link", { name: "3-darsga o’tish" })).toHaveAttribute("href", /^\/learn\/part-1-1-lesson-7(\?|$)/);
 });
 
 /** Says the own sentence of structure n with the self-check tap. */
@@ -244,9 +243,7 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   expect(((await page.getByTestId("p12-round-text").textContent()) ?? "").replace(/\s+/g, " ")).not.toMatch(/\s[,.;:!?]/);
   await page.getByTestId("p12-round-tap").click();
   await next(page);
-  await onScreen(page, "p11-3-r2");
-  await page.getByTestId("p12-round-tap").click();
-  await next(page);
+  // v2 (28 Dec): no first-letters round; round 3 (hidden) follows round 1.
   await onScreen(page, "p11-3-r3");
   await expect(page.getByText("10 yildan beri…")).toBeVisible();
   await expect(page.getByText("dan ancha…")).toBeVisible();
@@ -266,7 +263,7 @@ test("Part 1.1 lesson 3: five structures (learn, spot, own sentence), the adapti
   await next(page);
   await expect(page.getByText("✓ Tabriklayman! 5 ta kuchli tuzilmani o’z gaplaringizda ishlata olasiz.")).toBeVisible();
   await expect(page.getByTestId("lesson-retry")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "4-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-1-lesson-4a/);
+  await expect(page.getByRole("link", { name: "5-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-1-lesson-4a/);
   await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
 });
 
@@ -281,8 +278,6 @@ test("Part 1.1 lesson 3: all five right at the first try skips the second set; a
     await next(page);
   }
   await onScreen(page, "p11-3-r1");
-  await page.getByTestId("p12-round-tap").click();
-  await next(page);
   await page.getByTestId("p12-round-tap").click();
   await next(page);
   await onScreen(page, "p11-3-r3");

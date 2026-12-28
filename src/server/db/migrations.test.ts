@@ -410,6 +410,29 @@ describe("access migration (0016)", () => {
     old.client.close();
   });
 
+  it("0033 gives 10 AI checks to a plan bought before 0032 that still runs, and changes nobody else", async () => {
+    const { client, db } = await openRaw(path.join(tempDir(), "old-plan.db"));
+    await migrateDatabase(db, migrationsUpTo(33));
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+    const add = (id: string, until: string | null, checks: number, from: string | null) =>
+      client.execute({ sql: "INSERT INTO users (id, kind, plan_until, plan_checks, plan_checks_from, mocks_granted) VALUES (?, 'registered', ?, ?, ?, 2)", args: [id, until, checks, from] });
+    const bought = day(-1);
+    await add("old", day(12), 0, null);
+    await add("ended", day(-1), 0, null);
+    await add("new", day(29), 10, bought);
+    await add("none", null, 0, null);
+    const before = plain(await client.execute("SELECT id, plan_until, mocks_granted FROM users ORDER BY id"));
+    await migrateDatabase(db);
+    const rows = plain(await client.execute("SELECT id, plan_checks, plan_checks_from FROM users ORDER BY id"));
+    expect(rows).toEqual([
+      { id: "ended", plan_checks: 0, plan_checks_from: null },
+      { id: "new", plan_checks: 10, plan_checks_from: bought },
+      { id: "none", plan_checks: 0, plan_checks_from: null },
+      { id: "old", plan_checks: 10, plan_checks_from: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/) },
+    ]);
+    expect(plain(await client.execute("SELECT id, plan_until, mocks_granted FROM users ORDER BY id"))).toEqual(before);
+  });
+
   it("0024 and 0026 set no free full mock and no free daily practice, over whatever the admin saved before", async () => {
     const old = await openRaw(path.join(tempDir(), "settings.db"));
     await migrateDatabase(old.db, migrationsUpTo(24));

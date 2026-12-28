@@ -23,12 +23,13 @@ async function coachOf(only: ExamPartId | null) {
 }
 
 describe("the coach after a mock", () => {
-  it("talks about the same problem as the result page, with the student's own answer and the teacher's rules", async () => {
+  it("talks about the same problem as the result page, and knows what went wrong in the other parts", async () => {
     const { mock, coach } = await coachOf(null);
     const report = mockQuickWinsOf(mock.parts).report!;
     expect(coach.screen.partLabel).toBe(`Part ${report.part}`);
     expect(coach.brief).toContain(report.main.problem);
-    expect(coach.brief).toContain("How their teacher works on");
+    // After a full mock he can count the points in every part, not only in one.
+    for (const o of report.others) expect(coach.brief).toContain(o.problem.replace(/\s+/g, " ").trim());
     expect(coach.screen.lesson).toEqual({ title: report.main.lesson.title, href: report.main.lessonHref });
     expect(coach.screen.tries).toBe(COACH_TRIES);
   });
@@ -59,12 +60,12 @@ describe("the coach after a mock", () => {
   it("opens by himself, counts the tries down, and ends without another question", async () => {
     const { coach } = await coachOf("2");
     const at = (step: "opening" | "try" | "last") => contextText({ question: null, turns: [{ heard: "", said: "Salom" }], coach: { brief: coach.brief, step, left: 3 } });
-    expect(at("opening")).toContain("has not spoken yet");
+    expect(at("opening")).toContain("you speak first");
     expect(at("opening")).not.toContain("new recording");
-    expect(at("try")).toContain("Tries left after this one: 3");
-    expect(at("last")).toContain("Do NOT ask another question");
+    expect(at("try")).toContain("Answers left in this talk after this one: 3");
+    expect(at("last")).toContain("without a new question");
     expect(at("try")).not.toContain("Learner: \n");
-    expect(systemPrompt({ question: null, turns: [] })).not.toContain("COACHING SESSION");
+    expect(systemPrompt({ question: null, turns: [] })).not.toContain("OWN TEACHER");
     expect(contextText({ question: null, turns: [], facts: ["Their real exam is in 9 days."] })).toContain("9 days");
   });
 });

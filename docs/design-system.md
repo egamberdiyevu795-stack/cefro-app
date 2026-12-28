@@ -60,6 +60,12 @@ Sign out and Delete my account are grey (a destructive action is never black).
 
 ## Signed-out pages (home, sign in, Create account)
 
+**The landing page (28 Dec 2026, design approved by Umid).** Home (`HomeView`, `landing.css`) no longer uses `EntryFrame` and is the
+one page that may use soft colour washes and its own heading font (Schibsted Grotesk 700, served from `public/fonts`). Every black
+control on it opens the first lesson. Sections: floating bar, heading with an exam question, three steps, an example of each part,
+the example result, what is inside, questions, the button again. Students' own words are added only after each student has agreed;
+this repository is public, so not even switched off before that. What follows about home below is older.
+
 Home (`/`), sign in (`/login`) and Create account (`/register`) are built only from `components/ds` and the tokens
 above (`src/app/(entry)/`, `src/features/entry/`), so a theme change restyles them. They have **no header menu and no
 navigation tabs**, on `bg-page`, the CEFRO wordmark on top (`EntryFrame`). Phones: one column, 16 px gutters. From

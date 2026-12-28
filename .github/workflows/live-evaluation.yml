@@ -108,6 +108,11 @@ jobs:
           TOKEN="stop-$(openssl rand -hex 12)"
           echo "::stop-commands::$TOKEN"
           for f in eval-reports/*.md; do echo "=== REPORT $f ==="; cat "$f"; echo "=== END REPORT ==="; done
+          # The made-up voice samples too (suite "voices"), small enough for the log.
+          if ls eval-reports/voice-*.wav >/dev/null 2>&1; then
+            sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
+            for f in eval-reports/voice-*.wav; do ffmpeg -v error -i "$f" -b:a 48k "${f%.wav}.mp3"; echo "=== SOUND $(basename "$f" .wav) ==="; base64 "${f%.wav}.mp3"; echo "=== END SOUND ==="; done
+          fi
           echo "::$TOKEN::"
 
       - name: Upload the review report

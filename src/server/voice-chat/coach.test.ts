@@ -34,6 +34,14 @@ describe("the coach after a mock", () => {
     expect(coach.screen.tries).toBe(COACH_TRIES);
   });
 
+  it("counts the points to the next level after a full mock, and never for a single part", async () => {
+    const { mock, coach } = await coachOf(null);
+    const raw = mock.parts.reduce((n, p) => n + p.band!.band, 0);
+    expect(coach.brief).toContain(`Together: ${raw} of 21`);
+    if (raw < 14) expect(coach.brief).toContain(`B2 from 14 (${14 - raw} more)`);
+    expect((await coachOf("2")).coach.brief).not.toContain("Together:");
+  });
+
   it.each(["1.1", "1.2", "2", "3"] as const)("Part %s: shows the question to try again and what they said", async (part) => {
     const { coach } = await coachOf(part);
     if (process.env.SHOW) (await import("node:fs")).appendFileSync("/tmp/briefs.txt", `\n===== ${part}\n${coach.brief}\n${JSON.stringify(coach.screen, null, 1)}`);

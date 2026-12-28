@@ -28,7 +28,6 @@ function scored(o: { level: string; language: number; topic: number; statuses?: 
 
 const ADVICE = ["I would like to talk about the advice I got from my father. When I was sixteen, I wanted to leave school and start working, but he told me to finish my studies first.", "And I followed my father's advice. Even though I did not understand it back then, after a while I realised that it changed my life. I entered a good university and I felt really proud.", "I think young people should follow advice from older people, because they have more experience. For example, my cousin did not listen to his parents, and now he regrets it."];
 const FLUENT = ["In the first picture, I can see a man and a woman at a market. They are smiling and she is holding some berries. In the second picture, there is a family in a supermarket.", "Well, there is a big market near my house. Last Sunday I went there with my mother. It was very hot and there were many cars. After that we came home and cooked plov together.", "I think some people prefer supermarkets because everything is in one place."];
-const WEAK = ["On first picture I see two people. They is in the market. They are buy vegetables. On second picture I see family. Supermarket is more bigger than market.", "People like local market because it is more cheaper. My mother always go to market because she can to speak with seller.", "Some people like supermarket because it is clean and have many things."];
 
 interface Case {
   name: string;

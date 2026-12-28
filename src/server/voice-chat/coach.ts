@@ -5,6 +5,8 @@ import { daysBetween, todayIn } from "@/domain/exam-date";
 import { pointsOn, SIDE_LABELS } from "@/domain/speaking/argument-task";
 import { isMultilevel } from "@/domain/evaluation/stored";
 import type { AttemptView } from "@/domain/speaking/attempt";
+import { levelOfSpeaking75, rawToSpeaking75 } from "@/domain/speaking/speaking-score";
+import { SPEAKING_SCORE_TABLE } from "@/domain/speaking/speaking-score-table";
 import { EXAM_PART_IDS, examPartLabel, examPartOf, type ExamPartId } from "@/domain/speaking/exam-part";
 import { answerSession, attemptOfSession, type CoachScreen } from "@/domain/voice-chat";
 import { mockTeacherReportOf, type TeacherReport } from "@/features/explain/teacher-report";
@@ -89,6 +91,20 @@ function screenOf(part: ExamPartId, { taskId, evidence }: CoachAnswer, main: { k
   return at === null ? { question: task.prompts[0], details: task.prompts.slice(1), images } : { question: task.prompts[at], details: [], images };
 }
 
+/** A finished full mock in the exam's own points, so he counts what is missing instead of guessing. Empty when a part has no score. */
+function totals(parts: MockResultSource["parts"]): string[] {
+  const bands = parts.map((p) => p.band?.band);
+  if (!bands.every((b): b is number => typeof b === "number")) return [];
+  const raw = bands.reduce((sum, b) => sum + b, 0);
+  const score = rawToSpeaking75(raw);
+  if (score === null) return [];
+  const goals = (["B1", "B2", "C1"] as const).flatMap((level) => {
+    const need = SPEAKING_SCORE_TABLE.filter(([r, s]) => Number.isInteger(r) && levelOfSpeaking75(s) === level).map(([r]) => r).sort((a, b) => a - b)[0];
+    return need > raw ? [`${level} from ${need} (${need - raw} more)`] : [];
+  });
+  return [`- Together: ${raw} of 21 points = ${score} of 75, level ${levelOfSpeaking75(score)}.${goals.length ? ` Speaking ${goals.join(", ")}.` : ""} Each part can give at most its own maximum.`];
+}
+
 /** Pure: the brief and the screen for one mock. Null when no part of it was scored. */
 export function buildCoach(input: { mock: MockResultSource; answerOf: (part: ExamPartId) => CoachAnswer | null; facts: readonly string[] }): Coach | null {
   const { mock } = input;
@@ -108,6 +124,7 @@ export function buildCoach(input: { mock: MockResultSource; answerOf: (part: Exa
     "",
     single ? "# The practice answer you are going over now (one part on its own, not a full mock)" : "# The mock exam you are going over now",
     ...mock.parts.filter((p) => !single || p.part === part).map((p) => `- ${examPartLabel(p.part)}: ${p.state === "scored" && p.band ? `scored ${p.band.label} (${p.band.band} of ${p.band.bandMax})` : p.state === "not_done" ? "not done" : "no score"}`),
+    ...(single ? [] : totals(mock.parts)),
     "",
     `# What the result page tells them first: ${examPartLabel(part)}`,
     ...(report ? [`- Point A: ${report.score.band} of ${report.score.max}. ${report.score.next === null ? "That is the best score." : `Point B: ${report.score.next}.`}`] : []),

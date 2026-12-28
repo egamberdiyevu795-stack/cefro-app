@@ -63,9 +63,10 @@ export const PART12_MAP: readonly MapLesson[] = [
   { step: "part-1-2-lesson-2", label: "2-dars", title: "Rasm skeleti", minutes: 10 },
   { step: "part-1-2-lesson-3", label: "3-dars", title: "Uchta savol turi", minutes: 8 },
   { step: "part-1-2-lesson-4", label: "4-dars", title: "To’liq 1.2", minutes: 5 },
-  { step: "part-1-2-lesson-5", label: "5-dars", title: "Imtihon kuni qoidalari", minutes: 2 },
-  { step: "part-1-2-lesson-6", label: "6-dars", title: "Mashq va yakuniy sinov", minutes: 12 },
-  { step: "part-1-2-lesson-7", label: "7-dars", title: "Yakuniy sinov" },
+  // v2 (Umid, 28 Dec): the free AI test right after the full answer (its step keeps its old name, so progress stays).
+  { step: "part-1-2-lesson-7", label: "5-dars", title: "Bepul AI sinov" },
+  { step: "part-1-2-lesson-5", label: "6-dars", title: "Imtihon kuni qoidalari", minutes: 2 },
+  { step: "part-1-2-lesson-6", label: "7-dars", title: "Mashq va yakuniy sinov", minutes: 12 },
 ];
 
 export type MapState = "done" | "current" | "next";

@@ -9,10 +9,10 @@ import { getSpeakingTask } from "@/content/speaking";
 import { isProgressStep } from "@/domain/lessons/progress";
 
 const ctx = (lesson7Ai: boolean): LessonContext => ({ intro: { exam: { kind: "none" } }, details: {}, extras: {}, roundPeeks: {}, answers: {}, mistakes: {}, lesson7Ai }) as unknown as LessonContext;
-// v2 (28 Dec): Part 1.1's test comes after lesson 2 (shown as 3-dars) and leads on to the structures; Part 1.2's is still last.
+// v2 (28 Dec): Part 1.1's test comes after lesson 2 (shown as 3-dars), Part 1.2's after lesson 4 (5-dars); each leads on.
 const PARTS = [
   { step: "part-1-1-lesson-7", prev: "part-1-1-lesson-2", prevButton: "3-darsga o’tish", at: 3, map: PART11_MAP, steps: PART11_STEPS, start: PART11_LESSON7_START, offButton: "4-darsga o’tish", offNext: "/learn/part-1-1-lesson-3" },
-  { step: "part-1-2-lesson-7", prev: "part-1-2-lesson-6", prevButton: "7-darsga o’tish", at: -1, map: PART12_MAP, steps: PART12_STEPS, start: PART12_LESSON7_START, offButton: "Bosh sahifaga", offNext: "/dashboard" },
+  { step: "part-1-2-lesson-7", prev: "part-1-2-lesson-4", prevButton: "5-darsga o’tish", at: 5, map: PART12_MAP, steps: PART12_STEPS, start: PART12_LESSON7_START, offButton: "6-darsga o’tish", offNext: "/learn/part-1-2-lesson-5" },
 ];
 
 describe.each(PARTS)("$step", ({ step, prev, prevButton, at, map, steps, start, offButton, offNext }) => {

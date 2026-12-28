@@ -233,3 +233,17 @@ export function dayEndView(step: string, done: Readonly<Record<string, number>>,
     tomorrow: finished ? (plan.days.slice(found.index + 1).find((d) => d.state !== "done") ?? null) : null,
   };
 }
+
+/**
+ * Demo mode with `reja=1` (a link to show the daily plan to someone): a student who did the introduction two days ago
+ * and Part 1.2's first day yesterday, so Home's card and Darslar show day 2.
+ */
+export function demoDayPlanProgress(now: number): { done: Record<string, number>; resume: Record<string, never>; start: { part: "1.2"; at: number }; plan: { points: string; at: number } } {
+  const yesterday = now - DAY_MS;
+  return {
+    done: { "speaking-intro": now - 2 * DAY_MS, "part-1-2-lesson-0": yesterday, "part-1-2-lesson-1": yesterday, "part-1-2-lesson-2": yesterday },
+    resume: {},
+    start: { part: "1.2", at: now - 2 * DAY_MS },
+    plan: { points: "5-4-3-3", at: now - 2 * DAY_MS },
+  };
+}

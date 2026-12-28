@@ -13,6 +13,7 @@ import { tashkentDay } from "@/domain/pricing/offer";
 import { accessLimitsOn, accessSummary, dayPlanInMock, dayPlanOn } from "@/server/access/access-store";
 import { lessonAccessFor } from "@/server/access/plan";
 import { DayPlanCourse } from "@/features/lesson-flow/DayPlanCourse";
+import { demoDayPlanProgress } from "@/features/lesson-flow/day-plan";
 
 export const metadata: Metadata = { title: "Darslar" };
 
@@ -45,6 +46,8 @@ export default async function LessonsPage(props: PageProps<"/lessons">) {
     if (holat === "locked") banner = { kind: "locked" };
     freeMock = one(query.sovga) === "1";
     dayPlan = dayPlanInMock(query.reja);
+    // `reja=1`: a sample student on day 2, so a shared link shows the plan with progress.
+    if (one(query.reja) === "1") server = demoDayPlanProgress(new Date().getTime());
   } else {
     await connection();
     assertServerConfigured();

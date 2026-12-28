@@ -26,6 +26,7 @@ import { formatSom, tashkentDay } from "@/domain/pricing/offer";
 import { ContinueMockCard } from "@/features/full-mock/screens";
 import { LessonsCard } from "@/features/lesson-flow/LessonsCard";
 import { TodayCard } from "@/features/lesson-flow/TodayCard";
+import { demoDayPlanProgress } from "@/features/lesson-flow/day-plan";
 import { homeLesson } from "@/features/lesson-flow/home-lesson";
 import { FeedbackCard } from "@/features/growth/FeedbackCard";
 import { GrowthLinks } from "@/features/growth/GrowthLinks";
@@ -255,7 +256,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const lessonsCard =
     !isTeacher &&
     (todayCard ? (
-      <TodayCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} className={cx("order-first", topRow ? "lg:order-none" : place)} />
+      <TodayCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={mock && query.reja === "1" ? demoDayPlanProgress(now.getTime()) : (lessonProgress ?? undefined)} className={cx("order-first", topRow ? "lg:order-none" : place)} />
     ) : (
       <LessonsCard owner={mock ? "demo" : (userId ?? "anon")} demo={mock} server={lessonProgress ?? undefined} main={lessonMain} className={cx("order-first", topRow ? "lg:order-none" : place)} />
     ));

@@ -14,13 +14,19 @@ export type StartPart = "1.1" | "1.2" | "2" | "3" | "unknown";
 export const START_PARTS: readonly StartPart[] = ["1.1", "1.2", "2", "3", "unknown"];
 export const isStartPart = (v: unknown): v is StartPart => typeof v === "string" && (START_PARTS as readonly string[]).includes(v);
 
-/** Lesson 0 of each part; "Bilmayman" opens Part 1.2 lesson 0, today's default start. */
+/**
+ * Where "Bilmayman" (and a student with no pick) starts: Part 1.1 (Umid, 28 Dec; was Part 1.2 since 9 Dec). Part 1.1's free
+ * AI test comes after ~10 minutes, Part 1.2's after ~28, and the goal is that 25% of starters reach the test.
+ */
+export const UNKNOWN_START_PART = "1.1" as const;
+
+/** Lesson 0 of each part; "Bilmayman" opens the default start's lesson 0. */
 export const START_HREF: Record<StartPart, string> = {
   "1.1": "/learn/part-1-1-lesson-0",
   "1.2": "/learn/part-1-2-lesson-0",
   "2": "/learn/part-2-lesson-0",
   "3": "/learn/part-3-lesson-0",
-  unknown: "/learn/part-1-2-lesson-0",
+  unknown: "/learn/part-1-1-lesson-0", // UNKNOWN_START_PART
 };
 
 /** The id of the last screen's pick (kept in the lesson's answers). */

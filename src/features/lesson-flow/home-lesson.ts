@@ -1,5 +1,5 @@
 import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, type MapLesson } from "@/content/lesson-flow/map";
-import { SPEAKING_INTRO, SPEAKING_INTRO_STEP, type StartPart } from "@/content/lesson-flow/speaking-intro";
+import { SPEAKING_INTRO, SPEAKING_INTRO_STEP, UNKNOWN_START_PART, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import { examPartLabel, type ExamPartId } from "@/domain/speaking/exam-part";
 
 /*
@@ -63,9 +63,9 @@ export function homeLesson({ done, resumeAt, start }: HomeLessonInput): HomeLess
   if (left && (!finished || left[1] >= finished[1])) return { kind: "continue", step: left[0], href: `/learn/${left[0]}`, name: lessonName(left[0]) };
   if (!finished) return { kind: "intro", step: SPEAKING_INTRO_STEP, href: `/learn/${SPEAKING_INTRO_STEP}`, name: lessonName(SPEAKING_INTRO_STEP) };
 
-  // The chosen part; with no choice, the part of the lesson finished last (if it was a part lesson); else Part 1.2.
+  // The chosen part; "Bilmayman": the default start; no choice: the part of the lesson finished last, else the default start.
   const lastPart = partOf(finished[0])?.part;
-  const part: ExamPartId = start && start !== "unknown" ? start : start === "unknown" ? "1.2" : (lastPart ?? "1.2");
+  const part: ExamPartId = start && start !== "unknown" ? start : start === "unknown" ? UNKNOWN_START_PART : (lastPart ?? UNKNOWN_START_PART);
   const full = MAPS.find(([p]) => p === part)![1];
   // A part's lesson 0 (its welcome) is shown once and skipped for a student already past it, so it is not "next" for them.
   const past = full.slice(1).some((l) => done[l.step] || resumeAt[l.step]);

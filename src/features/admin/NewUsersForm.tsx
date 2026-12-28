@@ -28,6 +28,7 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
   const [inviteEvery, setInviteEvery] = useState(String(initial.inviteEvery));
   const [telegram, setTelegram] = useState(`@${initial.supportTelegram}`);
   const [newStudentMock, setNewStudentMock] = useState(initial.newStudentFreeMockFrom !== null);
+  const [dayPlan, setDayPlan] = useState(initial.dayPlan);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -37,7 +38,8 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
     freeRetries !== String(saved.freeRetries) ||
     inviteEvery !== String(saved.inviteEvery) ||
     telegram !== `@${saved.supportTelegram}` ||
-    newStudentMock !== (saved.newStudentFreeMockFrom !== null);
+    newStudentMock !== (saved.newStudentFreeMockFrom !== null) ||
+    dayPlan !== saved.dayPlan;
 
   async function save() {
     if (busy || !dirty) return;
@@ -55,6 +57,7 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
           inviteEvery: Number(inviteEvery),
           supportTelegram: telegram,
           newStudentFreeMock: newStudentMock,
+          dayPlan,
         }),
       });
       if (!response.ok) return setMessage({ ok: false, text: await errorMessage(response, copy.network) });
@@ -94,6 +97,13 @@ export function NewUsersForm({ initial }: { initial: AccessSettings }) {
           <span>
             {copy.newStudentMock}
             {saved.newStudentFreeMockFrom && <span className="block text-label text-fg-muted">{copy.newStudentMockSince(saved.newStudentFreeMockFrom.slice(0, 10))}</span>}
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-body text-fg">
+          <input type="checkbox" checked={dayPlan} onChange={(e) => setDayPlan(e.target.checked)} disabled={!ready || busy} className="mt-1 size-4" data-testid="day-plan-switch" />
+          <span>
+            {copy.dayPlan}
+            <span className="block text-label text-fg-muted">{copy.dayPlanNote}</span>
           </span>
         </label>
         <fieldset>

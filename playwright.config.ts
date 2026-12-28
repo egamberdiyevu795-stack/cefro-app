@@ -59,6 +59,9 @@ export default defineConfig({
       PART_1_1_LIVE: "false",
       PART_1_2_LIVE: "false",
       PART_3_LIVE: "false",
+      // The daily plan (27 Dec) is on in production; these suites check the pages without it, and e2e/day-plan.spec.ts
+      // turns it on in mock mode with `reja=1`.
+      DAY_PLAN: "off",
       TRANSCRIPTION_PROVIDER: "mock",
       EVALUATION_PROVIDER: "mock",
       DATABASE_PATH: `./data/e2e/${runId}.db`,

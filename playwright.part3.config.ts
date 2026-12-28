@@ -57,6 +57,8 @@ export default defineConfig({
       PART_1_2_LIVE: "false",
       PART_3_LIVE: "false",
       CEFRO_TEST_PART3_LIVE: "1",
+      // The daily plan (27 Dec): these suites check the pages without it.
+      DAY_PLAN: "off",
       TRANSCRIPTION_PROVIDER: "mock",
       DATABASE_PATH: `./data/e2e/${runId}-p3-${NO_KEY ? "nokey" : "scored"}.db`,
       AUDIO_STORAGE_DIR: `./data/e2e/${runId}-p3-${NO_KEY ? "nokey" : "scored"}-audio`,

@@ -18,7 +18,7 @@ import { hasSeenIntro } from "@/server/lesson-flow/intro-seen";
 import { LESSON_4, LESSON_4A, LESSON_4B } from "@/domain/lessons/lesson-4-halves";
 import { PART11_LESSON7_START } from "@/content/lesson-flow/part1-1-lesson-7";
 import { PART12_LESSON7_START } from "@/content/lesson-flow/part1-2-lesson-7";
-import { lesson7AiOn } from "@/server/access/access-store";
+import { dayPlanInMock, dayPlanOn, lesson7AiOn } from "@/server/access/access-store";
 import { lesson7IsOnlyFree, lesson7PartOfStep, lesson7State as lesson7StateFor } from "@/server/access/lesson7";
 import { PART3_LESSON7_START } from "@/content/lesson-flow/part3-lesson-6";
 import { SPEAKING_INTRO_STEP } from "@/content/lesson-flow/speaking-intro";
@@ -134,13 +134,15 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
   }
   // The reads below depend only on who is asking, not on each other: start them together (each is a round trip to the
   // database, and one after another they kept a phone on mobile data waiting before the lesson could show).
-  const [intro, serverProgress, startRecommended, signedIn] = await Promise.all([
+  const [intro, serverProgress, startRecommended, signedIn, dayPlan] = await Promise.all([
     introContext(query, mock, userId),
     userId ? readLessonProgress(userId) : undefined,
     // Speakingga tanishtiruv: the part the student's latest mock recommends (tagged on the last screen; never blocks the lesson).
     flow.step === SPEAKING_INTRO_STEP && userId ? startRecommendationFor(userId) : undefined,
     // Only the intro asks (visitors may do it without an account); its ✕ goes Home, or to the landing page for a visitor.
     mock || flow.step !== SPEAKING_INTRO_STEP ? true : isSignedIn(),
+    // The daily plan (Admin → New users, 27 Dec): a lesson that finishes a day shows tomorrow's day.
+    mock ? dayPlanInMock(query.reja) : dayPlanOn(),
   ]);
   // Part 3 lesson 0 (the welcome) is for the student with time to spare: the 1-day plan goes straight to lesson 1.
   const oneDay = intro.exam.kind === "tomorrow" || intro.exam.kind === "today";
@@ -201,6 +203,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       demo={mock}
       recordIntro={!mock && flow.step === "intro"}
       smallHref={flow.next.small ? mockLink(flow.next.small.href, mock) : undefined}
+      dayPlan={dayPlan}
     />
   );
 }

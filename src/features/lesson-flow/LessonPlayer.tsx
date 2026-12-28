@@ -39,6 +39,7 @@ import { growthEvent } from "@/features/growth/events";
 import { LessonRating } from "@/features/growth/LessonRating";
 import { LessonInvite } from "@/features/growth/LessonInvite";
 import { DailyGoal } from "@/features/growth/DailyGoal";
+import { DayEnd } from "./DayEnd";
 import { invitesAfter } from "@/features/growth/lesson-invite";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveScorePlan, saveStartPart, saveTyped, seedFromServer, setWordsOwner, watchPending } from "./progress";
 import { isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
@@ -158,7 +159,10 @@ export function LessonPlayer({
   startRecommended,
   signedIn = true,
   embedded,
+  dayPlan = false,
 }: {
+  /** The daily plan is on (Admin → New users, 27 Dec): a lesson that finishes a day shows that day's end and tomorrow's day. */
+  dayPlan?: boolean;
   /**
    * A shortcut's practice sheet (features/shortcuts): the player runs inside the sheet, not as the page. It keeps no
    * progress and no history (fresh every time, Rule 1), ✕ and the last button close the sheet, and `onPractising` tells
@@ -533,6 +537,7 @@ export function LessonPlayer({
             signedIn={signedIn}
             invite={!demo && !embedded && signedIn && invitesAfter(flow.step, LESSON_STEPS)}
             goalStep={!demo && !embedded ? flow.step : null}
+            dayPlan={dayPlan && !embedded}
             onDetails={(patch) => setDetails((d) => ({ ...d, ...patch }))}
             onExtras={(patch) => setExtras((e) => ({ ...e, ...patch }))}
             onRoundDone={onRoundDone}
@@ -752,6 +757,7 @@ function ScreenView({
   signedIn,
   invite,
   goalStep,
+  dayPlan,
   onDetails,
   onExtras,
   onRoundDone,
@@ -797,6 +803,8 @@ function ScreenView({
   invite: boolean;
   /** The lesson counted toward the day's goal of 3 on its finish screen (growth/daily-goal.ts); null in a preview or the demo. */
   goalStep: string | null;
+  /** The daily plan is on: the day's end shows under a lesson that finishes a day. */
+  dayPlan: boolean;
   onDetails: (patch: StartDetails) => void;
   onExtras: (patch: ExtraDetails) => void;
   onRoundDone: (stats: RoundStats) => void;
@@ -1089,6 +1097,7 @@ function ScreenView({
         ))}
         {!delivered && !paused && <Typing />}
         {screen.finish && delivered && <LessonDone owner={owner} step={step} title={topBarTitle} still={instant} />}
+        {screen.finish && delivered && dayPlan && <DayEnd owner={owner} step={step} count={!revisit && !demo} />}
         {screen.finish && delivered && goalStep && <DailyGoal step={goalStep} count={!revisit} />}
         {/* A last screen with its own questions (the first lesson's exam date and part): the stars sit apart at the end of
             the chat, not beside the big button, so rating and moving on are two separate things (14 Dec, session replays). */}

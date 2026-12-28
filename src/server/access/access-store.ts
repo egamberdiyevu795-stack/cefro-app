@@ -52,6 +52,26 @@ export function setAccessLimitsForTesting(value: boolean | undefined): void {
   override = value;
 }
 
+/**
+ * The daily plan in mock mode (`?mock=1`): `reja=1` on, `reja=0` off, else as the deployment's default. The browser
+ * tests run with `DAY_PLAN=off` (playwright.config.ts) so the pages they check stay the old ones; e2e/day-plan.spec.ts
+ * turns it on with `reja=1`.
+ */
+export function dayPlanInMock(reja: string | string[] | undefined): boolean {
+  const v = Array.isArray(reja) ? reja[0] : reja;
+  return v === "1" ? true : v === "0" ? false : process.env.DAY_PLAN !== "off";
+}
+
+/** The daily plan switch (Admin → New users); off if the settings cannot be read, so a broken read shows the old pages. */
+export async function dayPlanOn(): Promise<boolean> {
+  if (process.env.DAY_PLAN === "off") return false;
+  try {
+    return (await readAccessSettings()).dayPlan;
+  } catch {
+    return false;
+  }
+}
+
 export async function readAccessSettings(): Promise<AccessSettings> {
   return settingsFromRows(await (await getDb()).select({ key: appSettings.key, value: appSettings.value }).from(appSettings).all());
 }
@@ -67,6 +87,7 @@ export async function saveAccessSettings(byUserId: string, settings: AccessSetti
     [SETTING_KEYS.inviteEvery, String(settings.inviteEvery)],
     [SETTING_KEYS.supportTelegram, settings.supportTelegram],
     [SETTING_KEYS.newStudentFreeMockFrom, settings.newStudentFreeMockFrom ?? ""],
+    [SETTING_KEYS.dayPlan, settings.dayPlan ? "1" : "0"],
   ];
   for (const [key, value] of rows) {
     await db

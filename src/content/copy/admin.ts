@@ -147,6 +147,8 @@ export const ADMIN_COPY = {
     freeMocksAfter: "free full mocks.",
     newStudentMock: "New students get 1 free full mock (only accounts made after you switch this on).",
     newStudentMockSince: (date: string) => `On since ${date}.`,
+    dayPlan: "Daily plan: the Darslar tab shows part cards with lessons grouped into days, and Home shows today's day.",
+    dayPlanNote: "Off: the old Darslar tab and Home lessons card come back.",
     freeTestsTitle: "Free single-part tests a day, for each part",
     freeTestsNote: "Each part is counted on its own. Put 0 to keep a part paid, for example 1 for Part 1.1 and 0 for Part 1.2.",
     freeTestsPart: (part: string) => `Part ${part}`,

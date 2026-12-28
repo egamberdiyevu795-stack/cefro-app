@@ -8,7 +8,7 @@ import { requireAdmin } from "@/server/access/admin";
 
 /**
  * The defaults every account gets (domain/access.ts) and the invite rule: `GET`, and
- * `PUT { freeMocks, freePracticeByPart: { "1.1", "1.2", "2", "3" }, freeRetries, inviteEvery, supportTelegram, newStudentFreeMock }`. Owner only; 404 for anyone else.
+ * `PUT { freeMocks, freePracticeByPart: { "1.1", "1.2", "2", "3" }, freeRetries, inviteEvery, supportTelegram, newStudentFreeMock, dayPlan }`. Owner only; 404 for anyone else.
  */
 export const GET = withErrorHandling(async () => {
   await requireAdmin("owner");
@@ -32,7 +32,9 @@ export const PUT = withErrorHandling(async (request: Request) => {
   const current = await readAccessSettings();
   const wantsFreeMock = body?.newStudentFreeMock === true;
   const newStudentFreeMockFrom = wantsFreeMock ? (current.newStudentFreeMockFrom ?? new Date().toISOString()) : null;
-  const settings = { freeMocks, freePracticeByPart, freeRetries, inviteEvery, supportTelegram, newStudentFreeMockFrom };
+  // Missing (an older form): keep what is stored.
+  const dayPlan = typeof body?.dayPlan === "boolean" ? body.dayPlan : current.dayPlan;
+  const settings = { freeMocks, freePracticeByPart, freeRetries, inviteEvery, supportTelegram, newStudentFreeMockFrom, dayPlan };
   await saveAccessSettings(admin.userId, settings);
   return Response.json({ settings }, { headers: { "Cache-Control": "no-store" } });
 });

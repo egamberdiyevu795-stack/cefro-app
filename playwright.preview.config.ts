@@ -14,6 +14,7 @@ import { examPromptSnoozed } from "./e2e/exam-prompt-state";
 process.env.PART_1_1_LIVE = "false";
 process.env.PART_1_2_LIVE = "false";
 process.env.PART_3_LIVE = "false";
+process.env.DAY_PLAN = "off"; // the daily plan (27 Dec): the checked pages are the ones without it
 const PORT = Number(process.env.E2E_PREVIEW_PORT ?? 3150);
 process.env.E2E_PREVIEW = "1"; // read by the spec (the workers re-read this file)
 const executablePath =

@@ -1,6 +1,7 @@
 import { baselineOf, decodeSet, lesson6Passed, SET_IDS } from "./part1-1-practice";
 import { piece } from "./part1-1-pieces";
 import { msgs } from "./shared";
+import { PART11_V2_NEW } from "./part1-1-v2-copy";
 import type { LessonContext, LessonFlow } from "./types";
 
 /**
@@ -26,9 +27,10 @@ export function beatsLesson2(ctx: Pick<LessonContext, "answers" | "finished">): 
 
 export const PART11_LESSON_6: LessonFlow = {
   step: "part-1-1-lesson-6",
-  title: "Part 1.1 · 6-dars",
+  title: "Part 1.1 · 7-dars",
   number: 6,
-  next: { href: "/learn/part-1-1-lesson-7", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
+  // v2 (28 Dec): the last Part 1.1 lesson (the AI test moved to after lesson 2). On to Part 1.2 once Umid names the button.
+  next: { href: PART11_V2_NEW.finalButton ? "/learn/part-1-2-lesson-0" : "/dashboard", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
   // P1.2-U3: the header says "Mavzu" (the default), as in Parts 1.2, 2 and 3.
   cardLabel: "Mavzu",
   screens: [
@@ -86,7 +88,7 @@ export const PART11_LESSON_6: LessonFlow = {
     {
       id: "p11-6-done",
       finish: true,
-      button: () => "7-darsga o’tish",
+      button: () => PART11_V2_NEW.finalButton || "Bosh sahifaga",
       retry: { label: "Yana urinish", screenId: "p11-6-final", when: (ctx) => !lesson6Passed(ctx) },
       // The first message depends on the final test (no claim the student hasn't just shown).
       items: (ctx) => [

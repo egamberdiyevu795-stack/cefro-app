@@ -71,12 +71,14 @@ const PASS5 = hiddenId([[true, true, 0], [true, true, 0], [true, true, 0], [true
 
 describe("Part 1.1 lessons 4–6: registration and map", () => {
   it("registers lessons 4, 5 and 6 with their titles, numbers and next links", () => {
-    expect(ALL.map((s) => flow(s).title)).toEqual(["Part 1.1 · 4-dars", "Part 1.1 · 4-dars", "Part 1.1 · 5-dars", "Part 1.1 · 6-dars"]);
+    expect(ALL.map((s) => flow(s).title)).toEqual(["Part 1.1 · 5-dars", "Part 1.1 · 5-dars", "Part 1.1 · 6-dars", "Part 1.1 · 7-dars"]);
     expect(ALL.map((s) => flow(s).number)).toEqual([4, 4, 5, 6]);
     expect(flow(G2[0]).next).toMatchObject({ href: `/learn/${L4B}`, small: { href: "/dashboard" } });
     expect(flow(L4B).next).toMatchObject({ href: "/learn/part-1-1-lesson-5", small: { href: "/dashboard" } });
     expect(flow(G2[1]).next).toMatchObject({ href: "/learn/part-1-1-lesson-6", small: { href: "/dashboard" } });
-    expect(flow(G2[2]).next).toMatchObject({ href: "/learn/part-1-1-lesson-7", small: { label: "To’liq baho olish: Part 1 mock" } });
+    // v2 (28 Dec): lesson 6 (7-dars) is the last; to Home until Umid names the button to Part 1.2.
+    expect(flow(G2[2]).next).toMatchObject({ href: "/dashboard", small: { label: "To’liq baho olish: Part 1 mock" } });
+    expect(flow(G2[2]).screens.at(-1)?.button?.(ctx())).toBe("Bosh sahifaga");
     expect(flow(G2[0]).cardLabel).toBe("Savol");
     expect(flow(G2[2]).cardLabel).toBe("Mavzu");
     for (const s of ALL) {
@@ -85,11 +87,11 @@ describe("Part 1.1 lessons 4–6: registration and map", () => {
       const ids = flow(s).screens.map((sc) => sc.id);
       expect(new Set(ids).size).toBe(ids.length);
     }
-    expect(PART11_MAP.map((l) => l.step)).toEqual(["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-3", ...ALL, "part-1-1-lesson-7"]);
+    expect(PART11_MAP.map((l) => l.step)).toEqual(["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-7", "part-1-1-lesson-3", ...ALL]);
   });
-  it("lesson 3's last button goes to lesson 4", () => {
+  it("lesson 3's last button goes to lesson 4 (5-dars since v2)", () => {
     const last = flow("part-1-1-lesson-3").screens.at(-1)!;
-    expect(last.button?.(ctx())).toBe("4-darsga o’tish");
+    expect(last.button?.(ctx())).toBe("5-darsga o’tish");
     expect(flow("part-1-1-lesson-3").next.href).toBe("/learn/part-1-1-lesson-4a");
   });
   it("lesson 4 is two lessons of 14 and 12 screens; only the first question is said with its text visible", () => {

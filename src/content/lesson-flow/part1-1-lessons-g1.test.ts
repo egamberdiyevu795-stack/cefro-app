@@ -39,7 +39,8 @@ const ctx = (answers: Record<string, string> = {}, mistakes: Record<string, numb
 });
 
 const flow = (step: string) => getLessonFlow(step)!;
-const G1_STEPS = PART11_STEPS.slice(0, 4);
+// v2 (28 Dec): the free AI test (part-1-1-lesson-7) now comes after lesson 2 in PART11_STEPS; these are lessons 0–3 by name.
+const G1_STEPS = ["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-3"];
 const LESSONS = G1_STEPS.map(flow);
 
 /** Everything a student can read in lessons 0–3: every screen under several answers, buttons, and the piece data. */
@@ -71,11 +72,11 @@ function everything(): string {
 describe("Part 1.1 lessons 0–3: registration", () => {
   it("has the four lessons with their titles, numbers and next links", () => {
     expect(LESSONS.map((f) => f.step)).toEqual(G1_STEPS);
-    expect(LESSONS.map((f) => f.title)).toEqual(["Part 1.1 · 0-dars", "Part 1.1 · 1-dars", "Part 1.1 · 2-dars", "Part 1.1 · 3-dars"]);
+    expect(LESSONS.map((f) => f.title)).toEqual(["Part 1.1 · 0-dars", "Part 1.1 · 1-dars", "Part 1.1 · 2-dars", "Part 1.1 · 4-dars"]);
     expect(LESSONS.map((f) => f.number)).toEqual([0, 1, 2, 3]);
     expect(LESSONS[0].next.href).toBe("/learn/part-1-1-lesson-1");
     expect(LESSONS[1].next).toMatchObject({ href: "/learn/part-1-1-lesson-2", small: { href: "/dashboard" } });
-    expect(LESSONS[2].next).toMatchObject({ href: "/learn/part-1-1-lesson-3", small: { href: "/dashboard" } });
+    expect(LESSONS[2].next).toMatchObject({ href: "/learn/part-1-1-lesson-7", small: { href: "/dashboard" } });
     expect(LESSONS[3].next).toMatchObject({ href: "/learn/part-1-1-lesson-4a", small: { href: "/dashboard" } });
     for (const f of LESSONS) expect(LESSON_FLOWS.includes(f)).toBe(true);
   });
@@ -93,15 +94,16 @@ describe("Part 1.1 lessons 0–3: registration", () => {
       ["0-dars", "Part 1.1 haqida", 1],
       ["1-dars", "Ikki sir", 3],
       ["2-dars", "Javob formulasi", 6],
-      ["3-dars", "5 ta kuchli tuzilma", 8],
-      ["4-dars", "Uy, shahar, ustoz", 8],
-      ["4-dars", "Kundalik hayot, ovqat", 7],
-      ["5-dars", "Imtihon kuni qoidalari", 2],
-      ["6-dars", "Mashq va yakuniy sinov", 8],
-      ["7-dars", "Yakuniy sinov", undefined],
+      ["3-dars", "Bepul AI sinov", undefined],
+      ["4-dars", "5 ta kuchli tuzilma", 7],
+      ["5-dars", "Uy, shahar, ustoz", 8],
+      ["5-dars", "Kundalik hayot, ovqat", 7],
+      ["6-dars", "Imtihon kuni qoidalari", 2],
+      ["7-dars", "Mashq va yakuniy sinov", 8],
     ]);
     expect(previousLesson("part-1-1-lesson-0")).toBeNull();
-    expect(previousLesson("part-1-1-lesson-3")).toBe("part-1-1-lesson-2");
+    expect(previousLesson("part-1-1-lesson-7")).toBe("part-1-1-lesson-2");
+    expect(previousLesson("part-1-1-lesson-3")).toBe("part-1-1-lesson-7");
   });
 });
 

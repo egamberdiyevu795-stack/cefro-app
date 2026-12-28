@@ -80,7 +80,7 @@ export function partSourceOfAttempt(part: ExamPartId, attempt: AttemptView, teac
 /** The caller's own mock as the result page reads it. 404 (`mock_not_found`) for anyone else's. */
 export async function getMockResult(userId: string, mockId: string, now = Date.now()): Promise<MockResultSource> {
   const mock = await getMock(userId, mockId, now);
-  const done = (await readLessonProgress(userId)).done;
+  const { done, plan } = await readLessonProgress(userId);
   const attempts = new Map(
     await Promise.all(
       mock.parts.flatMap((p) => (p.attemptId ? [getAttemptViewForUser(userId, p.attemptId).then((view) => [p.part, view] as const)] : [])),
@@ -97,5 +97,5 @@ export async function getMockResult(userId: string, mockId: string, now = Date.n
     return partSourceOfAttempt(p.part, attempt, ratings.get(attempt.id) ?? null, { done });
   });
 
-  return { id: mock.id, status: mock.status, createdAt: mock.createdAt, finishedAt: mock.finishedAt, parts, teacherLevel: await teacherLevelOfOwnMock(mock.id), place: placeOfMock(mock.classMockId) };
+  return { id: mock.id, status: mock.status, createdAt: mock.createdAt, finishedAt: mock.finishedAt, parts, teacherLevel: await teacherLevelOfOwnMock(mock.id), place: placeOfMock(mock.classMockId), scorePlan: plan?.points ?? null };
 }

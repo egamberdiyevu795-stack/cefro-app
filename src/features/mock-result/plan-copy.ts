@@ -1,0 +1,14 @@
+/** The mock result against the score plan. DRAFT Uzbek lines: Umid to approve. */
+export const MOCK_PLAN_COPY = {
+  goal: "maqsad",
+  recommended: "tavsiya",
+  reached: "Maqsadingizga yetdingiz",
+  toGoal: (n: number) => `Maqsadgacha ${n} ball`,
+  toSpare: (n: number) => `Zaxira uchun yana ${n} ball`,
+  adviceTitle: (part: string, n: number) => `${part} dan yana ${n} ball oling`,
+  adviceResult: (score: number, level: string | null) => `Shunda speaking balingiz ${score} bo’ladi${level ? `, ya’ni ${level}` : ""}.`,
+  learn: (n: number) => (n > 1 ? "Gaplarni o’rganish" : "Gapni o’rganish"),
+  details: "Batafsil ko’rish",
+  retry: (part: string) => `${part} ni qayta topshirish`,
+  parts: "Qismlar bo’yicha",
+} as const;

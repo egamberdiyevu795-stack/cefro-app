@@ -78,6 +78,8 @@ export interface MockResultSource {
   parts: MockPartSource[];
   /** The level a teacher gave the whole mock (docs/v1-plan.md, step 6); absent or null: not rated. Shown beside CEFRO's, never instead. */
   teacherLevel?: EstimatedLevel | null;
+  /** The student's own score plan ("5-4-3-3", score-plan.ts); absent or null: none chosen yet. */
+  scorePlan?: string | null;
   /** "Sinfda" (taken on a teacher's exam laptop) or "Uyda". Absent: not said (the demo mock). */
   place?: "in_class" | "at_home";
 }

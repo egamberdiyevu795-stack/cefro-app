@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { audit } from "./audit";
 
 /*
- * "Sizning rejangiz" on the mock result, and the teacher report on a part's own result page, at 360 px (Umid, 6 Dec).
+ * The student's own score plan on the mock result, and the teacher report on a part's own result page, at 360 px (Umid, 6 Dec).
  * Demo mode: nothing is sent to the server. Screenshots go to test-results/mock-plan/.
  */
 const RESULT = "/practice/mock/demo-mock?mock=1";
@@ -12,36 +12,31 @@ test.beforeEach(async ({ page }) => {
   page.on("request", (r) => expect(new URL(r.url()).pathname.startsWith("/api/"), `no API call: ${r.url()}`).toBe(false));
 });
 
-test("the plan card sits at the top: good parts ticked, weak parts in order, raw points to the next level", async ({ page }) => {
-  await page.goto(RESULT);
-  const plan = page.getByTestId("mock-plan");
-  await expect(plan.getByRole("heading", { name: "Sizning rejangiz" })).toBeVisible();
-  // The score card comes first, the plan right under it (not above the score), then the four parts.
-  const [p, l, rows] = [await plan.boundingBox(), await page.getByTestId("mock-level").boundingBox(), await page.getByTestId("mock-parts").boundingBox()];
-  expect(l!.y).toBeLessThan(p!.y);
-  expect(p!.y).toBeLessThan(rows!.y);
-  await expect(page.getByTestId("plan-next")).toHaveText(/^(B1|B2|C1) gacha \d+ ball$/);
-  const good = page.getByTestId("plan-good"); // one line: "Part 1.1 · 1.2 · 2: maqsadda"
-  await expect(good).toHaveText(/^Part [\d.]+( · [\d.]+)*: maqsadda$/);
-  await expect(good.getByTestId("plan-lessons")).toHaveCount(0); // parts on target have no lesson
-  await expect(plan.getByTestId("reason-flag")).toHaveCount(0); // "Bu noto’g’ri" stays on each part page
-  // The teacher report replaces the per-part steps on the mock page (task C, 21 Dec): ONE card, its title names the part;
-  // its lesson button opens that part's course page at the lesson; the other parts' problems are collapsed, each named.
-  await expect(page.getByTestId("plan-steps")).toHaveCount(0);
-  const report = page.getByTestId("teacher-report");
-  await expect(report).toHaveCount(1);
-  await expect(report.getByRole("heading")).toHaveText(/^Part [\d.]+ · Asosiy to‘siq$/);
-  await expect(report.getByRole("link", { name: /^\d+-dars: / }).first()).toHaveAttribute("href", /dars=part-.*mock=1|mock=1.*dars=part-/);
-  for (const item of await report.locator("[data-report-item]").all()) await expect(item.getByRole("button")).toHaveText(/^Part [\d.]+ · /);
+test("the mock result follows the student's own plan: score and goal, the one part to raise, then the parts", async ({ page }) => {
+  await page.goto(`${RESULT}&reja=5-4-3-3`);
+  const [level, advice, rows] = [page.getByTestId("mock-level"), page.getByTestId("mock-advice"), page.getByTestId("mock-parts")];
+  await expect(level).toContainText("maqsad 54");
+  await expect(page.getByTestId("plan-next")).toHaveText("B2 gacha 1 ball");
+  await expect(advice.getByRole("heading")).toHaveText("Part 1.1 dan yana 1 ball oling");
+  await expect(advice).toContainText("Shunda speaking balingiz 51 bo’ladi, ya’ni B2.");
+  await expect(page.getByTestId("part-to-goal")).toHaveText(["Maqsadgacha 2 ball", "Maqsadgacha 1 ball"]);
+  expect((await level.boundingBox())!.y).toBeLessThan((await advice.boundingBox())!.y);
+  expect((await advice.boundingBox())!.y).toBeLessThan((await rows.boundingBox())!.y);
   await expect(page.getByTestId("mock-fix")).toHaveCount(0);
+  await expect(page.getByTestId("reason-flag")).toHaveCount(0); // "Bu noto’g’ri" stays on each part page
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await audit(page, 1);
   await page.screenshot({ path: "test-results/mock-plan/plan-360.png", fullPage: true });
+
+  // Another plan, another part.
+  await page.goto(`${RESULT}&reja=3-3-4-4`);
+  await expect(advice).toHaveAttribute("data-part", "2");
+  await expect(advice.getByRole("link").first()).toHaveAttribute("href", /mock=1/);
 });
 
 test("a weak part's own page: the teacher report alone says why and what to do, above the questions", async ({ page }) => {
   await page.goto(RESULT);
-  const label = (await page.getByTestId("teacher-report").getByRole("heading").innerText())!;
+  const label = (await page.getByTestId("mock-advice").getByRole("heading").innerText())!;
   const part = label.match(/^Part ([\d.]+)/)![1];
   await page.getByTestId("part-details").nth(["1.1", "1.2", "2", "3"].indexOf(part)).click();
   await expect(page).not.toHaveURL(new RegExp(RESULT.split("?")[0].replaceAll("/", "\\/")), { timeout: 20_000 }); // the mock page has a report too

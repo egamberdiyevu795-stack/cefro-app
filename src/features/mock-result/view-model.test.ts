@@ -360,3 +360,33 @@ describe("which part the mock's advice leads with (27 Dec)", () => {
     expect(partToRaise(await withBands([5, 5, 5, 6]))).toBeNull();
   });
 });
+
+describe("the student's own score plan (Umid, 28 Dec)", () => {
+  const view = async (scorePlan: string | null) => buildMockResultView({ ...(await demoMockResult()), scorePlan });
+
+  it("leads with a part below their plan: the demo bands are 3, 3, 3 and 4", async () => {
+    expect((await view("5-3-3-4")).advice?.part).toBe("1.1");
+    expect((await view("3-4-3-4")).advice?.part).toBe("1.2");
+    expect((await view("3-3-4-4")).advice?.part).toBe("2");
+    expect((await view("3-3-3-5")).advice?.part).toBe("3");
+  });
+
+  it("says what the next point brings, and names the level only when it is a new one", async () => {
+    const { advice, total, goal } = await view("5-4-3-3");
+    expect(total).toMatchObject({ raw: 13, score: 49, level: "B1", headline: "B2 gacha 1 ball" });
+    expect(goal).toEqual({ own: true, score: 54 });
+    expect(advice).toMatchObject({ points: 1, result: { score: 51, level: "B2" } });
+  });
+
+  it("a goal nobody chose is never called theirs", async () => {
+    expect((await view(null)).goal).toEqual({ own: false, score: 54 });
+    expect((await view("9-9-9-9")).goal.own).toBe(false); // a damaged plan is no plan
+  });
+
+  it("says the goal is reached, or how many points are left inside the same level", () => {
+    const line = (bands: [number, number, number, number], scorePlan: string | null) => buildMockResultView({ ...source(four(bands)), scorePlan }).total?.headline ?? null;
+    expect(line([5, 4, 3, 3], "5-4-3-3")).toBe("Maqsadingizga yetdingiz");
+    expect(line([5, 4, 3, 2], "5-4-3-3")).toBe("Maqsadgacha 1 ball"); // 51, B2 already
+    expect(line([5, 4, 3, 2], null)).toBe("Zaxira uchun yana 1 ball");
+  });
+});

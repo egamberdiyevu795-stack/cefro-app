@@ -29,6 +29,12 @@ describe("the trail of visited pages", () => {
     expect(pop(t, "/never-seen", null)).toEqual({ urls: ["/never-seen"], at: 0 });
   });
 
+  it("a random topic goes back to the part it was picked from: the page that picked it only redirects", () => {
+    const t = push(push(push(start, "/practice?part=2"), "/practice/random/2"), "/practice/speaking/x");
+    expect(t).toEqual({ urls: ["/practice?part=2", "/practice/speaking/x"], at: 1 });
+    expect(backTarget("/practice/speaking/x", before(t), { href: "/practice", label: "Mashq" })).toEqual({ href: "/practice?part=2", label: "Part 2", visited: true });
+  });
+
   it("a page that changes its own address stays in its place", () => {
     const t = push(push(start, "/learn"), "/learn/part-2-lesson-1?at=end");
     expect(arrive(t, "/learn/part-2-lesson-1", { stamp: 1, popped: false, replacing: false })).toEqual({ urls: ["/learn", "/learn/part-2-lesson-1"], at: 1 });

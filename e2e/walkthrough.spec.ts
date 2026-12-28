@@ -73,3 +73,20 @@ test("Mashq: a part opens its own screen, a topic goes back to that part, and th
   await page.getByTestId("back-link").click();
   await expect(page.getByTestId("practice-part")).toHaveCount(4);
 });
+
+test("Mashq: a random topic goes back to its part, with the back link and with the phone's own back button", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/practice?mock=1");
+  await page.locator("#part-2").getByTestId("part-link").click();
+  for (const back of ["link", "browser"] as const) {
+    await page.getByRole("link", { name: "Tasodifiy mavzu" }).click();
+    await expect(page).toHaveURL(/\/practice\/speaking\/b2-part2-/);
+    await expect(page.getByTestId("back-link")).toHaveText("Part 2");
+    if (back === "link") await page.getByTestId("back-link").click();
+    else await page.goBack();
+    await expect(page.getByTestId("part-screen")).toHaveAttribute("data-part", "2");
+    await expect(page.getByTestId("back-link")).toHaveText("Mashq");
+  }
+  await page.getByTestId("back-link").click();
+  await expect(page.getByTestId("practice-part")).toHaveCount(4);
+});

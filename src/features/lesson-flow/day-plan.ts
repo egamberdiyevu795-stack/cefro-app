@@ -1,6 +1,6 @@
 import { PART11_MAP, PART12_MAP, PART2_MAP, PART3_MAP, type MapLesson } from "@/content/lesson-flow/map";
 import { DAY_PLAN, PLAN_PART_ORDER, type PlanDay } from "@/content/lesson-flow/day-plan";
-import type { StartPart } from "@/content/lesson-flow/speaking-intro";
+import { UNKNOWN_START_PART, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 
 /*
@@ -102,9 +102,9 @@ export function partPlan(part: ExamPartId, raw: PlanInput): PartPlan {
 
 /**
  * The part the plan follows, as Home's lesson card picks it (home-lesson.ts): the student's choice; "unknown" ("I don't know
- * where to start"): Part 1.2 (Umid, 9 Dec); no choice: the part last worked on, else Part 1.2.
+ * where to start"): the default start, Part 1.1 (Umid, 28 Dec; was 1.2); no choice: the part last worked on, else the default.
  */
-export const DEFAULT_PART: ExamPartId = "1.2";
+export const DEFAULT_PART: ExamPartId = UNKNOWN_START_PART;
 
 export function chosenPart(start: StartPart | undefined, input: PlanInput): ExamPartId {
   if (start === "unknown") return DEFAULT_PART;

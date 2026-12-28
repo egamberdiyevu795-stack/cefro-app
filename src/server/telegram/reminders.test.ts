@@ -56,9 +56,9 @@ describe("which lesson a reminder links", () => {
     expect(nextLesson(null)).toEqual({ kind: "intro", step: "speaking-intro" });
     expect(nextLesson(JSON.stringify({ done: { intro: 1 }, resume: { "speaking-intro": resume(100) } }))).toEqual({ kind: "intro", step: "speaking-intro" });
   });
-  it("after the intro, the chosen part's first lesson (Part 1.2 when none was chosen)", () => {
-    expect(nextLesson(JSON.stringify({ done: { "speaking-intro": 1 }, resume: {} }))).toEqual({ kind: "part", step: "part-1-2-lesson-0", part: "1.2" });
-    expect(nextLesson(JSON.stringify({ done: { "speaking-intro": 1 }, resume: {}, start: { part: "unknown", at: 5 } }))).toMatchObject({ step: "part-1-2-lesson-0" });
+  it("after the intro, the chosen part's first lesson (Part 1.1 when none was chosen)", () => {
+    expect(nextLesson(JSON.stringify({ done: { "speaking-intro": 1 }, resume: {} }))).toEqual({ kind: "part", step: "part-1-1-lesson-0", part: "1.1" });
+    expect(nextLesson(JSON.stringify({ done: { "speaking-intro": 1 }, resume: {}, start: { part: "unknown", at: 5 } }))).toMatchObject({ step: "part-1-1-lesson-0" });
     expect(nextLesson(JSON.stringify({ done: { "speaking-intro": 1 }, resume: {}, start: { part: "3", at: 5 } }))).toEqual({ kind: "part", step: "part-3-lesson-0", part: "3" });
   });
   it("an unfinished lesson wins: the one opened last", () => {

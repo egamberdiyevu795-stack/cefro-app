@@ -16,7 +16,7 @@ const PASSWORD = "correct horse battery staple";
 const run = Date.now();
 
 const PAGES = [
-  { url: "/", heading: "Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling", black: "Birinchi darsni boshlash" },
+  { url: "/", heading: "Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling", black: "Bepul boshlash" },
   { url: "/login", heading: "Xush kelibsiz", black: "Kirish" },
   { url: "/register", heading: "Natijalaringizni saqlang", black: "Hisob ochish" },
 ] as const;
@@ -102,7 +102,7 @@ async function audit(page: Page, url: string, black: string, size: (typeof SIZES
     expect(column.width).toBeGreaterThan(448);
     expect(column.width).toBeLessThanOrEqual(1024);
     // Two columns: the steps card sits to the right of the black button, not under it.
-    const start = await page.getByRole("link", { name: "Birinchi darsni boshlash" }).boundingBox();
+    const start = await page.getByRole("link", { name: "Bepul boshlash" }).boundingBox();
     const steps = await page.locator("section[aria-labelledby=how-it-works]").boundingBox();
     expect(steps!.x).toBeGreaterThan(start!.x + start!.width);
   } else {
@@ -164,12 +164,13 @@ test("Namuna natijani ko’rish is mock mode only and opens the real demo result
   await expect(page.getByTestId("demo-label")).toBeVisible();
 });
 
-test("home links: Birinchi darsni boshlash and Sign in (mock mode keeps ?mock=1)", async ({ page }) => {
+test("home links: Bepul boshlash and Kirish (Umid, 28 Dec; mock mode keeps ?mock=1)", async ({ page }) => {
   for (const mock of PREVIEW ? [true] : [false, true]) {
     await page.goto(mock ? "/?mock=1" : "/");
     const q = mock ? "?mock=1" : "";
-    await expect(page.getByRole("link", { name: "Birinchi darsni boshlash" })).toHaveAttribute("href", `/learn/speaking-intro${q}`);
-    const signIn = page.getByRole("banner").getByRole("link", { name: "Kirish" });
+    await expect(page.getByRole("link", { name: "Bepul boshlash" })).toHaveAttribute("href", `/register${q}`);
+    await expect(page.getByRole("banner").getByRole("link", { name: "Kirish" })).toHaveCount(0);
+    const signIn = page.getByRole("main").getByRole("link", { name: "Kirish" });
     await expect(signIn).toHaveAttribute("href", `/login${q}`);
     await signIn.click();
     await expect(page.getByRole("heading", { level: 1, name: "Xush kelibsiz" })).toBeVisible();

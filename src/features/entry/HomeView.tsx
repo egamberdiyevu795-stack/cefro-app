@@ -1,7 +1,6 @@
 import { Card, Icon, Notice, PillButton, StatRow } from "@/components/ds";
-import { mockLink } from "@/features/demo/demo-mode";
 import { DEMO_HREF, HOME, entryHref, examStatus } from "@/features/entry/content";
-import { EntryFrame, EntryHeaderLink, EntryHeading } from "@/features/entry/EntryFrame";
+import { EntryFrame, EntryHeading } from "@/features/entry/EntryFrame";
 import { SampleResult } from "@/features/entry/SampleResult";
 import { ACCOUNT_DELETED } from "@/features/settings/deleted";
 
@@ -26,7 +25,7 @@ import { ACCOUNT_DELETED } from "@/features/settings/deleted";
 export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean }) {
   const status = examStatus();
   return (
-    <EntryFrame mock={mock} width="wide" headerEnd={<EntryHeaderLink href={entryHref("/login", { mock })} prefetch>{HOME.signIn}</EntryHeaderLink>}>
+    <EntryFrame mock={mock} width="wide">
       {deleted && (
         <Notice data-testid="account-deleted" className="bg-card font-medium shadow-card">
           {ACCOUNT_DELETED}
@@ -47,9 +46,15 @@ export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean })
               so a tap opens it at once instead of waiting for the server (Stockholm, via Hong Kong) on mobile data; it also
               wakes the server before the visitor taps.
             */}
-            {/* Owner, 11–12 Dec: a visitor does the first lesson before signing up; sign-up comes after its last screen. */}
-            <PillButton href={mockLink("/learn/speaking-intro", mock)} size="lg" className="w-full" prefetch>
+            {/*
+              Umid, 28 Dec: two clear ways on. "Bepul boshlash" opens the sign-up page, which also lets a visitor look around the
+              app without an account; "Kirish" is for returning students (it was a small link at the top, easy to miss).
+            */}
+            <PillButton href={entryHref("/register", { mock })} size="lg" className="w-full" prefetch>
               {HOME.start}
+            </PillButton>
+            <PillButton href={entryHref("/login", { mock })} variant="light" size="lg" className="w-full" prefetch>
+              {HOME.signIn}
             </PillButton>
             {mock && (
               <PillButton href={DEMO_HREF} variant="light" size="lg" className="w-full">

@@ -53,7 +53,7 @@ describe("signed-out home", () => {
       ["O’z so’zlaringizni ko’ring", "Nima yaxshi chiqdi va nimani yaxshilash kerak."],
       ["Bitta narsani tuzating, keyin qayta urining", "Natija berdimi, ko’ring."],
     ]);
-    for (const words of ["CEFRO", "Kirish", HOME.eyebrow, HOME.heading, HOME.line, "Birinchi darsni boshlash", ...HOME.steps.flatMap((s) => [s.title, s.detail])]) {
+    for (const words of ["CEFRO", "Kirish", HOME.eyebrow, HOME.heading, HOME.line, "Bepul boshlash", ...HOME.steps.flatMap((s) => [s.title, s.detail])]) {
       expect(page).toContain(words);
     }
     // One icon per step.
@@ -70,29 +70,26 @@ describe("signed-out home", () => {
     expect(page).not.toMatch(/Passed|Failed|under 18|under-18|18 or older|\bfree\b|rating|review|testimonial|students|★/i);
   });
 
-  it("one black button (Birinchi darsni boshlash, to the intro lesson, no account needed); no Hisob yaratish, no demo link in normal use", async () => {
+  it("two ways on (Umid, 28 Dec): the black Bepul boshlash to the sign-up page and a light Kirish; no lesson first, no demo link in normal use", async () => {
     const markup = await render(HomePage(props()));
     expect(markup.match(BLACK) ?? []).toHaveLength(1);
     const tag = (label: string) => new RegExp(`<a\\b[^>]*>${label}</a>`).exec(markup)?.[0] ?? "";
-    expect(tag("Birinchi darsni boshlash")).toMatch(/href="\/learn\/speaking-intro"/);
-    expect(tag("Birinchi darsni boshlash")).toContain("bg-primary");
-    expect(markup).not.toContain("Hisob yaratish");
-    expect(markup).not.toContain('href="/register"');
+    expect(tag("Bepul boshlash")).toMatch(/href="\/register"/);
+    expect(tag("Bepul boshlash")).toContain("bg-primary");
+    expect(tag("Kirish")).toMatch(/href="\/login"/);
+    expect(tag("Kirish")).not.toContain("bg-primary");
+    expect(markup).not.toContain("/learn/speaking-intro");
     // Normal use shows only the visitor's own work: no demo result link (mock mode keeps it, below).
     expect(markup).not.toContain(HOME.demo);
     expect(markup).not.toContain("demo=");
-    // The small grey Sign in in the top row (muted, underlined, never black).
-    const signIn = /<header\b[\s\S]*?<\/header>/.exec(markup)?.[0] ?? "";
-    const link = /<a\b[^>]*>Kirish<\/a>/.exec(signIn)?.[0] ?? "";
-    expect(link).toContain('href="/login"');
-    expect(link).toMatch(/class="[^"]*\btext-fg-muted\b[^"]*\bunderline\b/);
-    expect(link).toContain("min-h-11");
-    expect(signIn).not.toContain("bg-primary");
+    // Kirish is a button now, not a small link in the top row.
+    const header = /<header\b[\s\S]*?<\/header>/.exec(markup)?.[0] ?? "";
+    expect(header).not.toContain(">Kirish<");
   });
 
-  it("mock mode: the first lesson and Sign in keep ?mock=1; a grey Namuna natijani ko’rish opens a demo result with ?mock=1", async () => {
+  it("mock mode: Bepul boshlash and Kirish keep ?mock=1; a grey Namuna natijani ko’rish opens a demo result with ?mock=1", async () => {
     const markup = await render(HomePage(props({ mock: "1" })));
-    expect(markup).toContain('href="/learn/speaking-intro?mock=1"');
+    expect(markup).toContain('href="/register?mock=1"');
     expect(markup).toContain('href="/login?mock=1"');
     expect(markup.match(BLACK) ?? []).toHaveLength(1);
     expect(DEMO_HREF).toBe("/result?demo=demo-5&mock=1");
@@ -217,6 +214,14 @@ describe("sign in and Hisob ochish", () => {
     expect(black).toHaveLength(1);
     expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Kirish<\/button>/);
     expect(markup).toContain('href="/register?next=%2Fhistory"');
+  });
+
+  it("Hisob ochish lets a visitor look around without an account (Umid, 28 Dec), only from the plain page, not from a locked step", async () => {
+    const plain = await render(RegisterPage(props()));
+    expect(/<a\b[^>]*data-testid="register-guest"[^>]*>/.exec(plain)?.[0]).toContain('href="/dashboard"');
+    expect(text(plain)).toContain(REGISTER.guestLink);
+    expect(await render(RegisterPage(props({ next: "/learn/part-2-lesson-2" })))).not.toContain("register-guest");
+    expect(await render(RegisterPage(props({ mock: "1" })))).toContain('href="/dashboard?mock=1"');
   });
 
   it("Hisob ochish: Natijalaringizni saqlang, email and password only (no name) with its hint, the black Hisob ochish, Hisobingiz bormi? Kirish", async () => {

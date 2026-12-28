@@ -107,16 +107,20 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
 
 });
 
-test("a visitor with no account does the intro first, signs up after picking a part, and lands on Home with that part first", async ({ page }) => {
+test("a visitor looks around without an account, does the intro from Home, signs up after picking a part, and lands on Home with that part first", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.92.${run % 250}.9` });
+  // Umid, 28 Dec: Bepul boshlash → the sign-up page → "look around" → Home as a guest, where the intro is the first lesson.
   await page.goto("/");
-  await page.getByRole("link", { name: "Birinchi darsni boshlash" }).click();
-  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
-  // ✕ on the first screen is never a dead end: a visitor goes back to the landing page.
+  await page.getByRole("link", { name: "Bepul boshlash" }).click();
+  await expect(page).toHaveURL(/\/register$/);
+  await page.getByTestId("register-guest").click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByTestId("guest-card")).toBeVisible();
+  await page.goto("/learn/speaking-intro");
+  // ✕ on the first screen is never a dead end: Home, where the guest was.
   await page.getByTestId("lesson-exit").click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.getByRole("link", { name: "Birinchi darsni boshlash" }).click();
-  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/learn/speaking-intro");
   await next(page); // the question is the second screen (24 Dec)
   await page.getByTestId("option-si-6-easiest-p11").click();
   await expect(page.getByText(/^To‘ppa-to‘g‘ri/)).toBeVisible();

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { cx } from "@/components/ds/cx";
+import * as styles from "@/components/ds/styles";
 import { Card, DemoLabel } from "@/components/ds";
 import { AuthForm } from "@/features/account/AuthForm";
 import { TelegramLoginButton } from "@/features/account/TelegramLoginButton";
@@ -58,6 +61,19 @@ export default async function Page(props: PageProps<"/register">) {
         )}
       </Card>
       <EntrySwitch text={REGISTER.switchText} link={REGISTER.switchLink} href={entryHref("/login", { next: query.next === undefined ? "/" : next, mock })} />
+      {/*
+        Umid, 28 Dec: a visitor may look around the app before opening an account. Only from the plain sign-up page: a student
+        sent here by a locked step (`?next=`, the second lesson, an AI check, a mock) is asked for the account there.
+      */}
+      {query.next === undefined && (
+        <Link
+          href={mockLink("/dashboard", mock)}
+          className={cx("mx-auto inline-flex min-h-11 items-center gap-1 px-2 text-body font-medium text-fg-muted underline underline-offset-4", styles.FOCUS_RING)}
+          data-testid="register-guest"
+        >
+          {REGISTER.guestLink}
+        </Link>
+      )}
     </EntryFrame>
   );
 }

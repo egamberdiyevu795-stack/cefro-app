@@ -61,6 +61,8 @@ export default async function FullMockPage(props: PageProps<"/practice/mock">) {
   const lock = await practiceLockFor(userId, inProgress ? "resume_mock" : "mock");
   // A student with 0 mocks left goes to the paywall (a mock already started is always finished). `mocksLeft` is null until a balance exists.
   const balance = await getMockAccess(userId);
+  // A visitor without an account is asked to open one first (Umid, 28 Dec), not sent to the prices.
+  if (!inProgress && lock === "scoring_needs_account") redirect(`/register?${new URLSearchParams({ next: "/practice/mock" })}`);
   if (!inProgress && balance.mocksLeft === 0) redirect("/pricing?sabab=mock");
   const finished = inProgress?.parts.filter((p) => p.attemptId).map((p) => p.part) ?? [];
   const todo = remainingParts(finished.map((part) => ({ part })));

@@ -21,6 +21,9 @@ export interface Trail {
   at: number;
 }
 
+/** "Tasodifiy mavzu" (`/practice/random/2`) only picks a topic and redirects to it, in the same history entry: never a page the student was on. */
+const isRedirect = (url: string | undefined) => url !== undefined && /^\/practice\/random\//.test(url);
+
 /**
  * The trail after arriving at `url`. `stamp`: the place this history entry already had (back, forward, reload), if any.
  * `popped`: the browser moved through its history. `replacing`: the last entry was replaced, not left behind.
@@ -40,7 +43,7 @@ export function arrive(trail: Trail, url: string, move: { stamp: number | null; 
     return forward >= 0 ? { urls, at: forward } : { urls: [url], at: 0 };
   }
   if (urls[at] === url) return trail;
-  const kept = [...urls.slice(0, move.replacing ? at : at + 1), url].slice(-MAX);
+  const kept = [...urls.slice(0, move.replacing || isRedirect(urls[at]) ? at : at + 1), url].slice(-MAX);
   return { urls: kept, at: kept.length - 1 };
 }
 

@@ -151,8 +151,8 @@ test("Part 1.1 lesson 4: build, say twice and a hidden round for each part; hone
   await next(page);
   await onScreen(page, "p11-4-done");
   await expect(page.getByText("✓ Tabriklayman! Eng ko’p so’raladigan 10 ta savolga o’z javoblaringiz tayyor.")).toBeVisible();
-  await expect(page.getByText("buni 6-darsda mashq qilamiz.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("link", { name: "5-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-1-lesson-5/);
+  await expect(page.getByText("buni 7-darsda mashq qilamiz.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "6-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-1-lesson-5/);
   await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
   await page.getByTestId("lesson-my-answers").click();
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) await expect(page.getByTestId(`my-answer-${n}`)).toHaveAttribute("data-built", "true");
@@ -186,7 +186,7 @@ test("Part 1.1 lesson 5: eight rule cards, each opens its sheet; also on the che
   await page.getByRole("button", { name: "Yopish" }).click();
   await next(page);
   await expect(page.getByText("✓ Endi har qanday holatda nima qilishni bilasiz.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("link", { name: "6-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-1-lesson-6/);
+  await expect(page.getByRole("link", { name: "7-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-1-lesson-6/);
 });
 
 /** One set of three questions. */
@@ -274,7 +274,8 @@ test("Part 1.1 lesson 6: two practice sets with less help each time, the final t
   await next(page);
   await expect(page.getByText("✓ Tabriklayman! Part 1.1 darslari tugadi.")).toBeVisible();
   await expect(page.getByText("Endi sizda Part 1.1 uchun to’liq usul bor", { exact: false })).toBeVisible();
-  await expect(page.getByRole("link", { name: "7-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-1-lesson-7/);
+  // v2 (28 Dec): the last Part 1.1 lesson; Home until Umid names the button to Part 1.2.
+  await expect(page.getByRole("link", { name: "Bosh sahifaga" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
   await expect(page.getByRole("link", { name: "To’liq baho olish: Part 1 mock" })).toHaveAttribute("href", /\/practice\/mock/);
 });
 
@@ -289,7 +290,8 @@ test("the Part 1.1 map: lessons 0–7, the answers sheet; the Darslar tab links 
   await expect(page.getByTestId("lessons-map")).toContainText("Part 1.1");
   await expect(page.locator("[data-step]")).toHaveCount(9);
   await expect(page.locator("[data-step]").first()).toHaveAttribute("data-step", "part-1-1-lesson-0");
-  await expect(page.locator("[data-step]").last()).toHaveAttribute("data-step", "part-1-1-lesson-7");
+  await expect(page.locator("[data-step]").last()).toHaveAttribute("data-step", "part-1-1-lesson-6");
+  await expect(page.locator("[data-step]").nth(3)).toHaveAttribute("data-step", "part-1-1-lesson-7");
   await expect(page.locator('[data-step="part-1-1-lesson-0"]')).toHaveAttribute("data-state", "current");
   await expect(page.locator('[data-step="part-1-1-lesson-6"]')).toContainText("Mashq va yakuniy sinov");
   await page.getByTestId("map-my-answers").click();
@@ -302,14 +304,15 @@ test("the Part 1.1 map: lessons 0–7, the answers sheet; the Darslar tab links 
   await page.getByTestId("lesson-exit").click();
   await expect(page).toHaveURL(/part=1\.1/);
 
-  // Part 1 is one row in the Darslar tab; it opens a page with both halves, each linking to its map
+  // Part 1 is one row in the Darslar tab; it opens a page with both halves, each linking to its map. Lesson 0 (one screen
+  // since v2, 28 Dec) counts as done once opened above.
   await page.goto("/lessons?mock=1");
   await expect(page.getByTestId("course-part1")).toContainText("Part 1");
-  await expect(page.getByTestId("course-part1").getByTestId("part1-progress")).toHaveText("0 / 17 tugallandi · ~1 soat 25 daqiqa qoldi");
+  await expect(page.getByTestId("course-part1").getByTestId("part1-progress")).toHaveText("1 / 17 tugallandi · ~1 soat 25 daqiqa qoldi");
   await expect(page.getByTestId("course-part1").getByTestId("part11-lessons-link")).toHaveCount(0);
   await page.getByTestId("part1-lessons-link").click();
   await expect(page).toHaveURL(/\/learn\?part=1&mock=1$/);
-  await expect(page.getByTestId("part11-progress")).toHaveText("0 / 9 tugallandi · ~45 daqiqa qoldi");
+  await expect(page.getByTestId("part11-progress")).toHaveText("1 / 9 tugallandi · ~40 daqiqa qoldi");
   await expect(page.getByTestId("part12-progress")).toHaveText("0 / 8 tugallandi · ~40 daqiqa qoldi");
   await expect(page.getByTestId("part1-back")).toHaveAttribute("href", "/lessons?mock=1");
   await expect(page.getByTestId("part11-lessons-link")).toHaveAttribute("href", "/learn?part=1.1&mock=1");
@@ -322,13 +325,14 @@ test("Part 1.1 lesson 7 (owner switch off): the free self-check, then a note tha
   test.setTimeout(120_000);
   await page.clock.install();
   await page.goto("/learn/part-1-1-lesson-7?mock=1");
-  await expect(page.getByText("7-dars: yakuniy sinov.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Bitta to’plam, imtihondagidek 3 ta savol, ketma-ket.")).toBeVisible();
   await next(page);
   await onScreen(page, "p11-7-self");
   await set(page, 3);
   await next(page);
   await onScreen(page, "p11-7-done");
   await expect(page.getByText("AI bilan baholash hozircha ochiq emas.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Bosh sahifaga" })).toHaveAttribute("href", /^\/dashboard(\?|$)/);
+  // v2 (28 Dec): the test comes after lesson 2, so it leads on to the structures.
+  await expect(page.getByRole("link", { name: "4-darsga o’tish" })).toHaveAttribute("href", /\/learn\/part-1-1-lesson-3/);
   await expect(page.locator("body")).not.toContainText(/so’m|narx|to’lov/i);
 });

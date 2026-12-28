@@ -1,11 +1,12 @@
 import { STRUCTURES, needsSecondSet, piece, recallPassed, type StructureNo } from "./part1-1-pieces";
 import { msgs } from "./shared";
+import { newLine, PART11_V2_NEW } from "./part1-1-v2-copy";
 import type { Item, LessonFlow, Screen } from "./types";
 
 /**
  * Part 1.1, lesson 3 · 5 ta kuchli tuzilma (~8 min). One structure per screen group, the same 3 steps each: learn (meaning and
  * where it fits) → spot (the common mistake is a close wrong option) → your sentence (your own facts, said aloud). Then one
- * recall round with all five. The header counts "Tuzilma 1/5". The spot tasks use the adaptive rule across the five: 2 or
+ * recall round with all five (v2, 28 Dec: read aloud, then from memory; the first-letters round is cut). The header counts "Tuzilma 1/5". The spot tasks use the adaptive rule across the five: 2 or
  * fewer right on the first try → one rule card listing the five mistakes, then a second set of five new items (never a third).
  */
 
@@ -90,7 +91,7 @@ const roundScreen = (n: 1 | 2 | 3, intro: string, hints = false): Screen => ({
 
 export const PART11_LESSON_3: LessonFlow = {
   step: "part-1-1-lesson-3",
-  title: "Part 1.1 · 3-dars",
+  title: "Part 1.1 · 4-dars",
   number: 3,
   cardLabel: "Tuzilma",
   // Lesson 4 (Mening javoblarim) comes with the next part of Part 1.1: until then the last button goes home.
@@ -100,6 +101,7 @@ export const PART11_LESSON_3: LessonFlow = {
       id: "p11-3-1",
       button: () => "1-tuzilma",
       items: () => [
+        ...newLine(PART11_V2_NEW.structuresOpening),
         ...msgs("Mana A2 dan yuqori 5 ta tuzilma. Har biri ko’p savolga mos keladi, shuning uchun 5 tasi yetarli."),
         { kind: "card", lines: STRUCTURES.map((s) => ({ text: `${s.n} · ${s.n === 3 ? "…, which / who…" : s.title}` })) },
         ...msgs("Har bir javobda 1–2 tasi bo’lsa kifoya. Hammasini bitta javobga tiqmang."),
@@ -108,12 +110,11 @@ export const PART11_LESSON_3: LessonFlow = {
     ...STRUCTURES.flatMap((s) => structureScreens(s.n)),
     ...secondSet,
     roundScreen(1, "Endi besh gapingizni ovoz chiqarib o’qing."),
-    roundScreen(2, "Zo’r! Endi tuzilma so’zlarining faqat bosh harflari qoldi. Xotiradan aytib ko’ring."),
     roundScreen(3, "Oxirgi bosqich: tuzilma so’zlari yashirin, faqat sizning ma’lumotlaringiz va eslatmalar qoldi.", true),
     {
       id: "p11-3-done",
       finish: true,
-      button: () => "4-darsga o’tish",
+      button: () => "5-darsga o’tish",
       retry: { label: "Yana urinish", screenId: "p11-3-r3", when: (ctx) => !recallPassed(ctx) },
       items: (ctx) => [
         recallPassed(ctx)

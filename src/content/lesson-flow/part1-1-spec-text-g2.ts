@@ -5,7 +5,7 @@
  * word for word. "Izoh" notes are instructions, not student text, and are not here.
  */
 export const PART11_G2_SPEC_TEXT: readonly string[] = [
-  "4-darsga o’tish",
+  "5-darsga o’tish",
   "Endi eng ko’p so’raladigan 10 ta savolga o’zingizning javoblaringizni tayyorlaymiz.",
   "Bu tayyor javob emas. Bu — javobingizni kuchliroq qilish yo’llari. Har bir qism uchun o’zingizga yoqqan gapni tanlang va o’z ma’lumotlaringizni qo’ying.",
   "Qancha ko’p kuchli tuzilma ishlatsangiz, javobingiz shuncha kuchli. Muhimi: javob aynan savolga mos bo’lsin.",
@@ -27,9 +27,9 @@ export const PART11_G2_SPEC_TEXT: readonly string[] = [
   "Keyinroq davom etaman",
   "✓ Tabriklayman! Eng ko’p so’raladigan 10 ta savolga o’z javoblaringiz tayyor.",
   "10 ta javobingiz tayyor, lekin ba’zilari hali to’liq esda qolmadi, bu normal holat. “Mening javoblarim” varaqasini o’qib, yana bir marta urinib ko’ring.",
-  "Qolgan savollarga esa formula va 5 ta tuzilma bilan javob berasiz: buni 6-darsda mashq qilamiz.",
+  "Qolgan savollarga esa formula va 5 ta tuzilma bilan javob berasiz: buni 7-darsda mashq qilamiz.",
   "Keyingi darsda imtihon kuni qoidalari.",
-  "5-darsga o’tish",
+  "6-darsga o’tish",
   "Mening javoblarim",
   "Savol",
   "Imtihon kuni hamma narsa rejadagidek ketmasligi mumkin. Part 1.1 da har bir holatda nima qilishni hozir o’rgatib o’taman:",
@@ -57,7 +57,7 @@ export const PART11_G2_SPEC_TEXT: readonly string[] = [
   "Mashq: gapni ayting",
   "Yopish",
   "✓ Endi har qanday holatda nima qilishni bilasiz. Oxirgi qadam: mashq va yakuniy sinov.",
-  "6-darsga o’tish",
+  "7-darsga o’tish",
   "Endi hammasini birlashtiramiz: imtihondagidek 3 ta savol, ketma-ket.",
   "1 · Oson — 3 ta savol sizning 10 ta javobingizdan",
   "2 · O’rtacha — 1 tasi sizniki, 2 tasi yangi savol",

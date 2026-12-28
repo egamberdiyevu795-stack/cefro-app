@@ -109,7 +109,7 @@ export const PART11_LESSON_1: LessonFlow = {
       id: "p11-1-5",
       button: () => "Keyingisi",
       items: () => [
-        ...msgs("Bunday tuzilmalar ko’p emas: 5 tasini 3-darsda o’rganasiz."),
+        ...msgs("Bunday tuzilmalar ko’p emas: 5 tasini 4-darsda o’rganasiz."),
         p12piece({ type: "phrases", phrases: ["I have been living there for", "which is famous for", "historic"] }),
       ],
     },

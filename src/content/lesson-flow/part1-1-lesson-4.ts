@@ -66,7 +66,7 @@ const LATER = { label: "Keyinroq davom etaman", href: "/dashboard" };
 
 export const PART11_LESSON_4A: LessonFlow = {
   step: "part-1-1-lesson-4a",
-  title: "Part 1.1 · 4-dars",
+  title: "Part 1.1 · 5-dars",
   number: 4,
   next: { href: "/learn/part-1-1-lesson-4b", small: LATER },
   cardLabel: "Savol",
@@ -101,7 +101,7 @@ export const PART11_LESSON_4A: LessonFlow = {
 
 export const PART11_LESSON_4B: LessonFlow = {
   step: "part-1-1-lesson-4b",
-  title: "Part 1.1 · 4-dars",
+  title: "Part 1.1 · 5-dars",
   number: 4,
   next: { href: "/learn/part-1-1-lesson-5", small: LATER },
   cardLabel: "Savol",
@@ -111,14 +111,14 @@ export const PART11_LESSON_4B: LessonFlow = {
     {
       id: "p11-4-done",
       finish: true,
-      button: () => "5-darsga o’tish",
+      button: () => "6-darsga o’tish",
       myAnswers: true,
       retry: { label: "Yana urinish", screenId: "p11-4-h2", when: (ctx) => !part2Passed(ctx) },
       items: (ctx) => [
         part2Passed(ctx)
           ? { kind: "msg", tone: "good", text: "✓ Tabriklayman! Eng ko’p so’raladigan 10 ta savolga o’z javoblaringiz tayyor." }
           : { kind: "msg", text: "10 ta javobingiz tayyor, lekin ba’zilari hali to’liq esda qolmadi, bu normal holat. “Mening javoblarim” varaqasini o’qib, yana bir marta urinib ko’ring." },
-        ...msgs("Qolgan savollarga esa formula va 5 ta tuzilma bilan javob berasiz: buni 6-darsda mashq qilamiz.", "Keyingi darsda imtihon kuni qoidalari."),
+        ...msgs("Qolgan savollarga esa formula va 5 ta tuzilma bilan javob berasiz: buni 7-darsda mashq qilamiz.", "Keyingi darsda imtihon kuni qoidalari."),
       ],
     },
   ],

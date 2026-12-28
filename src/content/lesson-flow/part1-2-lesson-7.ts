@@ -31,14 +31,15 @@ export const lesson7StateOf = (ctx: Pick<LessonContext, "lesson7Ai" | "lesson7St
 
 export const PART12_LESSON_7: LessonFlow = {
   step: "part-1-2-lesson-7",
-  title: "Part 1.2 · 7-dars",
+  title: "Part 1.2 · 5-dars",
   number: 7,
-  next: { href: "/dashboard", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
+  // v2 (Umid, 28 Dec): the free AI test right after the full answer (4-dars); exam-day rules and practice come after.
+  next: { href: "/learn/part-1-2-lesson-5", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
     {
       id: "p12-7-1",
       button: () => "Davom etish",
-      items: () => msgs("7-dars: yakuniy sinov. Imtihondagidek 3 ta savol, ketma-ket. Yordam yo’q: skelet va qoliplarni eslang."),
+      items: () => msgs("Imtihondagidek 3 ta savol, ketma-ket. Skelet va qoliplarni eslang."),
     },
     {
       id: "p12-7-self",
@@ -49,11 +50,11 @@ export const PART12_LESSON_7: LessonFlow = {
     {
       id: "p12-7-done",
       finish: true,
-      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "Bosh sahifaga"),
+      button: (ctx) => (lesson7StateOf(ctx) === "ai" ? "Sinovni boshlash" : "6-darsga o’tish"),
       items: (ctx) => {
         switch (lesson7StateOf(ctx)) {
           case "ai":
-            return [...msgs("Tayyormisiz? Javobingizni AI baholaydi va natijani oldingi natijangiz bilan solishtiraman. Bu sinov bir marta bepul."), ...paidNext(ctx)];
+            return [...msgs("Tayyormisiz? Javobingizni AI baholaydi. Bu sinov bir marta bepul."), ...paidNext(ctx)];
           case "used":
             return msgs("Bepul AI baholash allaqachon ishlatilgan. Bu safar sinovni o’zingiz tekshirdingiz.");
           case "limit":

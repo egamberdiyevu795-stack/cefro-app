@@ -181,7 +181,7 @@ describe("Part 1.2 rework: lesson 7 (one free AI-scored attempt)", () => {
       const c = ctx({}, { lesson7State: s });
       expect(lesson7StateOf(c)).toBe(s);
       expect(screen(L(7), "p12-7-self").skip?.(c)).toBe(s === "ai");
-      expect(screen(L(7), "p12-7-done").button?.(c)).toBe(s === "ai" ? "Sinovni boshlash" : "Bosh sahifaga");
+      expect(screen(L(7), "p12-7-done").button?.(c)).toBe(s === "ai" ? "Sinovni boshlash" : "6-darsga o’tish"); // v2: on to the exam-day rules
       text.add(JSON.stringify(screen(L(7), "p12-7-done").items(c)));
     }
     text.add(JSON.stringify(screen(L(7), "p12-7-done").items(ctx())));

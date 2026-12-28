@@ -40,7 +40,7 @@ describe("the hourly job's signed GitHub token", () => {
     const text = readFileSync(".github/workflows/bot-hourly.yml", "utf8");
     const flow = parse(text) as { on: { schedule: { cron: string }[] }; permissions: Record<string, string> };
     expect(flow.permissions).toEqual({ "id-token": "write" });
-    expect(flow.on.schedule.map((s) => s.cron)).toEqual(["7 4-14 * * *", "30 16 * * *"]);
+    expect(flow.on.schedule.map((s) => s.cron)).toEqual(["7,22,37,52 4-14 * * *", "22,37,52 16 * * *", "7,22,37 17 * * *"]);
     expect(text).toContain(`audience=${GITHUB_CRON_AUDIENCE}`);
     expect(text).not.toMatch(/secrets\./);
   });

@@ -6,6 +6,7 @@ import { examPartLabel } from "@/domain/speaking/exam-part";
 import { growthEvent } from "@/features/growth/events";
 import { useLessonProgress } from "./LessonsMap";
 import { dayEndView, type DayEndView } from "./day-plan";
+import { streakDays, streakWeek } from "./streak";
 
 const SENT_KEY = "cefro.dayCompleted.v1";
 
@@ -23,12 +24,20 @@ const SENT_KEY = "cefro.dayCompleted.v1";
 export function DayEnd({ owner, step, count, revealed = true, onFinished }: { owner: string; step: string; count: boolean; revealed?: boolean; onFinished?: (v: { part: string; day: number }) => void }) {
   const progress = useLessonProgress(owner);
   const [view, setView] = useState<DayEndView | null>(null);
+  const [streak, setStreak] = useState<{ n: number; week: ReturnType<typeof streakWeek> } | null>(null);
   // A string, so the effect runs when the finished lessons change, not on every render.
   const doneKey = progress ? JSON.stringify(progress.done) : null;
   useEffect(() => {
     if (doneKey === null) return;
-    const v = dayEndView(step, JSON.parse(doneKey) as Record<string, number>, Date.now());
-    const timer = window.setTimeout(() => setView(v), 0);
+    const done = JSON.parse(doneKey) as Record<string, number>;
+    const now = Date.now();
+    const v = dayEndView(step, done, now);
+    // This lesson counts as today's even before its save comes back.
+    const s = { n: Math.max(1, streakDays({ ...done, [step]: done[step] ?? now }, now)), week: streakWeek(now) };
+    const timer = window.setTimeout(() => {
+      setView(v);
+      setStreak(s);
+    }, 0);
     return () => window.clearTimeout(timer);
   }, [doneKey, step]);
 
@@ -53,22 +62,37 @@ export function DayEnd({ owner, step, count, revealed = true, onFinished }: { ow
 
   if (!view?.finished || !revealed) return null;
   const days = DAY_PLAN[view.part].length;
+  // Duolingo's streak screen, in its order and rhythm (29 Dec): the number first, then the row of days with today ticked,
+  // then the line; tomorrow's card last. Each part comes in a little after the one before (lesson-pop with a delay; reduced
+  // motion shows them at once).
   return (
-    <div className="lesson-pop grid gap-3" data-testid="day-end" role="status">
-      <div className="rounded-card bg-card px-5 py-4 text-center shadow-card">
-        <p className="text-title font-bold text-fg">{COPY.dayFinished(view.day.n)}</p>
-        <p className="mt-0.5 text-label text-fg-muted">
-          {examPartLabel(view.part)} · {view.day.title}
+    <div className="grid gap-3" data-testid="day-end" role="status">
+      <div className="rounded-card bg-card px-5 py-5 text-center shadow-card">
+        <p className="lesson-pop text-display font-bold leading-none text-fg" data-testid="day-end-streak">
+          {streak?.n ?? 1}
         </p>
-        <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
-          {Array.from({ length: days }, (_, i) => (
-            <span key={i} className={i < view.day.n ? "h-1.5 w-10 rounded-full bg-accent" : "h-1.5 w-10 rounded-full bg-well"} />
+        <p className="lesson-pop mt-1 text-lead font-semibold text-fg" style={{ animationDelay: "150ms" }}>
+          {COPY.streakUnit}
+        </p>
+        <div className="lesson-pop mt-4 flex justify-center gap-3" style={{ animationDelay: "450ms" }} aria-hidden="true">
+          {(streak?.week ?? []).map((d) => (
+            <span key={d.label} className="flex flex-col items-center gap-1">
+              <span className={d.today ? "text-caption font-semibold text-fg" : "text-caption text-fg-muted"}>{d.label}</span>
+              <span className={d.today ? "inline-flex size-7 items-center justify-center rounded-full bg-accent text-caption font-bold text-on-primary" : "size-7 rounded-full bg-well"}>
+                {d.today ? "✓" : ""}
+              </span>
+            </span>
           ))}
         </div>
-        <p className="mt-1.5 text-caption text-fg-muted" data-testid="day-end-count">{COPY.daysDone(view.day.n, days)}</p>
+        <p className="lesson-pop mt-4 text-label text-fg-muted" style={{ animationDelay: "750ms" }}>
+          {COPY.streakLine}
+        </p>
+        <p className="lesson-pop mt-2 text-caption text-fg-muted" style={{ animationDelay: "750ms" }} data-testid="day-end-count">
+          {examPartLabel(view.part)} · {COPY.daysDone(view.day.n, days)}
+        </p>
       </div>
       {view.tomorrow && (
-        <div className="rounded-card bg-primary px-5 py-4 text-on-primary" data-testid="day-end-tomorrow">
+        <div className="lesson-pop rounded-card bg-primary px-5 py-4 text-on-primary" style={{ animationDelay: "1050ms" }} data-testid="day-end-tomorrow">
           <p className="text-title font-bold">
             {COPY.tomorrowWord} <span className="text-label font-normal opacity-75">· {COPY.tomorrowDay(view.tomorrow.n)}</span>
           </p>

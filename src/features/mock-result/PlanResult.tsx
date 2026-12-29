@@ -118,6 +118,16 @@ export function AdviceCard({ advice, retryNote }: { advice: MockAdvice; retryNot
           </p>
         )}
       </div>
+      {/* The price page promises the lesson for the mistake: named here, one tap away (29 Dec). None when no lesson teaches it. */}
+      {report.lessonFits && (
+        <Link href={main.lessonHref} className={cx("-mx-2 mt-3 flex min-h-11 items-center justify-between gap-3 rounded-tile px-2 py-2 transition-colors hover:bg-well", styles.FOCUS_RING)} data-testid="advice-lesson">
+          <span>
+            <span className="block text-label text-fg-muted">{MOCK_PLAN_COPY.lesson}</span>
+            <span className="block text-body font-semibold text-fg">{main.lesson.title}</span>
+          </span>
+          <Icon name="chevronDown" size={16} className="-rotate-90 shrink-0 text-fg-subtle" />
+        </Link>
+      )}
     </Card>
   );
 }

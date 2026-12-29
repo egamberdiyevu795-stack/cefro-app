@@ -11,23 +11,23 @@ import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
 const BASE = process.argv[2] ?? "http://localhost:3100";
-/** 720 × 1158 files (ResultCarousel.tsx) of a phone screen 400 px wide. */
+/** 720 × 1158 files (ResultCarousel.tsx) of a phone screen 400 px wide; a shot can ask for a wider one to fit its card. */
 const WIDTH = 400;
-const SCALE = 720 / WIDTH;
-const HEIGHT = 1158 / SCALE;
 /** Demo label, menus and footer say nothing about the result; the caption under the pictures says "Namuna natija". */
 const HIDE = '[data-testid="demo-label"], nav, header, footer, nextjs-portal { display: none !important } html { scrollbar-width: none }';
 
 const MOCK = "/practice/mock/demo-mock?mock=1&reja=5-4-3-3";
 const SHOTS = [
-  { file: "natija-ball", path: MOCK, top: '[data-testid="mock-level"]' },
+  { file: "natija-ball", path: MOCK, top: '[data-testid="mock-level"]', width: 440 },
   { file: "natija-qismlar", path: MOCK, top: 'section:has([data-testid="mock-parts"])' },
   { file: "natija-part2", path: "/result?demo=answer.b2-part2-a-tradition&mock=1", top: "main section" },
 ];
 
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH });
 for (const shot of SHOTS) {
-  const page = await browser.newPage({ viewport: { width: WIDTH, height: Math.ceil(HEIGHT) }, deviceScaleFactor: SCALE });
+  const width = shot.width ?? WIDTH;
+  const scale = 720 / width;
+  const page = await browser.newPage({ viewport: { width, height: Math.ceil(1158 / scale) }, deviceScaleFactor: scale });
   await page.goto(BASE + shot.path, { waitUntil: "load" });
   await page.addStyleTag({ content: HIDE });
   await page.waitForTimeout(1500);

@@ -13,5 +13,7 @@ export const MOCK_PLAN_COPY = {
   learn: (n: number) => (n > 1 ? "Gaplarni o’rganish" : "Gapni o’rganish"),
   details: "Batafsil ko’rish",
   retry: (part: string) => `${part} ni qayta topshirish`,
+  /** The same words as on the course page the link opens. */
+  lesson: "Sizga shu dars kerak",
   parts: "Qismlar bo’yicha",
 } as const;

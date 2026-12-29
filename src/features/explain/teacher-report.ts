@@ -115,7 +115,7 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   if (e.quickWins.length > 0) {
     const q = e.quickWins[0];
     main = itemOfQuickWin(e, q, demo);
-    const words = quickWinSay(q.id, e.analysis.facts.languageLevel) ?? (q.id === "QW-2-MISSQ" ? answerSay("2", q.question ?? null) : null);
+    const words = quickWinSay(q.id, e.analysis.facts.languageLevel) ?? (q.id === "QW-2-MISSQ" ? answerSay(e.analysis.part, q.question ?? null) : null);
     say = words ? [words] : [];
     better = betterOf(stored?.better, q.quote, reasonFor(q.cap)?.modelAnswer ?? null);
   } else if (e.reasons.some((x) => usable(x, e.analysis.band))) {

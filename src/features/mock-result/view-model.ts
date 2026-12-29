@@ -16,6 +16,7 @@ import {
   type EstimatedLevel,
   type PartBands,
 } from "@/domain/speaking/mock-level";
+import { reachOf, studentRank } from "@/domain/speaking/potential";
 import { estimateMockSpeaking } from "@/domain/speaking/mock-score";
 import { levelOfSpeaking75, rawToSpeaking75, type ScoreLevel } from "@/domain/speaking/speaking-score";
 import { PART_NAMES } from "@/features/dashboard/progress";
@@ -84,6 +85,8 @@ export interface MockLessonCard {
 
 /** The two things the full mock shows, chosen separately (docs/quick-wins.md, "Full mock page"). */
 export interface MockQuickWinsView {
+  /** The points the student's level allows in the advised part (easiestPart); null when it was not chosen that way. */
+  reach: number | null;
   /** The teacher report (task C): the main problem open, each other part's main problem collapsed. */
   report: TeacherReport | null;
   quickWin: MockQuickWinCard | null;
@@ -101,6 +104,8 @@ export interface MockAdvice {
   points: number;
   /** The speaking score with those points; `level` only when it is a new one. Null when a part has no score. */
   result: { score: number; level: ScoreLevel | null } | null;
+  /** The points the student's own level allows in this part; null when no part is open at their level. */
+  reach: number | null;
   report: TeacherReport;
   say: readonly SayLine[];
   detailHref: string | null;
@@ -252,14 +257,29 @@ export function partToRaise(parts: readonly MockPartSource[], plan: PlanPoints =
   return open.reduce<(typeof open)[number] | null>((best, p) => (!best || p.gap > best.gap ? p : best), null)?.part ?? null;
 }
 
+/**
+ * The easiest part with points still open at the student's own level (Umid, 29 Dec): in exam order, because the exam goes from
+ * easy to hard. A B2 student with 3 in Part 1.1 fills Part 1.1 and 1.2 before raising Part 3. Null: every part is full for now.
+ */
+export function easiestPart(parts: readonly MockPartSource[]): { part: ExamPartId; reach: number } | null {
+  const rank = studentRank(parts.map((p) => p.explanation?.analysis.facts.languageLevel));
+  if (rank === null) return null;
+  for (const p of parts) {
+    const reach = reachOf(p.part, rank);
+    if (p.explanation && p.explanation.analysis.band < reach && teacherReportOf(p.explanation)) return { part: p.part, reach };
+  }
+  return null;
+}
+
 /** `scorePlan`: the student's own plan as it is kept ("5-4-3-3"); none: the recommended one. */
 export function mockQuickWinsOf(parts: readonly MockPartSource[], scorePlan?: string | null): MockQuickWinsView {
   const plan = parsePlan(scorePlan) ?? DEFAULT_PLAN;
   const bands = bandsOf(parts);
   const withQuickWins = parts.filter((p) => p.explanation).map((p) => ({ part: p.part, quickWins: p.explanation!.quickWins }));
   const gains = pickMockQuickWin(withQuickWins, (part) => goalOf(plan, part) - (bands[part] ?? 0));
-  const mainPart = gains?.part ?? partToRaise(parts, plan);
-  const picked = gains ?? withQuickWins.find((p) => p.part === mainPart)?.quickWins[0] ?? null;
+  const easy = easiestPart(parts);
+  const mainPart = easy?.part ?? gains?.part ?? partToRaise(parts, plan);
+  const picked = (gains?.part === mainPart ? gains : null) ?? withQuickWins.find((p) => p.part === mainPart)?.quickWins[0] ?? null;
   const total = withQuickWins.reduce((n, p) => n + p.quickWins.length, 0);
   const moreCount = Math.max(0, total - (picked ? 1 : 0));
   const lessonPart = furthestBelowTarget(parts);
@@ -267,6 +287,7 @@ export function mockQuickWinsOf(parts: readonly MockPartSource[], scorePlan?: st
   const report = mockTeacherReportOf(parts.map((p) => ({ part: p.part, explanation: p.explanation ?? null })), mainPart, { partLabel: examPartLabel });
   return {
     report,
+    reach: easy?.reach ?? null,
     quickWin: picked ? { part: picked.part, partLabel: examPartLabel(picked.part), quickWin: picked } : null,
     moreCount,
     moreText: moreCount > 0 ? QUICK_WIN_UI.more.replace("{n}", String(moreCount)) : null,
@@ -298,6 +319,7 @@ function adviceOf(parts: readonly MockPartSource[], quickWins: MockQuickWinsView
     partLabel: examPartLabel(report.part),
     points,
     result: score === null || level === null ? null : { score, level: level === levelOfSpeaking75(rawToSpeaking75(raw!)!) ? null : level },
+    reach: quickWins.reach,
     report,
     say: sayOf(report),
     detailHref: source?.detailHref ?? null,

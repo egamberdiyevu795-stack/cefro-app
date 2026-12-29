@@ -28,9 +28,13 @@ test("the mock result follows the student's own plan: score and goal, the one pa
   await audit(page, 1);
   await page.screenshot({ path: "test-results/mock-plan/plan-360.png", fullPage: true });
 
-  // Another plan, another part.
+  // The label says why this part: the easiest points at the student's own level (Umid, 29 Dec), whatever the plan is.
+  await expect(page.getByTestId("advice-label")).toHaveText("Eng oson ball");
+  await expect(advice).toContainText("Darajangiz bu partdan 5 ball olishga yetadi.");
+  // The demo student gave a reason ("because") and skipped question 3: the advice is the question, not "add a reason".
+  await expect(page.getByTestId("advice-why")).toHaveText("Siz 3-savolni tashlab ketdingiz.");
   await page.goto(`${RESULT}&reja=3-3-4-4`);
-  await expect(advice).toHaveAttribute("data-part", "2");
+  await expect(advice).toHaveAttribute("data-part", "1.1");
   await expect(advice.getByRole("link").first()).toHaveAttribute("href", /mock=1/);
 });
 

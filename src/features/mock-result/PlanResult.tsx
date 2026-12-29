@@ -61,10 +61,17 @@ export function AdviceCard({ advice, retryNote }: { advice: MockAdvice; retryNot
   const { main, missing } = report;
   return (
     <Card aria-labelledby="mock-advice-title" data-testid="mock-advice" data-part={advice.part} data-main={main.key}>
+      <p className="mb-3 inline-flex rounded-full bg-accent-soft px-3 py-1 text-label font-semibold text-accent-strong" data-testid="advice-label">
+        {advice.reach !== null ? MOCK_PLAN_COPY.easiest : MOCK_PLAN_COPY.nextStep}
+      </p>
       <h2 id="mock-advice-title" className="text-title font-semibold tracking-[-0.01em] text-fg">
         {MOCK_PLAN_COPY.adviceTitle(advice.partLabel, advice.points)}
       </h2>
-      {advice.result && <p className="mt-1 text-body text-fg">{MOCK_PLAN_COPY.adviceResult(advice.result.score, advice.result.level)}</p>}
+      {(advice.result || advice.reach !== null) && (
+        <p className="mt-1 text-body text-fg">
+          {[advice.result && MOCK_PLAN_COPY.adviceResult(advice.result.score, advice.result.level), advice.reach !== null && MOCK_PLAN_COPY.reach(advice.reach)].filter(Boolean).join(" ")}
+        </p>
+      )}
       {missing ? (
         <p className="mt-3 text-body text-fg" data-testid="advice-why">
           {missing.text}

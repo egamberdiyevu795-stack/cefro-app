@@ -33,6 +33,8 @@ test("the mock result follows the student's own plan: score and goal, the one pa
   await expect(advice).toContainText("Darajangiz bu partdan 5 ball olishga yetadi.");
   // The demo student gave a reason ("because") and skipped question 3: the advice is the question, not "add a reason".
   await expect(page.getByTestId("advice-why")).toHaveText("Siz 3-savolni tashlab ketdingiz.");
+  await expect(advice).toContainText("3-savolga javob bering: \"Who do you spend the most time with in your family?\"");
+  await expect(advice.getByTestId("phrase")).toHaveCount(0);
   await page.goto(`${RESULT}&reja=3-3-4-4`);
   await expect(advice).toHaveAttribute("data-part", "1.1");
   await expect(advice.getByRole("link").first()).toHaveAttribute("href", /mock=1/);

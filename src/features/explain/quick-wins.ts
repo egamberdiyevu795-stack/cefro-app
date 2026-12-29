@@ -131,7 +131,8 @@ export interface QuickWinInput {
   transcript?: string | null;
 }
 
-const REASON = /\b(because|since|the (main )?reason|that's why|that is why)\b/i;
+/** The student gave a reason somewhere. */
+export const REASON = /\b(because|since|the (main )?reason|that's why|that is why)\b/i;
 const EXAMPLE = /\b(for example|for instance|such as)\b/i;
 const LINKERS = /\b(on the one hand|on the other hand|firstly|secondly|moreover|furthermore|however|what's more|in addition|in contrast)\b/gi;
 const OPINION = /\b(in my opinion|personally|i (strongly |really |firmly )?(believe|think)|from my point of view|taking everything into account)\b/i;

@@ -2,7 +2,7 @@ import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { focusLessonHref } from "./href";
 import { lessonForSignal, type LessonPick } from "./lesson-rule";
 import { answerSay, LEVEL_UP_COPY, levelStep, part12Spots, quickWinSay, type SayLine } from "./level-up";
-import type { QuickWin } from "./quick-wins";
+import { REASON, type QuickWin } from "./quick-wins";
 import type { Explanation } from "./types";
 
 /*
@@ -115,7 +115,12 @@ export function teacherReportOf(e: Explanation, options: { demo?: boolean; aiTex
   if (e.quickWins.length > 0) {
     const q = e.quickWins[0];
     main = itemOfQuickWin(e, q, demo);
-    const words = quickWinSay(q.id, e.analysis.facts.languageLevel) ?? (q.id === "QW-2-MISSQ" ? answerSay(e.analysis.part, q.question ?? null) : null);
+    // Part 1: the skipped question itself, not a rule about skipping; the answer formula only for one who never gave a reason.
+    const skipped = q.id === "QW-2-MISSQ" && (q.part === "1.1" || q.part === "1.2");
+    const ask = skipped ? e.reasons.find((r) => r.kind === "questions" && r.question === q.question)?.fix : undefined;
+    if (ask) main = { ...main, action: ask };
+    const knowsReason = q.id === "QW-2-MISSQ" && q.part === "1.1" && REASON.test(e.transcript ?? "");
+    const words = knowsReason ? null : quickWinSay(q.id, e.analysis.facts.languageLevel) ?? (q.id === "QW-2-MISSQ" ? answerSay(e.analysis.part, q.question ?? null) : null);
     say = words ? [words] : [];
     better = betterOf(stored?.better, q.quote, reasonFor(q.cap)?.modelAnswer ?? null);
   } else if (e.reasons.some((x) => usable(x, e.analysis.band))) {

@@ -110,7 +110,7 @@ function assemble(
   ctx: ExplainContext,
 ): Explanation {
   const storedQuickWins = parseStoredQuickWins(ctx.quickWins);
-  const quickWins = detectQuickWins({ part: a.part, analysis: a, ml: source.ml ?? null, q8: source.q8 ?? null, stored: storedQuickWins });
+  const quickWins = detectQuickWins({ part: a.part, analysis: a, ml: source.ml ?? null, q8: source.q8 ?? null, stored: storedQuickWins, transcript: ctx.transcript ?? null });
   // The lesson comes from the lesson rule, never from the cap: a part's lessons are the same wherever they are shown.
   const lessons = lessonsFor(a.part, ctx.done ?? {}, { quickWins: quickWins.map((q) => q.id), weaknesses: weaknessesOf(storedQuickWins), questions: questionsOf(quickWins) });
   // A weak part always gets a reason, so a lesson: when no cap equals the band, the lowest cap (structure before language) stands for it.

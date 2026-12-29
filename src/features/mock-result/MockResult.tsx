@@ -6,20 +6,10 @@ import { Card, CardHeader, DemoLabel, Icon, PillButton, cx, styles } from "@/com
 import { PRICING_COPY } from "@/content/copy/uz";
 import { fetchMockResult } from "@/features/speaking-practice/lib/api-client";
 import type { MockResultSource } from "./part-source";
-import { buildMockResultView, type FixView, type LevelTile, type MockQuickWinsView, type MockResultView, type MockRowView } from "./view-model";
+import { buildMockResultView, type FixView, type LevelTile, type MockResultView, type MockRowView } from "./view-model";
+import { AdviceCard, PlanParts, ScoreCard } from "./PlanResult";
 import { PlanCard } from "@/features/explain/PlanCard";
-import { focusLessonHref, withMockLinks } from "@/features/explain/href";
-import { TeacherReportCard } from "@/features/explain/TeacherReportCard";
-import type { TeacherReport } from "@/features/explain/teacher-report";
-import { examPartLabel } from "@/domain/speaking/exam-part";
-
-import { QUICK_WIN_UI } from "@/features/explain/quick-win-copy";
 import { PracticeButton } from "@/features/shortcuts/ShortcutActions";
-
-/** Mock mode keeps every lesson link in mock mode. */
-function withDemoLinks(report: TeacherReport): TeacherReport {
-  return withMockLinks(report);
-}
 
 /** How often a mock with parts still being scored asks for news. Each poll is one small read of the student's own mock. */
 const POLL_MS = 3000;
@@ -95,18 +85,19 @@ export function MockResult({
 
   const hasRetry = Boolean(view.fix?.retryHref);
   // The ways on stand at the end of the parts card: every button of the app is inside a card.
-  const parts = (
-    <PartsCard rows={view.rows} quickWins={showQuickWins}>
+  const ways = (
+    <>
       <div className="mt-5 flex flex-col gap-2 border-t border-line pt-5 sm:flex-row">
-        <PillButton href={practiceHref} variant={(hasRetry && !view.plan) || view.scoring ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
+        <PillButton href={practiceHref} variant={(hasRetry && !view.plan) || view.scoring || (showQuickWins && view.advice) ? "quiet" : "primary"} size="lg" className="w-full sm:w-auto">
           Mashq sahifasiga qaytish
         </PillButton>
         <PillButton href={pricingHref} variant="quiet" size="lg" className="w-full sm:w-auto">
           {PRICING_COPY.anotherMock}
         </PillButton>
       </div>
-    </PartsCard>
+    </>
   );
+  const parts = showQuickWins ? <PlanParts view={view}>{ways}</PlanParts> : <PartsCard rows={view.rows}>{ways}</PartsCard>;
   return (
     <div className="grid w-full grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start" data-testid="mock-result" data-status={view.status}>
       {demo && <DemoLabel variant="result" className="w-fit bg-card lg:col-span-2" />}
@@ -114,10 +105,10 @@ export function MockResult({
         {announce}
       </p>
       <div className="grid gap-4">
-        {view.scoring ? <WaitingCard view={view} /> : <LevelCard view={view} />}
+        {view.scoring ? <WaitingCard view={view} /> : showQuickWins && view.total ? <ScoreCard view={view} /> : <LevelCard view={view} />}
         {!view.scoring && view.rows.some((r) => r.state === "scored") && coach}
-        {view.plan && <PlanCard plan={view.plan} demo={demo} steps={!showQuickWins} />}
-        {showQuickWins && view.quickWins && (view.quickWins.report ? <TeacherReportCard report={demo ? withDemoLinks(view.quickWins.report) : view.quickWins.report} partLabel={examPartLabel(view.quickWins.report.part)} /> : <QuickWinsCards view={view.quickWins} demo={demo} />)}
+        {view.plan && !showQuickWins && <PlanCard plan={view.plan} demo={demo} />}
+        {showQuickWins && view.advice && <AdviceCard advice={view.advice} retryNote={demo ? null : retryNote} />}
         {!view.plan && parts}
       </div>
       <div className="grid gap-4">
@@ -254,13 +245,13 @@ function Tile({ tile }: { tile: LevelTile }) {
   );
 }
 
-function PartsCard({ rows, quickWins, children }: { rows: readonly MockRowView[]; quickWins: boolean; children?: React.ReactNode }) {
+function PartsCard({ rows, children }: { rows: readonly MockRowView[]; children?: React.ReactNode }) {
   return (
     <Card aria-labelledby="mock-parts-title">
       <CardHeader id="mock-parts-title" title="To’rtta qismingiz" />
       <ul className="-my-1 divide-y divide-line" aria-live="polite" data-testid="mock-parts">
         {rows.map((row) => (
-          <PartRow key={row.part} row={row} quickWins={quickWins} />
+          <PartRow key={row.part} row={row} />
         ))}
       </ul>
       {children}
@@ -268,7 +259,7 @@ function PartsCard({ rows, quickWins, children }: { rows: readonly MockRowView[]
   );
 }
 
-function PartRow({ row, quickWins }: { row: MockRowView; quickWins: boolean }) {
+function PartRow({ row }: { row: MockRowView }) {
   const open = row.detailHref !== null && (row.state === "scored" || row.state === "not_scored");
   const body = (
     <>
@@ -277,11 +268,6 @@ function PartRow({ row, quickWins }: { row: MockRowView; quickWins: boolean }) {
           {row.partLabel} · {row.name}
         </span>
         {row.taskTitle && <span className="block truncate text-caption text-fg-muted">{row.taskTitle}</span>}
-        {quickWins && row.quickWinCount !== null && (
-          <span className="block text-caption text-fg" data-testid="part-quick-wins">
-            {QUICK_WIN_UI.quickWinsTitle}: {row.quickWinCount}
-          </span>
-        )}
         {row.teacherLevel && (
           <span className="block text-caption text-fg" data-testid="part-teacher">
             Ustozingiz: {row.teacherLevel}
@@ -399,37 +385,5 @@ function Fix({ fix, retryNote }: { fix: FixView; retryNote: string | null }) {
         </ul>
       )}
     </div>
-  );
-}
-
-/**
- * The two things a full mock shows, chosen separately (docs/quick-wins.md): the one quick win with the biggest point gain from any
- * part, and the one lesson for the part furthest below its target. Each card names its part ("Part 3 · Tezkor yutuq").
- */
-function QuickWinsCards({ view, demo }: { view: MockQuickWinsView; demo: boolean }) {
-  return (
-    <>
-      {view.quickWin && (
-        <Card aria-label={`${view.quickWin.partLabel} · ${QUICK_WIN_UI.quickWinTitle}`} data-testid="mock-quick-win" data-quick-win={view.quickWin.quickWin.id}>
-          <CardHeader title={`${view.quickWin.partLabel} · ${QUICK_WIN_UI.quickWinTitle}`} />
-          <p className="text-body font-semibold text-fg">{view.quickWin.quickWin.text}</p>
-          {view.quickWin.quickWin.quote && <blockquote className="mt-2 border-l-2 border-line pl-3 text-body text-fg">{view.quickWin.quickWin.quote}</blockquote>}
-          {view.moreText && (
-            <p className="mt-3 text-label text-fg-muted" data-testid="mock-quick-win-more">
-              {view.moreText}
-            </p>
-          )}
-        </Card>
-      )}
-      {view.lesson && (
-        <Card aria-label={`${view.lesson.partLabel} · ${QUICK_WIN_UI.lessonTitle}`} data-testid="mock-lesson" data-step={view.lesson.lesson.step} data-kind={view.lesson.lesson.kind}>
-          <CardHeader title={`${view.lesson.partLabel} · ${QUICK_WIN_UI.lessonTitle}`} />
-          <p className="text-body text-fg">{view.lesson.line}</p>
-          <PillButton href={focusLessonHref(view.lesson.part, view.lesson.lesson.step, demo)} variant="quiet" icon="book" className="mt-3 w-full sm:w-auto" label={view.lesson.lesson.title}>
-            {view.lesson.lesson.title}
-          </PillButton>
-        </Card>
-      )}
-    </>
   );
 }

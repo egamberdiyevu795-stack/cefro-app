@@ -30,6 +30,7 @@ import { DEMO_MOCK_HREF, DEMO_MOCK_ID } from "@/features/mock-result/links";
 import { demoLessonsDone, demoQuickWins } from "./demo-quick-wins";
 import { getSpeakingRubric } from "@/server/evaluation/rubrics";
 import { getArgumentRubric } from "@/server/evaluation/rubrics/q8";
+import { parsePlan } from "@/domain/speaking/score-plan";
 import { part3TranscriptFixes } from "@/features/teacher/part3-fixes";
 import { buildTranscriptFixes } from "@/features/result/transcript-fixes";
 import type { TeacherMockPartView, TeacherMockView } from "@/features/teacher/mock-view";
@@ -50,6 +51,8 @@ export type DemoMockState = "finished" | "scoring" | "unfinished" | "pending";
 export interface DemoMockOptions {
   state?: DemoMockState;
   teacher?: boolean;
+  /** `&reja=5-4-3-3`: the demo student's own score plan. */
+  plan?: string;
 }
 
 /** Reads the demo switches from a page's query (anything else is the finished demo). */
@@ -59,6 +62,7 @@ export function demoMockOptions(query: Record<string, string | string[] | undefi
   return {
     state: state === "scoring" || state === "unfinished" || state === "pending" ? state : "finished",
     teacher: one(query.teacher) === "1",
+    ...(parsePlan(one(query.reja)) && { plan: one(query.reja) }),
   };
 }
 
@@ -186,7 +190,7 @@ export async function demoMockResult(options: DemoMockOptions = {}): Promise<Moc
     }
   }
   const status: MockStatus = state === "unfinished" ? "not_finished" : "finished";
-  return { id: DEMO_MOCK_ID, status, createdAt: AT, finishedAt: status === "finished" ? AT : null, parts };
+  return { id: DEMO_MOCK_ID, status, createdAt: AT, finishedAt: status === "finished" ? AT : null, parts, scorePlan: options.plan ?? null };
 }
 
 /* ----------------------------------------------------------------------------------------------------- History */

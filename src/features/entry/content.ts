@@ -14,7 +14,7 @@ export const HOME = {
   line: "Imtihondagidek savollarga ovoz chiqarib javob bering, o’z so’zlaringizni ko’ring, bitta narsani tuzatib, qayta urinib ko’ring.",
   // 12 Dec: the one black button opens the first lesson without an account (value before sign-up); sign-up comes after the
   // intro's last screen. Same words as the new student's Home button (PR #87, owner's text).
-  start: "Birinchi darsni boshlash",
+  start: "Bepul boshlash",
   demo: "Namuna natijani ko’rish",
   signIn: "Kirish",
   steps: [
@@ -34,7 +34,8 @@ export const HOME = {
  * the design. Facts only: prices come from src/config/pricing.ts, lesson names from the lesson map, the plan from the official table.
  */
 export const LANDING = {
-  short: "Boshlash",
+  // For screen readers only: the words of the film.
+  video: "Video: CEFRO ilovasida gapirish, namuna natija va qayta urinish",
   lessons: "Darslar",
   prices: "Narxlar",
   boxed: "aniq biling",
@@ -116,6 +117,8 @@ export const REGISTER = {
   switchLink: "Kirish",
   // DRAFT (Umid to approve), 12 Dec: the small link under the Telegram button that opens the email form.
   emailLink: "Email bilan ro‘yxatdan o‘tish",
+  // Umid, 29 Dec: his word (the welcome screen has the same one).
+  later: "Keyinroq",
 } as const;
 
 /**

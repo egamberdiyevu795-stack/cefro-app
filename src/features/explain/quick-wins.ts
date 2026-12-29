@@ -127,6 +127,34 @@ export interface QuickWinInput {
   q8?: Q8Result | null;
   /** What the extra call stored; null when it did not run, failed, or the attempt is older than the feature. */
   stored?: StoredQuickWins | null;
+  /** The student's words, to check a finding against. */
+  transcript?: string | null;
+}
+
+/** The student gave a reason somewhere. */
+export const REASON = /\b(because|since|the (main )?reason|that's why|that is why)\b/i;
+const EXAMPLE = /\b(for example|for instance|such as)\b/i;
+const LINKERS = /\b(on the one hand|on the other hand|firstly|secondly|moreover|furthermore|however|what's more|in addition|in contrast)\b/gi;
+const OPINION = /\b(in my opinion|personally|i (strongly |really |firmly )?(believe|think)|from my point of view|taking everything into account)\b/i;
+
+/** The questions an AI mistake is about; the others read their own data (`fromData`), so the model's guess is not used. */
+const ABOUT_QUESTIONS: Partial<Record<QuickWinId, readonly number[]>> = { "QW-12-NOCOMPARE": [1], "QW-12-CUT": [1, 2, 3], "QW-2-Q3STORY": [3], "QW-2-NOQ3TIME": [3] };
+const FROM_DATA_ONLY: ReadonlySet<QuickWinId> = new Set<QuickWinId>(["QW-11-SHORT", "QW-11-NOREASON", "QW-11-OFFQ", "QW-12-FOLLOWSHORT"]);
+
+/**
+ * Is the model's finding really what costs points in this answer (Umid, 29 Dec: better no advice than a needless one)?
+ * Its cap must be the one that holds the score, the question it is about must be one the scoring did not count as fully
+ * answered, and the student's own words must not show the opposite.
+ */
+function earned(id: QuickWinId, input: QuickWinInput): boolean {
+  if (FROM_DATA_ONLY.has(id)) return false;
+  if (!input.analysis.binding.some((b) => b.kind === QUICK_WIN_CAP[id])) return false;
+  const about = ABOUT_QUESTIONS[id];
+  if (about) return input.ml?.assessment.questions.some((q) => about.includes(q.id) && (q.status === "partial" || NOT_ANSWERED.has(q.status))) ?? false;
+  const said = input.transcript ?? "";
+  if (id === "QW-3-NOLINKERS") return (said.match(LINKERS)?.length ?? 0) < 3;
+  if (id === "QW-3-NOOPINION") return !OPINION.test(said.trim().split(/\s+/).slice(-45).join(" "));
+  return true;
 }
 
 /** Deterministic quick wins: only from data the scoring already has. */
@@ -134,6 +162,18 @@ function fromData(input: QuickWinInput): Omit<QuickWin, "gain" | "text">[] {
   const { part, ml, q8 } = input;
   const found: Omit<QuickWin, "gain" | "text">[] = [];
   const make = (id: QuickWinId, quote: string | null, question: number | null) => found.push({ id, part, quote, question, cap: QUICK_WIN_CAP[id], source: "data" });
+  if ((part === "1.1" || part === "1.2") && ml && !ml.scoring.zero_reason) {
+    // Umid, 29 Dec: "answer, reason, example" only for a question that was really answered too briefly, never as a habit.
+    for (const q of ml.assessment.questions) {
+      const said = q.evidence.trim();
+      if (q.status === "missing") make("QW-2-MISSQ", null, q.id);
+      else if (q.status === "off_topic") make(part === "1.1" ? "QW-11-OFFQ" : "QW-2-MISSQ", said ? clip(said) : null, q.id);
+      else if (q.status === "minimal" && !(REASON.test(said) && EXAMPLE.test(said))) {
+        if (part === "1.1") make("QW-11-NOREASON", said ? clip(said) : null, q.id);
+        else if (q.id > 1) make("QW-12-FOLLOWSHORT", said ? clip(said) : null, q.id);
+      }
+    }
+  }
   if (part === "2" && ml && !ml.scoring.zero_reason) {
     for (const q of ml.assessment.questions) {
       if (NOT_ANSWERED.has(q.status)) make("QW-2-MISSQ", q.evidence.trim() ? clip(q.evidence) : null, q.id);
@@ -154,7 +194,9 @@ const needsQuestion = (id: QuickWinId): boolean => QUICK_WIN_TEXT[id].includes("
 
 function fill(item: Omit<QuickWin, "gain" | "text">, analysis: PartAnalysis): string {
   const sides = analysis.facts.sides;
-  return fillQuickWin(QUICK_WIN_TEXT[item.id], { n: item.question ?? undefined, for: sides?.for, against: sides?.against });
+  // Part 1.2's questions are 4, 5 and 6 on the student's screen.
+  const n = item.question === null ? undefined : item.question + (item.part === "1.2" ? 3 : 0);
+  return fillQuickWin(QUICK_WIN_TEXT[item.id], { n, for: sides?.for, against: sides?.against });
 }
 
 /** The ids' order of the spec's list, used to keep a stable order inside a tie. */
@@ -170,7 +212,7 @@ const structureFirst = (cap: CapKind): number => (cap === "language" ? 1 : 0);
  */
 export function detectQuickWins(input: QuickWinInput): QuickWin[] {
   const items = [...fromData(input)];
-  const allowed = new Set(aiQuickWinsOf(input.part));
+  const allowed = new Set(aiQuickWinsOf(input.part).filter((id) => earned(id, input)));
   for (const stored of input.stored?.quickWins ?? []) {
     if (!allowed.has(stored.id) || (needsQuestion(stored.id) && stored.question === undefined)) continue;
     if (items.some((i) => i.id === stored.id && i.question === (stored.question ?? null))) continue;
@@ -190,10 +232,12 @@ export function weaknessesOf(stored: StoredQuickWins | null | undefined): Weakne
 
 /**
  * The one quick win of a full mock: the biggest point gain from any part. Tie: structure before language, then exam order.
+ * `toGoal`: a part still below the student's own score plan comes first, whatever the others gain (Umid, 28 Dec).
  * Null when none of them gains a point (27 Dec): a mistake in a part already at 5 of 5 must not lead the mock's advice.
  */
-export function pickMockQuickWin(parts: readonly { part: ExamPartId; quickWins: readonly QuickWin[] }[]): QuickWin | null {
+export function pickMockQuickWin(parts: readonly { part: ExamPartId; quickWins: readonly QuickWin[] }[], toGoal: (part: ExamPartId) => number = () => 0): QuickWin | null {
   const all = parts.flatMap((p) => p.quickWins).filter((q) => q.gain > 0);
   if (all.length === 0) return null;
-  return [...all].sort((a, b) => b.gain - a.gain || structureFirst(a.cap) - structureFirst(b.cap) || EXAM_PART_IDS.indexOf(a.part) - EXAM_PART_IDS.indexOf(b.part) || ORDER(a.id) - ORDER(b.id))[0];
+  const below = (q: QuickWin) => (toGoal(q.part) > 0 ? 0 : 1);
+  return [...all].sort((a, b) => below(a) - below(b) || b.gain - a.gain || structureFirst(a.cap) - structureFirst(b.cap) || EXAM_PART_IDS.indexOf(a.part) - EXAM_PART_IDS.indexOf(b.part) || ORDER(a.id) - ORDER(b.id))[0];
 }

@@ -16,7 +16,7 @@ const PASSWORD = "correct horse battery staple";
 const run = Date.now();
 
 const PAGES = [
-  { url: "/", heading: "Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling", black: "Birinchi darsni boshlash" },
+  { url: "/", heading: "Speaking imtihonidan oldin nimani tuzatish kerakligini aniq biling", black: "Bepul boshlash" },
   { url: "/login", heading: "Xush kelibsiz", black: "Kirish" },
   { url: "/register", heading: "Natijalaringizni saqlang", black: "Hisob ochish" },
 ] as const;
@@ -109,8 +109,8 @@ async function audit(page: Page, url: string, black: string, size: (typeof SIZES
     const start = await page.getByRole("link", { name: black }).first().boundingBox();
     expect(start!.y + start!.height).toBeLessThanOrEqual(size.height);
   }
-  // Home: the same first lesson from the top bar, the hero and the end of the page.
-  expect(await blackControls(page)).toEqual(home ? ["Boshlash", black, black] : [black]);
+  // Home: the same start page from the top bar, the hero and the end of the page.
+  expect(await blackControls(page)).toEqual(home ? [black, black, black] : [black]);
   const { smallest, failures } = await textAudit(page);
   expect(smallest).toBeGreaterThanOrEqual(11);
   expect(failures).toEqual([]);
@@ -161,17 +161,45 @@ test("Namuna natijani ko’rish is mock mode only and opens the real demo result
   await expect(page.getByTestId("demo-label")).toBeVisible();
 });
 
-test("home links: Birinchi darsni boshlash and Sign in (mock mode keeps ?mock=1)", async ({ page }) => {
+test("home links: Bepul boshlash and Sign in (mock mode keeps ?mock=1)", async ({ page }) => {
   for (const mock of PREVIEW ? [true] : [false, true]) {
     await page.goto(mock ? "/?mock=1" : "/");
     const q = mock ? "?mock=1" : "";
-    await expect(page.getByRole("link", { name: "Birinchi darsni boshlash" }).first()).toHaveAttribute("href", `/learn/speaking-intro${q}`);
+    await expect(page.getByRole("link", { name: "Bepul boshlash" }).first()).toHaveAttribute("href", `/start${q}`);
     const signIn = page.getByRole("banner").getByRole("link", { name: "Kirish" });
     await expect(signIn).toHaveAttribute("href", `/login${q}`);
     await signIn.click();
     await expect(page.getByRole("heading", { level: 1, name: "Xush kelibsiz" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Hisob ochish" })).toHaveAttribute("href", `/register${q}`);
   }
+});
+
+for (const size of SIZES) {
+  test(`/start?mock=1 (${size.name}): one question, five answers, each opens the first lesson; readable, no sideways scroll`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto("/start?mock=1");
+    await expect(page.getByRole("heading", { level: 1, name: "Imtihoningizga qancha qoldi?" })).toBeVisible();
+    const answers = page.locator("[data-testid^=start-]");
+    await expect(answers).toHaveText(["2 haftadan kam", "1 oygacha", "1–3 oy", "3 oydan ko‘p", "Bilmayman"]);
+    for (const answer of await answers.all()) {
+      await expect(answer).toHaveAttribute("href", "/learn/speaking-intro?mock=1");
+      const box = (await answer.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height); // all five on the first screen
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const { smallest, failures } = await textAudit(page);
+    expect(smallest).toBeGreaterThanOrEqual(11);
+    expect(failures).toEqual([]);
+  });
+}
+
+test("Keyinroq on the sign-up page: there after the first lesson, not where an account is needed", async ({ page }) => {
+  await page.goto("/register?mock=1&next=%2Fdashboard");
+  await expect(page.getByRole("link", { name: "Keyinroq" })).toHaveAttribute("href", "/dashboard?mock=1");
+  await page.goto("/register?mock=1&next=%2Fpractice%2Fmock");
+  await expect(page.getByRole("button", { name: "Hisob ochish" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Keyinroq" })).toHaveCount(0);
 });
 
 for (const size of SIZES) {
@@ -276,6 +304,27 @@ test("the server's name rules still hold for a sign-up request that sends a name
   expect(refused.status()).toBe(400);
   expect((await refused.json()).error).toMatchObject({ code: "invalid_name", message: "Email emas, ismingizni yozing." });
   expect((await (await page.request.get("/api/account/me")).json()).state).toBe("anonymous");
+});
+
+test("the landing page's film: nothing downloaded on the first screen; near it, it loads, and the visitor can start and stop it", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/video/")) asked.push(new URL(r.url()).pathname);
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto("/?mock=1");
+  await expect(page.getByRole("button", { name: "Boshqa savol" })).toBeVisible();
+  expect(asked).toEqual([]);
+  const film = page.locator("video");
+  await film.scrollIntoViewIfNeeded();
+  await expect.poll(() => asked).toContain("/video/ilova.webp");
+  // "Reduce motion": it waits for a tap.
+  await expect(page.getByRole("button", { name: "Ko’rish" })).toBeVisible();
+  expect(await film.evaluate((v: HTMLVideoElement) => [v.paused, v.muted, v.loop])).toEqual([true, true, true]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Ko’rish" }).click();
+  await expect.poll(() => asked).toContain("/video/ilova.mp4");
 });
 
 test("the landing page: tabs show each part's example, Boshqa savol changes the question, the questions open", async ({ page }) => {

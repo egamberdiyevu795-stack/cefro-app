@@ -331,32 +331,59 @@ describe("a full mock whose Part 3 reads the prompts (Umid approved p3_reads_pro
   });
 });
 
-describe("which part the mock's advice leads with (27 Dec)", () => {
-  /** The demo mock with other bands; every quick win gains `gain` points (0: fixing it does not change the score). */
-  const withBands = async (bands: [number, number, number, number], gains: [number, number, number, number] = [0, 0, 0, 0]) => {
+describe("which part the mock's advice leads with (27 and 29 Dec)", () => {
+  /** The demo mock with other bands and one language level in every part; every quick win gains `gain` points. */
+  const withBands = async (bands: [number, number, number, number], level: string, gains: [number, number, number, number] = [0, 0, 0, 0]) => {
     const demo = await demoMockResult();
     return MOCK_PARTS.map((id, i): MockPartSource => {
       const p = demo.parts.find((x) => x.part === id)!;
       const e = p.explanation!;
-      return { ...p, explanation: { ...e, analysis: { ...e.analysis, band: bands[i], bandMax: id === "3" ? 6 : 5 }, quickWins: e.quickWins.map((q) => ({ ...q, gain: gains[i] })) } };
+      return { ...p, explanation: { ...e, analysis: { ...e.analysis, band: bands[i], bandMax: id === "3" ? 6 : 5, facts: { ...e.analysis.facts, languageLevel: level } }, quickWins: e.quickWins.map((q) => ({ ...q, gain: gains[i] })) } };
     });
   };
-  const lead = (parts: MockPartSource[]) => mockQuickWinsOf(parts).report?.part;
+  const lead = (parts: MockPartSource[], plan?: string) => mockQuickWinsOf(parts, plan).report?.part;
 
-  it("a mistake that gains nothing in a full part never leads over a part that can go up", async () => {
-    const parts = await withBands([5, 4, 2, 3]);
-    expect(parts.every((p) => p.explanation!.quickWins.length > 0)).toBe(true);
-    expect(lead(parts)).toBe("2");
-    expect(mockQuickWinsOf(parts).quickWin?.part).toBe("2");
+  it("a B2 student fills Part 1.1, then 1.2, to 5 before the harder parts, whatever the plan says (Umid, 29 Dec)", async () => {
+    expect(lead(await withBands([3, 3, 3, 3], "B2"))).toBe("1.1");
+    expect(lead(await withBands([5, 3, 3, 3], "B2"))).toBe("1.2");
+    expect(lead(await withBands([5, 5, 3, 3], "B2"))).toBe("2");
+    expect(lead(await withBands([3, 3, 3, 3], "B2"), "3-3-5-5")).toBe("1.1");
+    expect(mockQuickWinsOf(await withBands([3, 3, 3, 3], "B2")).reach).toBe(5);
   });
-  it("Part 2 and Part 3 both one point short: Part 2, the easier one", async () => {
-    expect(lead(await withBands([5, 4, 2, 2]))).toBe("2");
+  it("a B1 student is not sent to a fifth point in Part 1.2 while Part 2 is open at B1", async () => {
+    expect(lead(await withBands([5, 4, 1, 2], "B1"))).toBe("2");
   });
-  it("a quick win that gains a point still leads", async () => {
-    expect(lead(await withBands([5, 4, 2, 3], [0, 0, 0, 1]))).toBe("3");
+  it("no part open at the student's level: a mistake that gains a point leads, then the part furthest below the plan", async () => {
+    expect(lead(await withBands([5, 4, 2, 2], "B1", [0, 0, 0, 1]))).toBe("3");
+    expect(lead(await withBands([5, 4, 2, 2], "B1"))).toBe("2");
+    expect(lead(await withBands([5, 4, 2, 2], "B1"), "5-4-2-4")).toBe("3");
+    expect(mockQuickWinsOf(await withBands([5, 4, 2, 2], "B1")).reach).toBeNull();
   });
   it("everything on the plan: the easiest part that is not full yet, and nothing when all are full", async () => {
-    expect(partToRaise(await withBands([5, 4, 3, 3]))).toBe("1.2");
-    expect(partToRaise(await withBands([5, 5, 5, 6]))).toBeNull();
+    expect(partToRaise(await withBands([5, 4, 3, 3], "B1"))).toBe("1.2");
+    expect(partToRaise(await withBands([5, 5, 5, 6], "C1"))).toBeNull();
+  });
+});
+
+describe("the student's own score plan (Umid, 28 Dec)", () => {
+  const view = async (scorePlan: string | null) => buildMockResultView({ ...(await demoMockResult()), scorePlan });
+
+  it("says what the next point brings, and names the level only when it is a new one", async () => {
+    const { advice, total, goal } = await view("5-4-3-3");
+    expect(total).toMatchObject({ raw: 13, score: 49, level: "B1", headline: "B2 gacha 1 ball" });
+    expect(goal).toEqual({ own: true, score: 54 });
+    expect(advice).toMatchObject({ points: 1, result: { score: 51, level: "B2" } });
+  });
+
+  it("a goal nobody chose is never called theirs", async () => {
+    expect((await view(null)).goal).toEqual({ own: false, score: 54 });
+    expect((await view("9-9-9-9")).goal.own).toBe(false); // a damaged plan is no plan
+  });
+
+  it("says the goal is reached, or how many points are left inside the same level", () => {
+    const line = (bands: [number, number, number, number], scorePlan: string | null) => buildMockResultView({ ...source(four(bands)), scorePlan }).total?.headline ?? null;
+    expect(line([5, 4, 3, 3], "5-4-3-3")).toBe("Maqsadingizga yetdingiz");
+    expect(line([5, 4, 3, 2], "5-4-3-3")).toBe("Maqsadgacha 1 ball"); // 51, B2 already
+    expect(line([5, 4, 3, 2], null)).toBe("Zaxira uchun yana 1 ball");
   });
 });

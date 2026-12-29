@@ -6,6 +6,7 @@ import { telegramBotName } from "@/server/auth/telegram-plugin";
 import { safeNextPath } from "@/features/account/safe-next";
 import { WELCOME_PATH } from "@/features/entry/welcome";
 import { isMockQuery } from "@/features/demo/demo-mode";
+import { RegisterLater } from "@/features/entry/RegisterLater";
 import { REGISTER, entryHref } from "@/features/entry/content";
 import { emailAvailable } from "@/server/email/email";
 import { mockLink } from "@/features/demo/demo-mode";
@@ -57,6 +58,12 @@ export default async function Page(props: PageProps<"/register">) {
           <AuthForm mode="register" next={next} mock={mock} forgotHref={mock || emailAvailable() ? entryHref("/forgot-password", { mock }) : undefined} />
         )}
       </Card>
+      {/*
+        Umid, 29 Dec: a new student may go on without an account; about half of those who finished the first lesson left on this
+        page. Only on the plain page and after the first lesson (`?next=/dashboard`): a locked step (the second lesson, an AI
+        check, a mock) still needs the account.
+      */}
+      {(query.next === undefined || next === "/dashboard") && <RegisterLater href={mockLink("/dashboard", mock)}>{REGISTER.later}</RegisterLater>}
       <EntrySwitch text={REGISTER.switchText} link={REGISTER.switchLink} href={entryHref("/login", { next: query.next === undefined ? "/" : next, mock })} />
     </EntryFrame>
   );

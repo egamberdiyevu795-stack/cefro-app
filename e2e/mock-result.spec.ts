@@ -27,9 +27,9 @@ async function noForbiddenWords(page: import("@playwright/test").Page) {
 
 test("the mock result at 390 px: level, the exact line, a row per part, the biggest fix", async ({ page }) => {
   await page.goto(RESULT);
-  await expect(page.getByRole("heading", { name: "Taxminiy speaking darajangiz" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Mock imtihon · / })).toBeVisible();
   await expect(page.getByTestId("demo-label")).toBeVisible();
-  await expect(page.getByTestId("level-cefro")).toHaveText(/^CEFRO: (B1|B2|C1|Below B1)$/);
+  await expect(page.getByTestId("level-cefro")).toHaveText(/^\d\d\/ 75 · (B1|B2|C1|Below B1)$/);
   await expect(page.getByTestId("level-teacher")).toHaveCount(0); // nobody rated: nothing about a teacher
   await expect(page.getByTestId("mock-line")).toHaveText(LINE);
 
@@ -40,8 +40,10 @@ test("the mock result at 390 px: level, the exact line, a row per part, the bigg
   await expect(page.getByTestId("part-level")).toHaveCount(4);
   await expect(page.getByTestId("part-details").first()).toHaveAttribute("href", /mock=1/);
 
-  const plan = page.getByTestId("mock-plan"); // "Sizning rejangiz" replaces the generic biggest fix
-  await expect(plan).toBeVisible();
+  await expect(page.getByTestId("mock-advice")).toBeVisible(); // the one part to raise replaces the generic biggest fix
+  // Nobody chose this goal: it is "tavsiya", never "maqsad" (Umid, 28 Dec).
+  await expect(page.getByTestId("mock-level")).toContainText("tavsiya 54");
+  await expect(page.locator("main")).not.toContainText(/maqsad/i);
   await expect(page.getByTestId("mock-fix")).toHaveCount(0);
   await audit(page, 1);
   await noForbiddenWords(page);
@@ -51,17 +53,14 @@ test("the mock result at 390 px: level, the exact line, a row per part, the bigg
   await expect(page.getByRole("heading", { name: /^Part 2 · / })).toBeVisible({ timeout: 20_000 });
 });
 
-test("two levels side by side: 'CEFRO: B1' and 'Ustozingiz: B2' with their /75 scores, next to each other", async ({ page }) => {
+test("the app's score and the teacher's, both on the score card", async ({ page }) => {
   await page.goto(`${RESULT}&teacher=1`);
   const ours = page.getByTestId("level-cefro");
   const theirs = page.getByTestId("level-teacher");
-  await expect(ours).toHaveText("CEFRO: B1"); // demo bands 3+3+3+4 = raw 13 -> 49 / 75 (official table)
-  await expect(theirs).toHaveText("Ustozingiz: B2");
-  await expect(page.getByTestId("level-cefro-score")).toHaveText("Speaking: 49 / 75");
-  await expect(page.getByTestId("level-teacher-score")).toHaveText("Speaking: 51 / 75"); // the demo teacher gives Part 2 one band more
+  await expect(ours).toHaveText("49/ 75 · B1"); // demo bands 3+3+3+4 = raw 13 -> 49 / 75 (official table)
+  await expect(theirs).toHaveText("Ustozingiz: 51 / 75 · B2"); // the demo teacher gives Part 2 one band more
   const [a, b] = [await ours.boundingBox(), await theirs.boundingBox()];
-  expect(Math.abs(a!.y - b!.y)).toBeLessThan(8); // the same line
-  expect(b!.x).toBeGreaterThan(a!.x + a!.width - 1); // beside, never on top
+  expect(b!.y).toBeGreaterThan(a!.y); // under the app's, never instead of it
   await expect(page.getByTestId("part-teacher")).toHaveCount(4); // the demo teacher rated every part
   await audit(page, 1);
   await noForbiddenWords(page);
@@ -131,7 +130,7 @@ test("History: a mock is one row opening the mock result; the pills include Mock
   await page.goto("/history?mock=1");
   await page.getByTestId("history-mock").getByRole("link").click();
   await expect(page).toHaveURL(/\/practice\/mock\/demo-mock\?mock=1/);
-  await expect(page.getByRole("heading", { name: "Taxminiy speaking darajangiz" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Mock imtihon · / })).toBeVisible();
 });
 
 test.describe("at laptop width", () => {
@@ -140,9 +139,9 @@ test.describe("at laptop width", () => {
   test("the result is two columns that fit, with one black button", async ({ page }) => {
     await page.goto(`${RESULT}&teacher=1`);
     await expect(page.getByTestId("level-cefro")).toBeVisible();
-    const [level, plan] = [await page.getByTestId("mock-level").boundingBox(), await page.getByTestId("mock-plan").boundingBox()];
+    const [level, plan] = [await page.getByTestId("mock-level").boundingBox(), await page.getByTestId("mock-advice").boundingBox()];
     expect(plan!.y).toBeGreaterThanOrEqual(level!.y + level!.height - 1); // the plan sits right under the score card
-    await expect(page.getByTestId("part-details").first().getByText("Batafsil ko’rish")).toBeVisible();
+    await expect(page.getByTestId("part-details").first()).toHaveAccessibleName("Batafsil ko’rish: Part 1.1");
     await audit(page, 1);
     await noForbiddenWords(page);
     await page.goto(`${RESULT}&state=scoring`);
@@ -166,5 +165,5 @@ test("the dashboard's Oxirgi urinishlar shows the mock as one row opening the mo
   await expect(recent.getByRole("link", { name: /Part 3/ })).toHaveCount(0); // its parts are not listed loose
   await row.click();
   await expect(page).toHaveURL(/\/practice\/mock\/demo-mock\?mock=1/);
-  await expect(page.getByRole("heading", { name: "Taxminiy speaking darajangiz" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Mock imtihon · / })).toBeVisible();
 });

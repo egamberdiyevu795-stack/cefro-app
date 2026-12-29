@@ -17,25 +17,25 @@ export interface PlanDay {
 export const DAY_PLAN: Record<ExamPartId, readonly PlanDay[]> = {
   "1.1": [
     // v2 (#190): the free AI test (part-1-1-lesson-7) right after the formula, so day 1 ends with a real score.
-    { title: "Javob formulasi va bepul AI sinov", steps: ["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-7"] },
-    { title: "5 ta kuchli tuzilma", steps: ["part-1-1-lesson-3"] },
-    { title: "O‘z javoblaringiz", steps: ["part-1-1-lesson-4a", "part-1-1-lesson-4b"] },
+    { title: "Qanday javob berish va bepul AI sinov", steps: ["part-1-1-lesson-0", "part-1-1-lesson-1", "part-1-1-lesson-2", "part-1-1-lesson-7"] },
+    { title: "Ballni oshiradigan 5 ta gap", steps: ["part-1-1-lesson-3"] },
+    { title: "O‘z javoblaringizni tayyorlash", steps: ["part-1-1-lesson-4a", "part-1-1-lesson-4b"] },
     { title: "Imtihon kuni va mashq", steps: ["part-1-1-lesson-5", "part-1-1-lesson-6"] },
   ],
   "1.2": [
-    { title: "Ikki sir va rasm skeleti", steps: ["part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2"] },
+    { title: "Rasmni tasvirlash", steps: ["part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2"] },
     // v2: the free AI test (part-1-2-lesson-7) right after the full answer, so day 2 ends with a real score.
-    { title: "Uchta savol turi va bepul AI sinov", steps: ["part-1-2-lesson-3", "part-1-2-lesson-4", "part-1-2-lesson-7"] },
+    { title: "3 ta savolga javob va bepul AI sinov", steps: ["part-1-2-lesson-3", "part-1-2-lesson-4", "part-1-2-lesson-7"] },
     { title: "Imtihon kuni va mashq", steps: ["part-1-2-lesson-5", "part-1-2-lesson-6"] },
   ],
   "2": [
-    { title: "Uchta savol va javob boshi", steps: ["part-2-lesson-0", "part-2-lesson-1", "part-2-lesson-2"] },
-    { title: "Javob o‘rtasi, oxiri va bepul AI tekshiruv", steps: ["part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5", "part-2-lesson-8"] },
-    { title: "Ko‘prik, mashq va imtihon kuni", steps: ["part-2-lesson-bridge", "part-2-lesson-6", "part-2-lesson-7"] },
+    { title: "Javobni qanday boshlash", steps: ["part-2-lesson-0", "part-2-lesson-1", "part-2-lesson-2"] },
+    { title: "Hikoyani aytib tugatish va bepul AI tekshiruv", steps: ["part-2-lesson-3a", "part-2-lesson-3b", "part-2-lesson-4", "part-2-lesson-5", "part-2-lesson-8"] },
+    { title: "Hikoyani har mavzuga moslash va mashq", steps: ["part-2-lesson-bridge", "part-2-lesson-6", "part-2-lesson-7"] },
   ],
   "3": [
-    { title: "Ikki sir va skelet", steps: ["part-3-lesson-0", "part-3-lesson-1", "part-3-lesson-2a", "part-3-lesson-2b"] },
-    { title: "Fikrni kengaytirish va to‘liq javob", steps: ["part-3-lesson-3", "part-3-lesson-4"] },
+    { title: "Javob qanday tartibda aytiladi", steps: ["part-3-lesson-0", "part-3-lesson-1", "part-3-lesson-2a", "part-3-lesson-2b"] },
+    { title: "Fikrni ochib berish va to‘liq javob", steps: ["part-3-lesson-3", "part-3-lesson-4"] },
     { title: "Imtihon kuni va yakuniy sinov", steps: ["part-3-lesson-5", "part-3-lesson-6"] },
   ],
 };

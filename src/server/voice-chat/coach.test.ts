@@ -49,8 +49,8 @@ describe("the coach after a mock", () => {
     expect(coach.screen.images).toHaveLength(part === "1.2" ? 2 : 0);
     if (part === "3") expect(coach.screen.details).toHaveLength(2);
     expect(coach.brief).not.toContain("**");
-    // Nothing stored says which question "School is big…" answers: all three are shown, never a guess.
-    if (part === "1.1") expect(coach.screen.details).toHaveLength(2);
+    // The scoring stored that question 3 was skipped: that one question is asked again, not all three (29 Dec).
+    if (part === "1.1") expect(coach.screen).toMatchObject({ question: expect.stringContaining("spend the most time"), details: [] });
   });
 
   it("shows only the question the quoted words answer, when the scoring stored it", async () => {

@@ -1,4 +1,4 @@
-import { LEVEL_UP_COPY, levelStep } from "./level-up";
+import { LEVEL_UP_COPY, levelStep, quickWinSay } from "./level-up";
 import { teacherReportOf } from "./teacher-report";
 import { describe, expect, it } from "vitest";
 import type { MultilevelResult } from "@/domain/evaluation/multilevel/result";
@@ -357,15 +357,37 @@ describe("one level at a time (Umid, 27 Dec)", () => {
     expect(b2.main.say).toEqual(levelStep("3", "B2")!.say);
   });
 
-  it("a B1 answer with no opinion gets the simple closing sentence, a B2 one the C1 sentence", async () => {
-    const noOpinion = [{ id: "QW-3-NOOPINION" as const, quote: "phones" }];
-    expect((await part3("B1", 2, noOpinion)).main.say[0].pattern).toBe("In my opinion, …, because …");
-    expect((await part3("B2", 4, noOpinion)).main.say[0].pattern).toMatch(/^Taking everything into account/);
+  it("a B1 answer with no opinion gets the simple closing sentence, a B2 one the C1 sentence", () => {
+    expect(quickWinSay("QW-3-NOOPINION", "B1")!.pattern).toBe("In my opinion, …, because …");
+    expect(quickWinSay("QW-3-NOOPINION", "B2")!.pattern).toMatch(/^Taking everything into account/);
   });
 
   it("Part 2: a B1 answer never gets the C1 sentences", () => {
     const report = teacherReportOf(explainMultilevel(ml({ languageCap: 2, level: "B1", target: 3 }), "2"))!;
     expect(report.score.next).toBeLessThanOrEqual(4);
     expect(report.main.say).toEqual(levelStep("2", "B1")!.say);
+  });
+});
+
+describe("no needless advice (Umid, 29 Dec)", () => {
+  type Status = MultilevelResult["assessment"]["questions"][number]["status"];
+  const REASON_ID = "QW-11-NOREASON" as const;
+  const part11 = (statuses: Status[], evidence: string[]) => {
+    const r = structuredClone(ml({ onTopic: statuses.filter((s) => s === "on_topic").length, languageCap: 5, level: "above_A2", target: 5 }));
+    r.assessment.questions = r.assessment.questions.map((q, i) => ({ ...q, status: statuses[i], evidence: evidence[i] }));
+    // The model says "no reason" every time: only the scoring's own data decides whether the student hears it.
+    return explainMultilevel(r, "1.1", [], { quickWins: { quickWins: [{ id: REASON_ID, quote: "It is big." }], weaknesses: [] }, transcript: evidence.join(" ") }).quickWins.map((q) => [q.id, q.question]);
+  };
+  const full = "I like it because it is quiet. For example, I read there.";
+
+  it("answers with a reason and an example are never told to add them", () => {
+    expect(part11(["on_topic", "on_topic", "on_topic"], [full, full, full])).toEqual([]);
+    expect(part11(["on_topic", "on_topic", "minimal"], [full, full, full])).toEqual([]);
+  });
+  it("a question answered too briefly gets it, with that answer quoted", () => {
+    expect(part11(["on_topic", "minimal", "on_topic"], [full, "It is big.", full])).toEqual([[REASON_ID, 2]]);
+  });
+  it("a skipped question is called skipped, not short", () => {
+    expect(part11(["on_topic", "on_topic", "missing"], [full, full, ""])).toEqual([["QW-2-MISSQ", 3]]);
   });
 });

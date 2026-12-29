@@ -47,6 +47,7 @@ async function blackControls(page: Page) {
 async function auditPhone(page: Page, black: string[]) {
   const desktop = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.mouse.move(0, 0); // the pointer of the last click may rest on a button and change its colour
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const { smallest, failures } = await page.evaluate(() => {
     const parse = (color: string) => {
@@ -90,7 +91,7 @@ async function auditPhone(page: Page, black: string[]) {
   });
   expect(smallest).toBeGreaterThanOrEqual(11);
   expect(failures).toEqual([]);
-  expect(await blackControls(page)).toEqual(black);
+  await expect.poll(() => blackControls(page)).toEqual(black); // the hover colour fades in 150 ms
   if (desktop) await page.setViewportSize(desktop);
 }
 

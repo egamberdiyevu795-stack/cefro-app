@@ -110,7 +110,7 @@ export function buildCoach(input: { mock: MockResultSource; answerOf: (part: Exa
   const { mock } = input;
   const scored = mock.parts.filter((p) => p.state === "scored" && p.band);
   if (scored.length === 0) return null;
-  const report: TeacherReport | null = mockQuickWinsOf(mock.parts).report;
+  const report: TeacherReport | null = mockQuickWinsOf(mock.parts, mock.scorePlan).report;
   const part = report?.part ?? weakestPart(mock.parts)?.part ?? scored[0].part;
   const answer = input.answerOf(part);
   if (!answer) return null;
@@ -151,7 +151,7 @@ export function buildCoach(input: { mock: MockResultSource; answerOf: (part: Exa
 }
 
 const mainProblem = (mock: MockResultSource): string | null => {
-  const report = mockTeacherReportOf(mock.parts.map((p) => ({ part: p.part, explanation: p.explanation ?? null })), mockQuickWinsOf(mock.parts).report?.part ?? null, { partLabel: examPartLabel });
+  const report = mockTeacherReportOf(mock.parts.map((p) => ({ part: p.part, explanation: p.explanation ?? null })), mockQuickWinsOf(mock.parts, mock.scorePlan).report?.part ?? null, { partLabel: examPartLabel });
   return report ? `${examPartLabel(report.part)}: ${line(report.main.problem)}` : null;
 };
 

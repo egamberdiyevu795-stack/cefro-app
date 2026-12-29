@@ -120,7 +120,7 @@ test("the whole mock in mock mode: four parts back to back, progress line, no re
 
   // The end opens the demo mock result (demo answers): no scoring screen in between, one row per part, one black button.
   await expect(page).toHaveURL(/\/practice\/mock\/demo-mock\?mock=1/, { timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: "Taxminiy speaking darajangiz" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Mock imtihon · / })).toBeVisible();
   await expect(page.getByTestId("part-details")).toHaveCount(4);
   await audit(page, 1);
   const hrefs = await page.getByTestId("part-details").evaluateAll((els) => els.map((el) => el.getAttribute("href")));

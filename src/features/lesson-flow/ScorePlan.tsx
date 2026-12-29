@@ -1,22 +1,13 @@
 "use client";
 
 import { Card, Icon, cx } from "@/components/ds";
-import { DEFAULT_PLAN, PLAN_MAX, PLAN_PARTS, parsePlan, planText, scoreOfPlan, stepPlan, type PlanScore } from "@/domain/speaking/score-plan";
+import { DEFAULT_PLAN, PLAN_MAX, PLAN_PARTS, parsePlan, planText, scoreOfPlan, stepPlan } from "@/domain/speaking/score-plan";
+import { ScoreScale } from "@/features/score-plan/ScoreScale";
 import type { ScoreLevel } from "@/domain/speaking/speaking-score";
 
 // How hard each part is to score in, in the order of PLAN_PARTS. Approved with the drawing (Umid, 27 Dec, variant 5C).
 const EFFORT = ["eng oson", "oson", "o’rtacha", "qiyin"] as const;
 const LEVEL_LABEL: Record<ScoreLevel, string> = { "Below B1": "B1 dan past", B1: "B1", B2: "B2", C1: "C1" };
-
-/** The scale's four zones; `width` is the share drawn (the zone below B1 is made shorter, nobody plans for it). */
-const ZONES: { from: number; to: number; width: number; label: string }[] = [
-  { from: 0, to: 38, width: 2, label: "" },
-  { from: 38, to: 51, width: 3, label: "B1 · 38" },
-  { from: 51, to: 65, width: 3, label: "B2 · 51" },
-  { from: 65, to: 75, width: 3, label: "C1 · 65" },
-];
-const share = (zone: (typeof ZONES)[number], score: number) => Math.max(0, Math.min(1, (score - zone.from) / (zone.to - zone.from)));
-const TOTAL_WIDTH = ZONES.reduce((sum, z) => sum + z.width, 0);
 
 const STEP_BUTTON =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-well text-fg transition-[scale,background-color] duration-150 hover:bg-line enabled:active:scale-[0.94] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -80,38 +71,9 @@ export function ScorePlan({ value, disabled, onChange }: { value: string | undef
             jami {total.raw} / {PLAN_MAX} ball
           </p>
         </div>
-        <Scale total={total} />
+        <ScoreScale score={total.score} mark={total.score} label="maqsad" />
         <p className="mt-4 text-label text-fg-muted">Bu faqat speaking bali. Sertifikat darajasi 4 ta ko’nikmaning o’rtachasidan chiqadi.</p>
       </Card>
-    </div>
-  );
-}
-
-/** The 0-75 scale with the level borders; the black line is the plan. The numbers above say the same, so it is only drawn. */
-function Scale({ total }: { total: PlanScore }) {
-  const at = (ZONES.reduce((sum, z) => sum + share(z, total.score) * z.width, 0) / TOTAL_WIDTH) * 100;
-  const current = [...ZONES].reverse().find((z) => total.score >= z.from);
-  return (
-    <div className="relative mt-3 pt-[1.875rem]" aria-hidden="true">
-      {/* The word stays inside the card at both ends; the line under it is always exact. */}
-      <span className="absolute top-0 -translate-x-1/2 text-caption font-semibold transition-[left] duration-300 ease-out" style={{ left: `clamp(1.5rem, ${at}%, calc(100% - 1.5rem))` }}>
-        maqsad
-      </span>
-      <span className="absolute top-[1.375rem] z-10 h-6 w-[3px] -translate-x-1/2 rounded-full bg-fg transition-[left] duration-300 ease-out" style={{ left: `${at}%` }} />
-      <div className="flex gap-[3px]">
-        {ZONES.map((z, i) => (
-          <span key={z.from} className={cx("h-2 overflow-hidden bg-well", i === 0 && "rounded-l-full", i === ZONES.length - 1 && "rounded-r-full")} style={{ flex: z.width }}>
-            <span className="block h-full bg-accent transition-[width] duration-300 ease-out" style={{ width: `${share(z, total.score) * 100}%` }} />
-          </span>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-[3px] text-caption">
-        {ZONES.map((z) => (
-          <span key={z.from} className={z === current ? "font-semibold text-fg" : "text-fg-muted"} style={{ flex: z.width }}>
-            {z.label}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }

@@ -306,6 +306,27 @@ test("the server's name rules still hold for a sign-up request that sends a name
   expect((await (await page.request.get("/api/account/me")).json()).state).toBe("anonymous");
 });
 
+test("the landing page's film: nothing downloaded on the first screen; near it, it loads, and the visitor can start and stop it", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/video/")) asked.push(new URL(r.url()).pathname);
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto("/?mock=1");
+  await expect(page.getByRole("button", { name: "Boshqa savol" })).toBeVisible();
+  expect(asked).toEqual([]);
+  const film = page.locator("video");
+  await film.scrollIntoViewIfNeeded();
+  await expect.poll(() => asked).toContain("/video/ilova.webp");
+  // "Reduce motion": it waits for a tap.
+  await expect(page.getByRole("button", { name: "Ko’rish" })).toBeVisible();
+  expect(await film.evaluate((v: HTMLVideoElement) => [v.paused, v.muted, v.loop])).toEqual([true, true, true]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Ko’rish" }).click();
+  await expect.poll(() => asked).toContain("/video/ilova.mp4");
+});
+
 test("the landing page: tabs show each part's example, Boshqa savol changes the question, the questions open", async ({ page }) => {
   await page.goto("/?mock=1");
   const example = page.getByTestId("landing-part");

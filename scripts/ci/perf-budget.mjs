@@ -24,8 +24,9 @@ import { gzipSync } from "node:zlib";
 /** KB, gzip. 13 Dec: 154 KB after making PostHog lazy (was 287 KB). */
 const JS_BUDGET_KB = 175;
 /** KB, gzip. 15 Dec: about 43 KB for the home page with the stylesheet inlined (faster first paint on Android than a separate file, measured).
- * 27 Dec: 57 for a few hours, back to 55: developer-only styles no longer go out with every page (globals.css), Home is 53.1. */
-const HTML_BUDGET_KB = 55;
+ * 27 Dec: 57 for a few hours, back to 55: developer-only styles no longer go out with every page (globals.css), Home is 53.1.
+ * 29 Dec: 56. Home is 55.2 with the film of the app (Umid's request): 0.2 KB of markup; the film itself loads only when near. */
+const HTML_BUDGET_KB = 56;
 const PAGES = ["/", "/nega-bepul"];
 /**
  * KB, gzip. The signed-in app pages, measured in demo mode (`?mock=1`: same components, no database or secrets). 16 Dec:

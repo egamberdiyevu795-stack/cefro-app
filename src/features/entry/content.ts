@@ -34,6 +34,8 @@ export const HOME = {
  * the design. Facts only: prices come from src/config/pricing.ts, lesson names from the lesson map, the plan from the official table.
  */
 export const LANDING = {
+  // For screen readers only: the words of the film.
+  video: "Video: CEFRO ilovasida gapirish, namuna natija va qayta urinish",
   lessons: "Darslar",
   prices: "Narxlar",
   boxed: "aniq biling",

@@ -6,6 +6,7 @@ import { START_PATH } from "@/features/entry/start";
 import { DEMO_HREF, HOME, LANDING, entryHref, examStatus } from "@/features/entry/content";
 import { HeroQuestion, PartTabs } from "@/features/entry/LandingParts";
 import { LandingVideo } from "@/features/entry/LandingVideo";
+import { StudentQuotes } from "@/features/entry/StudentQuotes";
 import { SampleResult } from "@/features/entry/SampleResult";
 import { ACCOUNT_DELETED } from "@/features/settings/deleted";
 import "./landing.css";
@@ -26,8 +27,8 @@ const MOCK = [["Part 1.1", "Ball 5"], ["Part 1.2", "Ball 4"], ["Part 2", "Ball 2
  * - `deleted` (after "Hisobimni o’chirish", which signs the browser out): "Your account and all your data were deleted." on top.
  * - `mock`: the same page for a Preview with no variables; links keep `?mock=1`, and "Namuna natijani ko’rish" sits under the box.
  *
- * Students' own words are NOT here yet: their Telegram messages are private until each of them agrees. This repository is public,
- * so they must not be added to it (not even switched off) before that.
+ * Students' own words (StudentQuotes): six students who agreed (Umid, 29 Dec). This repository is public, so nobody else's message or
+ * name comes into it, not even switched off, before they agree.
  */
 export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean }) {
   const status = examStatus();
@@ -165,6 +166,12 @@ export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean })
             </div>
           </div>
         </div>
+
+        <section className="lp-voices">
+          <h2>{LANDING.quotesHeading}</h2>
+          <p className="lp-lead">{LANDING.quotesLine}</p>
+          <StudentQuotes />
+        </section>
 
         <section className="lp-sec">
           <div className="lp-wrap lp-faq">

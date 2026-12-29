@@ -88,6 +88,19 @@
 .lp-dark dl { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--color-line); font-size: 16px; }
 .lp-dark dd { font-weight: 600; }
 
+.lp-voices { margin-top: clamp(80px, 9vw, 132px); padding-block: clamp(64px, 7vw, 104px); background: radial-gradient(50% 80% at 0% 0%, #23397f, rgb(35 57 127 / 0)), radial-gradient(50% 90% at 100% 0%, #8a3b14, rgb(138 59 20 / 0)), #111113; color: #fff; text-align: center; }
+.lp-voices > h2, .lp-voices > p { padding-inline: 20px; }
+.lp-quotes { position: relative; display: flex; gap: 20px; margin-top: 44px; padding: 4px max(20px, calc(50% - 560px)); overflow-x: auto; scrollbar-width: none; text-align: left; }
+.lp-quotes figure { display: flex; flex: none; flex-direction: column; gap: 16px; width: min(350px, 82vw); min-height: 392px; padding: 26px; border-radius: 26px; background: #fff; color: var(--color-fg); font-size: 18px; }
+.lp-quotes p { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--color-fg-muted); }
+.lp-quotes p b, .lp-quotes button { color: var(--color-accent-strong); }
+.lp-quotes b { font-weight: 600; }
+.lp-quotes img { height: auto; border-radius: 16px; }
+.lp-quotes figcaption { margin-top: auto; font-size: 16px; }
+.lp-quotes button { display: block; min-height: 44px; font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.lp-arrows { display: flex; justify-content: center; gap: 12px; margin-top: 28px; }
+.lp-arrows button { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #3a3a40; }
+
 .lp-faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 32px; }
 .lp-faq details { border-bottom: 1px solid #d5d5d2; }
 .lp-faq details:first-child { border-top: 1px solid #d5d5d2; }

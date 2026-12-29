@@ -110,11 +110,11 @@ export const PRICING_COPY = {
   buyUnavailable: "Sotib olish hozircha ochilmagan. Tez orada.",
 
   resultTitle: "Mock natijasi qanday ko’rinadi",
-  /** Real example result screens (anonymised, with the student's permission), in swipe order. Files: public/paywall/. */
+  /** The app's own demo result, in swipe order. Files: public/paywall/, taken by scripts/paywall-shots.mjs (again after a redesign). */
   resultImages: [
-    { src: "/paywall/result-overview.webp", alt: "Namuna natija: umumiy daraja B1, speaking 49 / 75 va to’rtta qism bahosi" },
-    { src: "/paywall/result-part2.webp", alt: "Namuna natija: Part 2, ball 2, uchala savolga javob berilgan" },
-    { src: "/paywall/result-skills.webp", alt: "Namuna natija: ko’nikmalar bo’yicha daraja va javob matnidagi tuzatishlar" },
+    { src: "/paywall/natija-ball.webp", alt: "Namuna natija: speaking 49 / 75, B1, maqsad 54 va eng oson ball: Part 1.1 dan yana 1 ball" },
+    { src: "/paywall/natija-qismlar.webp", alt: "Namuna natija: to’rtta qismning har birida nechta ball olingani va maqsadgacha nechta qolgani" },
+    { src: "/paywall/natija-part2.webp", alt: "Namuna natija: Part 2, 3 / 5 ball, 3-savol tashlab ketilgan va yodlash uchun gap" },
   ],
   resultCaption: "Namuna natija",
   /** Screen-reader label of each dot: "1-rasm" … */

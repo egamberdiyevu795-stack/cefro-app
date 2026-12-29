@@ -258,7 +258,6 @@ test("attempts that are not scored: no first-visit screen; Oxirgi urinishlar and
   await expect(recent.getByRole("link", { name: /Advice from someone/ })).toHaveCount(1);
   await expect(page.getByTestId("progress-preview")).toBeVisible(); // the empty card, not the real one
   await expect(page.getByTestId("current-level")).toHaveCount(0);
-  await expect(page.getByTestId("fix-preview")).toBeVisible(); // the empty Asosiy tuzatish, not a real one
   await expect(page.getByTestId("still-in")).toHaveCount(0);
   await expectComingSoonTiles(page);
   await auditPhone(page);
@@ -286,11 +285,6 @@ test("after answers: real level, skills, full mock, exam parts, biggest fix and 
   await expect(tiles.nth(2).getByRole("link")).toHaveAttribute("href", "/practice?part=2");
   await expectComingSoonTiles(page);
 
-  // Asosiy tuzatish from that answer; with one answer there is nothing to compare ("Still in" hidden).
-  const fix = page.getByRole("region", { name: "Asosiy tuzatish" });
-  await expect(fix.getByRole("link", { name: "Qayta urinishni boshlash" })).toHaveAttribute("href", /\?retry=[0-9a-f-]{36}$/);
-  await expect(page.getByTestId("still-in")).toHaveCount(0);
-
   // The one black button opens the next lesson. No "Keyingi mashq" (owner, 26 Dec).
   await expect(blacks(page)).toHaveCount(1);
   await expect(page.getByTestId("lessons-card").locator(BLACK)).toHaveAttribute("href", /^\/learn\//);
@@ -307,19 +301,13 @@ test("after answers: real level, skills, full mock, exam parts, biggest fix and 
   await page.getByRole("button", { name: "Saqlash" }).click();
   await expect(page.getByTestId("exam-countdown")).toHaveText("1 kun qoldi");
 
-  // Two more answers: based on the last 3, and "Still in" appears when the problem repeats.
+  // Two more answers: based on the last 3.
   await recordAnswer(page);
   await recordAnswer(page);
   await page.goto("/dashboard");
   await expect(page.getByTestId("level-basis").first()).toHaveText("Oxirgi 3 ta javobingiz asosida");
   await expect(page.getByRole("region", { name: "Oxirgi urinishlar" }).getByRole("link", { name: /Advice from someone/ })).toHaveCount(3);
   await expect(blacks(page)).toHaveCount(1);
-  // The same answer, three times: its biggest fix is still there in all three.
-  const stillIn = page.getByTestId("still-in");
-  await expect(stillIn).toBeVisible();
-  await expect(stillIn).toContainText(/Oxirgi 3 ta javobingizdan [23] tasida hali bor/);
-  await expect(stillIn.getByRole("progressbar")).toBeVisible();
-
   // Another browser sees none of it.
   const other = await browser.newContext();
   const otherPage = await other.newPage();

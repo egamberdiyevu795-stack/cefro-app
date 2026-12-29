@@ -131,9 +131,9 @@ describe("the plan screen", () => {
   it("shows the three example result screens lazily, with one grey dot each", () => {
     const html = render();
     const srcs = [...html.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]);
-    expect(srcs).toEqual(["/paywall/result-overview.webp", "/paywall/result-part2.webp", "/paywall/result-skills.webp"]);
+    expect(srcs).toEqual(["/paywall/natija-ball.webp", "/paywall/natija-qismlar.webp", "/paywall/natija-part2.webp"]);
     expect(html.match(/<img [^>]*loading="lazy"/g)).toHaveLength(3);
-    for (const file of ["result-overview", "result-part2", "result-skills"]) expect(statSync(`public/paywall/${file}.webp`).size).toBeGreaterThan(0);
+    for (const file of ["natija-ball", "natija-qismlar", "natija-part2"]) expect(statSync(`public/paywall/${file}.webp`).size).toBeGreaterThan(0);
   });
 
   it("stays on the design-system tokens and makes none of the banned claims", () => {

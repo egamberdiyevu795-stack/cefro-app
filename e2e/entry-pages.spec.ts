@@ -306,6 +306,37 @@ test("the server's name rules still hold for a sign-up request that sends a name
   expect((await (await page.request.get("/api/account/me")).json()).state).toBe("anonymous");
 });
 
+test("the landing page's student messages: move by themselves, stand still while one is open, the arrows work; no movement with reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?mock=1");
+  const row = page.getByRole("group", { name: "O‘quvchilar fikri" });
+  const left = () => row.evaluate((el) => el.scrollLeft);
+  await expect(row.locator("figure")).toHaveCount(6);
+  await row.scrollIntoViewIfNeeded();
+  await expect.poll(left).toBeGreaterThan(5);
+  const open = row.getByRole("button", { name: "Telegramdagi asl xabar" }).first();
+  await open.evaluate((el: HTMLElement) => el.click());
+  const picture = row.getByRole("img", { name: "С. yozgan Telegram xabari" });
+  await expect(picture).toHaveCount(1); // its copy is hidden from screen readers
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640);
+  await page.waitForTimeout(1000); // the card comes to the middle
+  const box = (await picture.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  const still = await left();
+  await page.waitForTimeout(600);
+  expect(await left()).toBe(still);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await row.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  expect(await left()).toBe(0);
+  await page.getByRole("button", { name: "Keyingi fikrlar" }).click();
+  await expect.poll(left).toBeGreaterThan(200);
+});
+
 test("the landing page's film: nothing downloaded on the first screen; near it, it loads, and the visitor can start and stop it", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => {

@@ -117,14 +117,16 @@ describe("signed-out home", () => {
 });
 
 describe("the landing page's sections (design approved by Umid, 28 Dec)", () => {
-  it("shows our own drawings and prices from the one config file, and no student's private message", async () => {
+  it("shows our own drawings and prices from the one config file, and only the six students who agreed", async () => {
     const markup = await render(HomePage(props()));
     const page = text(markup);
     for (const [src] of LANDING_PARTS.flatMap((p) => p.pictures)) expect(src).toMatch(/^\/tasks\/[\w/-]+\.svg$/); // never the stock photos
     expect(page).toContain(`${PLAN.checks} ta AI tekshiruv va ${PLAN.mocks} ta to‘liq mock`);
     for (const [question, answer] of LANDING.faq) for (const words of [question, answer]) expect(markup).toContain(words);
-    // Not before each student has agreed (HomeView's comment): this repository is public.
-    expect(page).not.toMatch(/nima deydi/i);
+    // Umid confirmed on 29 Dec that these six agreed. Anyone new needs their own yes first: this repository is public.
+    const names = [...markup.matchAll(/<figcaption><b>([^<]+)<\/b>/g)].map((m) => m[1]);
+    expect(names).toEqual(["С.", "Рухшона", "Avazovich", "Давлат", "Т.С", "Илёс"]);
+    expect(markup).not.toContain("/fikrlar/"); // the pictures load only on a tap
     expect(HOME.heading.endsWith(LANDING.boxed)).toBe(true);
   });
 });

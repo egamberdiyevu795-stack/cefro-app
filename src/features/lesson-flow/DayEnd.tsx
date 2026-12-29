@@ -15,7 +15,7 @@ const SENT_KEY = "cefro.dayCompleted.v1";
  * goal of 3 lessons below it already says how far today is). `count` false: the student came back to a finished lesson,
  * so the card shows but no event is sent.
  */
-export function DayEnd({ owner, step, count }: { owner: string; step: string; count: boolean }) {
+export function DayEnd({ owner, step, count, onFinished }: { owner: string; step: string; count: boolean; onFinished?: () => void }) {
   const progress = useLessonProgress(owner);
   const [view, setView] = useState<DayEndView | null>(null);
   // A string, so the effect runs when the finished lessons change, not on every render.
@@ -39,6 +39,12 @@ export function DayEnd({ owner, step, count }: { owner: string; step: string; co
     }
     growthEvent("day_completed", { part: view.part, day: view.day.n });
   }, [view, count]);
+
+  // The lesson's own button turns into "today is enough" when the day ends (Umid, 29 Dec: a big "4-darsga o’tish" under
+  // "Bugungi maqsad bajarildi" and "Ertaga · 2-kun" said the opposite of the cards).
+  useEffect(() => {
+    if (view?.finished) onFinished?.();
+  }, [view, onFinished]);
 
   if (!view?.finished) return null;
   return (

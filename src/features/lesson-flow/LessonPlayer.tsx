@@ -840,6 +840,9 @@ function ScreenView({
   const reduce = useReducedMotion();
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
+  /** The daily plan's day ended with this lesson (DayEnd says so): Home is the main button, the next lesson a small link. */
+  const [dayDone, setDayDone] = useState(false);
+  const onDayDone = useCallback(() => setDayDone(true), []);
   // Speakingga tanishtiruv, last screen: the chosen part is kept (where Home starts from now on), then its lesson 0 opens.
   const startChosen = async () => {
     const part = screen.startChoice ? ctx.answers[screen.startChoice] : undefined;
@@ -1103,7 +1106,7 @@ function ScreenView({
         ))}
         {!delivered && !paused && <Typing />}
         {screen.finish && delivered && <LessonDone owner={owner} step={step} title={topBarTitle} still={instant} />}
-        {screen.finish && delivered && dayPlan && <DayEnd owner={owner} step={step} count={!revisit && !demo} />}
+        {screen.finish && delivered && dayPlan && <DayEnd owner={owner} step={step} count={!revisit && !demo} onFinished={onDayDone} />}
         {/* 29 Dec (Umid's phone): the invite card sat in the fixed footer with the stars, the button and "Keyinroq", and took
             half the screen. It is in the scrolling chat now, under the lesson's and the day's end. */}
         {screen.finish && delivered && invite && <LessonInvite />}
@@ -1159,6 +1162,11 @@ function ScreenView({
                 <PillAction size="lg" className="w-full" onClick={embedded.onClose} testId="lesson-next">
                   {embedded.closeLabel}
                 </PillAction>
+              ) : last && dayDone ? (
+                <PillButton href={mockLink(AFTER_INTRO_HREF, demo)} size="lg" className={cx("w-full", leaving && "pointer-events-none opacity-60")} onClick={() => setLeaving(true)}>
+                  {/* DRAFT */}
+                  {leaving ? "Yuklanmoqda…" : "Bugunga yetarli · Bosh sahifa"}
+                </PillButton>
               ) : last ? (
                 <PillButton href={nextHref} size="lg" className={cx("w-full", leaving && "pointer-events-none opacity-60")} onClick={() => setLeaving(true)}>
                   {leaving ? "Yuklanmoqda…" : buttonLabel}
@@ -1199,7 +1207,13 @@ function ScreenView({
               {screen.skipTo.label}
             </button>
           )}
-          {screen.finish && delivered && smallHref && (
+          {last && dayDone && !embedded && (
+            <Link href={nextHref} data-testid="lesson-day-next" className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
+              {/* DRAFT */}
+              Ertangi darsni hozir boshlash
+            </Link>
+          )}
+          {screen.finish && delivered && smallHref && !dayDone && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               {smallLabel ?? "Keyinroq davom etaman"}
             </Link>

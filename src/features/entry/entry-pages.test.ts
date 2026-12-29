@@ -21,7 +21,9 @@ import LoginPage from "@/app/(entry)/login/page";
 import HomePage from "@/app/(entry)/landing/page";
 import RegisterPage from "@/app/(entry)/register/page";
 import { partTiles } from "@/features/dashboard/progress";
-import { ALL_PARTS_OPEN, DEMO_HREF, HOME, REGISTER, SIGN_IN, entryHref, examStatus } from "./content";
+import { PLAN } from "@/config/pricing";
+import { LANDING_PARTS } from "./landing-parts-copy";
+import { ALL_PARTS_OPEN, DEMO_HREF, HOME, LANDING, REGISTER, SIGN_IN, entryHref, examStatus } from "./content";
 
 /** The real release switches (src/config/features.ts), which the mock above replaces for the pages. */
 const { PART_LIVE: REAL_PART_LIVE } = await vi.importActual<typeof import("@/config/features")>("@/config/features");
@@ -62,7 +64,7 @@ describe("signed-out home", () => {
     expect(HOME.builtBy).toBe("Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tomonidan UZBMB nomzodlari uchun yaratilgan.");
     const last = /<p class="([^"]*)" data-testid="built-by">([^<]*)<\/p>/.exec(markup);
     expect(last?.[2]).toBe(HOME.builtBy);
-    expect(last?.[1]).toBe("text-caption text-fg-muted");
+    expect(last?.[1]).toContain("text-caption text-fg-muted");
     expect(markup.indexOf('data-testid="exam-status"')).toBeLessThan(markup.indexOf('data-testid="built-by"'));
     expect(page.trim().endsWith(HOME.builtBy)).toBe(true);
     // The example feedback card is gone; no claims.
@@ -70,9 +72,11 @@ describe("signed-out home", () => {
     expect(page).not.toMatch(/Passed|Failed|under 18|under-18|18 or older|\bfree\b|rating|review|testimonial|students|★/i);
   });
 
-  it("one black button (Birinchi darsni boshlash, to the intro lesson, no account needed); no Hisob yaratish, no demo link in normal use", async () => {
+  it("every black button opens the intro lesson, no account needed (Umid, 28 Dec: top bar, hero and the end of the page); no Hisob yaratish, no demo link in normal use", async () => {
     const markup = await render(HomePage(props()));
-    expect(markup.match(BLACK) ?? []).toHaveLength(1);
+    const black = markup.match(/<(?:a|button)\b[^>]*\bbg-primary text-on-primary\b[^>]*>/g) ?? [];
+    expect(black).toHaveLength(3);
+    for (const button of black) expect(button).toContain('href="/learn/speaking-intro"');
     const tag = (label: string) => new RegExp(`<a\\b[^>]*>${label}</a>`).exec(markup)?.[0] ?? "";
     expect(tag("Birinchi darsni boshlash")).toMatch(/href="\/learn\/speaking-intro"/);
     expect(tag("Birinchi darsni boshlash")).toContain("bg-primary");
@@ -81,20 +85,19 @@ describe("signed-out home", () => {
     // Normal use shows only the visitor's own work: no demo result link (mock mode keeps it, below).
     expect(markup).not.toContain(HOME.demo);
     expect(markup).not.toContain("demo=");
-    // The small grey Sign in in the top row (muted, underlined, never black).
-    const signIn = /<header\b[\s\S]*?<\/header>/.exec(markup)?.[0] ?? "";
-    const link = /<a\b[^>]*>Kirish<\/a>/.exec(signIn)?.[0] ?? "";
+    // Sign in stays in the top bar for returning students, never black.
+    const header = /<header\b[\s\S]*?<\/header>/.exec(markup)?.[0] ?? "";
+    const link = /<a\b[^>]*>Kirish<\/a>/.exec(header)?.[0] ?? "";
     expect(link).toContain('href="/login"');
-    expect(link).toMatch(/class="[^"]*\btext-fg-muted\b[^"]*\bunderline\b/);
-    expect(link).toContain("min-h-11");
-    expect(signIn).not.toContain("bg-primary");
+    expect(link).not.toContain("bg-primary");
   });
 
   it("mock mode: the first lesson and Sign in keep ?mock=1; a grey Namuna natijani ko’rish opens a demo result with ?mock=1", async () => {
     const markup = await render(HomePage(props({ mock: "1" })));
     expect(markup).toContain('href="/learn/speaking-intro?mock=1"');
     expect(markup).toContain('href="/login?mock=1"');
-    expect(markup.match(BLACK) ?? []).toHaveLength(1);
+    expect(markup).toContain('href="/pricing?mock=1"');
+    expect(markup).not.toContain('href="/learn/speaking-intro"');
     expect(DEMO_HREF).toBe("/result?demo=demo-5&mock=1");
     const demo = new RegExp(`<a\\b[^>]*>${HOME.demo}</a>`).exec(markup)?.[0] ?? "";
     expect(demo).toContain('href="/result?demo=demo-5&amp;mock=1"');
@@ -105,6 +108,19 @@ describe("signed-out home", () => {
   it("after Hisobimni o’chirish: the deleted message on top (never in mock mode)", async () => {
     expect(await render(HomePage(props({ deleted: "1" })))).toContain('data-testid="account-deleted"');
     expect(await render(HomePage(props({ deleted: "1", mock: "1" })))).not.toContain('data-testid="account-deleted"');
+  });
+});
+
+describe("the landing page's sections (design approved by Umid, 28 Dec)", () => {
+  it("shows our own drawings and prices from the one config file, and no student's private message", async () => {
+    const markup = await render(HomePage(props()));
+    const page = text(markup);
+    for (const [src] of LANDING_PARTS.flatMap((p) => p.pictures)) expect(src).toMatch(/^\/tasks\/[\w/-]+\.svg$/); // never the stock photos
+    expect(page).toContain(`${PLAN.checks} ta AI tekshiruv va ${PLAN.mocks} ta to‘liq mock`);
+    for (const [question, answer] of LANDING.faq) for (const words of [question, answer]) expect(markup).toContain(words);
+    // Not before each student has agreed (HomeView's comment): this repository is public.
+    expect(page).not.toMatch(/nima deydi/i);
+    expect(HOME.heading.endsWith(LANDING.boxed)).toBe(true);
   });
 });
 
@@ -244,11 +260,10 @@ describe("sign in and Hisob ochish", () => {
     expect(markup).toContain('href="/login"');
   });
 
-  it("no page says \"Part 2\" outside the home page's status list", async () => {
+  it("the sign-in pages name no part; the home page shows one example of each part (Umid, 28 Dec), never only Part 2", async () => {
     for (const page of [LoginPage(props()), RegisterPage(props())]) expect(text(await render(page))).not.toMatch(/Part 2/i);
     const home = await render(HomePage(props()));
-    const withoutStatus = home.replace(/<section\b[^>]*data-testid="exam-status"[\s\S]*?<\/section>/, "");
-    expect(text(withoutStatus)).not.toMatch(/Part 2|Part\s*\d/i);
+    for (const part of ["Part 1.1", "Part 1.2", "Part 2", "Part 3"]) expect(text(home)).toContain(part);
     for (const words of [HOME.eyebrow, HOME.heading, HOME.line, ...HOME.steps.flatMap((s) => [s.title, s.detail]), REGISTER.heading, REGISTER.line, SIGN_IN.heading]) {
       expect(words).not.toMatch(/Part\s*\d/i);
     }

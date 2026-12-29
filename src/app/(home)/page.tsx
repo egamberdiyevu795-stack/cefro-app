@@ -11,6 +11,8 @@ import { HomeView } from "@/features/entry/HomeView";
 export default function HomePage() {
   return (
     <>
+      {/* The heading is the largest text of the first screen: its font is fetched with the page. */}
+      <link rel="preload" href="/fonts/schibsted-grotesk-latin-700.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       <a
         href="#main"
         className="sr-only font-ui text-body text-fg focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-full focus:bg-card focus:px-4 focus:py-2 focus:shadow-card"

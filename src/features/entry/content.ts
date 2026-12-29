@@ -4,6 +4,7 @@
  * The pages speak about the whole exam; which parts are open comes only from the release switches (`examStatus`).
  */
 import { PART_LIVE } from "@/config/features";
+import { PLAN } from "@/config/pricing";
 import type { ExamPartId } from "@/domain/speaking/exam-part";
 import { mockLink } from "@/features/demo/demo-mode";
 
@@ -26,6 +27,43 @@ export const HOME = {
    * Approved by Umid 9 Dec: matches /nega-bepul (the founder is a teacher with a C1 result).
    */
   builtBy: "Multileveldan C1 natija olgan ingliz tili o‘qituvchisi tomonidan UZBMB nomzodlari uchun yaratilgan.",
+} as const;
+
+/**
+ * The home page's sections under the hero (27-28 Dec, design approved by Umid 28 Dec). The wording is Claude's draft that he saw in
+ * the design. Facts only: prices come from src/config/pricing.ts, lesson names from the lesson map, the plan from the official table.
+ */
+export const LANDING = {
+  short: "Boshlash",
+  lessons: "Darslar",
+  prices: "Narxlar",
+  boxed: "aniq biling",
+  underButton: "Darslar bepul. Birinchi dars hisobsiz ochiladi.",
+  partsHeading: "Imtihonning to‘rt qismi, xuddi o‘zidek.",
+  partsLine: "Qismni tanlang va savol qanday ko‘rinishini ko‘ring.",
+  checkLabel: "AI tekshiruv",
+  checkHeading: "Faqat ball emas. Ballni oshiradigan gap.",
+  checkLine: "CEFRO javobingizdagi zaif joyni topadi va o‘sha joyga qaysi gap kerakligini ko‘rsatadi. Yodlaysiz va qayta aytasiz.",
+  weak: ["Sabab juda umumiy", "B1 so‘zlar"],
+  lessonsHeading: "Qisqa darslar, tayyor tuzilma",
+  lessonsLine: "Har darsda bitta fikr: javob boshi, o‘rtasi va oxiri. Hammasi o‘zbekcha tushuntirilgan.",
+  planHeading: "Ball rejasi",
+  planLine: "Har qismdan necha ball kerakligini oldindan biling.",
+  textHeading: "Javobingiz matni",
+  textLine: "Yaxshi joylar yashil, tuzatiladigan joylar tagi chizilgan.",
+  mockHeading: "To‘liq mock imtihon",
+  mockLine: "Barcha 4 qism, taxminan 15 daqiqa, haqiqiy imtihondagidek. Oxirida taxminiy darajangizni ko‘rasiz.",
+  mockLabel: "Namuna natija, taxminiy daraja",
+  faqHeading: "Savollarga javoblar",
+  faq: [
+    ["CEFRO bepulmi?", `Darslar bepul. Ko‘proq AI tekshiruv kerak bo‘lsa, obuna ${PLAN.days} kunga ${PLAN.price.toLocaleString("fr-FR").replace(/\s/g, "\u00a0")} so‘m: istalgan qismdan ${PLAN.checks} ta AI tekshiruv va ${PLAN.mocks} ta to‘liq mock.`],
+    ["Bu IELTS uchunmi?", "Yo‘q. CEFRO faqat UZBMB multilevel imtihonining speaking qismi uchun."],
+    ["Ball rasmiymi?", "Yo‘q. Bu taxminiy baho, rasmiy UZBMB bahosi emas."],
+    ["Ro‘yxatdan o‘tish kerakmi?", "Birinchi dars hisobsiz ochiladi. Keyin Telegram orqali kirasiz, telefon raqamingiz so‘ralmaydi."],
+    ["Ovozim saqlanadimi?", "Yozuv baholangandan 30 kun keyin o‘chiriladi. Matn va fikrlar hisobingizda qoladi."],
+    ["Obuna puli o‘zi yechiladimi?", "Yo‘q. Pul o‘zi qayta yechilmaydi."],
+  ],
+  endHeading: "Birinchi javobingizni bugun ayting.",
 } as const;
 
 /**

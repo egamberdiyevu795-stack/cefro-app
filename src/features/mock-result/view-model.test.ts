@@ -359,6 +359,30 @@ describe("which part the mock's advice leads with (27 and 29 Dec)", () => {
     expect(lead(await withBands([5, 4, 2, 2], "B1"), "5-4-2-4")).toBe("3");
     expect(mockQuickWinsOf(await withBands([5, 4, 2, 2], "B1")).reach).toBeNull();
   });
+  it("a gross mistake that costs points comes before the easiest part (Umid, 29 Dec)", async () => {
+    const skipped = async (bands: [number, number, number, number], gain: number, cap: "questions" | "language" = "questions") => {
+      const parts = await withBands(bands, "B2");
+      return parts.map((p): MockPartSource => {
+        const e = p.explanation!;
+        const quickWins = p.part === "2" ? [{ id: "QW-2-MISSQ", part: "2", text: "Siz 3-savolni tashlab ketdingiz. Ball tushadi.", quote: null, question: 3, gain, cap, source: "data" } as const] : [];
+        return { ...p, explanation: { ...e, quickWins } };
+      });
+    };
+    // Part 1.1 is open too (4 of 5), but only its language holds it: the skipped question in Part 2 leads.
+    expect(lead(await skipped([4, 5, 3, 3], 1))).toBe("2");
+    expect(mockQuickWinsOf(await skipped([4, 5, 3, 3], 1))).toMatchObject({ easy: true, reach: 4 });
+    // Never "your level allows 4" beside a promise of more.
+    expect(mockQuickWinsOf(await skipped([4, 5, 3, 3], 2)).reach).toBeNull();
+    // It costs nothing at this level, or it is language: the easiest part leads, as before.
+    expect(lead(await skipped([4, 5, 3, 3], 0))).toBe("1.1");
+    expect(lead(await skipped([4, 5, 3, 3], 1, "language"))).toBe("1.1");
+  });
+  it("an answer scored 0 for what was said, not for its English, leads", async () => {
+    const zero = (parts: MockPartSource[], kind: "questions" | "language") => parts.map((p): MockPartSource => (p.part === "2" ? { ...p, explanation: { ...p.explanation!, analysis: { ...p.explanation!.analysis, band: 0, binding: [{ kind, cap: 0, ifLifted: null }] } } } : p));
+    const parts = await withBands([3, 5, 3, 3], "B2");
+    expect(lead(zero(parts, "questions"))).toBe("2");
+    expect(lead(zero(parts, "language"))).toBe("1.1");
+  });
   it("everything on the plan: the easiest part that is not full yet, and nothing when all are full", async () => {
     expect(partToRaise(await withBands([5, 4, 3, 3], "B1"))).toBe("1.2");
     expect(partToRaise(await withBands([5, 5, 5, 6], "C1"))).toBeNull();

@@ -846,6 +846,13 @@ function ScreenView({
   const onDayDone = useCallback((v: { part: string; day: number }) => setDayDone(v), []);
   /** Step 2 of the day's end: the day and tomorrow shown, after "Davom etish" (Umid, 29 Dec; Duolingo's order). */
   const [dayShown, setDayShown] = useState(false);
+  /** As on Duolingo, the commit button comes once the streak has played in (~1.3 s; at once with reduced motion). */
+  const [commitReady, setCommitReady] = useState(false);
+  useEffect(() => {
+    if (!dayShown) return;
+    const timer = window.setTimeout(() => setCommitReady(true), reduce ? 0 : 1300);
+    return () => window.clearTimeout(timer);
+  }, [dayShown, reduce]);
   // Speakingga tanishtiruv, last screen: the chosen part is kept (where Home starts from now on), then its lesson 0 opens.
   const startChosen = async () => {
     const part = screen.startChoice ? ctx.answers[screen.startChoice] : undefined;
@@ -1169,11 +1176,13 @@ function ScreenView({
                 <PillAction size="lg" className="w-full" onClick={() => setDayShown(true)} testId="lesson-day-continue">
                   Davom etish
                 </PillAction>
+              ) : last && dayDone && !commitReady ? (
+                <div className="h-14" aria-hidden="true" />
               ) : last && dayDone ? (
                 <PillButton
                   href={mockLink(AFTER_INTRO_HREF, demo)}
                   size="lg"
-                  className={cx("w-full", leaving && "pointer-events-none opacity-60")}
+                  className={cx("lesson-pop w-full", leaving && "pointer-events-none opacity-60")}
                   onClick={() => {
                     setLeaving(true);
                     if (!demo) growthEvent("day_committed", dayDone);
@@ -1221,7 +1230,7 @@ function ScreenView({
               {screen.skipTo.label}
             </button>
           )}
-          {last && dayDone && dayShown && !embedded && (
+          {last && dayDone && commitReady && !embedded && (
             <Link href={nextHref} data-testid="lesson-day-next" className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               {DAY_PLAN_COPY.startTomorrowNow}
             </Link>

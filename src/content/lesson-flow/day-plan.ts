@@ -90,6 +90,9 @@ export const DAY_PLAN_COPY = {
   /** The day's end, the big word on tomorrow's card (Umid, 29 Dec: "Ertaga" was lost in a small grey line). */
   tomorrowWord: "Ertaga",
   tomorrowDay: (n: number) => `${n}-kun`,
-  /** Umid's own words (29 Dec). */
+  /** Umid's own words (29 Dec): Duolingo's "I'M COMMITTED". */
   commit: "Ertaga albatta qilaman",
+  // Duolingo's streak screen in Uzbek (29 Dec): "1 day streak!" and "Practice each day so your streak won't reset!". DRAFT.
+  streakUnit: "kun ketma-ket!",
+  streakLine: "Har kuni mashq qiling, shunda ketma-ketligingiz uzilmaydi!",
 } as const;

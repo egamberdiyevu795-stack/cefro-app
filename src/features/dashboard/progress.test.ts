@@ -10,7 +10,6 @@ import { LIVE_36_FLASH_FIXTURES } from "../../../test/fixtures/live-3.6-flash";
 import { PART_LIVE } from "@/config/features";
 import { EXAM_PART_IDS, examPartOf } from "@/domain/speaking/exam-part";
 import {
-  dashboardFix,
   dashboardView,
   formatMinutes,
   middleLevel,
@@ -171,41 +170,6 @@ describe("practice stats", () => {
     ]);
     expect(formatMinutes(200)).toBe("3 soat 20 daqiqa");
     expect(formatMinutes(120)).toBe("2 h");
-  });
-});
-
-describe("biggest fix", () => {
-  const ctx = { prompts: () => ["q1", "q2", "q3"], transcript: "My father gave me advice.", target: "B2" as FeatureLevel };
-
-  it("comes from the latest scored answer, with its retry link", () => {
-    const latest = attempt(0, { result: result("A3-b2-q3-missing") });
-    const fix = dashboardFix(sorted([attempt(2), latest]), ctx)!;
-    expect(fix.retryHref).toBe(`/practice/speaking/${TASK}?retry=${latest.id}`);
-    expect(fix.fix.label).toMatch(/^3-savol/); // A3's biggest fix is its missed question 3
-  });
-
-  it("'Still in X of your last 4 answers': the same skill below the target", () => {
-    const grammarFix = (grammar: FeatureLevel) => {
-      const r = result("A2-b1-all-three", { grammar });
-      r.scoring = { ...r.scoring, biggest_fix: { kind: "feature", feature: "grammar" } };
-      return r;
-    };
-    const list = sorted([attempt(5, { result: grammarFix("B1") }), attempt(4, { result: grammarFix("B1") }), attempt(3, { result: grammarFix("B1") }), attempt(2, { result: grammarFix("B2") }), attempt(1, { result: grammarFix("B1") })]);
-    expect(dashboardFix(list, ctx)!.stillIn).toEqual({ count: 3, of: 4 });
-    // The latest answer already has grammar at the target: not "still", so the line is hidden.
-    expect(dashboardFix(sorted([...list.slice(1), attempt(0, { result: grammarFix("B2") })]), ctx)!.stillIn).toBeNull();
-    // One answer: nothing to compare with, the line is hidden.
-    expect(dashboardFix(list.slice(0, 1), ctx)!.stillIn).toBeNull();
-  });
-
-  it("a question fix counts that question not answered, in the same task only", () => {
-    const missed = result("A3-b2-q3-missing");
-    const list = sorted([attempt(3, { result: result("A3-b2-q3-missing") }), attempt(2, { result: result("A4-b2-all-three") }), attempt(1, { taskId: "other", result: result("A3-b2-q3-missing") }), attempt(0, { result: missed })]);
-    expect(dashboardFix(list, ctx)!.stillIn).toEqual({ count: 2, of: 4 });
-  });
-
-  it("nothing scored: no biggest fix", () => {
-    expect(dashboardFix([attempt(0, { status: "failed", result: null })], ctx)).toBeNull();
   });
 });
 

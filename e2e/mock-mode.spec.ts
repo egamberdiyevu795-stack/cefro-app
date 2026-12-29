@@ -116,7 +116,7 @@ test("mock mode: task list → brief → practice → result → retry → dashb
   await expect(demo).toHaveText(DEMO_DATA);
   await expect(page.getByTestId("exam-countdown")).toHaveText("23 kun qoldi");
   await expect(page.getByRole("heading", { name: "Oxirgi urinishlar" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^(Asosiy tuzatish|Sizga tavsiya)$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Asosiy tuzatish" })).toHaveCount(0);
   await expect(page.getByRole("main").locator(BLACK)).toHaveCount(1);
   await expectMockLinks(page);
   await auditPhone(page);

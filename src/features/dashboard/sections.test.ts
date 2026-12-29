@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined
 const { ExamDate } = await import("./ExamDate");
 const { ExamParts } = await import("./ExamParts");
 const { HomeMockCard } = await import("./HomeMockCard");
-const { BiggestFixPreviewCard, FindYourLevelCard, ProgressPreviewCard, PREVIEW_PLACEHOLDER, PREVIEW_UNLOCK } = await import("./sections");
+const { FindYourLevelCard, ProgressPreviewCard, PREVIEW_PLACEHOLDER, PREVIEW_UNLOCK } = await import("./sections");
 
 const BLACK = /class="[^"]*\bbg-primary text-on-primary\b/g;
 const blacks = (markup: string) => (markup.match(BLACK) ?? []).length;
@@ -158,17 +158,6 @@ describe("empty Speaking rivoji (no scored answer yet)", () => {
   });
 
   it("has no black button (the page's one black button stays 'Birinchi mashqingizni boshlang') and no text under 11 px", () => {
-    expect(blacks(markup)).toBe(0);
-    expect(markup).not.toMatch(TOO_SMALL);
-  });
-});
-
-describe("empty Asosiy tuzatish (no scored answer yet)", () => {
-  const markup = html(createElement(BiggestFixPreviewCard, {}));
-  it("says what will appear, with no quote from an answer, no black button and no text under 11 px", () => {
-    expect(markup).toContain("Asosiy tuzatish");
-    expect(markup).toContain("Birinchi javobingizdan keyin");
-    expect(markup).not.toContain("Qayta urinishni boshlash");
     expect(blacks(markup)).toBe(0);
     expect(markup).not.toMatch(TOO_SMALL);
   });

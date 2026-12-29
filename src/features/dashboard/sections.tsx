@@ -6,7 +6,6 @@ import {
   GoalBar,
   Icon,
   PillButton,
-  ProgressBar,
   SegmentBar,
   RollingNumber,
   StatRow,
@@ -19,7 +18,7 @@ import { AttemptRow } from "@/features/history/sections";
 import { type HistoryRow } from "@/features/history/view-model";
 import { FIRST_VISIT, FIRST_VISIT_FREE_MOCK, FIRST_VISIT_LESSONS, HOME_LESSON_COPY, NOT_SCORED_YET, minutesLabel } from "./mock-data";
 import { homeLesson, type HomeLesson } from "@/features/lesson-flow/home-lesson";
-import { emptyRadarAxes, radarAxes, RADAR_RINGS, type DashboardFix, type Progress, type ProgressPreview } from "./progress";
+import { emptyRadarAxes, radarAxes, RADAR_RINGS, type Progress, type ProgressPreview } from "./progress";
 
 /*
  * Dashboard cards. Each takes a `className` for its place in the page grid (order on phones, cell on desktop).
@@ -322,57 +321,4 @@ export function RecentAttemptsCard({
 }
 
 /** The latest scored answer's biggest fix, as on its result page, and how often the same problem still shows. */
-/**
- * No scored answer yet: the Biggest fix card in its place, with what will appear in it, so a new student's Home has the
- * same cards in the same places as a returning student's. No black button and nothing that reads as a result.
- */
-export function BiggestFixPreviewCard({ className }: { className?: string }) {
-  return (
-    <Card aria-labelledby="fix-title" data-testid="fix-preview" className={cx("flex flex-col", className)}>
-      <CardHeader id="fix-title" title="Asosiy tuzatish" />
-      <p className="text-caption text-fg-muted">Siz aytdingiz</p>
-      <blockquote className="mt-1 border-l-2 border-line pl-3 text-body text-fg-muted">O’z so’zlaringiz shu yerda chiqadi.</blockquote>
-      <p className="mt-4 text-body text-fg-muted">
-        Birinchi javobingizdan keyin bu yerda avval tuzatish kerak bo’lgan bitta narsa va uni yaxshiroq aytish usuli chiqadi.
-      </p>
-    </Card>
-  );
-}
-
-export function BiggestFixCard({ fix, className }: { fix: DashboardFix; className?: string }) {
-  const { fix: view, stillIn } = fix;
-  return (
-    <Card aria-labelledby="fix-title" className={cx("flex flex-col", className)}>
-      <CardHeader id="fix-title" title="Asosiy tuzatish" />
-      <p className="text-caption text-fg-muted">
-        {view.label} · {fix.taskTitle}
-      </p>
-      <p className="mt-3 text-caption text-fg-muted">{view.quoteLabel}</p>
-      <blockquote className="mt-1 border-l-2 border-accent pl-3 text-body text-fg">
-        {view.quoteKind === "student" ? `“${view.quote}”` : view.quote}
-      </blockquote>
-      <p className="mt-4 text-caption text-fg-muted">{view.adviceLabel}</p>
-      <p className="mt-1 text-body font-medium text-fg">{view.tryInstead}</p>
-      {stillIn && (
-        <div className="mt-5 border-t border-line pt-4" data-testid="still-in">
-          <div className="mb-2 flex items-center justify-between gap-3 text-label">
-            <span className="text-fg-muted">
-              Oxirgi {stillIn.of} ta javobingizdan {stillIn.count} tasida hali bor
-            </span>
-            <span className="font-semibold">
-              {stillIn.count}/{stillIn.of}
-            </span>
-          </div>
-          <ProgressBar value={stillIn.count / stillIn.of} label={`Oxirgi ${stillIn.of} ta javobingizdan ${stillIn.count} tasida hali bor`} />
-        </div>
-      )}
-      <div className="mt-auto pt-5">
-        <PillButton href={fix.retryHref} icon="retry" variant="quiet" className="w-full">
-          Qayta urinishni boshlash
-        </PillButton>
-      </div>
-    </Card>
-  );
-}
-
 export { Wordmark } from "@/features/shell/shell-links";

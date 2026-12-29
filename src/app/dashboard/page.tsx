@@ -6,8 +6,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { DemoLabel, Sidebar, TopBar, TopBarLink, cx } from "@/components/ds";
 import { FEATURE_FLAGS, allFlags, fullMockLive, type FeatureFlags } from "@/config/features";
-import { getSpeakingTask, listSpeakingTasks } from "@/content/speaking";
-import { getArgumentTask } from "@/content/speaking/part3";
+import { listSpeakingTasks } from "@/content/speaking";
 import { addDays, examDateState, MAX_DAYS_AHEAD, todayIn } from "@/domain/exam-date";
 import type { HistoryAttempt, HistoryMock } from "@/domain/speaking/history";
 import { AccountTab } from "@/features/dashboard/AccountTab";
@@ -35,32 +34,28 @@ import { readInviteCard } from "@/server/growth/invites";
 import { hasGivenFeedback } from "@/server/growth/feedback";
 import { PART2_MAP } from "@/content/lesson-flow/map";
 import { readLessonProgress } from "@/server/lesson-flow/lesson-progress";
-import { demoAttempts, demoExamDate, demoHref, demoTranscript } from "@/server/demo/demo-data";
+import { demoAttempts, demoExamDate, demoHref } from "@/server/demo/demo-data";
 import { isMockQuery, mockLink } from "@/features/demo/demo-mode";
 import { navItemsFor } from "@/features/dashboard/mock-data";
 import {
-  dashboardFix,
   dashboardView,
   partTiles,
   practiseNext,
   progress,
   progressPreview,
-  scoredAttempts,
   type TaskInfo,
 } from "@/features/dashboard/progress";
 import {
-  BiggestFixCard,
   FindYourLevelCard,
   GuestCard,
   ProgressCard,
-  BiggestFixPreviewCard,
   ProgressPreviewCard,
   RECENT_ATTEMPT_COUNT,
   RecentAttemptsCard,
   Wordmark,
 } from "@/features/dashboard/sections";
 import { recentRows } from "@/features/history/view-model";
-import { getAttemptViewForUser, listAttemptHistory } from "@/server/attempts/attempt-service";
+import { listAttemptHistory } from "@/server/attempts/attempt-service";
 import { DEMO_MOCK_HREF, demoMockHistory } from "@/server/demo/demo-mock";
 import { listMockHistory } from "@/server/sessions/mock-history";
 import { levelTarget } from "@/server/dashboard/target";
@@ -89,12 +84,13 @@ const TOP_ROW = "contents lg:col-span-2 lg:grid lg:auto-cols-fr lg:grid-flow-col
  *
  * Returning (at least one scored answer), desktop:
  *   row 1: [ Practise next             ] [ Exam date*      ]
- *   row 2: [ Speaking progress + radar ] [ Exam parts      ]
- *   row 3: [ Recent attempts           ] [ Biggest fix     ]
- * Returning, phone: practise next, exam date*, progress, biggest fix, radar, recent attempts, exam parts.
+ *   row 2: [ Exam parts                                    ]
+ *   row 3: [ Speaking progress + radar, then Recent attempts ] [ Invite a friend, when shown ]
+ * No "Asosiy tuzatish" here since 29 Dec (Umid: it named small slips): the advice is on the answer's own result page.
+ * Returning, phone: practise next, exam date*, progress, radar, recent attempts, exam parts.
  * First visit (no attempts), and attempts none scored yet: the returning layout's cards in the same places, each showing
- *   what will appear in it: [ Find your level | When is your exam?* ], [ Speaking progress, empty | Exam parts ],
- *   [ Recent attempts (empty, or the unscored ones) | Biggest fix, empty ]. Nothing moves when the first result
+ *   what will appear in it: [ Find your level | When is your exam?* ], [ Speaking progress, empty | Recent
+ *   attempts (empty, or the unscored ones) ], [ Exam parts ]. Nothing moves when the first result
  *   arrives. No black button but "Birinchi mashqingizni boshlang" / "Mashqni boshlash", no number that reads as a result.
  * The Account tab (a link to the Account page) is always in the nav, whatever the flags.
  * Signed out (no account, not mock mode): a quiet "Siz tizimga kirmagansiz" card (GuestCard), whatever the view: first on
@@ -174,26 +170,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   }));
   const target = levelTarget();
   const summary = progress(attempts, { target, now });
-  const latestScored = scoredAttempts(attempts)[0];
-  // The second round of reads (each needs the first round's answers) also runs together, not one after another.
+  // The second round of reads (it needs the first round's answers).
   const wantsInvite = !mock && signedIn && !isTeacher && userId;
-  const [transcript, invite] = await Promise.all([
-    !latestScored
-      ? ""
-      : mock
-        ? demoTranscript(latestScored.id)
-        : userId
-          ? getAttemptViewForUser(userId, latestScored.id).then((v) => v.transcript?.text ?? "")
-          : "",
-    wantsInvite ? readInviteCard(userId) : null,
-  ]);
-  const builtFix = dashboardFix(attempts, {
-    prompts: (id) => getSpeakingTask(id)?.prompts ?? [],
-    transcript,
-    target,
-    argumentPoints: (id) => getArgumentTask(id)?.points,
-  });
-  const fix = builtFix && { ...builtFix, retryHref: link(builtFix.retryHref) };
+  const invite = wantsInvite ? await readInviteCard(userId) : null;
   const builtNext = practiseNext(attempts, tasks);
   const next = builtNext && { ...builtNext, href: link(builtNext.href) };
   // Each tile says what the part offers today, so a student knows which part is free before tapping (owner, 12 Dec).
@@ -245,7 +224,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const askPart2Feedback = !mock && signedIn && !isTeacher && part2Finished && !part2FeedbackGiven;
 
   // The returning student's Home stands in two columns on desktop; every other Home is one short list.
-  const columns = view === "returning" && Boolean(summary && fix && next);
+  const columns = view === "returning" && Boolean(summary && next);
   // The first row: lesson | full mock | exam date (26 Dec), the same for a returning and a brand-new student.
   const afterIntro = nextStep !== null && view === "first_visit"; // nothing answered yet: like a brand-new student, no empty reports
   const topRow = columns || newcomer || nextStep !== null;
@@ -347,20 +326,17 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             ) : (
               lessonsCard
             )}
-            {view === "returning" && summary && fix && next ? (
+            {view === "returning" && summary && next ? (
               // Two columns that each keep their own height (26 Dec, owner: "ekran juda odd, space ko'p"): cards used to stand in
               // shared rows, so a short card was stretched to its tall neighbour and showed as an empty white field. On phones the
               // columns dissolve (`contents`) and the `order` numbers put every card in one list, as before.
               <>
                 <ExamParts parts={tiles} className="order-3 lg:order-none lg:col-span-2" />
-                <div className={COLUMN}>
+                <div className={cx(COLUMN, !inviteCard && "lg:col-span-2")}>
                   <ProgressCard progress={summary} progressClassName="order-4 lg:order-none" radarClassName="order-6 lg:order-none" />
                   <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-7 lg:order-none" />
                 </div>
-                <div className={COLUMN}>
-                  <BiggestFixCard fix={fix} className="order-5 lg:order-none" />
-                  {inviteCard}
-                </div>
+                {inviteCard && <div className={COLUMN}>{inviteCard}</div>}
               </>
             ) : newcomer || afterIntro ? null /* 26 Dec: no empty report (dashes, zeros and bars about nothing): it comes with the first result. */ : !isTeacher ? (
               // No scored answer yet: the same cards in the same places as a returning student's Home, each showing what
@@ -384,8 +360,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                   parts={startHere ? tiles : tiles.map((t) => (t.part === "Part 2" ? { ...t, recommendation: "Part 2 dan boshlang · darajangizni eng tez ko’rsatadi" } : t))}
                   className="order-7 lg:order-none lg:col-span-2"
                 />
-                <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-6 lg:order-none lg:col-start-1 lg:row-start-3" />
-                <BiggestFixPreviewCard className="order-4 lg:order-none lg:col-start-2 lg:row-start-3" />
+                <RecentAttemptsCard flags={flags} rows={recent} mock={mock} className="order-6 lg:order-none lg:col-start-2 lg:row-start-2" />
               </>
             ) : null /* A teacher's Home is their classes: no student "Imtihon qismlari" card ("Tavsiya etiladi", "shows your level fastest"). */}
             {askPart2Feedback && <FeedbackCard kind="part2_lessons" className="order-last lg:col-span-2" />}

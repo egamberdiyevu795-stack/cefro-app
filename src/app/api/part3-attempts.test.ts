@@ -35,8 +35,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 import { eq } from "drizzle-orm";
 import { setConsentRequiredForTesting } from "@/server/consent/consent";
-import { dashboardFix, dashboardView, partTiles, scoredAttempts } from "@/features/dashboard/progress";
-import { getArgumentTask } from "@/content/speaking/part3";
+import { dashboardView, partTiles, scoredAttempts } from "@/features/dashboard/progress";
 import { Part3AttemptResult } from "@/features/part3/Part3AttemptResult";
 import { Part3Practice } from "@/features/part3/Part3Practice";
 import { resetAuthLimitersForTesting } from "@/server/auth/auth-limits";
@@ -278,7 +277,7 @@ describe("History, dashboard and the task list show Part 3 attempts like Part 2"
     expect((await view()).total).toBe(0);
   });
 
-  it("the dashboard: Oxirgi urinishlar, the Part 3 tile's latest band, and a Part 3 biggest fix with its real retry link", async () => {
+  it("the dashboard: Oxirgi urinishlar, the Part 3 tile's latest band", async () => {
     as(browsers.alice);
     const { body } = await upload();
     const attempts = await listAttemptHistory(await userId("alice"));
@@ -286,14 +285,6 @@ describe("History, dashboard and the task list show Part 3 attempts like Part 2"
     expect(dashboardView(attempts)).toBe("returning");
     expect(partTiles(attempts).find((t) => t.part === "3")).toMatchObject({ band: expect.any(Number), bandLabel: expect.any(String) });
     expect(partTiles(attempts).find((t) => t.part === "2")).toMatchObject({ band: null });
-    const fix = dashboardFix(attempts, {
-      prompts: () => [],
-      transcript: "x",
-      target: "B2",
-      argumentPoints: (id) => getArgumentTask(id)?.points,
-    });
-    expect(fix?.retryHref).toBe(`/practice/part3/${CARS}?retry=${body.attempt.id}`);
-    expect(fix?.fix.tryInstead).toBeTruthy();
     expect(scoredAttempts(attempts)).toHaveLength(1);
   });
 

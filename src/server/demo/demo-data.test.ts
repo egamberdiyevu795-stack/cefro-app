@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { getSpeakingTask, listSpeakingTasks } from "@/content/speaking";
 import { examDateState } from "@/domain/exam-date";
 import type { FeatureLevel } from "@/domain/evaluation/multilevel/levels";
-import { dashboardFix, dashboardView, partTiles, practiseNext, progress, scoredAttempts } from "@/features/dashboard/progress";
+import { dashboardView, partTiles, practiseNext, progress, scoredAttempts } from "@/features/dashboard/progress";
 import { buildHistoryView, toHistoryRows } from "@/features/history/view-model";
 import { goalOutcomeOf, resultPageState } from "@/features/result/view-model";
 import { demoPracticeKey, demoScoringHref } from "@/features/speaking-practice/lib/practice-flow";
@@ -30,8 +30,6 @@ const NOW = new Date("2026-11-07T09:00:00Z");
 const attempts = await demoAttempts(NOW);
 const tasks = listSpeakingTasks();
 const B2 = "B2" as FeatureLevel;
-const fixOf = () =>
-  dashboardFix(attempts, { prompts: (id) => getSpeakingTask(id)?.prompts ?? [], transcript: demoTranscript(scoredAttempts(attempts)[0].id), target: B2 });
 
 describe("withMock / isMockQuery", () => {
   it("adds mock=1 to internal links, keeps the rest of the link, and leaves external links alone", () => {
@@ -70,7 +68,6 @@ describe("the demo student", () => {
     expect(scoredAttempts(attempts).length).toBeGreaterThanOrEqual(3);
     expect(attempts.some((a) => a.status === "failed")).toBe(true);
     expect(progress(attempts, { target: B2, now: NOW })?.level).toBeTruthy();
-    expect(fixOf()?.fix.quote).toBeTruthy();
     expect(practiseNext(attempts, tasks)).not.toBeNull();
   });
 
@@ -159,7 +156,6 @@ describe("demo links keep mock mode", () => {
   it("every link the dashboard and History build from the demo attempts opens a mock page", () => {
     const view = buildHistoryView(attempts, { filter: "all", show: 20 });
     const hrefs = [
-      fixOf()!.retryHref,
       practiseNext(attempts, tasks)!.href,
       ...partTiles(attempts).flatMap((t) => (t.href ? [t.href] : [])),
       ...view.rows.map((r) => r.href),

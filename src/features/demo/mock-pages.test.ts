@@ -131,7 +131,7 @@ describe("mock pages on a Preview with no configuration", () => {
     expect(markup).toContain(DEMO_DATA_TEXT);
     expect(markup).toContain('data-testid="exam-countdown"');
     expect(markup).toContain("Oxirgi urinishlar");
-    expect(markup).toContain("Asosiy tuzatish");
+    expect(markup).not.toContain("Asosiy tuzatish"); // Umid, 29 Dec
     expect(mainOf(markup).match(BLACK)).toHaveLength(1);
     expect(markup).not.toMatch(SMALL);
     expectMockLinksOnly(markup);

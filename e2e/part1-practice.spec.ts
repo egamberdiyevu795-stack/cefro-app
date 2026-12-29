@@ -47,6 +47,7 @@ async function blackControls(page: Page) {
 async function auditPhone(page: Page, black: string[]) {
   const desktop = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.mouse.move(0, 0); // the pointer of the last click may rest on a button and change its colour
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const { smallest, failures } = await page.evaluate(() => {
     const parse = (color: string) => {

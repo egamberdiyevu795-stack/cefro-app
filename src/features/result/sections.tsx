@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PartScoreLine } from "./PartScoreLine";
 import { Card, CardHeader, DeltaLabel, DemoLabel, Icon, PillAction, PillButton, RollingNumber, ScoringLabel, cx, styles, type IconName } from "@/components/ds";
 import { describeFailure } from "@/features/speaking-practice/lib/failure-messages";
 import { TeacherPlayer } from "./TeacherPlayer";
@@ -244,6 +245,7 @@ function ResultCard({
       )}
 
       <BandMeter band={view.band} bandMax={view.bandMax} className="mt-4" />
+      {!teacher && <PartScoreLine partLabel={view.partLabel} band={view.band} className="mt-3" />}
       {diagnosis}
       {view.zeroReason && ZERO_TEXT[view.zeroReason] && <p className="mt-1 text-label text-fg-muted">{ZERO_TEXT[view.zeroReason]}</p>}
       {view.provisional && <p className="mt-1 text-label text-fg-muted">Bu urinishda talaffuz tekshirilmadi.</p>}

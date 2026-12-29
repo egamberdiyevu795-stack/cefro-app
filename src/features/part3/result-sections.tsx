@@ -1,4 +1,5 @@
 import { Card, CardHeader, DeltaLabel, DemoLabel, Icon, Notice, PillButton, cx, styles, type IconName } from "@/components/ds";
+import { PartScoreLine } from "@/features/result/PartScoreLine";
 import { ExplanationCard } from "@/features/explain/ExplanationCard";
 import { Diagnosis } from "@/features/explain/NextStep";
 import { teacherReportOf } from "@/features/explain/teacher-report";
@@ -122,6 +123,7 @@ function ResultCard({ view, demo, teacher = null, yourTeacher = null, diagnosis 
       )}
       <p className="mt-1 text-label text-fg-muted">{view.statement}</p>
       <BandMeter band={view.band} bandMax={view.bandMax} className="mt-4" />
+      {!teacher && <PartScoreLine partLabel="Part 3" band={view.band} className="mt-3" />}
       {diagnosis}
       {view.zeroText && <p className="mt-1 text-label text-fg-muted">{view.zeroText}</p>}
       {view.provisional && <p className="mt-1 text-label text-fg-muted">Bu urinishda talaffuz tekshirilmadi.</p>}

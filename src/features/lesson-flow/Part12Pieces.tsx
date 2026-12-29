@@ -1154,10 +1154,11 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
 /** A result row: ✓ on the soft green, or ! with the thin amber line. */
 export function Row({ ok, children, testId }: { ok: boolean; children: React.ReactNode; testId?: string }) {
   return (
-    // Rule 4 (P1.1-U10): done = ✓ on a neutral fill; not heard = a grey dash, never orange.
+    // Rule 4 (P1.1-U10): done = ✓ on a neutral fill; not heard = a grey ✕, never orange or red (29 Dec, Umid: a dash read
+    // as neither yes nor no).
     <p className={cx("flex items-start gap-2 rounded-lg px-2 py-1.5 text-body", ok ? "bg-well" : "text-fg-muted")} data-testid={testId} data-ok={ok}>
       <span aria-hidden="true" className="w-3 shrink-0 font-semibold">
-        {ok ? "✓" : "–"}
+        {ok ? "✓" : "✕"}
       </span>
       <span className="sr-only">{ok ? "Bor:" : "Yo’q:"}</span>
       <span className="min-w-0">{children}</span>

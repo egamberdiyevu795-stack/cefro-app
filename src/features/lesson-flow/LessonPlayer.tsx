@@ -409,8 +409,11 @@ export function LessonPlayer({
     setIndex(to);
     if (!embedded) markHistory({ step, index: to }, "push");
   };
-  const onNext = () => {
-    const to = visible.find((v) => v > index);
+  /** `picked`: an answer given just now that the screens to skip must count (an advance choice calls this from a timeout). */
+  const onNext = (picked?: Record<string, string>) => {
+    const c = picked ? { ...ctx, answers: { ...ctx.answers, ...picked } } : ctx;
+    const order = picked ? screens.map((sc, i) => (sc.skip?.(c) ? -1 : i)).filter((i) => i >= 0) : visible;
+    const to = order.find((v) => v > index);
     if (to !== undefined) goTo(to);
   };
   const retryScreen = (id: string) => {
@@ -815,7 +818,7 @@ function ScreenView({
   onRole: (role: string) => void;
   onRetry: (id: string) => void;
   onJump: (screenId: string, answerId: string) => void;
-  onNext: () => void;
+  onNext: (picked?: Record<string, string>) => void;
   /** One step back ("Orqaga"); absent on step 1. */
   onBack?: () => void;
   /** The top bar's title (a screen title that only repeats it is not shown again). */
@@ -944,7 +947,9 @@ function ScreenView({
       if (item.advance) {
         setPicked(option.id);
         onAnswer(item.id, option.id, false);
-        window.setTimeout(onNext, reduce ? 0 : 350);
+        // The pick goes with it: it may skip screens (Part 1.1 lesson 2's "G‘oya topaman", 29 Dec), and the timeout's onNext
+        // is from before the answer was saved.
+        window.setTimeout(() => onNext({ [item.id]: option.id }), reduce ? 0 : 350);
         return;
       }
       if (item.free) {
@@ -1098,6 +1103,9 @@ function ScreenView({
         {!delivered && !paused && <Typing />}
         {screen.finish && delivered && <LessonDone owner={owner} step={step} title={topBarTitle} still={instant} />}
         {screen.finish && delivered && dayPlan && <DayEnd owner={owner} step={step} count={!revisit && !demo} />}
+        {/* 29 Dec (Umid's phone): the invite card sat in the fixed footer with the stars, the button and "Keyinroq", and took
+            half the screen. It is in the scrolling chat now, under the lesson's and the day's end. */}
+        {screen.finish && delivered && invite && <LessonInvite />}
         {screen.finish && delivered && goalStep && <DailyGoal step={goalStep} count={!revisit} />}
         {/* A last screen with its own questions (the first lesson's exam date and part): the stars sit apart at the end of
             the chat, not beside the big button, so rating and moving on are two separate things (14 Dec, session replays). */}
@@ -1160,7 +1168,6 @@ function ScreenView({
                 </PillAction>
               ),
             )}
-          {screen.finish && delivered && invite && <LessonInvite />}
           {showButton && screen.fullAnswer && (
             <PillAction size="lg" variant="light" className="w-full" onClick={() => setFullOpen(true)} testId="lesson-full-answer">
               To’liq javobimni ko’rish

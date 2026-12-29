@@ -29,14 +29,14 @@ export const PART11_LESSON_7: LessonFlow = {
       items: () => [
         ...newLine(PART11_V2_NEW.testOpening),
         ...msgs("Bitta to’plam, imtihondagidek 3 ta savol, ketma-ket."),
-        ...msgs("Formulani eslang: javob → tafsilot → sabab yoki fikr."),
+        ...msgs("Formulani eslang: javob → sabab → misol."),
       ],
     },
     {
       id: "p11-7-self",
       skip: (ctx) => lesson7StateOf(ctx) === "ai",
       button: () => "Davom etish",
-      items: () => [piece({ type: "set6", set: 3 }, LESSON7_SELF_ID)],
+      items: () => [piece({ type: "set6", set: 3, simple: true }, LESSON7_SELF_ID)],
     },
     {
       id: "p11-7-done",

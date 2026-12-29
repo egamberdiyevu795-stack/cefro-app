@@ -8,10 +8,9 @@ import type { LessonContext } from "./types";
 const ctx = { details: {}, extras: {}, answers: {} } as unknown as LessonContext;
 
 describe("item 30: the Part 1.1 and 1.2 answer map shows only where the student speaks", () => {
-  it("Part 1.1 lesson 2: the cold answer speaks, the formula teaching does not", () => {
+  it("Part 1.1 lesson 2 (v3, 29 Dec): only teaching, no screen speaks (the student speaks in the free test next)", () => {
     const flags = PART11_LESSON_2.screens.map((s) => speaksOn(s.items(ctx)));
-    expect(flags.some(Boolean)).toBe(true);
-    expect(flags.some((f) => !f)).toBe(true);
+    expect(flags.every((f) => !f)).toBe(true);
   });
   it("Part 1.2 lesson 2: the first screens teach, a later one speaks", () => {
     const flags = PART12_LESSON_2.screens.map((s) => speaksOn(s.items(ctx)));

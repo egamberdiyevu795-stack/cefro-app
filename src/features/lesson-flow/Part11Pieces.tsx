@@ -88,7 +88,7 @@ export function Part11View({ item, onDone, onReset, saved, answers, finished }: 
     case "hidden":
       return <Hidden4 part={p.part} saved={saved} onDone={onDone} />;
     case "set6":
-      return <Set6 set={p.set} saved={saved} onDone={onDone} />;
+      return <Set6 set={p.set} simple={p.simple} saved={saved} onDone={onDone} />;
     case "compare6":
       return <Compare6 answers={answers} finished={finished} />;
     case "rules11":
@@ -273,23 +273,29 @@ function Tagged({ question, sentences }: { question: string; sentences: readonly
       <p lang="en" className="text-lead font-semibold">
         “{question}”
       </p>
-      <ol className="mt-2 space-y-1.5" lang="en">
+      {/* 29 Dec (approved drawing): each sentence carries its part's name in a grey chip, so the formula is visible in it. */}
+      <ol className="mt-2 space-y-2.5" lang="en">
         {sentences.map((text, i) => (
-          <li key={text} className="flex items-start gap-2 text-body">
-            <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-caption font-semibold text-on-primary" aria-label={FORMULA[i]}>
-              {i + 1}
+          <li key={text} className="flex flex-col items-start gap-1 text-body" data-testid={`p11-tagged-${i + 1}`}>
+            <span lang="uz" className="rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-fg-muted">
+              {i + 1} · {FORMULA[i]}
             </span>
             <span>{text}</span>
           </li>
         ))}
       </ol>
+      <div className="mt-3">
+        <SpeakButton size="sm" variant="light" text={sentences.join(" ")} rate={0.9} testId="p11-tagged-listen">
+          Namunani tinglash
+        </SpeakButton>
+      </div>
     </Card>
   );
 }
 
 /* ───────────────────────── 2.3 · what's missing ───────────────────────── */
 
-/** The answer's sentences with `null` where the missing part belongs (the formula's order: Javob · Tafsilot · Sabab yoki fikr). */
+/** The answer's sentences with `null` where the missing part belongs (the formula's order: Javob · Sabab · Misol). */
 function answerLines(item: { answer: string; missing: FormulaPart }): Array<string | null> {
   const sentences = item.answer.match(/[^.!?]+[.!?]+/g)?.map((x) => x.trim()) ?? [item.answer];
   const at = FORMULA.indexOf(item.missing);
@@ -436,7 +442,7 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
             aria-checked={pick === part}
             disabled={!!pick}
             onClick={() => choose(part)}
-            data-testid={`p11-quiz-${part === "Sabab yoki fikr" ? "sabab" : part.toLowerCase()}`}
+            data-testid={`p11-quiz-${part.toLowerCase()}`}
             className={cx(
               "flex w-full items-center gap-3 rounded-tile border border-line bg-card px-4 py-3 text-left text-lead font-medium hover:bg-well disabled:cursor-default",
               pick === part && (part === item.missing ? "border-accent bg-accent-soft" : "border-mark"),
@@ -541,7 +547,7 @@ function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => 
         // P1.1-U11: the finished state says what happened (the chips were shuffled).
         <p role="status" className="flex items-center gap-2 rounded-tile bg-well px-3 py-2 text-body" data-testid="p11-build-done">
           <Icon name="check" size={16} className="shrink-0" />
-          To’g’ri! Javob → Tafsilot → Sabab. Shu tartibni eslab qoling.
+          To’g’ri! {FORMULA.join(" → ")}. Shu tartibni eslab qoling.
         </p>
       )}
     </div>

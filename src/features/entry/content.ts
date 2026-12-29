@@ -55,6 +55,8 @@ export const LANDING = {
   mockHeading: "To‘liq mock imtihon",
   mockLine: "Barcha 4 qism, taxminan 15 daqiqa, haqiqiy imtihondagidek. Oxirida taxminiy darajangizni ko‘rasiz.",
   mockLabel: "Namuna natija, taxminiy daraja",
+  quotesHeading: "O‘quvchilar nima deydi",
+  quotesLine: "O‘z so‘zlari bilan. Har birining Telegramdagi asl xabari ochiladi.",
   faqHeading: "Savollarga javoblar",
   faq: [
     ["CEFRO bepulmi?", `Darslar bepul. Ko‘proq AI tekshiruv kerak bo‘lsa, obuna ${PLAN.days} kunga ${PLAN.price.toLocaleString("fr-FR").replace(/\s/g, "\u00a0")} so‘m: istalgan qismdan ${PLAN.checks} ta AI tekshiruv va ${PLAN.mocks} ta to‘liq mock.`],

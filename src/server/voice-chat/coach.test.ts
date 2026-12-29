@@ -77,3 +77,11 @@ describe("the coach after a mock", () => {
     expect(contextText({ question: null, turns: [], facts: ["Their real exam is in 9 days."] })).toContain("9 days");
   });
 });
+
+describe("he does not drill", () => {
+  const said = (text: string) => contextText({ question: null, turns: [{ heard: "Salom", said: text }] });
+  it("one invitation to say a sentence aloud, then never again in that talk", () => {
+    for (const text of ["Qani, bir aytib ko‘ring-chi?", "Shu gapni takrorlang.", "Ayting-chi, qanday boshlaysiz?"]) expect(said(text)).toContain("already asked them once");
+    expect(said("Futbolni ko‘rdim, zo‘r o‘yin bo‘ldi!")).not.toContain("already asked them once");
+  });
+});

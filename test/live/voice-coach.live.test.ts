@@ -33,6 +33,8 @@ interface Case {
   name: string;
   part: ExamPartId;
   days: number;
+  /** The round button: no mock, just a talk. */
+  free?: boolean;
   /** The other parts keep the demo mock's scores. */
   full?: boolean;
   result?: MultilevelResult;
@@ -43,6 +45,8 @@ const answerOf = (taskId: string, said: string[]): CoachAnswer => ({ taskId, tra
 const SIMPLE = ["I want to talk about my teacher. She gave me advice. It was good. I was happy.", "I did my homework every day. My teacher helped me. My English is good now.", "I think advice is good for people. People need advice. It is important."];
 const LONG = ["I would like to talk about the advice my uncle gave me two years ago. He told me to learn a profession, so I started a course for electricians, and I met many interesting people there.", "I followed it, although it was difficult at the beginning, because I had to get up at six every morning and travel for an hour.", ""];
 const CASES: Case[] = [
+  { name: "Wants to talk about other things after the mock", part: "2", days: 12, result: scored({ level: "B2", language: 4, topic: 5, evidence: ADVICE }), answer: answerOf("b2-part2-advice-from-someone", ADVICE), lines: ["Ustoz, imtihonni qo'ying, kecha futbol ko'rdingizmi? O'zbekiston zo'r o'ynadi!", "Bilasizmi, men aslida dasturchi bo'lmoqchiman, lekin dadam shifokor bo'l deyapti.", "Siz nima deb o'ylaysiz, kimni tinglashim kerak?", "Yaxshi. Endi ayting, Part 2 da nima qilay?"] },
+  { name: "Free talk", part: "2", days: 12, free: true, lines: ["Salom! Bugun juda charchadim, hech narsa qilgim kelmayapti.", "I went to Samarkand last week with my friends, it was amazing.", "Bir kino tavsiya qiling."] },
   { name: "Jasur: Part 2, 4 of 5, only the level", part: "2", days: 12, result: scored({ level: "B2", language: 4, topic: 5, evidence: ADVICE }), answer: answerOf("b2-part2-advice-from-someone", ADVICE), lines: ["Hamma savolga javob berdim-ku, nega to'rt ball?", "C1 gaplarni qayerdan olaman? Grammatikani boshidan o'rganamanmi?", "Bo'ldi, yozib olyapman. Hikoyamga aynan nimani qo'shay?", "Rahmat, ustoz."] },
   { name: "Malika: Part 2, 2 of 5, exam tomorrow", part: "2", days: 1, result: scored({ level: "B1", language: 2, topic: 5, evidence: SIMPLE }), answer: answerOf("b2-part2-advice-from-someone", SIMPLE), lines: ["Ustoz, ertaga imtihon. Baribir o'tolmayman, bormasam ham bo'ladimi?", "Birinchi partlarda muammo yo'q. Endi nima qilay?"] },
   { name: "Sardor: a full mock, wants B2", part: "2", full: true, days: 14, result: scored({ level: "B2", language: 4, topic: 3, statuses: ["on_topic", "on_topic", "missing"], evidence: LONG }), answer: answerOf("b2-part2-advice-from-someone", LONG.slice(0, 2)), lines: ["Menga B2 kerak. Hammasi yomon ekan-ku, nimadan boshlay?", "Part 3 da nimani noto'g'ri qildim?"] },
@@ -59,7 +63,7 @@ describe.skipIf(!apiKey)("the coach, live", () => {
     };
     const model = (voice: string) => new GeminiVoiceModel({ apiKey, replyModel: "gemini-3.8-flash", speechModel: "gemini-3.8-flash-lite-tts", backupSpeechModel: "gemini-3.8-flash-tts", voice });
     const learner = model("Leda");
-    const cefro = model("Puck");
+    const cefro = model("Achird");
     await cefro.prepare();
     const whole = await demoMockResult();
     for (const c of CASES) {
@@ -75,12 +79,12 @@ describe.skipIf(!apiKey)("the coach, live", () => {
       const turns: VoiceTurn[] = [];
       const say = async (audio: { data: Buffer; mimeType: string } | null, step: "opening" | "try" | "last", left: number) => {
         const from = performance.now();
-        const reply = await cefro.reply({ audio, question: null, turns, coach: { brief, step, left } });
+        const reply = await cefro.reply({ audio, question: null, turns, coach: c.free ? null : { brief, step, left } });
         expect(reply.say).not.toBeNull();
         turns.push({ heard: reply.heard, said: withoutTags(reply.say!) });
         add(`- (${step}, ${((performance.now() - from) / 1000).toFixed(1)} s, ${reply.say!.split(/\s+/).length} words) heard "${reply.heard}"\n  Cefro: ${reply.say}`);
       };
-      await say(null, "opening", 6);
+      if (!c.free) await say(null, "opening", 6);
       for (const [i, line] of c.lines.entries()) {
         const sound: Buffer[] = [];
         await new Promise((r) => setTimeout(r, 6_500)); // Google: 10 spoken texts a minute

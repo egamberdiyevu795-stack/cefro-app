@@ -8,7 +8,7 @@ import { VOICE_COPY as say } from "@/content/copy/voice";
 import { attemptOfSession, VOICE_RATE, type CoachScreen, type VoiceEvent, type VoiceTurn } from "@/domain/voice-chat";
 import { VOICE_SECONDS } from "@/config/voice";
 import { VoiceRefused, prepare, samplesFrom, talk } from "./voice-client";
-import { DOT_HEIGHT, DOT_R, DOT_WIDTH, DOT_X, DOT_Y, RINGS, newDot, stepDot } from "./cefro-dot";
+import { DOT_HEIGHT, DOT_R, DOT_WIDTH, DOT_X, DOT_Y, HAND, RINGS, newDot, stepDot } from "./cefro-dot";
 import { clock, freshEar, hear, loudness, smooth, toBars, turnOver, wordsSaid } from "./voice-wave";
 
 const clockNow = () => performance.now();
@@ -92,6 +92,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
   const cefro = useRef(newDot());
   const dotEl = useRef<SVGCircleElement>(null);
   const shadowEl = useRef<SVGEllipseElement>(null);
+  const handEl = useRef<SVGPathElement>(null);
   const ringEls = useRef<(SVGCircleElement | null)[]>([]);
   const sounds = useRef<AudioBuffer[]>([]);
   const nextSound = useRef(0);
@@ -461,6 +462,8 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
       shadowEl.current?.setAttribute("cx", String(pose.shadow.cx));
       shadowEl.current?.setAttribute("rx", String(pose.shadow.rx));
       shadowEl.current?.setAttribute("opacity", String(pose.shadow.opacity));
+      handEl.current?.setAttribute("transform", pose.hand.transform);
+      handEl.current?.setAttribute("opacity", String(pose.hand.opacity));
       pose.rings.forEach((ring, i) => {
         ringEls.current[i]?.setAttribute("r", String(ring.r));
         ringEls.current[i]?.setAttribute("opacity", String(ring.opacity));
@@ -701,6 +704,7 @@ export function VoiceChat({ questions, backHref, coach = null }: { questions: re
               data-ring
             />
           ))}
+          <path ref={handEl} d={HAND} stroke="currentColor" strokeWidth={8} strokeLinecap="round" opacity={0} data-hand />
           <circle ref={dotEl} r={DOT_R} fill="currentColor" transform={`translate(${DOT_X} ${DOT_Y})`} data-dot />
         </svg>
 

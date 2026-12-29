@@ -1,6 +1,7 @@
 /**
  * Cefro as a black dot with no face (Umid, 28 Dec): he lives through movement alone. He flattens on every syllable and thin rings leave
- * him while he speaks, jumps when he is glad, glances left and right while he thinks or waits, and draws rings in while he listens.
+ * him while he speaks, jumps when he is glad, and glances left and right while he thinks or waits. While he listens there is no ring at all: he
+ * leans over with a hand behind his ear and nods to the student's voice (Umid, 29 Dec: listening looked the same as speaking).
  * Pure: `stepDot` moves him by one frame, so the drawing can be tested and filmed without a browser.
  */
 
@@ -26,9 +27,11 @@ export interface Dot {
   rings: number[];
   sinceRing: number;
   level: number;
+  /** How far the hand is at his ear, 0-1. */
+  ear: number;
 }
 
-export const newDot = (): Dot => ({ t: 0, look: 0, jumps: 0, jump: null, rings: Array(RINGS).fill(Infinity), sinceRing: Infinity, level: 0 });
+export const newDot = (): Dot => ({ t: 0, look: 0, jumps: 0, jump: null, rings: Array(RINGS).fill(Infinity), sinceRing: Infinity, level: 0, ear: 0 });
 
 export interface DotPose {
   /** SVG transform of the dot (drawn round (0, 0) with radius DOT_R). */
@@ -36,14 +39,17 @@ export interface DotPose {
   /** The shadow under him: smaller and paler in the air. */
   shadow: { cx: number; rx: number; opacity: number };
   rings: { r: number; opacity: number }[];
+  /** SVG transform of the hand (HAND, drawn round (0, 0)); it slides out from behind him. */
+  hand: { transform: string; opacity: number };
 }
+
+/** A cupped hand beside the dot: one thick arc. */
+export const HAND = `M${(DOT_R + 7.5) * 0.88} ${-(DOT_R + 7.5) * 0.475} A${DOT_R + 7.5} ${DOT_R + 7.5} 0 0 1 ${(DOT_R + 7.5) * 0.88} ${(DOT_R + 7.5) * 0.475}`;
 
 const JUMP_MS = 620;
 const HEIGHT = 38;
 const RING_MS = 950;
 const RING_GAP_MS = 260;
-
-const ease = (u: number): number => u * u * (3 - 2 * u);
 
 /** One jump at `u` 0–1: he crouches, stretches on the way up, is round at the top, and flattens on landing. */
 export function jumpAt(u: number): { up: number; squash: number } {
@@ -83,8 +89,8 @@ export function stepDot(dot: Dot, { ms, phase, heard, calm = false }: { ms: numb
 
   dot.rings = dot.rings.map((age) => (age + ms > RING_MS ? Infinity : age + ms));
   dot.sinceRing += ms;
-  const voice = phase === "speaking" || phase === "listening";
-  if (!calm && voice && dot.jump === null && level > 0.16 && dot.sinceRing >= RING_GAP_MS) {
+  dot.ear += ((phase === "listening" ? 1 : 0) - dot.ear) * Math.min(1, ms / 80);
+  if (!calm && phase === "speaking" && dot.jump === null && level > 0.16 && dot.sinceRing >= RING_GAP_MS) {
     const free = dot.rings.indexOf(Infinity);
     if (free >= 0) {
       dot.rings[free] = 0;
@@ -94,24 +100,25 @@ export function stepDot(dot: Dot, { ms, phase, heard, calm = false }: { ms: numb
 
   const { up, squash } = jumpAt(dot.jump === null ? 0 : dot.jump / JUMP_MS);
   const breath = 0.018 * Math.sin(dot.t / 620);
-  const said = phase === "speaking" ? 0.23 * Math.min(1, level) : phase === "listening" ? -0.08 * Math.min(1, level) : 0;
+  const said = phase === "speaking" ? 0.23 * Math.min(1, level) : calm ? 0 : 0.1 * Math.min(1, level) * dot.ear;
   // In the air the jump alone shapes him.
   const flat = squash + (dot.jump === null ? breath + said : 0);
   const sy = 1 - flat;
   const sx = 1 + flat * 0.8;
   // His feet stay on the ground: a flatter dot is a lower one.
   const y = DOT_Y + DOT_R * (1 - sy) - up * HEIGHT;
-  const lean = dot.look * 5;
+  const loud = calm ? 0 : Math.min(1, level) * dot.ear;
+  const lean = dot.look * 5 + dot.ear * 7;
+  const x = DOT_X + dot.look * 13 + dot.ear * 7;
   const n = (value: number) => Number(value.toFixed(3));
   return {
-    dot: `translate(${n(DOT_X + dot.look * 13)} ${n(y)}) skewX(${n(-lean)}) scale(${n(sx)} ${n(sy)})`,
-    shadow: { cx: n(DOT_X + dot.look * 13), rx: n(DOT_R * 0.8 * sx * (1 - 0.45 * up)), opacity: n(0.16 * (1 - 0.6 * up)) },
+    dot: `translate(${n(x)} ${n(y)}) skewX(${n(-lean)}) scale(${n(sx)} ${n(sy)})`,
+    shadow: { cx: n(x), rx: n(DOT_R * 0.8 * sx * (1 - 0.45 * up)), opacity: n(0.16 * (1 - 0.6 * up)) },
     rings: dot.rings.map((age) => {
       if (age === Infinity) return { r: DOT_R, opacity: 0 };
       const u = age / RING_MS;
-      // Speaking sends rings out; listening draws them in.
-      const far = phase === "listening" ? 1 - ease(u) : 1 - (1 - u) ** 2;
-      return { r: n(DOT_R * (1.05 + 0.75 * far)), opacity: n(0.42 * (phase === "listening" ? Math.sin(Math.PI * u) : 1 - u)) };
+      return { r: n(DOT_R * (1.05 + 0.75 * (1 - (1 - u) ** 2))), opacity: n(0.42 * (1 - u)) };
     }),
+    hand: { transform: `translate(${n(x - 16 * (1 - dot.ear))} ${n(y)}) rotate(${n(-20 - 7 * loud)}) scale(${n(1 + 0.07 * loud)})`, opacity: dot.ear < 0.03 ? 0 : 1 },
   };
 }

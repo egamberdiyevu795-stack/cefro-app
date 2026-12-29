@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOT_R, jumpAt, newDot, stepDot, wantsToLook, type DotPhase } from "./cefro-dot";
+import { jumpAt, newDot, stepDot, wantsToLook, type DotPhase } from "./cefro-dot";
 
 const run = (dot: ReturnType<typeof newDot>, frames: number, phase: DotPhase, heard: number, calm = false) => Array.from({ length: frames }, () => stepDot(dot, { ms: 16, phase, heard, calm }));
 const scaleY = (transform: string) => Number(/scale\([\d.-]+ ([\d.-]+)\)/.exec(transform)![1]);
@@ -15,10 +15,16 @@ describe("Cefro, the dot", () => {
     expect(run(newDot(), 40, "speaking", 0).every((p) => p.rings.every((r) => r.opacity === 0))).toBe(true);
   });
 
-  it("draws the rings in while he listens", () => {
-    const rings = run(newDot(), 40, "listening", 0.6).map((p) => p.rings[0]).filter((r) => r.opacity > 0);
-    expect(rings.at(-1)!.r).toBeLessThan(rings[0].r);
-    expect(rings.at(-1)!.r).toBeGreaterThan(DOT_R);
+  it("listening looks nothing like speaking: no ring, he leans over with a hand at his ear", () => {
+    const poses = run(newDot(), 40, "listening", 0.6);
+    expect(poses.every((p) => p.rings.every((r) => r.opacity === 0))).toBe(true);
+    expect(poses.at(-1)!.hand.opacity).toBe(1);
+    expect(x(poses.at(-1)!.dot)).toBeGreaterThan(125);
+    expect(run(newDot(), 40, "speaking", 0.6).every((p) => p.hand.opacity === 0)).toBe(true);
+    // The hand goes away again when his own turn comes.
+    const dot = newDot();
+    run(dot, 40, "listening", 0.6);
+    expect(run(dot, 40, "thinking", 0).at(-1)!.hand.opacity).toBe(0);
   });
 
   it("jumps as often as he is asked to, then stands still again", () => {

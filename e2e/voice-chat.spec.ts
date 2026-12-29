@@ -56,7 +56,8 @@ test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
   await mic.hover();
   await page.mouse.down();
   await expect(chat).toHaveAttribute("data-phase", "listening");
-  await expect.poll(() => ringing(page), { intervals: [50] }).toBe(true);
+  await expect(page.getByTestId("cefro-dot").locator("[data-hand]")).toHaveAttribute("opacity", "1");
+  expect(await ringing(page)).toBe(false);
   await page.waitForTimeout(1500);
   await shot(page, "3-listening");
   await page.mouse.up();

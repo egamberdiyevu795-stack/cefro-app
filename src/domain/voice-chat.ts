@@ -60,6 +60,9 @@ export function parseTurns(raw: string | null): VoiceTurn[] {
 /** The voice's tags (<laugh>, <short pause>) are heard, never read. */
 export const withoutTags = (text: string): string => text.replace(/<[^<>]{1,30}>/g, " ").replace(/\s+([.,!?…])/g, "$1").replace(/\s+/g, " ").trim();
 
+/** What goes to the voice: only the tags it knows; it would read an invented one ("<smile>") aloud. */
+export const forVoice = (say: string): string => say.replace(/<(?!(?:laugh|chuckle|sigh|short pause)>)[^<>]{1,30}>/gi, " ").replace(/\s+/g, " ").trim();
+
 /** Is this an answer to jump for: he laughs in it, or it begins with praise. */
 export const isHappy = (say: string): boolean =>
   /<(laugh|chuckle)>/i.test(say) || /^[^\p{L}]*(malades|qoyil|ajoyib|barakalla|zo[‘’'ʻ]?r\b|mana bu boshqa gap|gap yo[‘’'ʻ]?q)/iu.test(withoutTags(say));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isHappy, MAX_TURNS_KEPT, parseTurns, withoutTags } from "./voice-chat";
+import { forVoice, isHappy, MAX_TURNS_KEPT, parseTurns, withoutTags } from "./voice-chat";
 import { samplesFrom } from "@/features/voice-chat/voice-client";
 import { priceFor } from "@/server/evaluation/pricing";
 
@@ -35,4 +35,8 @@ describe("isHappy", () => {
     for (const say of ["<laugh> Yo‘g‘-e!", "Qoyil, Part 2 da to‘rt ball!", "Malades! Ingliz tilingiz yaxshi.", "Zo‘r! Unda daftarga yozing."]) expect(isHappy(say)).toBe(true);
     for (const say of ["Bu gapni miyangizdan chiqarib tashlang! <sigh>", "Zo‘riqmang, vaqt bor.", "Til zo‘r, lekin savol javobsiz."]) expect(isHappy(say)).toBe(false);
   });
+});
+
+it("forVoice keeps the tags the voice knows and drops invented ones", () => {
+  expect(forVoice("Zo‘r! <smile> Endi <short pause> eshiting. <laugh>")).toBe("Zo‘r! Endi <short pause> eshiting. <laugh>");
 });

@@ -41,11 +41,11 @@ describe("partPlan", () => {
 });
 
 describe("chosenPart and order", () => {
-  it("follows the choice, else the part last worked on, else 1.2 (as Home's lesson card)", () => {
+  it("follows the choice, else the part last worked on, else 1.1 (as Home's lesson card)", () => {
     expect(chosenPart("2", { done: {} })).toBe("2");
     expect(chosenPart(undefined, { done: { "part-3-lesson-1": NOW, "part-1-2-lesson-1": NOW - H } })).toBe("3");
-    expect(chosenPart("unknown", { done: { "part-3-lesson-1": NOW } })).toBe("1.2");
-    expect(chosenPart(undefined, { done: {} })).toBe("1.2");
+    expect(chosenPart("unknown", { done: { "part-3-lesson-1": NOW } })).toBe("1.1");
+    expect(chosenPart(undefined, { done: {} })).toBe("1.1");
   });
   it("puts the chosen part first", () => expect(partsInOrder("2")).toEqual(["2", "1.1", "1.2", "3"]));
 });

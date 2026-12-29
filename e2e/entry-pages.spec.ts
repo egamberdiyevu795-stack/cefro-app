@@ -91,29 +91,26 @@ const SIZES = [
 async function audit(page: Page, url: string, black: string, size: (typeof SIZES)[number]) {
   await page.setViewportSize({ width: size.width, height: size.height });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  // One centred column: narrow (max 448 px) for the forms and for home on a phone; home on a laptop is wider, never
-  // more than 1024 px, so nothing stretches across the whole screen. The header row (wordmark, ‹) is that same column (26 Dec).
-  const column = await page.locator("main").evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    return { width: box.width, centre: box.left + box.width / 2, viewport: window.innerWidth };
-  });
-  const wideHome = url === "/" && size.name === "laptop";
-  if (wideHome) {
-    expect(column.width).toBeGreaterThan(448);
-    expect(column.width).toBeLessThanOrEqual(1024);
-    // Two columns: the steps card sits to the right of the black button, not under it.
-    const start = await page.getByRole("link", { name: "Birinchi darsni boshlash" }).boundingBox();
-    const steps = await page.locator("section[aria-labelledby=how-it-works]").boundingBox();
-    expect(steps!.x).toBeGreaterThan(start!.x + start!.width);
-  } else {
+  const home = url === "/";
+  if (!home) {
+    // One centred column of at most 448 px for the forms. The header row (wordmark, ‹) is that same column (26 Dec).
+    const column = await page.locator("main").evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { width: box.width, centre: box.left + box.width / 2, viewport: window.innerWidth };
+    });
     expect(column.width).toBeLessThanOrEqual(448);
+    expect(Math.abs(column.centre - column.viewport / 2)).toBeLessThanOrEqual(1);
+    if (size.name === "laptop") {
+      const header = await page.getByRole("banner").boundingBox();
+      expect(header!.width).toBe(column.width);
+    }
+  } else {
+    // The landing page (28 Dec) uses the whole width; its black button is on the first screen of a phone and a laptop.
+    const start = await page.getByRole("link", { name: black }).first().boundingBox();
+    expect(start!.y + start!.height).toBeLessThanOrEqual(size.height);
   }
-  expect(Math.abs(column.centre - column.viewport / 2)).toBeLessThanOrEqual(1);
-  if (size.name === "laptop") {
-    const header = await page.getByRole("banner").boundingBox();
-    expect(header!.width).toBe(column.width);
-  }
-  expect(await blackControls(page)).toEqual([black]);
+  // Home: the same first lesson from the top bar, the hero and the end of the page.
+  expect(await blackControls(page)).toEqual(home ? ["Boshlash", black, black] : [black]);
   const { smallest, failures } = await textAudit(page);
   expect(smallest).toBeGreaterThanOrEqual(11);
   expect(failures).toEqual([]);
@@ -168,7 +165,7 @@ test("home links: Birinchi darsni boshlash and Sign in (mock mode keeps ?mock=1)
   for (const mock of PREVIEW ? [true] : [false, true]) {
     await page.goto(mock ? "/?mock=1" : "/");
     const q = mock ? "?mock=1" : "";
-    await expect(page.getByRole("link", { name: "Birinchi darsni boshlash" })).toHaveAttribute("href", `/learn/speaking-intro${q}`);
+    await expect(page.getByRole("link", { name: "Birinchi darsni boshlash" }).first()).toHaveAttribute("href", `/learn/speaking-intro${q}`);
     const signIn = page.getByRole("banner").getByRole("link", { name: "Kirish" });
     await expect(signIn).toHaveAttribute("href", `/login${q}`);
     await signIn.click();
@@ -209,7 +206,7 @@ test("no price, 'free' or cost claim on home, sign in or Hisob ochish", async ({
   }
 });
 
-test("the exam-parts list follows the release switches (PART_LIVE), and no page text says Part 2 elsewhere", async ({ page }) => {
+test("the exam-parts list follows the release switches (PART_LIVE), and the sign-in pages name no part", async ({ page }) => {
   await page.goto("/?mock=1");
   const status = page.getByTestId("exam-status");
   const open = [PART_LIVE["1.1"] && PART_LIVE["1.2"], PART_LIVE["2"], PART_LIVE["3"]];
@@ -228,8 +225,7 @@ test("the exam-parts list follows the release switches (PART_LIVE), and no page 
       main.querySelector("[data-testid=exam-status]")?.remove();
       return `${document.querySelector("header")!.textContent} ${main.textContent}`;
     });
-  expect(await pageText()).toContain("nimani tuzatish kerakligini aniq biling");
-  expect(await pageText()).not.toMatch(/Part\s*\d/);
+  expect(await pageText()).toContain("Imtihonning to‘rt qismi");
   for (const url of ["/login?mock=1", "/register?mock=1"]) {
     await page.goto(url);
     expect(await pageText()).not.toMatch(/Part\s*\d/);
@@ -280,4 +276,20 @@ test("the server's name rules still hold for a sign-up request that sends a name
   expect(refused.status()).toBe(400);
   expect((await refused.json()).error).toMatchObject({ code: "invalid_name", message: "Email emas, ismingizni yozing." });
   expect((await (await page.request.get("/api/account/me")).json()).state).toBe("anonymous");
+});
+
+test("the landing page: tabs show each part's example, Boshqa savol changes the question, the questions open", async ({ page }) => {
+  await page.goto("/?mock=1");
+  const example = page.getByTestId("landing-part");
+  await expect(example).toContainText("Describe a tradition");
+  for (const [tab, words] of [["Part 1.1", "Do you live in a house or a flat?"], ["Part 1.2", "What can you see in these pictures?"], ["Part 3", "own a smartphone"]] as const) {
+    await page.locator(".lp-tabs label", { hasText: tab }).click();
+    await expect(example).toContainText(words);
+  }
+  const question = page.locator(".lp-q");
+  const before = await question.innerText();
+  await page.getByRole("button", { name: "Boshqa savol" }).click();
+  await expect(question).not.toHaveText(before);
+  await page.getByText("CEFRO bepulmi?").click();
+  await expect(page.getByText(/^Darslar bepul\. Ko‘proq/)).toBeVisible();
 });

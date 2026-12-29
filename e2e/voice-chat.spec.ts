@@ -17,11 +17,9 @@ async function register(page: Page, address: string) {
   await page.getByRole("button", { name: "Hisob ochish" }).click();
   await expect(page).toHaveURL(/\/welcome$/);
 }
-const swing = (page: Page) =>
-  page.getByTestId("voice-wave").locator("path").last().evaluate((el) => {
-    const ys = [...el.getAttribute("d")!.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
-    return Math.max(...ys) - Math.min(...ys);
-  });
+/** How flat the dot is, 0–1: he flattens with his own voice. */
+const flat = (page: Page) => page.getByTestId("cefro-dot").locator("[data-dot]").evaluate((el) => 1 - Number(/scale\([\d.-]+ ([\d.-]+)\)/.exec(el.getAttribute("transform")!)?.[1] ?? 1));
+const ringing = (page: Page) => page.getByTestId("cefro-dot").locator("[data-ring]").evaluateAll((all) => all.some((el) => Number(el.getAttribute("opacity")) > 0.05));
 
 test("a visitor and a student: no card, no page, no answers", async ({ page }) => {
   expect((await page.goto("/practice/talk"))?.status()).toBe(404);
@@ -58,7 +56,8 @@ test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
   await mic.hover();
   await page.mouse.down();
   await expect(chat).toHaveAttribute("data-phase", "listening");
-  await expect.poll(() => swing(page), { intervals: [50] }).toBeGreaterThan(20);
+  await expect(page.getByTestId("cefro-dot").locator("[data-hand]")).toHaveAttribute("opacity", "1");
+  expect(await ringing(page)).toBe(false);
   await page.waitForTimeout(1500);
   await shot(page, "3-listening");
   await page.mouse.up();
@@ -66,7 +65,7 @@ test("the owner talks to Cefro from the ordinary app", async ({ page }) => {
   await expect(chat).toHaveAttribute("data-phase", "speaking");
   await expect(page.getByTestId("voice-cefro")).toContainText("Sinov javobi 1.");
   await expect(page.getByTestId("voice-cefro")).not.toContainText("<"); // the voice's tags are not read
-  await expect.poll(() => swing(page), { intervals: [50] }).toBeGreaterThan(60);
+  await expect.poll(() => flat(page), { intervals: [50] }).toBeGreaterThan(0.12);
   await shot(page, "4-speaking");
 
   // Pressing while he speaks stops him; a short tap keeps listening until the next tap; he remembers the talk.
@@ -236,7 +235,7 @@ test("a phone call in the middle of a talk: it stops, says so, and the next pres
   await page.waitForTimeout(1500);
   await page.mouse.up();
   await expect(chat).toHaveAttribute("data-phase", "speaking");
-  await expect.poll(() => swing(page), { intervals: [50] }).toBeGreaterThan(60);
+  await expect.poll(() => flat(page), { intervals: [50] }).toBeGreaterThan(0.12);
   const after = await page.evaluate(() => {
     const w = window as unknown as { __speakers: AudioContext[]; __mics: MediaStream[] };
     return { speakers: w.__speakers.length, running: w.__speakers.at(-1)?.state, mics: w.__mics.length };

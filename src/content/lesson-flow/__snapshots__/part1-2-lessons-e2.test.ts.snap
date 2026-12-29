@@ -20,7 +20,7 @@ exports[`Part 1.2 lessons 4–6 and the map (E2) > every screen's text is locked
 
 exports[`Part 1.2 lessons 4–6 and the map (E2) > every screen's text is locked to the approved copy (snapshot; the copy is pasted exactly as supplied) 10`] = `"[{"kind":"msg","text":"Part 1.2 darslari tugadi. Ammo ba’zi joylar sizga hali qiyinlik qiladi: “!” belgili joylarni yana bir marta mashq qilib ko’ring."},{"kind":"msg","text":"Endi sizda rasm skeleti, uchta javob qolipi va imtihon kuni qoidalari bor."}]"`;
 
-exports[`Part 1.2 lessons 4–6 and the map (E2) > every screen's text is locked to the approved copy (snapshot; the copy is pasted exactly as supplied) 11`] = `"[{"kind":"msg","text":"7-dars: yakuniy sinov. Imtihondagidek 3 ta savol, ketma-ket. Yordam yo’q: skelet va qoliplarni eslang."}]"`;
+exports[`Part 1.2 lessons 4–6 and the map (E2) > every screen's text is locked to the approved copy (snapshot; the copy is pasted exactly as supplied) 11`] = `"[{"kind":"msg","text":"Imtihondagidek 3 ta savol, ketma-ket. Skelet va qoliplarni eslang."}]"`;
 
 exports[`Part 1.2 lessons 4–6 and the map (E2) > every screen's text is locked to the approved copy (snapshot; the copy is pasted exactly as supplied) 12`] = `"[{"kind":"p12","piece":{"type":"pictures","pair":"F"},"id":""},{"kind":"p12","piece":{"type":"full-task","task":"f","help":"final"},"id":"p12-7-final"}]"`;
 

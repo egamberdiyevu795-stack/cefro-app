@@ -9,7 +9,7 @@ import { getVoiceModel, type VoiceUsage } from "@/server/voice-chat/voice";
 import { assertMayTalk } from "@/server/voice-chat/limits";
 import { coachFor, COACH_TRIES, learnerFacts } from "@/server/voice-chat/coach";
 import type { TalkContext } from "@/server/voice-chat/prompt";
-import { parseTurns, triesIn, withoutTags, type VoiceEvent } from "@/domain/voice-chat";
+import { forVoice, isHappy, parseTurns, triesIn, withoutTags, type VoiceEvent } from "@/domain/voice-chat";
 
 export const maxDuration = 90;
 
@@ -95,10 +95,10 @@ export const POST = withErrorHandling(async (request: Request) => {
         record(reply.usage);
         if (reply.say === null) tell({ type: "silent" });
         else {
-          tell({ type: "reply", heard: reply.heard, text: withoutTags(reply.say), ...(last ? { last } : {}) });
+          tell({ type: "reply", heard: reply.heard, text: withoutTags(reply.say), ...(last ? { last } : {}), ...(isHappy(reply.say) ? { happy: true } : {}) });
           let voice = false;
           try {
-            const sound = model.speak(reply.say, signal);
+            const sound = model.speak(forVoice(reply.say), signal);
             let next = await sound.next();
             while (!next.done) {
               voice = true;

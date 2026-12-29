@@ -66,12 +66,3 @@ export function EntrySwitch({ text, href, link }: { text: string; href: string; 
     </p>
   );
 }
-
-/** The home page's small grey "Kirish" in the top row: muted (5.26:1 on the page), underlined, 44 px tap height. */
-export function EntryHeaderLink({ href, prefetch, children }: { href: string; prefetch?: boolean; children: React.ReactNode }) {
-  return (
-    <Link href={href} prefetch={prefetch} className={cx("inline-flex min-h-11 items-center px-1 text-body text-fg-muted underline underline-offset-4", styles.FOCUS_RING)}>
-      {children}
-    </Link>
-  );
-}

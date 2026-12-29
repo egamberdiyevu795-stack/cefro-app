@@ -2,7 +2,10 @@ import { piece } from "./part1-2-pieces";
 import { msgs } from "./shared";
 import type { LessonFlow } from "./types";
 
-/** Part 1.2, lesson 0 (~1 min): what Part 1.2 is, the method, and the roadmap. No answer map yet. */
+/**
+ * Part 1.2, lesson 0 (~1 min): what Part 1.2 is and the method. No answer map yet. v2 (28 Dec): the roadmap screen is cut
+ * (the course page lists the lessons; its order and "50 daqiqa" were out of date).
+ */
 export const PART12_LESSON_0: LessonFlow = {
   step: "part-1-2-lesson-0",
   title: "Part 1.2 · 0-dars",
@@ -29,23 +32,6 @@ export const PART12_LESSON_0: LessonFlow = {
           "Part 1.2 da aytib o’tganimdek ikkita rasm beriladi, ularni har safar deyarli bir xil usul bilan tasvirlaganimiz uchun, yodlab olish bizga ustunlik beradi. Masalan, bu partda vaqt juda qisqa bo’lgani uchun, hozir sizga 2 ta tayyor narsa beraman.",
           "1 · Rasm skeleti — rasm savoli (4-savol) uchun. Har qanday ikki rasmni 45 soniyada tasvirlab berishingizga yordam beradigan struktura.",
           "2 · Uchta javob qolipi — qo’shimcha savollar (5 va 6) uchun. Savol turiga qarab, unga mos qolipni ishlatasiz.",
-        ),
-    },
-    {
-      id: "p12-0-3",
-      button: () => "Ketdik!",
-      // One message per lesson, arriving one by one; the title in bold.
-      items: () =>
-        msgs(
-          "Avval oldinda bizni nimalar kutayotganini ko’rib olaylik:",
-          "1-dars (4 daqiqa) — **Ikki sir**. 4 ball bilan 5 ball orasidagi farqni shu yerda ko’rasiz.",
-          "2-dars (10 daqiqa) — **Rasm skeleti**. Har qanday ikki rasmni 45 soniyada tasvirlashga ulgurasiz.",
-          "3-dars (8 daqiqa) — **Uchta savol turi**. Qo’shimcha savollarga 30 soniyada qanday javob berishni o’rganasiz.",
-          "4-dars (5 daqiqa) — **To’liq 1.2**. Imtihondagidek, vaqt bilan mashq qilasiz.",
-          "5-dars (2 daqiqa) — **Imtihon kuni qoidalari**. Har xil vaziyatga tayyor bo’lasiz: nima bo’lsa, nima qilishni mana shu yerda o’rganasiz.",
-          "6-dars (16 daqiqa, 3 mavzu) — **Mashq va yakuniy sinov**. Osondan qiyinga, oxirgisi xuddi imtihondagidek.",
-          "7-dars (5 daqiqa) — **Yakuniy sinov**. Javobingizni AI baholaydi va oldingi natijangiz bilan solishtiradi.",
-          "Hammasi taxminan 50 daqiqa. Bir kunda yoki bir necha kunga bo’lib qilsangiz ham bo’ladi.",
         ),
     },
   ],

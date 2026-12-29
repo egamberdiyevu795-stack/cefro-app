@@ -15,7 +15,8 @@ const variant = async (query: Record<string, string>) =>
 describe("the static home page `/` (served from the CDN, no server work)", () => {
   it("is the same page as the server-rendered one with no query", async () => {
     const markup = renderToStaticMarkup(StaticHome());
-    expect(markup).toContain(HOME.heading);
+    expect(markup.replace(/<[^>]+>/g, "")).toContain(HOME.heading);
+    expect(markup).toContain('href="/fonts/schibsted-grotesk-latin-700.woff2"'); // the heading font is preloaded
     expect(markup).toContain(await variant({}));
     expect(markup).not.toContain(HOME.demo);
   });

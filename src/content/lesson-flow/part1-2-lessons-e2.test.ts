@@ -114,15 +114,17 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
   it("are registered after lesson 3, in order, and lead into each other", () => {
     const steps = LESSON_FLOWS.map((f) => f.step);
     expect(steps.slice(0, 9)).toEqual(["intro", "speaking-intro", "part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2", "part-1-2-lesson-3", ...STEPS]);
-    expect(STEPS.map((s) => flow(s).title)).toEqual(["Part 1.2 · 4-dars", "Part 1.2 · 5-dars", "Part 1.2 · 6-dars"]);
+    // v2 (28 Dec): the free AI test (lesson 7, shown as 5-dars) comes after lesson 4, so lessons 5 and 6 are 6- and 7-dars.
+    expect(STEPS.map((s) => flow(s).title)).toEqual(["Part 1.2 · 4-dars", "Part 1.2 · 6-dars", "Part 1.2 · 7-dars"]);
     expect(STEPS.map((s) => flow(s).number)).toEqual([4, 5, 6]);
     expect(flow("part-1-2-lesson-3").next).toEqual({ href: "/learn/part-1-2-lesson-4", small: { label: "Keyinroq davom etaman", href: "/dashboard" } });
     expect(STEPS.map((s) => flow(s).next)).toEqual([
-      { href: "/learn/part-1-2-lesson-5", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
+      { href: "/learn/part-1-2-lesson-7", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
       { href: "/learn/part-1-2-lesson-6", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
-      { href: "/learn/part-1-2-lesson-7", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
+      { href: "/dashboard", small: { label: "To’liq baho olish: Part 1 mock", href: "/practice/mock" } },
     ]);
-    expect(PART12_STEPS).toEqual(["part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2", "part-1-2-lesson-3", ...STEPS, "part-1-2-lesson-7"]);
+    expect(flow("part-1-2-lesson-7").next).toEqual({ href: "/learn/part-1-2-lesson-5", small: { label: "Keyinroq davom etaman", href: "/dashboard" } });
+    expect(PART12_STEPS).toEqual(["part-1-2-lesson-0", "part-1-2-lesson-1", "part-1-2-lesson-2", "part-1-2-lesson-3", "part-1-2-lesson-4", "part-1-2-lesson-7", "part-1-2-lesson-5", "part-1-2-lesson-6"]);
     for (const step of PART12_STEPS) expect(isProgressStep(step)).toBe(true);
     expect(isProgressStep("part-1-2-lesson-7")).toBe(true);
     expect(isProgressStep("part-1-2-lesson-8")).toBe(false);
@@ -135,8 +137,8 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
     expect(ids("part-1-2-lesson-6")).toEqual(["p12-6-1", "p12-6-oson", "p12-6-ortacha", "p12-6-drill", "p12-6-yakuniy", "p12-6-done"]);
     const buttons = (s: string) => flow(s).screens.map((sc) => sc.button?.(ctx()) ?? null);
     expect(buttons("part-1-2-lesson-4")).toEqual(["Davom etish", "5-darsga o’tish"]);
-    expect(buttons("part-1-2-lesson-5")).toEqual(["Hammasini o’qib chiqdim", "6-darsga o’tish"]);
-    expect(buttons("part-1-2-lesson-6")).toEqual(["Birinchi mavzu", "Davom etish", "Davom etish", "Davom etish", "Davom etish", "7-darsga o’tish"]);
+    expect(buttons("part-1-2-lesson-5")).toEqual(["Hammasini o’qib chiqdim", "7-darsga o’tish"]);
+    expect(buttons("part-1-2-lesson-6")).toEqual(["Birinchi mavzu", "Davom etish", "Davom etish", "Davom etish", "Davom etish", "Bosh sahifaga"]);
     // Lesson 6: one card per task (“Mavzu 1/3” and a 3-segment progress bar).
     expect(flow("part-1-2-lesson-6").screens.map((sc) => sc.card ?? null)).toEqual([null, "oson", "ortacha", null, "yakuniy", null]);
     for (const s of STEPS) expect(flow(s).screens.filter((sc) => sc.finish).map((sc) => sc.id)).toEqual([flow(s).screens.at(-1)!.id]);
@@ -291,11 +293,11 @@ describe("Part 1.2 lessons 4–6 and the map (E2)", () => {
       ["part-1-2-lesson-2", "2-dars", "Rasm skeleti", 10],
       ["part-1-2-lesson-3", "3-dars", "Uchta savol turi", 8],
       ["part-1-2-lesson-4", "4-dars", "To’liq 1.2", 5],
-      ["part-1-2-lesson-5", "5-dars", "Imtihon kuni qoidalari", 2],
-      ["part-1-2-lesson-6", "6-dars", "Mashq va yakuniy sinov", 12],
-      ["part-1-2-lesson-7", "7-dars", "Yakuniy sinov", undefined],
+      ["part-1-2-lesson-7", "5-dars", "Bepul AI sinov", undefined],
+      ["part-1-2-lesson-5", "6-dars", "Imtihon kuni qoidalari", 2],
+      ["part-1-2-lesson-6", "7-dars", "Mashq va yakuniy sinov", 12],
     ]);
-    expect(PART12_MAP.map((l) => l.step)).toEqual(LESSON_FLOWS.filter((f) => f.step.startsWith("part-1-2")).map((f) => f.step));
+    expect([...PART12_MAP.map((l) => l.step)].sort()).toEqual(LESSON_FLOWS.filter((f) => f.step.startsWith("part-1-2")).map((f) => f.step).sort());
     expect(PART12_MAP.reduce((m, l) => m + (l.minutes ?? 0), 0)).toBe(42);
     expect(mapStates({ "part-1-2-lesson-0": 1, "part-1-2-lesson-1": 1 }, PART12_MAP).slice(0, 4)).toEqual(["done", "done", "current", "next"]);
     expect(previousLesson("part-1-2-lesson-0")).toBeNull();

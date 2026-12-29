@@ -30,11 +30,11 @@ describe("Home's lesson", () => {
     expect(homeLesson({ done: { "part-1-2-lesson-1": 10 }, resumeAt: { "part-2-lesson-1": 5 } })).toMatchObject({ kind: "next", step: "part-1-2-lesson-2" });
   });
 
-  it("after the intro: the next unfinished lesson of the chosen part; Bilmayman and no choice = Part 1.2", () => {
+  it("after the intro: the next unfinished lesson of the chosen part; Bilmayman and no choice = Part 1.1 (28 Dec)", () => {
     expect(homeLesson({ done: { "speaking-intro": 1 }, resumeAt: {}, start: "2" })).toMatchObject({ kind: "next", step: "part-2-lesson-0", part: "2", doneInPart: 0 });
     expect(homeLesson({ done: { "speaking-intro": 1, "part-2-lesson-0": 2, "part-2-lesson-1": 3 }, resumeAt: {}, start: "2" })).toMatchObject({ step: "part-2-lesson-2", doneInPart: 2 });
-    expect(homeLesson({ done: { "speaking-intro": 1 }, resumeAt: {}, start: "unknown" })).toMatchObject({ step: "part-1-2-lesson-0" });
-    expect(homeLesson({ done: { "speaking-intro": 1 }, resumeAt: {} })).toMatchObject({ step: "part-1-2-lesson-0" });
+    expect(homeLesson({ done: { "speaking-intro": 1 }, resumeAt: {}, start: "unknown" })).toMatchObject({ step: "part-1-1-lesson-0" });
+    expect(homeLesson({ done: { "speaking-intro": 1 }, resumeAt: {} })).toMatchObject({ step: "part-1-1-lesson-0" });
     // No choice yet, lessons done: the part last worked on.
     expect(homeLesson({ done: { "part-3-lesson-0": 1, "part-3-lesson-1": 2 }, resumeAt: {} })).toMatchObject({ part: "3", step: "part-3-lesson-2a" });
   });
@@ -95,7 +95,7 @@ describe("Speakingga tanishtiruv", () => {
       "1.2": "/learn/part-1-2-lesson-0",
       "2": "/learn/part-2-lesson-0",
       "3": "/learn/part-3-lesson-0",
-      unknown: "/learn/part-1-2-lesson-0",
+      unknown: "/learn/part-1-1-lesson-0",
     });
     const tagged = (c: LessonContext) => s.items(c).flatMap((i) => (i.kind === "choice" ? i.options.filter((o) => o.tag) : []));
     expect(tagged(ctx())).toEqual([]);

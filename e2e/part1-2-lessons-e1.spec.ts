@@ -38,9 +38,8 @@ test("Part 1.2 lessons 0–3: spotting, the skeleton, the three patterns, free s
   await noHorizontalOverflow(page);
   await next(page);
   await expect(page.getByText("2 · Uchta javob qolipi — qo’shimcha savollar (5 va 6) uchun.", { exact: false })).toBeVisible();
-  await next(page);
-  await expect(page.getByText("Ikki sir", { exact: false }).first()).toBeVisible();
-  await page.getByRole("link", { name: "Ketdik!" }).click();
+  // v2 (28 Dec): no roadmap screen; the second screen's button finishes lesson 0.
+  await page.getByRole("link", { name: "Davom etish" }).click();
 
   // Lesson 1 · Ikki sir
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-2-lesson-1");

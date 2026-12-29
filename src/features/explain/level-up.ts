@@ -128,7 +128,7 @@ const STEPS: Record<ExamPartId, Readonly<Record<string, LevelStep>>> = {
       to: "C1",
       inLessons: false,
       say: [
-        { pattern: "Had it not been for …, I would never have …", example: "Had it not been for my father’s advice, I would never have finished school.", where: "hikoyaning oxirida", gaps: ["kim yoki nima", "nima bo’lardi"], uz: "… bo’lmaganida, men hech qachon … qilmagan bo’lardim.", exampleUz: "Otamning maslahati bo’lmaganida, men maktabni hech qachon tugatmagan bo’lardim." },
+        { pattern: "Had it not been for …, I would never have …", example: "Had it not been for my father’s advice, I would never have finished school.", where: "hikoyaning o’rtasida", gaps: ["kim yoki nima", "nima bo’lardi"], uz: "… bo’lmaganida, men hech qachon … qilmagan bo’lardim.", exampleUz: "Otamning maslahati bo’lmaganida, men maktabni hech qachon tugatmagan bo’lardim." },
         { pattern: "Not only does it …, but it also …", example: "Not only does it save time, but it also helps people avoid mistakes.", where: "3-savolda", gaps: ["1-foyda", "2-foyda"], uz: "U nafaqat …, balki … ham.", exampleUz: "U nafaqat vaqtni tejaydi, balki odamlarga xatolardan qochishga ham yordam beradi." },
       ],
     },

@@ -42,7 +42,7 @@ import { DailyGoal } from "@/features/growth/DailyGoal";
 import { DayEnd } from "./DayEnd";
 import { invitesAfter } from "@/features/growth/lesson-invite";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveScorePlan, saveStartPart, saveTyped, seedFromServer, setWordsOwner, watchPending } from "./progress";
-import { isStartPart, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
+import { isStartPart, UNKNOWN_START_PART, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import { ExamDatePick } from "./ExamDatePick";
 import { ScorePlan } from "./ScorePlan";
 import { DEFAULT_PLAN, planText } from "@/domain/speaking/score-plan";
@@ -62,7 +62,7 @@ import { part12Open } from "@/content/lesson-flow/part1-2-pieces";
 const AFTER_INTRO_HREF = "/dashboard";
 /** In mock mode Home shows that card from `?boshlash=<part>` (nothing is saved). */
 function afterIntroHref(demo: boolean, part: StartPart): string {
-  return demo ? `${mockLink(AFTER_INTRO_HREF, true)}${part !== "unknown" ? `&boshlash=${part}` : "&boshlash=1.2"}` : AFTER_INTRO_HREF;
+  return demo ? `${mockLink(AFTER_INTRO_HREF, true)}${part !== "unknown" ? `&boshlash=${part}` : `&boshlash=${UNKNOWN_START_PART}`}` : AFTER_INTRO_HREF;
 }
 /** Every lesson's step, for "is this the part's last lesson" (the invite under a finished lesson). */
 const LESSON_STEPS = LESSON_FLOWS.map((f) => f.step);

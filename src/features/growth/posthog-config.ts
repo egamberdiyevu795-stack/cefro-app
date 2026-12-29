@@ -30,5 +30,7 @@ export const GROWTH_EVENTS = [
   "day_plan_swiped",
   "day_plan_start_tapped",
   "day_plan_order_changed",
+  // The day's end, second step (29 Dec, Duolingo's "I'm committed"): the student tapped "Ertaga albatta qilaman" (part, day).
+  "day_committed",
 ] as const;
 export type GrowthEvent = (typeof GROWTH_EVENTS)[number];

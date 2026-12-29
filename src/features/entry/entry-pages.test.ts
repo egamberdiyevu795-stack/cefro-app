@@ -55,7 +55,7 @@ describe("signed-out home", () => {
       ["O’z so’zlaringizni ko’ring", "Nima yaxshi chiqdi va nimani yaxshilash kerak."],
       ["Bitta narsani tuzating, keyin qayta urining", "Natija berdimi, ko’ring."],
     ]);
-    for (const words of ["CEFRO", "Kirish", HOME.eyebrow, HOME.heading, HOME.line, "Birinchi darsni boshlash", ...HOME.steps.flatMap((s) => [s.title, s.detail])]) {
+    for (const words of ["CEFRO", "Kirish", HOME.eyebrow, HOME.heading, HOME.line, "Bepul boshlash", ...HOME.steps.flatMap((s) => [s.title, s.detail])]) {
       expect(page).toContain(words);
     }
     // One icon per step.
@@ -72,14 +72,14 @@ describe("signed-out home", () => {
     expect(page).not.toMatch(/Passed|Failed|under 18|under-18|18 or older|\bfree\b|rating|review|testimonial|students|★/i);
   });
 
-  it("every black button opens the intro lesson, no account needed (Umid, 28 Dec: top bar, hero and the end of the page); no Hisob yaratish, no demo link in normal use", async () => {
+  it("every black button opens the start question, no account needed (Umid, 29 Dec: top bar, hero and the end of the page); a grey Kirish next to the hero's; no Hisob yaratish, no demo link in normal use", async () => {
     const markup = await render(HomePage(props()));
     const black = markup.match(/<(?:a|button)\b[^>]*\bbg-primary text-on-primary\b[^>]*>/g) ?? [];
     expect(black).toHaveLength(3);
-    for (const button of black) expect(button).toContain('href="/learn/speaking-intro"');
+    for (const button of black) expect(button).toContain('href="/start"');
     const tag = (label: string) => new RegExp(`<a\\b[^>]*>${label}</a>`).exec(markup)?.[0] ?? "";
-    expect(tag("Birinchi darsni boshlash")).toMatch(/href="\/learn\/speaking-intro"/);
-    expect(tag("Birinchi darsni boshlash")).toContain("bg-primary");
+    expect(tag("Bepul boshlash")).toMatch(/href="\/start"/);
+    expect(tag("Bepul boshlash")).toContain("bg-primary");
     expect(markup).not.toContain("Hisob yaratish");
     expect(markup).not.toContain('href="/register"');
     // Normal use shows only the visitor's own work: no demo result link (mock mode keeps it, below).
@@ -90,14 +90,19 @@ describe("signed-out home", () => {
     const link = /<a\b[^>]*>Kirish<\/a>/.exec(header)?.[0] ?? "";
     expect(link).toContain('href="/login"');
     expect(link).not.toContain("bg-primary");
+    // The second call to action (Umid, 29 Dec): "Kirish" beside the hero's black button, grey.
+    const hero = /<\/header>[\s\S]*?<main\b/.exec(markup)?.[0] ?? "";
+    const second = /<a\b[^>]*>Kirish<\/a>/.exec(hero)?.[0] ?? "";
+    expect(second).toContain('href="/login"');
+    expect(second).not.toContain("bg-primary");
   });
 
   it("mock mode: the first lesson and Sign in keep ?mock=1; a grey Namuna natijani ko’rish opens a demo result with ?mock=1", async () => {
     const markup = await render(HomePage(props({ mock: "1" })));
-    expect(markup).toContain('href="/learn/speaking-intro?mock=1"');
+    expect(markup).toContain('href="/start?mock=1"');
     expect(markup).toContain('href="/login?mock=1"');
     expect(markup).toContain('href="/pricing?mock=1"');
-    expect(markup).not.toContain('href="/learn/speaking-intro"');
+    expect(markup).not.toContain('href="/start"');
     expect(DEMO_HREF).toBe("/result?demo=demo-5&mock=1");
     const demo = new RegExp(`<a\\b[^>]*>${HOME.demo}</a>`).exec(markup)?.[0] ?? "";
     expect(demo).toContain('href="/result?demo=demo-5&amp;mock=1"');

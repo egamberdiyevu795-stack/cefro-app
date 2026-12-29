@@ -5,6 +5,7 @@ import { mockLink } from "@/features/demo/demo-mode";
 import { START_PATH } from "@/features/entry/start";
 import { DEMO_HREF, HOME, LANDING, entryHref, examStatus } from "@/features/entry/content";
 import { HeroQuestion, PartTabs } from "@/features/entry/LandingParts";
+import { LandingVideo } from "@/features/entry/LandingVideo";
 import { SampleResult } from "@/features/entry/SampleResult";
 import { ACCOUNT_DELETED } from "@/features/settings/deleted";
 import "./landing.css";
@@ -21,7 +22,7 @@ const MOCK = [["Part 1.1", "Ball 5"], ["Part 1.2", "Ball 4"], ["Part 2", "Ball 2
  * - Top: a floating bar (wordmark, Darslar, Narxlar, "Kirish", "Bepul boshlash"), the heading, an exam question with the black
  *   "Bepul boshlash" and the grey "Kirish" (Umid, 29 Dec: two calls to action). Every black control opens the same start page: one
  *   question, then the first lesson, no account needed; the account is offered after that lesson, with "Keyinroq".
- * - Then: three steps, an example of each exam part, the example result, what is inside, questions, the button again.
+ * - Then: three steps, the silent film of the app (LandingVideo; a made-up result, so "Namuna natija" stays in it), an example of each exam part, the example result, what is inside, questions, the button again.
  * - `deleted` (after "Hisobimni o’chirish", which signs the browser out): "Your account and all your data were deleted." on top.
  * - `mock`: the same page for a Preview with no variables; links keep `?mock=1`, and "Namuna natijani ko’rish" sits under the box.
  *
@@ -81,6 +82,7 @@ export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean })
               </li>
             ))}
           </ol>
+          <LandingVideo label={LANDING.video} />
         </section>
 
         <section className="lp-sec">

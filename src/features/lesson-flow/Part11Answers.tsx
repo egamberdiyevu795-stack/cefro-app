@@ -43,7 +43,7 @@ import {
 import { FORMULA, STRUCTURES, strongCount } from "@/content/lesson-flow/part1-1-pieces";
 import { heardPhrase } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
-import { Banner, Clock, Row, RuleSheet12, TimeBar, Tick, Word, useTake, type Take } from "./Part12Pieces";
+import { Banner, Clock, Row, TakeStatus, RuleSheet12, TimeBar, Tick, Word, useTake, type Take } from "./Part12Pieces";
 import { firstLetterToken } from "@/domain/part2/rounds";
 import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 import { SpeakButton } from "./LessonHelp";
@@ -288,7 +288,16 @@ export interface Outcome {
   peeks: number;
   seconds: number;
   playback: string | null;
+  /** The simple check (the free test, 3-dars, 29 Dec): "because" and "for example" heard (or ticked). */
+  reason?: boolean;
+  example?: boolean;
 }
+
+/** The formula's own words, for the simple check: “because” = Sabab, “for example / for instance” = Misol. */
+export const heardReason = (text: string): boolean => /\bbecause\b/i.test(text);
+export const heardExample = (text: string): boolean => /\bfor (example|instance)\b/i.test(text);
+/** The formula card of the simple check: the three parts, no structures (they come after the test). DRAFT lines. */
+const FORMULA_HELP = ["1 · Javob — savolga to’g’ridan-to’g’ri javob", "2 · Sabab — because…", "3 · Misol — for example…"] as const;
 
 /** Playbacks of the last practice set, for “Yozuvimni tinglash” on the final test's result. */
 const playbacks: Record<string, string[]> = {};
@@ -298,6 +307,7 @@ function TakeClock({ phase, t, banner, onStop }: { phase: string; t: number; ban
     <>
       {phase === "prep" && (
         <div className="mt-3">
+          <TakeStatus phase="prep" />
           <Clock label="Tayyorlanish" elapsed={5 - t} total={5} />
           <ProgressBar value={t / 5} label="Tayyorlanish vaqti" className="mt-2" />
         </div>
@@ -305,6 +315,7 @@ function TakeClock({ phase, t, banner, onStop }: { phase: string; t: number; ban
       {phase === "speak" && (
         <div className="mt-3">
           <div className="min-h-8">{banner && t >= 20 && <Banner text="0:20 → Tugating" />}</div>
+          <TakeStatus phase="speak" />
           <Clock label="Javobingiz" elapsed={t} total={30} />
           <TimeBar elapsed={t} total={30} marks={banner ? [20] : []} />
           <StopButton size="lg" variant="light" className="mt-3 w-full" onStop={onStop} testId="p11-take-stop" />
@@ -321,6 +332,7 @@ export function AnswerTake({
   shown,
   peek,
   formula,
+  simple = false,
   banner = true,
   onResult,
   onAgain,
@@ -335,6 +347,8 @@ export function AnswerTake({
   peek?: { label: string; content: React.ReactNode };
   /** A grey “Formula va tuzilmalar” button (counted). */
   formula?: boolean;
+  /** The free test right after lesson 2 (29 Dec): checks Javob · Sabab · Misol, and the formula help shows no structures. */
+  simple?: boolean;
   banner?: boolean;
   onResult: (outcome: Outcome) => void;
   onAgain?: () => void;
@@ -343,7 +357,7 @@ export function AnswerTake({
   const [peeking, setPeeking] = useState(false);
   const [showFormula, setShowFormula] = useState(false);
   const [result, setResult] = useState<Outcome | null>(null);
-  const [self, setSelf] = useState<{ first: boolean; strong: boolean; seconds: number; playback: string | null } | null>(null);
+  const [self, setSelf] = useState<{ first: boolean; strong: boolean; reason: boolean; example: boolean; seconds: number; playback: string | null } | null>(null);
   const [listening, setListening] = useState(false);
   const peeksRef = useRef(0);
   const watch = useMemo(() => [...new Set([...keys, ...strongWatch])], [keys, strongWatch]);
@@ -366,8 +380,9 @@ export function AnswerTake({
           strongN,
           seconds: t.seconds,
           playback: t.playback,
+          ...(simple && { reason: heardReason(text), example: heardExample(text) }),
         });
-      } else setSelf({ first: false, strong: false, seconds: t.seconds, playback: t.playback });
+      } else setSelf({ first: false, strong: false, reason: false, example: false, seconds: t.seconds, playback: t.playback });
     },
   });
   const count = () => {
@@ -394,13 +409,23 @@ export function AnswerTake({
       {showFormula && (
         <Card className="space-y-2 !p-4 sm:!p-4" data-testid="p11-formula-card">
           <p className="text-body font-semibold">{FORMULA.join(" → ")}</p>
-          <ol className="space-y-1" lang="en">
-            {STRUCTURES.map((s) => (
-              <li key={s.n} className="text-body">
-                {s.n} · {s.title}
-              </li>
-            ))}
-          </ol>
+          {simple ? (
+            <ol className="space-y-1">
+              {FORMULA_HELP.map((line) => (
+                <li key={line} className="text-body">
+                  {line}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <ol className="space-y-1" lang="en">
+              {STRUCTURES.map((s) => (
+                <li key={s.n} className="text-body">
+                  {s.n} · {s.title}
+                </li>
+              ))}
+            </ol>
+          )}
         </Card>
       )}
       {busy && take.phase === "idle" && (
@@ -427,7 +452,7 @@ export function AnswerTake({
               }}
               testId="p11-formula"
             >
-              Formula va tuzilmalar
+              {simple ? "Formula" : "Formula va tuzilmalar"}
             </PillAction>
           )}
         </div>
@@ -438,23 +463,51 @@ export function AnswerTake({
           <Tick checked={self.first} onChange={(v) => setSelf({ ...self, first: v })} testId="p11-tick-first">
             Birinchi gapingiz savolga javob berdimi?
           </Tick>
-          <Tick checked={self.strong} onChange={(v) => setSelf({ ...self, strong: v })} testId="p11-tick-strong">
-            Kuchli tuzilma ishlatdingizmi? (masalan, who, which, although)
-          </Tick>
-          <SelfCheckConfirm testId="p11-selfcheck-confirm" onClick={() => finish({ first: self.first, strong: self.strong, strongN: self.strong ? 1 : 0, seconds: self.seconds, playback: self.playback })} />
+          {simple ? (
+            <>
+              {/* DRAFT */}
+              <Tick checked={self.reason} onChange={(v) => setSelf({ ...self, reason: v })} testId="p11-tick-reason">
+                Sabab aytdingizmi? (because…)
+              </Tick>
+              {/* DRAFT */}
+              <Tick checked={self.example} onChange={(v) => setSelf({ ...self, example: v })} testId="p11-tick-example">
+                Misol keltirdingizmi? (for example…)
+              </Tick>
+            </>
+          ) : (
+            <Tick checked={self.strong} onChange={(v) => setSelf({ ...self, strong: v })} testId="p11-tick-strong">
+              Kuchli tuzilma ishlatdingizmi? (masalan, who, which, although)
+            </Tick>
+          )}
+          <SelfCheckConfirm
+            testId="p11-selfcheck-confirm"
+            onClick={() =>
+              finish({ first: self.first, strong: self.strong, strongN: self.strong ? 1 : 0, seconds: self.seconds, playback: self.playback, ...(simple && { reason: self.reason, example: self.example }) })
+            }
+          />
         </Card>
       )}
       {result && (
         <>
           <Card className="space-y-1.5 !p-4" data-testid="p11-result">
-            <Row ok={result.first} testId="p11-row-first">Birinchi gapda javob</Row>
-            <Row ok={result.strong} testId="p11-row-strong">Kuchli tuzilma</Row>
+            {simple ? (
+              <>
+                <Row ok={result.first} testId="p11-row-first">Javob</Row>
+                <Row ok={!!result.reason} testId="p11-row-reason">Sabab</Row>
+                <Row ok={!!result.example} testId="p11-row-example">Misol</Row>
+              </>
+            ) : (
+              <>
+                <Row ok={result.first} testId="p11-row-first">Birinchi gapda javob</Row>
+                <Row ok={result.strong} testId="p11-row-strong">Kuchli tuzilma</Row>
+              </>
+            )}
             <p className="flex items-center gap-2 px-2 pt-1 text-label text-fg-muted" data-testid="p11-row-time">
               <Icon name="clock" size={16} /> Vaqt: {formatClock(Math.round(result.seconds))} / 0:30
             </p>
             {result.peeks > 0 && (
               <p className="px-2 text-label text-fg-muted" data-testid="p11-row-peeks">
-                Ko’rdingiz: {result.peeks} marta
+                Yordamga qaradingiz: {result.peeks} marta
               </p>
             )}
           </Card>
@@ -524,7 +577,7 @@ const shuffled = <T,>(items: readonly T[]): T[] => {
   return out;
 };
 
-function Summary({ rows }: { rows: Array<{ question: string; first: boolean; strong: boolean; peeks: number; extra?: React.ReactNode }> }) {
+function Summary({ rows, simple = false }: { rows: Array<{ question: string; first: boolean; strong: boolean; reason?: boolean; example?: boolean; peeks: number; extra?: React.ReactNode }>; simple?: boolean }) {
   return (
     <div className="space-y-2" data-testid="p11-summary">
       {rows.map((r) => (
@@ -532,9 +585,19 @@ function Summary({ rows }: { rows: Array<{ question: string; first: boolean; str
           <p lang="en" className="text-label font-semibold">
             {r.question}
           </p>
-          <Row ok={r.first}>Birinchi gapda javob</Row>
-          <Row ok={r.strong}>Kuchli tuzilma</Row>
-          {r.peeks > 0 && <p className="px-2 text-label text-fg-muted">Ko’rdingiz: {r.peeks} marta</p>}
+          {simple ? (
+            <>
+              <Row ok={r.first}>Javob</Row>
+              <Row ok={!!r.reason}>Sabab</Row>
+              <Row ok={!!r.example}>Misol</Row>
+            </>
+          ) : (
+            <>
+              <Row ok={r.first}>Birinchi gapda javob</Row>
+              <Row ok={r.strong}>Kuchli tuzilma</Row>
+            </>
+          )}
+          {r.peeks > 0 && <p className="px-2 text-label text-fg-muted">Yordamga qaradingiz: {r.peeks} marta</p>}
           {r.extra}
         </Card>
       ))}
@@ -610,7 +673,7 @@ export function Hidden4({ part, saved, onDone }: { part: 1 | 2; saved?: string; 
 
 const SET_NOTE: Record<1 | 2 | 3, string | null> = { 1: "1/3 tayyor", 2: "2/3 tayyor", 3: null };
 
-export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; onDone: (result: string) => void }) {
+export function Set6({ set, simple = false, saved, onDone }: { set: 1 | 2 | 3; simple?: boolean; saved?: string; onDone: (result: string) => void }) {
   const questions = useMemo(
     () => (set === 1 ? [...SET1_QUESTIONS] : set === 2 ? [...SET2_QUESTIONS] : pickPart11Questions(Math.random, { avoid: FINAL_AVOID })),
     [set],
@@ -625,7 +688,7 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
 
   const next = () => {
     if (!last) return;
-    const all = [...done, { first: last.first, strong: last.strongN, peeks: last.peeks, seconds: last.seconds }];
+    const all = [...done, { first: last.first, strong: last.strongN, peeks: last.peeks, seconds: last.seconds, ...(simple && { reason: !!last.reason, example: !!last.example }) }];
     (playbacks[`s${set}`] ??= [])[pos] = last.playback ?? "";
     setDone(all);
     setLast(null);
@@ -640,10 +703,13 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
     return (
       <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-set" data-phase="summary" data-set={set}>
         <Summary
+          simple={simple}
           rows={summary.map((a, i) => ({
             question: questions[i] && done.length > 0 ? questionText(questions[i]) : `${i + 1}`,
             first: a.first,
             strong: a.strong > 0,
+            reason: a.reason,
+            example: a.example,
             peeks: a.peeks,
             extra: (
               <p className="flex items-center gap-2 px-2 text-label text-fg-muted">
@@ -654,7 +720,8 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
         />
         {set === 3 && used > 0 && (
           <p className="rounded-tile border-l-2 border-mark bg-well px-3 py-2 text-label" data-testid="p11-set-help-note">
-            Imtihonda bu tugma bo’lmaydi. Keyingi safar qaramasdan urinib ko’ring.
+            {/* DRAFT: names the button (Umid, 29 Dec: "qaysi tugma?") */}
+            Imtihonda «Formula» tugmasi bo’lmaydi. Keyingi safar unga qaramasdan urinib ko’ring.
           </p>
         )}
         {SET_NOTE[set] && (
@@ -678,6 +745,7 @@ export function Set6({ set, saved, onDone }: { set: 1 | 2 | 3; saved?: string; o
         banner={set !== 3}
         peek={set === 1 ? { label: "Ko’rish", content: mine ? <AnswerText sentences={builtSentences(bankQuestion(q), mine)} /> : null } : undefined}
         formula={set !== 1}
+        simple={simple}
         onResult={setLast}
       />
       {last && (

@@ -52,7 +52,7 @@ export type Part11Piece =
   /** 4.3: the five questions of a part in random order, the answer hidden. */
   | { type: "hidden"; part: 1 | 2 }
   /** 6.2: one set of three questions (1 · Oson, 2 · O’rtacha, 3 · Yakuniy sinov). */
-  | { type: "set6"; set: 1 | 2 | 3 }
+  | { type: "set6"; set: 1 | 2 | 3; /** The free test (3-dars): checks Javob · Sabab · Misol, no structures. */ simple?: boolean }
   /** 6.3: the final test next to the lesson 2 answer. */
   | { type: "compare6" }
   /** 5.1: the rule cards of the exam day. */
@@ -93,15 +93,19 @@ export const BREAKFAST_ANSWER: [string, string, string] = [
   "I think it gives me energy for the whole day.",
 ];
 
-/** The three formula parts, in order. */
-export const FORMULA = ["Javob", "Tafsilot", "Sabab yoki fikr"] as const;
+/** The three formula parts, in order. Umid, 29 Dec: his formula is answer → reason → example (it was Javob → Tafsilot →
+ * Sabab yoki fikr, which he does not teach). */
+export const FORMULA = ["Javob", "Sabab", "Misol"] as const;
 
-/** 2.4: the chips (fixed shuffle: 2, extra, 3, 1) in formula order, and the sentence that is not an answer. */
-export const BUILD_SENTENCES: [string, string, string] = [
+/** 2.2: the model answer to the free-time question, one sentence per formula part (~25 seconds). */
+export const MODEL_ANSWER: [string, string, string] = [
   "In my free time, I usually read books.",
-  "I read for about an hour every evening, before bed.",
-  "I think it is the best way to relax after a long day.",
+  "I like it because reading helps me relax after a long day at school.",
+  "For example, last week I finished a short novel, and I couldn’t stop reading it.",
 ];
+
+/** 2.4 (not in lesson 2 since 29 Dec; kept for the Build piece): the chips in formula order, and the sentence that is not an answer. */
+export const BUILD_SENTENCES: [string, string, string] = MODEL_ANSWER;
 export const BUILD_EXTRA = "Free time is very important for everyone.";
 export const BUILD_ORDER: readonly number[] = [1, 3, 2, 0]; // indexes into [s1, s2, s3, extra]
 
@@ -112,55 +116,55 @@ export interface MissingItem {
   question: string;
   answer: string;
   missing: FormulaPart;
-  /** One line: which part is missing and why (shown on a wrong pick, and after a right one). */
+  /** One line: which part is missing and why (shown on a wrong pick, and after a right one). DRAFT (Umid to rewrite). */
   line: string;
 }
 
 export const MISSING_SET_1: readonly MissingItem[] = [
   {
     question: "What is your favourite season?",
-    answer: "Because it is warm and I can swim every day. I usually go to the Charvak lake with my friends.",
+    answer: "I like it because it is warm and I can swim. For example, last July I swam in the Charvak lake every day with my friends.",
     missing: "Javob",
     line: "Javob yo’q: qaysi fasl ekani aytilmadi.",
   },
   {
     question: "Tell me about your school.",
-    answer: "My school is School number 5 in Chirchiq. I think it's the best school in our city.",
-    missing: "Tafsilot",
-    line: "Tafsilot yo’q: maktab qanday ekani aytilmadi.",
+    answer: "My school is School number 5 in Chirchiq. For example, we have a big library and a new sports hall.",
+    missing: "Sabab",
+    line: "Sabab yo’q: nega yoqishi (because…) aytilmadi.",
   },
   {
     question: "How often do you use the internet?",
-    answer: "I use the internet every day, for about three hours. I mostly use it for studying and chatting with friends.",
-    missing: "Sabab yoki fikr",
-    line: "Sabab yoki fikr yo’q: sizga qanday ekani aytilmadi.",
+    answer: "I use the internet every day. I like it because I can study and chat with my friends.",
+    missing: "Misol",
+    line: "Misol yo’q: “for example…” bilan aniq misol keltirilmadi.",
   },
 ];
 export const MISSING_SET_2: readonly MissingItem[] = [
   {
     question: "Do you have any pets?",
-    answer: "It is very funny, and it sleeps on my bed every night. I love it because it makes me happy.",
+    answer: "I love it because it makes me happy. For example, it sleeps on my bed every night.",
     missing: "Javob",
     line: "Javob yo’q: uy hayvoni bor-yo’qligi aytilmadi.",
   },
   {
     question: "What time do you usually get up?",
-    answer: "I usually get up at six o'clock. I think getting up early is very useful.",
-    missing: "Tafsilot",
-    line: "Tafsilot yo’q: qanday ekani aytilmadi.",
+    answer: "I usually get up at six o’clock. For example, today I got up early and went for a run.",
+    missing: "Sabab",
+    line: "Sabab yo’q: nega erta turishingiz aytilmadi.",
   },
   {
     question: "Tell me about your best friend.",
-    answer: "My best friend is Aziz. We have been friends since primary school, and we live in the same street.",
-    missing: "Sabab yoki fikr",
-    line: "Sabab yoki fikr yo’q: sizga qanday ekani aytilmadi.",
+    answer: "My best friend is Aziz. I like him because he is kind and funny.",
+    missing: "Misol",
+    line: "Misol yo’q: “for example…” bilan aniq misol keltirilmadi.",
   },
 ];
-/** "Qanday topaman?": how to find the missing part (shown when 1 or 0 of set 1 were right). */
+/** "Qanday topaman?": how to find the missing part (shown when 1 or 0 of set 1 were right). DRAFT (Umid to rewrite). */
 export const HOW_TO_FIND: readonly string[] = [
-  "birinchi gap savolning so’zlarini takrorlamasa → Javob yo’q",
-  "“qanday, qachon, kim bilan” yo’q → Tafsilot yo’q",
-  "“because / I think” yo’q → Sabab yoki fikr yo’q",
+  "birinchi gap savolga to’g’ridan-to’g’ri javob bermasa → Javob yo’q",
+  "“because” yo’q → Sabab yo’q",
+  "“for example” yo’q → Misol yo’q",
 ];
 
 /** "q2" (set 1 only) or "q1-3" (set 1, then set 2): the right answers of each set. */

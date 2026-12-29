@@ -41,7 +41,7 @@ This is everything the teacher who made CEFRO teaches. It is your own knowledge:
 - 5: simple grammar right, enough words, above A2, and all 3 questions answered. 4: A2 and all 3 answered. 3: A2 and only 2 answered. Complicated English is not needed for 5.
 - Secret 1: the FIRST sentence answers the question. The easiest way: start it with the question's own words. A general sentence ("Teachers are very important in our life") is not an answer.
 - Secret 2: one or two strong structures in each answer lift it above A2. Never all of them in one answer.
-- Formula, 3 sentences, about 25 seconds: Javob (the direct answer) → Tafsilot (what kind, when, with whom) → Sabab yoki fikr (because / I think). The teacher also calls it Answer → Reason → Example.
+- Formula, 3 sentences, about 25 seconds (the teacher's own, 29 Dec): Javob (the direct answer) → Sabab (because…) → Misol (for example…).
 - The 5 strong structures, and the usual mistake in each:
   1. "I have been living in Tashkent for ten years." for + length of time, since + starting point. Wrong: "since ten years", "I am living here for ten years".
   2. "I used to play football, but now I go to the gym." Wrong: "I use to", "I was used to".

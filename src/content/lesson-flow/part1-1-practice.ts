@@ -114,11 +114,17 @@ export interface SetAnswer {
   strong: number;
   peeks: number;
   seconds: number;
+  /** The simple check (the free test, 29 Dec) only: Sabab and Misol heard or ticked. */
+  reason?: boolean;
+  example?: boolean;
 }
-export const encodeSetAnswer = (a: SetAnswer): string => `f${+a.first}c${Math.min(5, a.strong)}k${Math.min(9, a.peeks)}t${Math.max(0, Math.min(99, Math.round(a.seconds)))}`;
+export const encodeSetAnswer = (a: SetAnswer): string =>
+  `f${+a.first}c${Math.min(5, a.strong)}k${Math.min(9, a.peeks)}t${Math.max(0, Math.min(99, Math.round(a.seconds)))}` +
+  (a.reason === undefined && a.example === undefined ? "" : `r${+!!a.reason}e${+!!a.example}`);
 export function decodeSetAnswer(id: string | undefined): SetAnswer | null {
-  const m = /^f([01])c([0-5])k(\d)t(\d{1,2})$/.exec(id ?? "");
-  return m ? { first: m[1] === "1", strong: Number(m[2]), peeks: Number(m[3]), seconds: Number(m[4]) } : null;
+  const m = /^f([01])c([0-5])k(\d)t(\d{1,2})(?:r([01])e([01]))?$/.exec(id ?? "");
+  if (!m) return null;
+  return { first: m[1] === "1", strong: Number(m[2]), peeks: Number(m[3]), seconds: Number(m[4]), ...(m[5] !== undefined && { reason: m[5] === "1", example: m[6] === "1" }) };
 }
 export const encodeSet = (as: readonly SetAnswer[]): string => as.map(encodeSetAnswer).join("-");
 export function decodeSet(id: string | undefined): SetAnswer[] | null {

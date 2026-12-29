@@ -91,7 +91,7 @@ async function auditPhone(page: Page, black: string[]) {
   });
   expect(smallest).toBeGreaterThanOrEqual(11);
   expect(failures).toEqual([]);
-  expect(await blackControls(page)).toEqual(black);
+  await expect.poll(() => blackControls(page)).toEqual(black); // the hover colour fades in 150 ms
   if (desktop) await page.setViewportSize(desktop);
 }
 

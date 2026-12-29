@@ -54,6 +54,7 @@ test("Home: the Bugun card shows today's day and opens its lesson", async ({ pag
   const card = page.getByTestId("today-card");
   await expect(card).toBeVisible();
   await expect(page.getByTestId("today-card-title")).toHaveText("Part 1.2");
+  await expect(page.getByTestId("today-card-topic")).toHaveText("3 ta savolga javob va bepul AI sinov");
   await expect(card.getByRole("link", { name: "Boshlash" })).toHaveAttribute("href", "/learn/part-1-2-lesson-3?mock=1");
   await expect(page.getByTestId("today-card-all")).toHaveAttribute("href", "/lessons?mock=1");
 });

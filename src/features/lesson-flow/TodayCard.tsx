@@ -15,7 +15,7 @@ import { dayOfStep, PART_TONE, partPlan, todayView, TOTAL_DAYS, type DayView } f
 
 /**
  * Home's "Bugun" card with the daily plan on (Umid, 28 Dec: design A): a card in the part's own colour, as on Darslar, with
- * today's day of the 13, the part in large type with what it is under it (Umid, 29 Dec: a day's own title said nothing to a
+ * today's day of the 13, the part in large type and the day's topic smaller under it (Umid, 29 Dec: a day's own title said nothing to a
  * student who has not opened it), its lessons and minutes, one bar per lesson and one black button; under
  * it one line with tomorrow's day and the way to every lesson. When today's day is already finished, the card says so and
  * offers tomorrow's day now. The server's copy of the student's progress draws it first, so it does not jump.
@@ -48,13 +48,14 @@ export function TodayCard({ owner, demo, server, className }: { owner: string; d
       <section className={cx("flex flex-col gap-[18px] rounded-[28px] px-[22px] pb-5 pt-[22px]", PART_TONE[day.part])} aria-labelledby="today-card-title">
         <p className="flex items-center justify-between gap-3 text-label">
           <span className="font-semibold">{doneToday ? COPY.doneToday : COPY.todayOf(view.dayNumber, TOTAL_DAYS)}</span>
+          <span className="text-right opacity-75">{PLAN_PART_NAMES[day.part]}</span>
         </p>
         <div>
           {doneToday && <p className="text-label opacity-75">{COPY.tomorrow}</p>}
           <h2 id="today-card-title" className="text-heading font-bold tracking-[-0.02em]" data-testid="today-card-title">
             {examPartLabel(day.part)}
           </h2>
-          <p className="mt-0.5 text-title font-semibold">{PLAN_PART_NAMES[day.part]}</p>
+          <p className="mt-0.5 text-title font-semibold" data-testid="today-card-topic">{day.title}</p>
           <p className="mt-1 text-body opacity-85">{[day.lessons.length > 1 && COPY.lessons(day.lessons.length), COPY.aboutMinutes(day.minutes)].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="flex items-center justify-between gap-3">

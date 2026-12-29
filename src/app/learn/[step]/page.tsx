@@ -74,8 +74,9 @@ function introNext(query: Query): string {
  * Where a lesson's ✕ goes when there is no page to step back to: the lesson list of the lesson's own part. The one-time intro
  * has no part of its own, so it uses the lesson that sent the student to it (26 Dec: it always opened Part 2's list).
  */
-function exitHrefOf(step: string, query: Query, signedIn: boolean): string {
-  if (step === SPEAKING_INTRO_STEP) return signedIn ? "/dashboard" : "/";
+function exitHrefOf(step: string, query: Query): string {
+  // Umid, 28 Dec: a visitor may be in the app without an account, so ✕ on the first lesson opens Home for everyone.
+  if (step === SPEAKING_INTRO_STEP) return "/dashboard";
   const part = partOfStep(step === "intro" ? (one(query.next) ?? "").replace("/learn/", "") : step);
   return part ? partLessonsHref(part) : "/lessons";
 }
@@ -196,7 +197,7 @@ export default async function LearnPage(props: PageProps<"/learn/[step]">) {
       lesson7PaidNext={lesson7PaidNext}
       startRecommended={startRecommended ?? undefined}
       signedIn={signedIn}
-      exitHref={mockLink(exitHrefOf(flow.step, query, signedIn), mock)}
+      exitHref={mockLink(exitHrefOf(flow.step, query), mock)}
       initialDetails={saved?.details}
       initialExtras={saved?.extras}
       recordDetails={!mock && PART2_SAVING.has(flow.step)}

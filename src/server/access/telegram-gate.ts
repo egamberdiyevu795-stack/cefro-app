@@ -13,11 +13,17 @@ import { users } from "@/server/db/schema";
  *  - a visitor without an account signs in with Telegram (their practice so far is merged into the new account);
  *  - an email account links Telegram once (the same /telegram page links it to the signed-in account).
  * Never asked of admins or accounts given unlimited access (teachers). Off while Telegram login is off (tests, Preview).
+ *
+ * Umid, 28 Dec: a visitor may try every part before opening an account: lessons 0 and 1 of each part (GUEST_LESSONS) are open
+ * to everyone; the account (or Telegram) is asked for at the second lesson, an AI check or a mock.
  */
+export const GUEST_LESSONS: ReadonlySet<string> = new Set(
+  ["part-1-1", "part-1-2", "part-2", "part-3"].flatMap((part) => [`${part}-lesson-0`, `${part}-lesson-1`]),
+);
 
 /** Must this person connect Telegram before opening `step`? */
 export async function telegramRequiredFor(userId: string | null, step: string): Promise<boolean> {
-  if (ALWAYS_OPEN_LESSONS.has(step) || !telegramBotName()) return false;
+  if (ALWAYS_OPEN_LESSONS.has(step) || GUEST_LESSONS.has(step) || !telegramBotName()) return false;
   if (!userId) return true;
   const row = await (await getDb())
     .select({ kind: users.kind, telegramId: users.telegramId, unlimited: users.mocksUnlimited })

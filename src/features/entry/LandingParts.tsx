@@ -9,16 +9,18 @@ export function HeroQuestion({ children }: { children: React.ReactNode }) {
   const [i, setI] = useState(2);
   return (
     <>
-      <p className="lp-small">
-        {LANDING.question}: {PARTS[i].label}
-      </p>
+      <div className="lp-other">
+        <p className="lp-small">
+          {LANDING.question}: {PARTS[i].label}
+        </p>
+        <PillAction variant="quiet" size="sm" onClick={() => setI((i + 1) % PARTS.length)}>
+          {LANDING.other}
+        </PillAction>
+      </div>
       <p className="lp-q" lang="en" aria-live="polite">
         {PARTS[i].question}
       </p>
       <div className="lp-row">
-        <PillAction variant="quiet" size="lg" onClick={() => setI((i + 1) % PARTS.length)}>
-          {LANDING.other}
-        </PillAction>
         {children}
       </div>
     </>

@@ -110,13 +110,16 @@ test("new student: sign-up → intro → question → picks Part 2 → Home show
 test("a visitor with no account does the intro first, signs up after picking a part, and lands on Home with that part first", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.92.${run % 250}.9` });
   await page.goto("/");
-  await page.getByRole("link", { name: "Birinchi darsni boshlash" }).first().click();
+  await page.getByRole("link", { name: "Bepul boshlash" }).first().click();
+  // One question first (29 Dec), then the lesson.
+  await expect(page).toHaveURL(/\/start$/);
+  await page.getByTestId("start-lt1m").click();
   await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
-  // ✕ on the first screen is never a dead end: a visitor goes back to the landing page.
+  // ✕ on the first screen is never a dead end: Home, whose card still offers this lesson.
   await page.getByTestId("lesson-exit").click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.getByRole("link", { name: "Birinchi darsni boshlash" }).first().click();
-  await expect(page).toHaveURL(/\/learn\/speaking-intro$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/learn/speaking-intro");
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-1");
   await next(page); // the question is the second screen (24 Dec)
   await page.getByTestId("option-si-6-easiest-p11").click();
   await expect(page.getByText(/^To‘ppa-to‘g‘ri/)).toBeVisible();
@@ -134,6 +137,27 @@ test("a visitor with no account does the intro first, signs up after picking a p
   // The welcome screen is only for a student who has not started: this one is sent on to their lesson.
   await page.goto("/welcome");
   await expect(page).toHaveURL(/\/learn\/(part-1-2-lesson-0|intro\?next=%2Flearn%2Fpart-1-2-lesson-0)$/);
+});
+
+test("a visitor may answer Keyinroq after the intro: Home with the part and the exam answer kept, and lesson 0 of the part opens without an account", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.94.${run % 250}.9` });
+  await page.goto("/start");
+  await page.getByTestId("start-lt1m").click();
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-1");
+  await next(page);
+  await page.getByTestId("option-si-6-easiest-p11").click();
+  for (let i = 0; i < 6; i++) await next(page);
+  await expect(screen(page)).toHaveAttribute("data-screen", "si-9");
+  await page.getByTestId("option-si-9-part-2").click();
+  await next(page);
+  await expect(page).toHaveURL(/\/register\?next=%2Fdashboard$/);
+  await page.getByRole("link", { name: "Keyinroq" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByTestId("next-step-card")).toHaveAttribute("data-part", "2");
+  expect((await (await page.request.get("/api/account/lesson-progress")).json()).start).toMatchObject({ part: "2", exam: "lt1m" });
+  // Lesson 0 of the part opens without an account.
+  await page.goto("/learn/part-2-lesson-0");
+  await expect(page).not.toHaveURL(/\/register/);
 });
 
 test("the welcome screen's \"Keyinroq\" goes Home, whose lessons card still offers the intro lesson", async ({ page }) => {

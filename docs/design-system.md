@@ -62,7 +62,7 @@ Sign out and Delete my account are grey (a destructive action is never black).
 
 **The landing page (28 Dec 2026, design approved by Umid).** Home (`HomeView`, `landing.css`) no longer uses `EntryFrame` and is the
 one page that may use soft colour washes and its own heading font (Schibsted Grotesk 700, served from `public/fonts`). Every black
-control on it opens the start page (`/start`: "Imtihoningizga qancha qoldi?", one tap, then the first lesson). Sections: floating bar, heading with an exam question, three steps, an example of each part,
+control on it opens the start page (`/start`: "Imtihoningizga qancha qoldi?", one tap, then the first lesson). Sections: floating bar, heading with an exam question, three steps, the silent film of the app (`LandingVideo`: loads only when near, stops off screen, has a stop button), an example of each part,
 the example result, what is inside, questions, the button again. Students' own words are added only after each student has agreed;
 this repository is public, so not even switched off before that. What follows about home below is older.
 

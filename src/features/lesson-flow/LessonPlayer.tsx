@@ -36,6 +36,7 @@ import { PART3_RULES } from "@/content/lesson-flow/part3-rules";
 import { DetailsForm, ExtrasForm, GapBox, StartCard, StartRound, TopicChip } from "./LessonStart";
 import { clearLessonRetryResults, type LessonProgress } from "@/domain/lessons/progress";
 import { growthEvent } from "@/features/growth/events";
+import { DAY_PLAN_COPY } from "@/content/lesson-flow/day-plan";
 import { LessonRating } from "@/features/growth/LessonRating";
 import { LessonInvite } from "@/features/growth/LessonInvite";
 import { DailyGoal } from "@/features/growth/DailyGoal";
@@ -410,8 +411,11 @@ export function LessonPlayer({
     setIndex(to);
     if (!embedded) markHistory({ step, index: to }, "push");
   };
-  const onNext = () => {
-    const to = visible.find((v) => v > index);
+  /** `picked`: an answer given just now that the screens to skip must count (an advance choice calls this from a timeout). */
+  const onNext = (picked?: Record<string, string>) => {
+    const c = picked ? { ...ctx, answers: { ...ctx.answers, ...picked } } : ctx;
+    const order = picked ? screens.map((sc, i) => (sc.skip?.(c) ? -1 : i)).filter((i) => i >= 0) : visible;
+    const to = order.find((v) => v > index);
     if (to !== undefined) goTo(to);
   };
   const retryScreen = (id: string) => {
@@ -816,7 +820,7 @@ function ScreenView({
   onRole: (role: string) => void;
   onRetry: (id: string) => void;
   onJump: (screenId: string, answerId: string) => void;
-  onNext: () => void;
+  onNext: (picked?: Record<string, string>) => void;
   /** One step back ("Orqaga"); absent on step 1. */
   onBack?: () => void;
   /** The top bar's title (a screen title that only repeats it is not shown again). */
@@ -837,6 +841,11 @@ function ScreenView({
   const reduce = useReducedMotion();
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
+  /** The daily plan's day ended with this lesson (DayEnd says so): Home is the main button, the next lesson a small link. */
+  const [dayDone, setDayDone] = useState<{ part: string; day: number } | null>(null);
+  const onDayDone = useCallback((v: { part: string; day: number }) => setDayDone(v), []);
+  /** Step 2 of the day's end: the day and tomorrow shown, after "Davom etish" (Umid, 29 Dec; Duolingo's order). */
+  const [dayShown, setDayShown] = useState(false);
   // Speakingga tanishtiruv, last screen: the chosen part is kept (where Home starts from now on), then its lesson 0 opens.
   const startChosen = async () => {
     const part = screen.startChoice ? ctx.answers[screen.startChoice] : undefined;
@@ -945,7 +954,9 @@ function ScreenView({
       if (item.advance) {
         setPicked(option.id);
         onAnswer(item.id, option.id, false);
-        window.setTimeout(onNext, reduce ? 0 : 350);
+        // The pick goes with it: it may skip screens (Part 1.1 lesson 2's "G‘oya topaman", 29 Dec), and the timeout's onNext
+        // is from before the answer was saved.
+        window.setTimeout(() => onNext({ [item.id]: option.id }), reduce ? 0 : 350);
         return;
       }
       if (item.free) {
@@ -1098,7 +1109,10 @@ function ScreenView({
         ))}
         {!delivered && !paused && <Typing />}
         {screen.finish && delivered && <LessonDone owner={owner} step={step} title={topBarTitle} still={instant} />}
-        {screen.finish && delivered && dayPlan && <DayEnd owner={owner} step={step} count={!revisit && !demo} />}
+        {screen.finish && delivered && dayPlan && <DayEnd owner={owner} step={step} count={!revisit && !demo} revealed={dayShown} onFinished={onDayDone} />}
+        {/* 29 Dec (Umid's phone): the invite card sat in the fixed footer with the stars, the button and "Keyinroq", and took
+            half the screen. It is in the scrolling chat now, under the lesson's and the day's end. */}
+        {screen.finish && delivered && invite && <LessonInvite />}
         {screen.finish && delivered && goalStep && <DailyGoal step={goalStep} count={!revisit} />}
         {/* A last screen with its own questions (the first lesson's exam date and part): the stars sit apart at the end of
             the chat, not beside the big button, so rating and moving on are two separate things (14 Dec, session replays). */}
@@ -1151,6 +1165,22 @@ function ScreenView({
                 <PillAction size="lg" className="w-full" onClick={embedded.onClose} testId="lesson-next">
                   {embedded.closeLabel}
                 </PillAction>
+              ) : last && dayDone && !dayShown ? (
+                <PillAction size="lg" className="w-full" onClick={() => setDayShown(true)} testId="lesson-day-continue">
+                  Davom etish
+                </PillAction>
+              ) : last && dayDone ? (
+                <PillButton
+                  href={mockLink(AFTER_INTRO_HREF, demo)}
+                  size="lg"
+                  className={cx("w-full", leaving && "pointer-events-none opacity-60")}
+                  onClick={() => {
+                    setLeaving(true);
+                    if (!demo) growthEvent("day_committed", dayDone);
+                  }}
+                >
+                  {leaving ? "Yuklanmoqda…" : DAY_PLAN_COPY.commit}
+                </PillButton>
               ) : last ? (
                 <PillButton href={nextHref} size="lg" className={cx("w-full", leaving && "pointer-events-none opacity-60")} onClick={() => setLeaving(true)}>
                   {leaving ? "Yuklanmoqda…" : buttonLabel}
@@ -1161,7 +1191,6 @@ function ScreenView({
                 </PillAction>
               ),
             )}
-          {screen.finish && delivered && invite && <LessonInvite />}
           {showButton && screen.fullAnswer && (
             <PillAction size="lg" variant="light" className="w-full" onClick={() => setFullOpen(true)} testId="lesson-full-answer">
               To’liq javobimni ko’rish
@@ -1192,7 +1221,12 @@ function ScreenView({
               {screen.skipTo.label}
             </button>
           )}
-          {screen.finish && delivered && smallHref && (
+          {last && dayDone && dayShown && !embedded && (
+            <Link href={nextHref} data-testid="lesson-day-next" className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
+              {DAY_PLAN_COPY.startTomorrowNow}
+            </Link>
+          )}
+          {screen.finish && delivered && smallHref && !dayDone && (
             <Link href={smallHref} className="inline-flex h-11 items-center px-3 text-label font-medium text-fg-muted underline underline-offset-2 hover:text-fg">
               {smallLabel ?? "Keyinroq davom etaman"}
             </Link>

@@ -34,7 +34,12 @@ async function take(page: Page, speak = 3) {
 /** The self-check rows (the browser cannot listen): tick both, or neither. */
 async function selfCheck(page: Page, first = true, strong = true) {
   if (first) await page.getByTestId("p11-tick-first").check();
-  if (strong) await page.getByTestId("p11-tick-strong").check();
+  // The free test (3-dars, 29 Dec) checks Sabab and Misol instead of a strong structure.
+  const simple = (await page.getByTestId("p11-tick-reason").count()) > 0;
+  if (strong && simple) {
+    await page.getByTestId("p11-tick-reason").check();
+    await page.getByTestId("p11-tick-example").check();
+  } else if (strong) await page.getByTestId("p11-tick-strong").check();
   await page.getByTestId("p11-selfcheck-confirm").click();
   await expect(page.getByTestId("p11-result")).toBeVisible();
 }
@@ -111,7 +116,7 @@ test("Part 1.1 lesson 4: build, say twice and a hidden round for each part; hone
 
   // A peek is counted: the question comes back once at the end, and there is no congratulation
   await hidden(page, { peekOnce: true });
-  await expect(page.getByText("Ko’rdingiz: 1 marta")).toBeVisible();
+  await expect(page.getByText("Yordamga qaradingiz: 1 marta")).toBeVisible();
   await next(page);
   await onScreen(page, "p11-4-d1");
   await expect(page.getByText("✓ 1-qism tayyor!")).toHaveCount(0);
@@ -200,7 +205,7 @@ async function set(page: Page, setNo: 1 | 2 | 3, opts: { first?: boolean; strong
     else await expect(page.getByTestId("p11-formula")).toBeVisible();
     if (i === 1 && opts.formula) {
       await page.getByTestId("p11-formula").click();
-      await expect(page.getByTestId("p11-formula-card")).toContainText("Javob → Tafsilot → Sabab yoki fikr");
+      await expect(page.getByTestId("p11-formula-card")).toContainText("Javob → Sabab → Misol");
     }
     await page.getByTestId("p11-start").click();
     await page.clock.runFor(5_500);
@@ -238,7 +243,7 @@ test("Part 1.1 lesson 6: two practice sets with less help each time, the final t
   await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 2/3");
   await expect(page.getByText("Tell me about your neighbourhood.")).toBeVisible();
   await set(page, 2, { formula: true });
-  await expect(page.getByText("Ko’rdingiz: 1 marta")).toBeVisible();
+  await expect(page.getByText("Yordamga qaradingiz: 1 marta")).toBeVisible();
   await expect(page.getByTestId("p11-set-note")).toHaveText("✓ 2/3 tayyor");
   await next(page);
 
@@ -246,7 +251,7 @@ test("Part 1.1 lesson 6: two practice sets with less help each time, the final t
   await expect(page.getByTestId("lesson-step")).toHaveText("Mavzu 3/3");
   await expect(page.getByText("Endi yakuniy sinov.", { exact: false })).toBeVisible();
   await set(page, 3, { first: false, strong: false, formula: true });
-  await expect(page.getByTestId("p11-set-help-note")).toHaveText("Imtihonda bu tugma bo’lmaydi. Keyingi safar qaramasdan urinib ko’ring.");
+  await expect(page.getByTestId("p11-set-help-note")).toHaveText("Imtihonda «Formula» tugmasi bo’lmaydi. Keyingi safar unga qaramasdan urinib ko’ring.");
   await next(page);
 
   // 6.3: the result next to lesson 2 (not done here: only the final column), the hints for the "!" rows

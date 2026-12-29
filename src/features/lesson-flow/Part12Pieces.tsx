@@ -1154,10 +1154,11 @@ export function useTake({ prep, speak, watch, onEnd }: { prep: number; speak: nu
 /** A result row: ✓ on the soft green, or ! with the thin amber line. */
 export function Row({ ok, children, testId }: { ok: boolean; children: React.ReactNode; testId?: string }) {
   return (
-    // Rule 4 (P1.1-U10): done = ✓ on a neutral fill; not heard = a grey dash, never orange.
+    // Rule 4 (P1.1-U10): done = ✓ on a neutral fill; not heard = a grey ✕, never orange or red (29 Dec, Umid: a dash read
+    // as neither yes nor no).
     <p className={cx("flex items-start gap-2 rounded-lg px-2 py-1.5 text-body", ok ? "bg-well" : "text-fg-muted")} data-testid={testId} data-ok={ok}>
       <span aria-hidden="true" className="w-3 shrink-0 font-semibold">
-        {ok ? "✓" : "–"}
+        {ok ? "✓" : "✕"}
       </span>
       <span className="sr-only">{ok ? "Bor:" : "Yo’q:"}</span>
       <span className="min-w-0">{children}</span>
@@ -1186,6 +1187,28 @@ export function Tick({ checked, onChange, children, testId }: { checked: boolean
         )}
       </span>
     </label>
+  );
+}
+
+/**
+ * What the microphone is doing, above a take's clock (Umid, 29 Dec: after "Tayyorlanishni boshlash" students could not tell
+ * whether they were being recorded). Prep: a grey chip, "not recording yet". Speaking: the same chip with a pulsing dot in
+ * --color-time (orange = time is running, the recording colour of the design system; never red).
+ * Labels are DRAFT (Umid to rewrite).
+ */
+export const TAKE_STATUS_COPY = { prep: "Tayyorlaning · hali yozilmayapti", speak: "Yozilmoqda · gapiring" } as const;
+export function TakeStatus({ phase }: { phase: "prep" | "speak" }) {
+  const speak = phase === "speak";
+  return (
+    <p
+      data-testid="take-status"
+      data-phase={phase}
+      role="status"
+      className={cx("inline-flex items-center gap-2 rounded-full px-3 py-1 text-label font-semibold", speak ? "bg-well text-time" : "bg-well text-fg-muted")}
+    >
+      {speak ? <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-time" /> : <Icon name="clock" size={14} />}
+      {speak ? TAKE_STATUS_COPY.speak : TAKE_STATUS_COPY.prep}
+    </p>
   );
 }
 

@@ -87,4 +87,9 @@ export const DAY_PLAN_COPY = {
   // Day end (after a lesson)
   dayFinished: (n: number) => `${n}-kun tugadi`,
   tomorrowCard: (n: number) => `Ertaga · ${n}-kun`,
+  /** The day's end, the big word on tomorrow's card (Umid, 29 Dec: "Ertaga" was lost in a small grey line). */
+  tomorrowWord: "Ertaga",
+  tomorrowDay: (n: number) => `${n}-kun`,
+  /** Umid's own words (29 Dec). */
+  commit: "Ertaga albatta qilaman",
 } as const;

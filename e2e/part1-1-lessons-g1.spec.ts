@@ -80,35 +80,29 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toBeVisible();
   await page.getByRole("link", { name: "2-darsga o’tish" }).click();
 
-  // Lesson 2 · Javob formulasi: 2.1 a cold answer, saved without judging
+  // Lesson 2 · Javob formulasi v3 (29 Dec): who it is for, then Javob → Sabab → Misol and "what's missing"; no speaking here.
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-1-lesson-2");
-  await expect(page.getByTestId("p12-answer-map").locator("li").first()).toHaveAttribute("data-state", "progress");
-  await expect(page.getByTestId("lesson-next")).toHaveCount(0);
-  await expect(page.getByTestId("p11-clock")).toHaveCount(0);
-  await page.clock.runFor(2_000);
-  await expect(page.getByText("Tayyorlanish", { exact: true })).toHaveCount(0); // timers start only on the tap
-  await takeAnswer(page);
-  await expect(page.getByTestId("p11-saved")).toContainText("Saqlandi. Oxirgi darsda solishtiramiz.");
-  await expect(page.getByTestId("p11-row-first")).toHaveCount(0); // no judgment before teaching
-  await next(page);
+  await expect(page.getByTestId("p11-baseline")).toHaveCount(0);
+  await expect(page.getByText("Bu dars javob uchun g‘oya topishga qiynaladiganlar uchun", { exact: false })).toBeVisible();
+  await page.getByTestId("option-p11-2-fork-learn").click();
 
-  // 2.2 the formula on an example
+  // 2.2 the formula on the model answer, each sentence with its part's name
   await expect(page.getByText("Javob formulasi", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("p11-tagged")).toContainText("I usually have eggs and bread for breakfast.");
+  for (const [i, part] of ["Javob", "Sabab", "Misol"].entries()) await expect(page.getByTestId(`p11-tagged-${i + 1}`)).toContainText(part);
+  await expect(page.getByTestId("p11-tagged")).toContainText("For example, last week I finished a short novel");
   await next(page);
 
   // 2.3 what's missing: 0 of 3 right → how to find, then a second set
   await expect(page.getByTestId("p11-quiz-header")).toHaveText("1-misol / 3");
-  // P1.1-U1: a task line, and the missing part is a visible dashed gap in its place (first, for "Javob")
   await expect(page.getByTestId("p11-quiz-task")).toContainText("Bu javobda qaysi qism yo’q?");
   await expect(page.getByTestId("p11-quiz-gap")).toHaveText("[ ? ]");
   await expect(page.getByTestId("p11-quiz-answer").locator("li").first()).toHaveAttribute("data-testid", "p11-quiz-gap");
-  await page.getByTestId("p11-quiz-tafsilot").click();
+  await page.getByTestId("p11-quiz-sabab").click();
   await expect(page.getByTestId("p11-quiz-gap")).toHaveAttribute("data-state", "wrong");
   await expect(page.getByTestId("p11-quiz-line")).toContainText("Javob yo’q: qaysi fasl ekani aytilmadi.");
   await page.getByTestId("p11-quiz-next").click();
   await page.getByTestId("p11-quiz-javob").click();
-  await expect(page.getByTestId("p11-quiz-line")).toContainText("Tafsilot yo’q: maktab qanday ekani aytilmadi.");
+  await expect(page.getByTestId("p11-quiz-line")).toContainText("Sabab yo’q");
   await page.getByTestId("p11-quiz-next").click();
   await page.getByTestId("p11-quiz-javob").click();
   await page.getByTestId("p11-quiz-next").click();
@@ -118,63 +112,26 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await expect(page.getByText("“Do you have any pets?”")).toBeVisible();
   await page.getByTestId("p11-quiz-javob").click();
   await page.getByTestId("p11-quiz-next").click();
-  await page.getByTestId("p11-quiz-tafsilot").click();
-  await page.getByTestId("p11-quiz-next").click();
   await page.getByTestId("p11-quiz-sabab").click();
   await page.getByTestId("p11-quiz-next").click();
+  await page.getByTestId("p11-quiz-misol").click();
+  await page.getByTestId("p11-quiz-next").click();
   await expect(page.getByTestId("p11-quiz-score")).toHaveText("3 / 3 to’g’ri");
-  await next(page);
-
-  // 2.4 build: the extra sentence is amber, the order is checked
-  await expect(page.getByText("Endi 1-savolga qaytamiz. Gaplarni formula tartibida tering:")).toBeVisible();
-  await page.getByTestId("p11-chip-4").click();
-  await expect(page.getByTestId("p11-build-note")).toContainText("Bu umumiy gap, sizning javobingiz emas.");
-  await page.getByTestId("p11-chip-2").click();
-  await expect(page.getByTestId("p11-build-note")).toContainText("Avval 1-qism");
-  await page.getByTestId("p11-chip-1").click();
-  await page.getByTestId("p11-chip-2").click();
-  await page.getByTestId("p11-chip-3").click();
-  await expect(page.getByTestId("p11-build")).toHaveAttribute("data-placed", "3");
-  // P1.1-U11: a confirmation line, each sentence next to its part's name, a light fill (never green).
-  await expect(page.getByTestId("p11-build-done")).toBeVisible();
-  for (const [i, part] of ["Javob", "Tafsilot", "Sabab yoki fikr"].entries()) await expect(page.getByTestId(`p11-slot-label-${i + 1}`)).toHaveText(part);
-  expect(await page.getByTestId("p11-slot-1").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(await page.getByTestId("p11-build-done").evaluate((el) => getComputedStyle(el).backgroundColor));
-  await next(page);
-
-  // 2.4 say it: no speech check here, so the student ticks; nothing ticked → no congratulation
-  await expect(page.getByText("Endi javobingizni yoddan ayting, xuddi imtihondagidek: 5 soniya tayyorlanish, 30 soniya gapirish. Formula pastda turibdi.")).toBeVisible();
-  // P1.1-U12: from memory with the formula as the only cue: three labelled empty slots, the answer only on a 3 s peek.
-  await expect(page.getByTestId("p11-cue")).toBeVisible();
-  await expect(page.getByTestId("p11-cue").getByText("In my free time, I usually read books.")).toHaveCount(0);
-  for (const i of [1, 2, 3]) await expect(page.getByTestId(`p11-cue-${i}`)).toBeVisible();
-  await page.getByTestId("p11-peek").click();
-  await expect(page.getByTestId("p11-cue-text-1")).toHaveText("In my free time, I usually read books.");
-  await expect(page.getByTestId("p11-cue-text-3")).toBeVisible();
-  await expect(page.getByTestId("p11-cue-text-1")).toHaveCount(0, { timeout: 5000 });
-  await takeAnswer(page);
-  await expect(page.getByTestId("p11-selfcheck")).toBeVisible();
-  await page.getByTestId("p11-selfcheck-confirm").click();
-  await expect(page.getByTestId("p11-row-first")).toHaveAttribute("data-ok", "false");
-  // P1.1-U12: the 3-second peek made before the take is kept in the result, like every other peek.
-  expect(await page.evaluate(() => window.localStorage.getItem("cefro-lessons:demo"))).toMatch(/-k1/);
-  await expect(page.getByTestId("p11-row-time")).toContainText("/ 0:30");
   await noHorizontalOverflow(page);
   await next(page);
-  await expect(page.getByText("Formulani o’rgandingiz. Hali to’liq chiqmadi, bu normal holat", { exact: false })).toBeVisible();
-  await expect(page.getByText("✓ Tabriklayman!")).toHaveCount(0);
-  await expect(page.getByText("Formulani daftaringizga yozing: Javob → Tafsilot → Sabab yoki fikr.")).toBeVisible();
-  // Again: now with both rows ticked.
-  await page.getByTestId("lesson-retry").click();
-  await onScreen(page, "p11-2-4b");
-  await takeAnswer(page);
-  await page.getByTestId("p11-tick-first").check();
-  await page.getByTestId("p11-tick-three").check();
-  await page.getByTestId("p11-selfcheck-confirm").click();
-  await expect(page.getByTestId("p11-row-three")).toHaveAttribute("data-ok", "true");
-  await next(page);
-  await expect(page.getByText("✓ Tabriklayman! Endi har qanday savolga 3 ta gapda javob bera olasiz.")).toBeVisible();
-  await expect(page.getByTestId("lesson-retry")).toHaveCount(0);
+
+  await expect(page.getByText("Formulani daftaringizga yozing: Javob → Sabab → Misol.")).toBeVisible();
   // v2 (28 Dec): the free AI test (part-1-1-lesson-7) comes next.
+  await expect(page.getByRole("link", { name: "3-darsga o’tish" })).toHaveAttribute("href", /^\/learn\/part-1-1-lesson-7(\?|$)/);
+});
+
+test("Part 1.1 lesson 2: 'G‘oya topaman' skips straight to the free test", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/learn/part-1-1-lesson-2?mock=1");
+  await page.getByTestId("option-p11-2-fork-skip").click();
+  await page.clock.runFor(10_000);
+  await expect(page.getByText("Unda darhol bepul AI sinov", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("p11-quiz-header")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "3-darsga o’tish" })).toHaveAttribute("href", /^\/learn\/part-1-1-lesson-7(\?|$)/);
 });
 

@@ -7,6 +7,7 @@ import { PRICING_COPY } from "@/content/copy/uz";
 import { fetchMockResult } from "@/features/speaking-practice/lib/api-client";
 import type { MockResultSource } from "./part-source";
 import { buildMockResultView, type FixView, type LevelTile, type MockResultView, type MockRowView } from "./view-model";
+import { withMockLinks } from "@/features/explain/href";
 import { AdviceCard, PlanParts, ScoreCard } from "./PlanResult";
 import { PlanCard } from "@/features/explain/PlanCard";
 import { PracticeButton } from "@/features/shortcuts/ShortcutActions";
@@ -108,7 +109,7 @@ export function MockResult({
         {view.scoring ? <WaitingCard view={view} /> : showQuickWins && view.total ? <ScoreCard view={view} /> : <LevelCard view={view} />}
         {!view.scoring && view.rows.some((r) => r.state === "scored") && coach}
         {view.plan && !showQuickWins && <PlanCard plan={view.plan} demo={demo} />}
-        {showQuickWins && view.advice && <AdviceCard advice={view.advice} retryNote={demo ? null : retryNote} />}
+        {showQuickWins && view.advice && <AdviceCard advice={demo ? { ...view.advice, report: withMockLinks(view.advice.report) } : view.advice} retryNote={demo ? null : retryNote} />}
         {!view.plan && parts}
       </div>
       <div className="grid gap-4">

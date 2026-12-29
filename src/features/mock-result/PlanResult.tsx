@@ -62,7 +62,7 @@ export function AdviceCard({ advice, retryNote }: { advice: MockAdvice; retryNot
   return (
     <Card aria-labelledby="mock-advice-title" data-testid="mock-advice" data-part={advice.part} data-main={main.key}>
       <p className="mb-3 inline-flex rounded-full bg-accent-soft px-3 py-1 text-label font-semibold text-accent-strong" data-testid="advice-label">
-        {advice.reach !== null ? MOCK_PLAN_COPY.easiest : MOCK_PLAN_COPY.nextStep}
+        {advice.easy ? MOCK_PLAN_COPY.easiest : MOCK_PLAN_COPY.nextStep}
       </p>
       <h2 id="mock-advice-title" className="text-title font-semibold tracking-[-0.01em] text-fg">
         {MOCK_PLAN_COPY.adviceTitle(advice.partLabel, advice.points)}
@@ -118,6 +118,16 @@ export function AdviceCard({ advice, retryNote }: { advice: MockAdvice; retryNot
           </p>
         )}
       </div>
+      {/* The price page promises the lesson for the mistake: named here, one tap away (29 Dec). None when no lesson teaches it. */}
+      {report.lessonFits && (
+        <Link href={main.lessonHref} className={cx("-mx-2 mt-3 flex min-h-11 items-center justify-between gap-3 rounded-tile px-2 py-2 transition-colors hover:bg-well", styles.FOCUS_RING)} data-testid="advice-lesson">
+          <span>
+            <span className="block text-label text-fg-muted">{MOCK_PLAN_COPY.lesson}</span>
+            <span className="block text-body font-semibold text-fg">{main.lesson.title}</span>
+          </span>
+          <Icon name="chevronDown" size={16} className="-rotate-90 shrink-0 text-fg-subtle" />
+        </Link>
+      )}
     </Card>
   );
 }

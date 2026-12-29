@@ -60,10 +60,10 @@ Remove the old fallbacks (`LESSON[part].questions ?? "part-2-lesson-2"`).
 
 | Part | Lesson | Fixes (draft) |
 |---|---|---|
-| 1.1 | 2-dars Javob formulasi | QW-11-NOREASON, QW-11-SHORT, QW-11-OFFQ |
+| 1.1 | 2-dars Javob formulasi | QW-11-NOREASON, QW-11-SHORT, QW-11-OFFQ, QW-2-MISSQ |
 | 1.1 | 3-dars 5 ta kuchli tuzilma | grammar_range |
-| 1.2 | 2-dars Rasm skeleti | QW-12-NOCOMPARE |
-| 1.2 | 3-dars Uchta savol turi | QW-12-FOLLOWSHORT |
+| 1.2 | 2-dars Rasm skeleti | QW-12-NOCOMPARE, QW-2-MISSQ for Q1 |
+| 1.2 | 3-dars Uchta savol turi | QW-12-FOLLOWSHORT, QW-2-MISSQ for the follow-ups |
 | 1.2 | 5-dars Imtihon kuni qoidalari | QW-12-CUT |
 | 2 | 1-dars Uchta savol | QW-2-MISSQ when the question is unknown |
 | 2 | 2 / 4 / 5-dars | QW-2-MISSQ for Q1 / Q2 / Q3 (the lesson that teaches that question) |

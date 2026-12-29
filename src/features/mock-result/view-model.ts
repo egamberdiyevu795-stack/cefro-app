@@ -85,6 +85,8 @@ export interface MockLessonCard {
 
 /** The two things the full mock shows, chosen separately (docs/quick-wins.md, "Full mock page"). */
 export interface MockQuickWinsView {
+  /** The advised points need no better English: a gross mistake, or a part still open at the student's level. */
+  easy: boolean;
   /** The points the student's level allows in the advised part (easiestPart); null when it was not chosen that way. */
   reach: number | null;
   /** The teacher report (task C): the main problem open, each other part's main problem collapsed. */
@@ -104,6 +106,8 @@ export interface MockAdvice {
   points: number;
   /** The speaking score with those points; `level` only when it is a new one. Null when a part has no score. */
   result: { score: number; level: ScoreLevel | null } | null;
+  /** The points need no better English ("Eng oson ball"). */
+  easy: boolean;
   /** The points the student's own level allows in this part; null when no part is open at their level. */
   reach: number | null;
   report: TeacherReport;
@@ -271,15 +275,41 @@ export function easiestPart(parts: readonly MockPartSource[]): { part: ExamPartI
   return null;
 }
 
+/**
+ * The part with a gross mistake (Umid, 29 Dec): a question skipped or answered off topic, one side of Part 3 missing, the
+ * points read aloud. It comes before the easiest part, because it is fixed by a rule, not by better English. Only a mistake
+ * that costs points now: a B1 student gets 2 in Part 2 with or without the third answer, so that one does not lead.
+ * An answer scored 0 for what was (not) said comes first; then the biggest gain, a tie to the earlier part.
+ */
+export function grossMistake(parts: readonly MockPartSource[]): { part: ExamPartId; quickWin: QuickWin | null } | null {
+  const open = parts.filter((p) => p.explanation && teacherReportOf(p.explanation));
+  const zero = open.find((p) => p.explanation!.analysis.band === 0 && p.explanation!.analysis.binding.some((b) => b.kind !== "language"));
+  if (zero) return { part: zero.part, quickWin: null };
+  // The report opens with the part's first quick win, so that is the one that must be gross.
+  const first = open.flatMap((p) => p.explanation!.quickWins.slice(0, 1).filter((q) => q.cap !== "language").map((q) => ({ part: p.part, quickWins: [q] })));
+  const quickWin = pickMockQuickWin(first);
+  return quickWin && { part: quickWin.part, quickWin };
+}
+
+/** What the student's level allows in the part with a gross mistake; null when that is less than the points promised for it. */
+function reachBeyond(parts: readonly MockPartSource[], { part, quickWin }: { part: ExamPartId; quickWin: QuickWin | null }): number | null {
+  const rank = studentRank(parts.map((p) => p.explanation?.analysis.facts.languageLevel));
+  const band = parts.find((p) => p.part === part)?.explanation?.analysis.band ?? 0;
+  if (rank === null) return null;
+  const reach = reachOf(part, rank);
+  return reach >= band + (quickWin?.gain || 1) ? reach : null;
+}
+
 /** `scorePlan`: the student's own plan as it is kept ("5-4-3-3"); none: the recommended one. */
 export function mockQuickWinsOf(parts: readonly MockPartSource[], scorePlan?: string | null): MockQuickWinsView {
   const plan = parsePlan(scorePlan) ?? DEFAULT_PLAN;
   const bands = bandsOf(parts);
   const withQuickWins = parts.filter((p) => p.explanation).map((p) => ({ part: p.part, quickWins: p.explanation!.quickWins }));
   const gains = pickMockQuickWin(withQuickWins, (part) => goalOf(plan, part) - (bands[part] ?? 0));
-  const easy = easiestPart(parts);
-  const mainPart = easy?.part ?? gains?.part ?? partToRaise(parts, plan);
-  const picked = (gains?.part === mainPart ? gains : null) ?? withQuickWins.find((p) => p.part === mainPart)?.quickWins[0] ?? null;
+  const gross = grossMistake(parts);
+  const easy = gross ? null : easiestPart(parts);
+  const mainPart = gross?.part ?? easy?.part ?? gains?.part ?? partToRaise(parts, plan);
+  const picked = gross?.quickWin ?? (gains?.part === mainPart ? gains : null) ?? withQuickWins.find((p) => p.part === mainPart)?.quickWins[0] ?? null;
   const total = withQuickWins.reduce((n, p) => n + p.quickWins.length, 0);
   const moreCount = Math.max(0, total - (picked ? 1 : 0));
   const lessonPart = furthestBelowTarget(parts);
@@ -287,7 +317,8 @@ export function mockQuickWinsOf(parts: readonly MockPartSource[], scorePlan?: st
   const report = mockTeacherReportOf(parts.map((p) => ({ part: p.part, explanation: p.explanation ?? null })), mainPart, { partLabel: examPartLabel });
   return {
     report,
-    reach: easy?.reach ?? null,
+    easy: gross !== null || easy !== null,
+    reach: easy?.reach ?? (gross ? reachBeyond(parts, gross) : null),
     quickWin: picked ? { part: picked.part, partLabel: examPartLabel(picked.part), quickWin: picked } : null,
     moreCount,
     moreText: moreCount > 0 ? QUICK_WIN_UI.more.replace("{n}", String(moreCount)) : null,
@@ -313,14 +344,18 @@ function adviceOf(parts: readonly MockPartSource[], quickWins: MockQuickWinsView
   const win = quickWins.quickWin;
   const points = win && win.part === report.part && win.quickWin.gain > 0 ? win.quickWin.gain : 1;
   const score = raw === null ? null : rawToSpeaking75(raw + points);
+  // The points are for answering all of them, so all of them are named (Part 1.2's questions are 4, 5 and 6 on screen).
+  const shown = report.part === "1.2" ? 3 : 0;
+  const skipped = win?.quickWin.id === "QW-2-MISSQ" ? (source?.explanation?.quickWins ?? []).flatMap((q) => (q.id === "QW-2-MISSQ" && q.question !== null ? [q.question + shown] : [])) : [];
   const level = score === null ? null : levelOfSpeaking75(score);
   return {
     part: report.part,
     partLabel: examPartLabel(report.part),
     points,
     result: score === null || level === null ? null : { score, level: level === levelOfSpeaking75(rawToSpeaking75(raw!)!) ? null : level },
+    easy: quickWins.easy,
     reach: quickWins.reach,
-    report,
+    report: skipped.length > 1 ? { ...report, main: { ...report.main, problem: MOCK_PLAN_COPY.skipped(skipped) } } : report,
     say: sayOf(report),
     detailHref: source?.detailHref ?? null,
     retryHref: source?.fix?.retryHref ?? null,

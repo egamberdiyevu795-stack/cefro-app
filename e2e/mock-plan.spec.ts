@@ -35,6 +35,10 @@ test("the mock result follows the student's own plan: score and goal, the one pa
   await expect(page.getByTestId("advice-why")).toHaveText("Siz 3-savolni tashlab ketdingiz.");
   await expect(advice).toContainText("3-savolga javob bering: \"Who do you spend the most time with in your family?\"");
   await expect(advice.getByTestId("phrase")).toHaveCount(0);
+  // The lesson for this mistake is named on the card and opens its course with that lesson marked.
+  const lesson = advice.getByTestId("advice-lesson");
+  await expect(lesson).toHaveText("Sizga shu dars kerak2-dars: Javob formulasi");
+  await expect(lesson).toHaveAttribute("href", /^\/learn\?part=1\.1&dars=part-1-1-lesson-2.*mock=1/);
   await page.goto(`${RESULT}&reja=3-3-4-4`);
   await expect(advice).toHaveAttribute("data-part", "1.1");
   await expect(advice.getByRole("link").first()).toHaveAttribute("href", /mock=1/);

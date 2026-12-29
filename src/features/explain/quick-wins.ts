@@ -206,7 +206,8 @@ const ORDER = (id: QuickWinId): number => QUICK_WIN_IDS.indexOf(id);
 const structureFirst = (cap: CapKind): number => (cap === "language" ? 1 : 0);
 
 /**
- * The part's quick wins, biggest point gain first (ties: structure before language, then the spec's order). A mistake read from
+ * The part's quick wins, biggest point gain first (ties: structure before language, what the scoring counted before what the
+ * model noticed, then the spec's order). A mistake read from
  * data and the same one found by the model are one. Q3 not answered because the time ran out ("QW-2-NOQ3TIME") stands in for
  * the plain "question 3 missed".
  */
@@ -222,7 +223,7 @@ export function detectQuickWins(input: QuickWinInput): QuickWin[] {
   const kept = noTime ? items.filter((i) => !(i.id === "QW-2-MISSQ" && i.question === (noTime.question ?? 3))) : items;
   return kept
     .map((i): QuickWin => ({ ...i, text: fill(i, input.analysis), gain: capGain(input.analysis, i.cap) }))
-    .sort((a, b) => b.gain - a.gain || structureFirst(a.cap) - structureFirst(b.cap) || ORDER(a.id) - ORDER(b.id) || (a.question ?? 0) - (b.question ?? 0));
+    .sort((a, b) => b.gain - a.gain || structureFirst(a.cap) - structureFirst(b.cap) || Number(a.source === "ai") - Number(b.source === "ai") || ORDER(a.id) - ORDER(b.id) || (a.question ?? 0) - (b.question ?? 0));
 }
 
 /** What the extra call said about the language, for the lesson rule. */

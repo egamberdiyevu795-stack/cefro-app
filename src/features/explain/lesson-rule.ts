@@ -46,13 +46,14 @@ export interface LessonFixes {
 
 export const LESSON_FIXES: Record<ExamPartId, readonly LessonFixes[]> = {
   "1.1": [
+    // A skipped question (29 Dec) needs a way to start an answer, which is the formula.
     // Formula step 1 is a direct answer to the question, so an off-question answer is fixed here too (Umid, 8 Dec).
-    { step: "part-1-1-lesson-2", fixes: ["QW-11-NOREASON", "QW-11-SHORT", "QW-11-OFFQ"] },
+    { step: "part-1-1-lesson-2", fixes: ["QW-11-NOREASON", "QW-11-SHORT", "QW-11-OFFQ", "QW-2-MISSQ"] },
     { step: "part-1-1-lesson-3", fixes: ["grammar_range"] },
   ],
   "1.2": [
     { step: "part-1-2-lesson-2", fixes: ["QW-12-NOCOMPARE"] },
-    { step: "part-1-2-lesson-3", fixes: ["QW-12-FOLLOWSHORT"] },
+    { step: "part-1-2-lesson-3", fixes: ["QW-12-FOLLOWSHORT", "QW-2-MISSQ"] },
     { step: "part-1-2-lesson-5", fixes: ["QW-12-CUT"] },
   ],
   "2": [
@@ -75,6 +76,9 @@ export const LESSON_FIXES: Record<ExamPartId, readonly LessonFixes[]> = {
 
 /** Part 2: the lesson that teaches how to answer each question (Q1 javob boshi, Q2 javob oxiri, Q3 3-savol formulasi). */
 export const PART2_MISSED_QUESTION_LESSON: Record<number, string> = { 1: "part-2-lesson-2", 2: "part-2-lesson-4", 3: "part-2-lesson-5" };
+
+/** A missed question whose lesson depends on its number. Part 1.2: question 1 is the pictures, 2 and 3 are the follow-ups. */
+const MISSED_QUESTION_LESSON: Partial<Record<ExamPartId, Record<number, string>>> = { "1.2": { 1: "part-1-2-lesson-2" }, "2": PART2_MISSED_QUESTION_LESSON };
 
 /** The lessons of a part's course, in the map's order: its map without the intro (0-dars), the practice and the final test. */
 export function courseSteps(part: ExamPartId): string[] {
@@ -130,7 +134,7 @@ export function lessonsFor(part: ExamPartId, done: Readonly<Record<string, unkno
   const declared = LESSON_FIXES[part];
   const exact: LessonPick[] = [];
   for (const signal of [...signals.quickWins, ...signals.weaknesses]) {
-    const missed = part === "2" && signal === "QW-2-MISSQ" ? PART2_MISSED_QUESTION_LESSON[signals.questions?.["QW-2-MISSQ"] ?? 0] : undefined;
+    const missed = signal === "QW-2-MISSQ" ? MISSED_QUESTION_LESSON[part]?.[signals.questions?.["QW-2-MISSQ"] ?? 0] : undefined;
     const lesson = missed ? { step: missed } : declared.find((l) => l.fixes.includes(signal));
     if (lesson && !exact.some((e) => e.step === lesson.step)) exact.push(pick(lesson.step, "exact"));
     if (exact.length === MAX_PART_LESSONS) break;
@@ -142,7 +146,7 @@ export function lessonsFor(part: ExamPartId, done: Readonly<Record<string, unkno
 
 /** The lesson that fixes one signal (a quick win, with its question when known, or a weakness); null when no lesson declares it. */
 export function lessonForSignal(part: ExamPartId, signal: QuickWinId | Weakness, question?: number | null): LessonPick | null {
-  const missed = part === "2" && signal === "QW-2-MISSQ" ? PART2_MISSED_QUESTION_LESSON[question ?? 0] : undefined;
+  const missed = signal === "QW-2-MISSQ" ? MISSED_QUESTION_LESSON[part]?.[question ?? 0] : undefined;
   const lesson = missed ? { step: missed } : LESSON_FIXES[part].find((l) => l.fixes.includes(signal));
   return lesson ? pick(lesson.step, "exact") : null;
 }

@@ -274,7 +274,7 @@ function Tagged({ question, sentences }: { question: string; sentences: readonly
         “{question}”
       </p>
       {/* 29 Dec (approved drawing): each sentence carries its part's name in a grey chip, so the formula is visible in it. */}
-      <ol className="mt-2 space-y-2.5" lang="en">
+      <ol className="mt-2 space-y-2" lang="en">
         {sentences.map((text, i) => (
           <li key={text} className="flex flex-col items-start gap-1 text-body" data-testid={`p11-tagged-${i + 1}`}>
             <span lang="uz" className="rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-fg-muted">
@@ -531,7 +531,7 @@ function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => 
                   miss?.index === i && "lesson-shake",
                 )}
               >
-                <span className={cx(i === 3 && faded && "text-fg-muted line-through")}>{all[i]}</span>
+                <span className={cx(i === 3 && faded && "text-fg-muted")}>{all[i]}</span>
                 {miss?.index === i && (
                   <span lang="uz" role="status" className="mt-1 flex items-center gap-1.5 text-label font-medium text-fg-muted" data-testid="p11-build-note">
                     <Icon name="cross" size={14} className="shrink-0" />

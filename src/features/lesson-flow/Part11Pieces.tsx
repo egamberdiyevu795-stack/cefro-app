@@ -521,13 +521,13 @@ function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => 
                 data-state={wrong ? "wrong" : "idle"}
                 className={cx(
                   "w-full rounded-tile border px-4 py-3 text-left text-body",
-                  wrong ? "border-danger bg-danger-soft" : "border-line bg-card hover:bg-well",
+                  wrong ? "border-mark bg-card" : "border-line bg-card hover:bg-well", // never red (design-system.css: a mistake is amber)
                   miss?.index === i && "lesson-shake",
                 )}
               >
                 <span className={cx(i === 3 && faded && "text-fg-muted line-through")}>{all[i]}</span>
                 {miss?.index === i && (
-                  <span lang="uz" role="status" className="mt-1 flex items-center gap-1.5 text-label font-medium text-danger" data-testid="p11-build-note">
+                  <span lang="uz" role="status" className="mt-1 flex items-center gap-1.5 text-label font-medium text-fg-muted" data-testid="p11-build-note">
                     <Icon name="cross" size={14} className="shrink-0" />
                     {miss.note}
                   </span>

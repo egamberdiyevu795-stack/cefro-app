@@ -1189,6 +1189,27 @@ export function Tick({ checked, onChange, children, testId }: { checked: boolean
   );
 }
 
+/**
+ * What the microphone is doing, above a take's clock (Umid, 29 Dec: after "Tayyorlanishni boshlash" students could not tell
+ * whether they were being recorded). Prep: a grey chip, "not recording yet". Speaking: a red chip with a pulsing dot.
+ * Labels are DRAFT (Umid to rewrite).
+ */
+export const TAKE_STATUS_COPY = { prep: "Tayyorlaning · hali yozilmayapti", speak: "Yozilmoqda · gapiring" } as const;
+export function TakeStatus({ phase }: { phase: "prep" | "speak" }) {
+  const speak = phase === "speak";
+  return (
+    <p
+      data-testid="take-status"
+      data-phase={phase}
+      role="status"
+      className={cx("inline-flex items-center gap-2 rounded-full px-3 py-1 text-label font-semibold", speak ? "bg-danger-soft text-danger" : "bg-well text-fg-muted")}
+    >
+      {speak ? <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-danger" /> : <Icon name="clock" size={14} />}
+      {speak ? TAKE_STATUS_COPY.speak : TAKE_STATUS_COPY.prep}
+    </p>
+  );
+}
+
 export function Clock({ label, elapsed, total }: { label: string; elapsed: number; total: number }) {
   return (
     <p className="flex items-baseline justify-between text-label text-fg-muted">

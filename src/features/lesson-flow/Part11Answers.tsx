@@ -43,7 +43,7 @@ import {
 import { FORMULA, STRUCTURES, strongCount } from "@/content/lesson-flow/part1-1-pieces";
 import { heardPhrase } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
-import { Banner, Clock, Row, RuleSheet12, TimeBar, Tick, Word, useTake, type Take } from "./Part12Pieces";
+import { Banner, Clock, Row, TakeStatus, RuleSheet12, TimeBar, Tick, Word, useTake, type Take } from "./Part12Pieces";
 import { firstLetterToken } from "@/domain/part2/rounds";
 import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
 import { SpeakButton } from "./LessonHelp";
@@ -298,6 +298,7 @@ function TakeClock({ phase, t, banner, onStop }: { phase: string; t: number; ban
     <>
       {phase === "prep" && (
         <div className="mt-3">
+          <TakeStatus phase="prep" />
           <Clock label="Tayyorlanish" elapsed={5 - t} total={5} />
           <ProgressBar value={t / 5} label="Tayyorlanish vaqti" className="mt-2" />
         </div>
@@ -305,6 +306,7 @@ function TakeClock({ phase, t, banner, onStop }: { phase: string; t: number; ban
       {phase === "speak" && (
         <div className="mt-3">
           <div className="min-h-8">{banner && t >= 20 && <Banner text="0:20 → Tugating" />}</div>
+          <TakeStatus phase="speak" />
           <Clock label="Javobingiz" elapsed={t} total={30} />
           <TimeBar elapsed={t} total={30} marks={banner ? [20] : []} />
           <StopButton size="lg" variant="light" className="mt-3 w-full" onStop={onStop} testId="p11-take-stop" />

@@ -80,17 +80,9 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await expect(page.getByRole("link", { name: "Keyinroq davom etaman" })).toBeVisible();
   await page.getByRole("link", { name: "2-darsga o’tish" }).click();
 
-  // Lesson 2 · Javob formulasi: 2.1 a cold answer, saved without judging
+  // Lesson 2 · Javob formulasi (29 Dec: the cold answer without help is cut; the lesson opens on the formula)
   await expect(page.getByTestId("lesson-player")).toHaveAttribute("data-step", "part-1-1-lesson-2");
-  await expect(page.getByTestId("p12-answer-map").locator("li").first()).toHaveAttribute("data-state", "progress");
-  await expect(page.getByTestId("lesson-next")).toHaveCount(0);
-  await expect(page.getByTestId("p11-clock")).toHaveCount(0);
-  await page.clock.runFor(2_000);
-  await expect(page.getByText("Tayyorlanish", { exact: true })).toHaveCount(0); // timers start only on the tap
-  await takeAnswer(page);
-  await expect(page.getByTestId("p11-saved")).toContainText("Saqlandi. Oxirgi darsda solishtiramiz.");
-  await expect(page.getByTestId("p11-row-first")).toHaveCount(0); // no judgment before teaching
-  await next(page);
+  await expect(page.getByTestId("p11-baseline")).toHaveCount(0);
 
   // 2.2 the formula on an example
   await expect(page.getByText("Javob formulasi", { exact: true })).toBeVisible();
@@ -126,9 +118,11 @@ test("Part 1.1 lessons 0–2: what it is, the two secrets, the formula with a co
   await next(page);
 
   // 2.4 build: the extra sentence is amber, the order is checked
-  await expect(page.getByText("Endi 1-savolga qaytamiz. Gaplarni formula tartibida tering:")).toBeVisible();
+  await expect(page.getByText("Gaplarni formula tartibida tering:", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("p11-slot-1")).toHaveAttribute("data-state", "next");
   await page.getByTestId("p11-chip-4").click();
-  await expect(page.getByTestId("p11-build-note")).toContainText("Bu umumiy gap, sizning javobingiz emas.");
+  await expect(page.getByTestId("p11-chip-4")).toHaveAttribute("data-state", "wrong"); // the note is on the tapped sentence
+  await expect(page.getByTestId("p11-chip-4").getByTestId("p11-build-note")).toContainText("Bu umumiy gap, sizning javobingiz emas.");
   await page.getByTestId("p11-chip-2").click();
   await expect(page.getByTestId("p11-build-note")).toContainText("Avval 1-qism");
   await page.getByTestId("p11-chip-1").click();

@@ -20,16 +20,9 @@ export const PART11_LESSON_2: LessonFlow = {
   number: 2,
   next: { href: "/learn/part-1-1-lesson-7", small: { label: "Keyinroq davom etaman", href: "/dashboard" } },
   screens: [
-    {
-      id: "p11-2-1",
-      part11Map: MAP,
-      button: () => "Davom etish",
-      items: () => [
-        ...msgs("Avval hech qanday yordamsiz bitta savolga javob bering. Bu sizning boshlang’ich javobingiz: oxirgi darsda u bilan solishtiramiz."),
-        question(Q_FREE_TIME),
-        piece({ type: "baseline", question: Q_FREE_TIME, watch: ["free time"] }, BASELINE_ID),
-      ],
-    },
+    // 29 Dec (Umid): the cold answer without help ("p11-2-1") is cut. It was the screen most students stopped on, nothing
+    // compared it later ("oxirgi darsda solishtiramiz" was not true since v2), and lesson 4b and the free AI test right after
+    // give the first real answer anyway.
     {
       id: "p11-2-2",
       part11Map: MAP,
@@ -59,7 +52,7 @@ export const PART11_LESSON_2: LessonFlow = {
       id: "p11-2-4a",
       part11Map: MAP,
       button: () => "Davom etish",
-      items: () => [...msgs("Endi 1-savolga qaytamiz. Gaplarni formula tartibida tering:"), question(Q_FREE_TIME), piece({ type: "build" }, "p11-2-build"), ...msgs("Yaxshilab qarab oling: keyingi qadamda bu javobni yoddan aytasiz.")],
+      items: () => [...msgs("Gaplarni formula tartibida tering:"), question(Q_FREE_TIME), piece({ type: "build" }, "p11-2-build"), ...msgs("Yaxshilab qarab oling: keyingi qadamda bu javobni yoddan aytasiz.")],
     },
     {
       id: "p11-2-4b",

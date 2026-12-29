@@ -119,7 +119,7 @@ export interface MissingItem {
 export const MISSING_SET_1: readonly MissingItem[] = [
   {
     question: "What is your favourite season?",
-    answer: "Because it is warm and I can swim every day. I usually go to the Charvak lake with my friends.",
+    answer: "I usually go to the Charvak lake with my friends. I love it because it is warm and I can swim every day.",
     missing: "Javob",
     line: "Javob yo’q: qaysi fasl ekani aytilmadi.",
   },

@@ -28,7 +28,7 @@ import { heardPhrase } from "@/domain/part2/speech-match";
 import { formatClock } from "@/domain/part2/answer";
 import { PLACEHOLDER_COPY } from "@/content/lesson-flow/placeholder-copy";
 import { useSpeechCheck } from "@/features/part2/speech";
-import { Banner, Clock, Rounds, Row, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
+import { Banner, Clock, Rounds, TakeStatus, Row, TimeBar, Tick, useTake, type Take } from "./Part12Pieces";
 import { loadFacts, saveFacts } from "./own-facts";
 import { HelpNotice, NetworkStop, SpeakButton } from "./LessonHelp";
 import { SelfCheckConfirm, SelfCheckIntro } from "./SelfCheck";
@@ -104,6 +104,7 @@ function TakeClock({ phase, t, onStop }: { phase: string; t: number; onStop: () 
     <>
       {phase === "prep" && (
         <div className="mt-3">
+          <TakeStatus phase="prep" />
           <Clock label="Tayyorlanish" elapsed={5 - t} total={5} />
           <ProgressBar value={t / 5} label="Tayyorlanish vaqti" className="mt-2" />
         </div>
@@ -111,6 +112,7 @@ function TakeClock({ phase, t, onStop }: { phase: string; t: number; onStop: () 
       {phase === "speak" && (
         <div className="mt-3">
           <div className="min-h-8">{t >= 20 && <Banner text="0:20 → Tugating" />}</div>
+          <TakeStatus phase="speak" />
           <Clock label="Javobingiz" elapsed={t} total={30} />
           <TimeBar elapsed={t} total={30} marks={[20]} />
           <StopButton size="lg" variant="light" className="mt-3 w-full" onStop={onStop} testId="p11-take-stop" />
@@ -377,18 +379,22 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
   }
   return (
     <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-quiz" data-phase="question" data-set={set}>
+      {/* 29 Dec (Umid: "tushunarsiz"): the task is the heading, not a grey line under the question; the answer sits in its own
+          well, so the question and the answer don't read as one block. */}
       <p className="px-1 text-label font-semibold text-fg-muted" data-testid="p11-quiz-header">
         {index + 1}-misol / 3
       </p>
+      <p className="px-1 text-lead font-semibold" data-testid="p11-quiz-task">
+        {PLACEHOLDER_COPY.missingTask}
+      </p>
       <Card className="!p-4 sm:!p-4">
-        <p lang="en" className="text-lead font-semibold">
+        <p className="text-caption text-fg-muted">Savol</p>
+        <p lang="en" className="text-body font-semibold">
           “{item.question}”
         </p>
-        <p className="mt-2 text-label text-fg-muted" data-testid="p11-quiz-task">
-          {PLACEHOLDER_COPY.missingTask}
-        </p>
+        <p className="mt-3 text-caption text-fg-muted">Javob</p>
         {/* P1.1-U1: the missing part is a visible dashed gap in its place; after a pick it holds the pick (✓ on a neutral fill when right). */}
-        <ol className="mt-2 space-y-1.5" lang="en" data-testid="p11-quiz-answer">
+        <ol className="mt-1 space-y-1.5 rounded-lg bg-well p-2" lang="en" data-testid="p11-quiz-answer">
           {answerLines(item).map((line, i) =>
             line === null ? (
               <li
@@ -417,6 +423,10 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
           )}
         </ol>
       </Card>
+      {/* The formula the student met one screen ago, so the options read as its three parts, not three new words. */}
+      <p className="px-1 text-label text-fg-muted" data-testid="p11-quiz-formula">
+        Formula: {FORMULA.join(" → ")}
+      </p>
       <div className="flex flex-col gap-2" role="radiogroup" aria-label="Javob variantlari">
         {FORMULA.map((part) => (
           <button
@@ -457,47 +467,74 @@ function Quiz({ saved, onDone }: { saved?: string; onDone: (result: string) => v
 
 function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => void }) {
   const [placed, setPlaced] = useState(saved ? 3 : 0);
-  const [note, setNote] = useState<string | null>(null);
+  // 29 Dec (Umid: a wrong pick was unclear, its note sat far below): the feedback is on the sentence that was tapped,
+  // red with a cross, and the slot to fill next is outlined, so the student sees what went wrong and where to go on.
+  const [miss, setMiss] = useState<{ index: number; note: string; n: number } | null>(null);
   const [faded, setFaded] = useState(false);
   const all = [...BUILD_SENTENCES, BUILD_EXTRA];
   const tap = (index: number) => {
     if (index === 3) {
       setFaded(true);
-      setNote("Bu umumiy gap, sizning javobingiz emas.");
+      setMiss((m) => ({ index, note: "Bu umumiy gap, sizning javobingiz emas.", n: (m?.n ?? 0) + 1 }));
     } else if (index === placed) {
-      setNote(null);
+      setMiss(null);
       setPlaced(placed + 1);
       if (placed + 1 === 3) onDone("ok");
-    } else setNote(`Avval ${placed + 1}-qism: ${FORMULA[placed]}.`);
+    } else setMiss((m) => ({ index, note: `Avval ${placed + 1}-qism: ${FORMULA[placed]}.`, n: (m?.n ?? 0) + 1 }));
   };
   return (
     <div className="lesson-pop max-w-[95%] space-y-3" data-testid="p11-build" data-placed={placed}>
       <ol className="space-y-1.5" lang="en" aria-label="Javob">
         {FORMULA.map((part, i) => (
-          // A placed sentence has a light fill (green is only for key phrases) and its part's name beside it, so the order is visible.
-          <li key={part} className={cx("flex items-start gap-2 rounded-tile px-3 py-2 text-body", i < placed ? "border border-line bg-card" : "bg-well text-fg-muted")} data-testid={`p11-slot-${i + 1}`}>
+          // Placed: a light fill and its part's name. Next to fill: an accent dashed outline. Later: plain grey.
+          <li
+            key={part}
+            className={cx(
+              "flex items-start gap-2 rounded-tile px-3 py-2 text-body",
+              i < placed ? "border border-line bg-card" : i === placed ? "border-2 border-dashed border-accent bg-card text-fg" : "bg-well text-fg-muted",
+            )}
+            data-testid={`p11-slot-${i + 1}`}
+            data-state={i < placed ? "done" : i === placed ? "next" : "later"}
+          >
             <span className="font-semibold">{i + 1}</span>
             <span className="min-w-0">
               {i < placed && <span lang="uz" className="block text-caption font-medium text-fg-muted" data-testid={`p11-slot-label-${i + 1}`}>{part}</span>}
-              {i < placed ? all[i] : <span lang="uz">{part}</span>}
+              {i < placed ? all[i] : <span lang="uz" className={cx(i === placed && "font-semibold")}>{part}</span>}
             </span>
           </li>
         ))}
       </ol>
       {placed < 3 && (
         <div className="flex flex-col gap-2" lang="en">
-          {BUILD_ORDER.filter((i) => i === 3 || i >= placed).map((i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => tap(i)}
-              disabled={i === 3 && faded}
-              data-testid={`p11-chip-${i + 1}`}
-              className="w-full rounded-tile border border-line bg-card px-4 py-3 text-left text-body hover:bg-well disabled:opacity-50"
-            >
-              {all[i]}
-            </button>
-          ))}
+          <p lang="uz" className="px-1 pt-1 text-label text-fg-muted">
+            {placed + 1}-qism uchun gapni tanlang: {/* DRAFT (Umid to rewrite) */}
+          </p>
+          {BUILD_ORDER.filter((i) => i === 3 || i >= placed).map((i) => {
+            const wrong = miss?.index === i || (i === 3 && faded);
+            return (
+              <button
+                key={i === miss?.index ? `${i}-${miss.n}` : i}
+                type="button"
+                onClick={() => tap(i)}
+                disabled={i === 3 && faded}
+                data-testid={`p11-chip-${i + 1}`}
+                data-state={wrong ? "wrong" : "idle"}
+                className={cx(
+                  "w-full rounded-tile border px-4 py-3 text-left text-body",
+                  wrong ? "border-danger bg-danger-soft" : "border-line bg-card hover:bg-well",
+                  miss?.index === i && "lesson-shake",
+                )}
+              >
+                <span className={cx(i === 3 && faded && "text-fg-muted line-through")}>{all[i]}</span>
+                {miss?.index === i && (
+                  <span lang="uz" role="status" className="mt-1 flex items-center gap-1.5 text-label font-medium text-danger" data-testid="p11-build-note">
+                    <Icon name="cross" size={14} className="shrink-0" />
+                    {miss.note}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
       {placed === 3 && (
@@ -506,11 +543,6 @@ function Build({ saved, onDone }: { saved?: string; onDone: (result: string) => 
           <Icon name="check" size={16} className="shrink-0" />
           To’g’ri! Javob → Tafsilot → Sabab. Shu tartibni eslab qoling.
         </p>
-      )}
-      {note && (
-        <Row ok={false} testId="p11-build-note">
-          {note}
-        </Row>
       )}
     </div>
   );

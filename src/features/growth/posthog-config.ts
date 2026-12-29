@@ -15,6 +15,9 @@ export const GROWTH_EVENTS = [
   "welcome_shown",
   "welcome_started",
   "welcome_later",
+  // 29 Dec. exam_range_picked: the start page's one question (range). register_later: "Keyinroq" on the sign-up page.
+  "exam_range_picked",
+  "register_later",
   // Each lesson screen a student reaches (13 Dec): which screen of a lesson students quit on (PostHog showed lesson 2 losing
   // half its students, with no way to see where). Properties: step, screen (its id), n (its place, from 0).
   "lesson_screen",

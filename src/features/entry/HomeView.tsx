@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, Notice, PillButton, StatRow, WordmarkLink } from "@/components/ds";
 import { PART2_MAP } from "@/content/lesson-flow/map";
 import { mockLink } from "@/features/demo/demo-mode";
+import { START_PATH } from "@/features/entry/start";
 import { DEMO_HREF, HOME, LANDING, entryHref, examStatus } from "@/features/entry/content";
 import { HeroQuestion, PartTabs } from "@/features/entry/LandingParts";
 import { SampleResult } from "@/features/entry/SampleResult";
@@ -17,8 +18,9 @@ const MOCK = [["Part 1.1", "Ball 5"], ["Part 1.2", "Ball 4"], ["Part 2", "Ball 2
  * The signed-out home page's content (see src/app/(home)/page.tsx and src/app/(entry)/landing/page.tsx). Design approved by Umid
  * 28 Dec 2026; styles in landing.css, words in content.ts (`HOME`, `LANDING`).
  *
- * - Top: a floating bar (wordmark, Darslar, Narxlar, "Kirish", "Boshlash"), the heading, an exam question with the black
- *   "Birinchi darsni boshlash". Every black control on the page opens the same first lesson, no account needed (owner, 12 Dec).
+ * - Top: a floating bar (wordmark, Darslar, Narxlar, "Kirish", "Bepul boshlash"), the heading, an exam question with the black
+ *   "Bepul boshlash" and the grey "Kirish" (Umid, 29 Dec: two calls to action). Every black control opens the same start page: one
+ *   question, then the first lesson, no account needed; the account is offered after that lesson, with "Keyinroq".
  * - Then: three steps, an example of each exam part, the example result, what is inside, questions, the button again.
  * - `deleted` (after "Hisobimni o’chirish", which signs the browser out): "Your account and all your data were deleted." on top.
  * - `mock`: the same page for a Preview with no variables; links keep `?mock=1`, and "Namuna natijani ko’rish" sits under the box.
@@ -28,7 +30,7 @@ const MOCK = [["Part 1.1", "Ball 5"], ["Part 1.2", "Ball 4"], ["Part 2", "Ball 2
  */
 export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean }) {
   const status = examStatus();
-  const start = mockLink("/learn/speaking-intro", mock);
+  const start = mockLink(START_PATH, mock);
   return (
     <div className="lp">
       <div className="lp-top">
@@ -37,7 +39,7 @@ export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean })
           <a href="#darslar" className="lp-link lp-far">{LANDING.lessons}</a>
           <Link href={mockLink("/pricing", mock)} className="lp-link lp-far">{LANDING.prices}</Link>
           <Link href={entryHref("/login", { mock })} prefetch className="lp-link">{HOME.signIn}</Link>
-          <PillButton href={start}>{LANDING.short}</PillButton>
+          <PillButton href={start}>{HOME.start}</PillButton>
         </header>
         {deleted && (
           <Notice data-testid="account-deleted" className="mx-auto mt-6 max-w-md bg-card font-medium shadow-card">
@@ -54,6 +56,7 @@ export function HomeView({ mock, deleted }: { mock: boolean; deleted: boolean })
           <div className="lp-ask">
             <div>
               <HeroQuestion>
+                <PillButton href={entryHref("/login", { mock })} variant="quiet" size="lg">{HOME.signIn}</PillButton>
                 {/* Fetched as soon as the page is up, so a tap opens it at once on mobile data; it also wakes the server. */}
                 <PillButton href={start} size="lg" prefetch>{HOME.start}</PillButton>
               </HeroQuestion>

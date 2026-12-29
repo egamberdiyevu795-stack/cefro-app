@@ -42,6 +42,7 @@ import { DailyGoal } from "@/features/growth/DailyGoal";
 import { DayEnd } from "./DayEnd";
 import { invitesAfter } from "@/features/growth/lesson-invite";
 import { markDone, readStore, saveLesson6Check, saveReliably, saveResume, saveScorePlan, saveStartPart, saveTyped, seedFromServer, setWordsOwner, watchPending } from "./progress";
+import { keptExamRange } from "@/features/entry/exam-range";
 import { isStartPart, UNKNOWN_START_PART, type ExamWhen, type StartPart } from "@/content/lesson-flow/speaking-intro";
 import { ExamDatePick } from "./ExamDatePick";
 import { ScorePlan } from "./ScorePlan";
@@ -842,7 +843,7 @@ function ScreenView({
     if (!isStartPart(part)) return;
     setLeaving(true);
     // The speaking date is asked on Home now (owner, 14 Dec); here only the part is kept.
-    await onStartPart(part);
+    await onStartPart(part, keptExamRange());
     // A visitor with no account signs up first (owner, 11 Dec: so lesson reminders can reach them). Then Home, not the
     // lesson (owner, 14 Dec): the student sees where they are (exam countdown, parts) and the chosen part's card first.
     router.push(signedIn || demo ? afterIntroHref(demo, part) : `/register?next=${encodeURIComponent(AFTER_INTRO_HREF)}`);
